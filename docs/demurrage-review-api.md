@@ -1,0 +1,303 @@
+# 체선료 청구 검토(지불 담당) — 백엔드 · 서버 연결 안내
+
+지불 담당 화면 두 개(청구 목록 · 청구 검토)는 지금 **목업**입니다. 서버 없이 가짜 API 층이 합성 데이터(SYNTHETIC)를 돌려줍니다.
+이 문서는 서버를 붙일 때 바꿀 자리와 데이터 꼴을 정리합니다.
+
+- 계산하는 쪽: D-MIN-claim의 `src/claim/review.py` · `pipeline.py` 함수(JSON → JSON). 이 레포에서는 고치지 않습니다.
+- 서버: 위 함수를 HTTP로 감싸서 붙일 예정입니다.
+- 프론트에서 바꿀 곳: **`src/lib/demurrageApi.js` 한 파일**입니다. 화면은 이 파일의 함수만 부르므로, 함수 이름과 돌려주는 꼴을 그대로 두고 속을 `fetch`로 바꾸면 됩니다.
+
+## 0. 지금 목업 구조
+
+| 파일 | 하는 일 |
+|---|---|
+| `src/mock/demurrage/SYN-DC-25xx.json` | 합성 청구 5건. 각 파일은 `run` 꼴 + 목업 전용 칸(`vessel`, `owner`, `received_at`, `cp_ref`, `documents`, `synthetic`, `seed_edits`) |
+| `src/mock/demurrage/pool/` | 올리면 붙는 미리 만든 결과: 새 청구 `SYN-DC-2506`, SOF를 받은 뒤의 `SYN-DC-2505-sof` |
+| `src/lib/demurrageApi.js` | 가짜 API 층(가짜 서버 저장소 포함) — **서버가 붙으면 이 파일만 바꿈** |
+| `src/lib/demurrage.js` | 표시(금액 · 시각 · 사유 문구)와 목업 계산(고치기 적용, 볼 것 순서, 시나리오) |
+| `src/state/useDemurrage.js` | 화면 상태: 고른 청구, 청구마다 지금 고른 시나리오 조합, 가짜 서버 바뀜 알림(`tick`) |
+| `src/state/useContract.js`의 `contractTermsOf` | 계약 조건 연결(목업): 계약 담당 화면 저장소에서 선박명으로 확정값을 읽음 — §8 |
+| `src/screens/ClaimList.jsx` · `ClaimReview.jsx` · `demurrage.css` | 화면 |
+
+목업 계산은 서버 흉내입니다. 서버가 붙으면 `demurrage.js`의 `applyEdits` · `itemsOf` · `scenarioOf`는 쓰지 않습니다.
+표시 함수와 문구 표(`usd`, `timeText`, `EDIT_ERROR`, `REASON` 등)는 그대로 씁니다.
+
+- 목업 rerun: 줄 값과 점검(`checks`)만 다시 계산하고, 대조 결과(`reconcile`)는 바꾸지 않습니다.
+- 목업 시나리오 규칙(진짜 규칙은 D-MIN-claim):
+  - amount = 재계산 + 양보한 쟁점 영향 − 주장한 감액 후보
+  - undisputed = amount − 설명 안 되는 시간 몫
+  - exposure = under_claims 합
+
+## 1. 화면별 데이터와 부르는 함수
+
+| 화면 · 구역 | 필요한 데이터 | 함수(가짜 API) | 엔드포인트 |
+|---|---|---|---|
+| 청구 목록 | 청구마다 번호 · 선박 · 항구 · 청구액 · 재계산 · 차이 · 상태 · 빠진 서류 · 볼 것 개수 | `listClaims()` | `GET /claims` |
+| 청구 목록 · 받기 | 파일 · 붙여 넣은 메일 본문 → 접수 | `receive(items, by)` | `POST /claims/receive` |
+| 청구 목록 · 받은 문서 | 접수 목록(추출 중 · 새 청구 · 기존 청구에 붙음 · 예외) | `listReceipts()`, `removeReceipt(no)` | `GET /receipts`, `DELETE /receipts/{no}` |
+| 청구 검토 · 받은 서류 | `run.documents`, 빠진 서류 올리기 | `receive(files, by, { claimId, kind })` | `POST /claims/{id}/documents` |
+| 청구 검토 · 계약 조건 | 계약 담당 확정값(허용 시간 · 체선료율 · NOR · 악천후) | 목업: `contractTermsOf(useContract(), vessel)` | 제안: `run.contract` (§8) |
+| 청구 검토 · 요약 | `run.reconcile.claimed` · `recalculated` · `total_diff_cents`, `run.pipeline.blockers`, 지금 조합의 `scenario.amount_cents` | `getRun(id)`, `runScenario(id, choices)` | `GET /claims/{id}/run`, `POST /claims/{id}/scenarios` |
+| 볼 것 | `items(run)` (중요한 순서) | `getItems(id)` | `GET /claims/{id}/items` |
+| 원문 위치 | 줄 · 공제 줄의 `page` · `quote` | (run에 들어 있음) | — (문서 쪽 이미지는 §5) |
+| 청구 줄 / 총 기간 · 공제 줄 / 합계 칸 | `run.extract` | `applyEdits(id, edits, by)` | `POST /claims/{id}/edits` |
+| 고친 기록 | `run.edits_log` | `getRun(id)` (또는 `getEdits(id)`) | `GET /claims/{id}/edits` |
+| 시나리오 | `run.reconcile.findings` · `nego_points`, `scenario(...)` | `runScenario(id, choices)` | `POST /claims/{id}/scenarios` |
+| 저장한 조합 | `[{ name, choices, by, at }]` | `listScenarios(id)`, `saveScenario(id, name, choices \| null, by)` | `GET` · `PUT /claims/{id}/scenarios/saved` |
+| 의견서 | `run.opinion_md` | (run에 들어 있음) | — |
+
+## 2. 제안 엔드포인트
+
+| 메서드 · 경로 | 요청 | 응답 | 비고 |
+|---|---|---|---|
+| `GET /claims` | — | `ClaimSummary[]` | 목록용 요약. 서버가 run에서 뽑아 만듦 |
+| `POST /claims/receive` | multipart 파일들 또는 `{ text }` | `Receipt[]` (`status: "extracting"`) | 선주 메일(eml) · PDF · 붙여 넣은 본문. 서버가 종류를 판정해 새 청구를 만들거나 기존 청구에 붙임 |
+| `POST /claims/{id}/documents` | multipart 파일 + `kind` | `Receipt` | 청구 검토의 「올리기」(어느 청구 · 어떤 서류인지 앎). SOF가 들어오면 서버가 다시 대조 |
+| `GET /receipts` | — | `Receipt[]` | 「추출 중」이 끝났는지는 폴링이나 SSE로 받음(목업은 `onChange`) |
+| `DELETE /receipts/{no}` | — | — | 예외 접수 지우기 |
+| `GET /claims/{id}/run` | — | `Run` (+`edits_log`) | 원래 추출 + 고치기 목록 전체로 rerun한 결과 |
+| `GET /claims/{id}/items` | — | `Item[]` | `items(run)`. 이미 중요한 순서 |
+| `POST /claims/{id}/edits` | `{ edits: Edit[] }` | `{ run: Run, results: EditLogEntry[] }` | 목록 끝에 붙이고 rerun. `results`는 이번에 보낸 것의 결과 |
+| `GET /claims/{id}/edits` | — | `EditLogEntry[]` | 감사 · 기록용 |
+| `POST /claims/{id}/scenarios` | `{ choices: Choices }` | `Scenario` | 저장하지 않음. 토글할 때마다 부름 |
+| `GET /claims/{id}/scenarios/saved` | — | `SavedScenario[]` | |
+| `PUT /claims/{id}/scenarios/saved/{name}` | `{ choices }` | `SavedScenario[]` | 같은 이름이면 바꿈 |
+| `DELETE /claims/{id}/scenarios/saved/{name}` | — | `SavedScenario[]` | 목업은 `saveScenario(id, name, null)` |
+
+- 오류 응답: 청구가 없으면 404이고, 화면은 「청구를 불러오지 못함」과 「다시 불러오기」를 보입니다.
+- **고치기 거절은 오류가 아닙니다.** 200으로 돌려주고, 거절 내용은 `results[].error`에 담습니다(§4).
+
+## 3. 서버가 저장할 것 / 저장하지 않을 것
+
+- **저장할 것**
+  - 받은 파일 원본과 접수 기록(`Receipt`), 청구에 붙은 서류 목록(`documents`: 종류 · 파일 이름 · 받은 시각 · 받은 사람이나 경로).
+  - 원래 추출 결과(`extract`): 처음 파이프라인이 만든 그대로. 절대 덮어쓰지 않습니다.
+  - 고치기 목록 전체(`Edit[]`, 순서대로): 서버가 `by`(로그인 사용자)와 `at`(KST ISO)을 채웁니다. 화면이 보낸 `by`는 믿지 않습니다.
+  - 저장한 시나리오: 이름 · `choices` · `by` · `at`.
+- **저장하지 않을 것:** `reconcile`, `scenario`, `items`, `opinion_md` 같은 계산 결과. 원래 추출 + 고치기 목록으로 다시 부르면 같은 값이 나옵니다.
+- 고칠 때마다 `rerun(item, sof, 원래 extract, 전체 edits)`를 다시 부릅니다. 화면은 누적 상태를 들고 있지 않고, 받은 `run`을 그대로 그립니다.
+
+## 4. 동시 편집(stale)
+
+1. 화면은 칸을 고칠 때 **지금 보고 있는 값**을 `from`에 담아 보냅니다. 시각은 KST ISO, 수는 수 그대로입니다.
+2. 서버는 rerun할 때 그 칸의 현재 값이 `from`과 같을 때만 적용합니다. 다르면 `error: "stale"`로 기록만 남깁니다.
+3. 화면은 거절된 결과를 「그사이 다른 사람이 같은 칸을 고침 — 지금 값을 보고 다시 고치세요」로 보이고, 새 `run`을 그립니다. 그래서 사용자는 바뀐 값을 보고 다시 고칠 수 있습니다.
+
+`from`이 없는 고치기(확인함 · 삭제 · 추가)는 이 검사를 하지 않습니다.
+목업에서는 SYN-DC-2503에 다른 담당자(지불 담당 E)가 남긴 stale · bad ratio 거절 기록을 미리 넣어 두었습니다.
+
+거절 코드와 화면 문구는 `src/lib/demurrage.js`의 `EDIT_ERROR`에 있습니다.
+- `unknown op`, `unknown id`, `unknown field`
+- `bad time`, `bad ratio`, `bad percent`, `bad value`
+- `duplicate id`, `stale`
+- `not a deduction form`
+- `derived lines — edit deductions`
+
+## 4-1. 받기 흐름 (선주 청구가 들어오는 방식)
+
+- 선주 청구는 보통 **메일 + PDF 첨부**로 옵니다. 청구서 · laytime 계산서와 근거 서류(NOR · SOF · 펌핑 기록 · 항의서)이고, 브로커를 거치기도 합니다.
+- 탱커 용선계약은 대개 **하역이 끝나고 약 90일 안에** 청구와 근거 서류가 모두 와야 합니다(time bar). 기한 안이면 서류가 **나눠서** 와도 된다는 판례가 있습니다.
+  - 그래서 「청구서 먼저, SOF는 나중」이 흔하고, 화면에 「받은 서류」와 빠진 서류 올리기가 있습니다.
+- 화면의 입구 두 개
+  - 파일 올리기: PDF · eml · txt. eml은 첨부를 한 청구로 묶습니다.
+  - 메일 본문 붙여 넣기: 본문에 청구 내용을 적어 보낸 경우. 첫 줄을 이름으로 씁니다.
+- 서버가 할 일: 종류 판정(청구서 · laytime 계산서 · SOF · NOR · 항의서), 어느 청구인지 찾기(청구 번호 · 선박명 · 항차), 새 청구 만들기 또는 기존 청구에 붙이기, SOF가 붙으면 다시 대조.
+- 예외 코드(`Receipt.error`)와 화면 문구(`RECEIPT_ERROR`)
+  - `kind`: 문서 종류 미확인
+  - `empty`: 빈 파일 · 빈 본문
+  - `duplicate`: 중복 등록
+  - `nomatch`: 붙일 청구를 찾지 못함
+  - `pool`: 목업 전용, 미리 만든 결과 없음
+- 목업은 파일 내용을 읽지 않고 **파일 이름(붙여 넣기는 본문)** 으로 판정합니다. 시연 예
+  - `SYN_RIGEL_SOF.pdf`를 올리면 SYN-DC-2505(SOF 없음 → 대조 불가)가 풀립니다.
+  - 「Demurrage claim - SYN BELLATRIX …」를 붙여 넣으면 새 청구 SYN-DC-2506이 생깁니다.
+
+## 5. 타입 (TypeScript)
+
+이 레포는 JavaScript라서 같은 내용을 `src/lib/demurrageApi.js` 머리에 JSDoc으로도 적어 두었습니다.
+
+```ts
+// 단위 규칙
+type KstIso = string        // "2025-10-11T06:00:00+09:00" — 시각은 언제나 KST "+09:00"
+type Cents = number         // USD 센트 정수. 화면에서 다시 반올림하지 않음 → "USD 12,345.67"
+type Hours = number         // 시간 단위 소수 (예: 6.5)
+type Ratio = 0 | 0.5 | 1    // counted_ratio (산입 비율)
+type RateFactor = 1 | 0.5 | 0
+type Percent = 0 | 50 | 100 // 공제 · 가산 줄에서 빼거나 더하는 몫
+type Status = 'CLEAN' | 'DISPUTED' | 'NEEDS_REVIEW' | 'ERROR'
+
+interface Run {
+  claim_id: string
+  extract: Extract
+  reconcile: Reconcile
+  pipeline: { blockers: string[]; warnings: string[]; extract_review: string[]; source: string }
+  opinion: unknown
+  opinion_md: string
+  claim_input: unknown
+  edits_log?: EditLogEntry[]
+}
+
+interface Extract {
+  claim_lines: ClaimLine[]
+  claim_totals: ClaimTotals
+  deduction_form?: DeductionForm
+  review: string[]                                  // 문서 전체에 걸린 확인 사유
+  checks: { lines_ok: boolean; continuity_ok: boolean; required_ok: boolean; totals_ok: boolean }
+  source: string
+  port: string
+  port_tz: string                                   // IANA 시간대 (예: "Asia/Singapore")
+}
+
+interface ClaimLine {
+  id: string                // "e1" 추출 · "h1" 사람이 추가 · 공제형은 계산된 기간 줄
+  line_no: number
+  start: KstIso; end: KstIso
+  description: string
+  counted_ratio: Ratio
+  rate_factor?: RateFactor  // 없으면 1
+  hours: Hours; hours_counted: Hours
+  quote: string | null; page: number | null
+  arith_mismatch: boolean
+  review: string[]
+  source?: string           // "rule" | "llm" | "human" …
+  derived?: boolean         // 공제형의 계산된 기간 줄(읽기 전용)
+  source_id?: string        // 공제형: "gross" | "d1" | "a1"
+}
+
+interface ClaimTotals {
+  laytime_start: KstIso; laytime_end: KstIso
+  used_h: Hours; allowance_h: Hours; over_h: Hours; billed_h: Hours
+  rate_per_day_cents: Cents; amount_cents: Cents
+  amount_quote: { quote: string; page: number }
+  arith_mismatch: boolean
+}
+
+interface DeductionForm {
+  gross: { start: KstIso; end: KstIso; hours: Hours; quote: string; page: number }
+  items: { id: string; kind: 'deduction' | 'addition'; start: KstIso; end: KstIso; hours: Hours; percent: Percent;
+           rate_factor: RateFactor; description: string; quote: string; page: number }[]
+  net_hours: Hours; net_quote: string; net_page: number
+}
+
+interface Reconcile {
+  status: Status
+  claimed: { laytime_start: KstIso; laytime_end: KstIso; used_h: Hours; over_h: Hours; rate_per_day_cents: Cents; amount_cents: Cents }
+  recalculated: { laytime_start: KstIso | null; start_basis: string | null; laytime_end: KstIso | null; laytime_expiry: KstIso | null;
+                  used_h: Hours | null; over_h: Hours | null; rate_per_day_cents: Cents | null; amount_cents: Cents | null }
+  total_diff_cents: Cents | null
+  findings: { type: string; line_nos: number[]; hours_diff: Hours; amount_impact_cents: Cents; depends_on: string | null; alternatives: unknown[] }[]
+  unexplained: { kind: string; line_nos: number[]; hours: Hours }[]
+  under_claims: unknown[]
+  nego_points: { doc_id: string; seq: number; kind: string; start: KstIso; end: KstIso; hours: Hours; hours_in_laytime: Hours;
+                 reason: string; basis: string; in_default: boolean; strength: '강' | '약' | string; reduce_cents?: Cents; quote?: string }[]
+}
+
+interface Item {            // items(run): 이미 중요한 순서
+  kind: 'blocker' | 'pairing' | 'extract' | 'unexplained' | 'finding'
+  reason: string            // 코드 → 화면 문구는 REASON · FINDING 표
+  id?: string               // 줄 · 공제 줄 id 또는 "gross"
+  page?: number; quote?: string; hours?: Hours; amount_impact_cents?: Cents
+}
+
+type Edit =
+  // 시간형 문서
+  | { op: 'set_line'; id: string; field: 'start' | 'end' | 'counted_ratio' | 'rate_factor' | 'hours' | 'hours_counted' | 'description'; from?: unknown; to: unknown; reason?: string }
+  | { op: 'add_line'; to: Partial<ClaimLine> & { id: string; start: string; end: string }; reason?: string }
+  | { op: 'delete_line'; id: string; reason?: string }
+  | { op: 'set_total'; field: keyof ClaimTotals; from?: unknown; to: unknown; reason?: string }
+  // 공제형 문서
+  | { op: 'set_item'; id: string; field: string; from?: unknown; to: unknown; reason?: string }
+  | { op: 'add_item'; to: { id: string; kind: 'deduction' | 'addition'; start: string; end: string; percent: Percent; rate_factor: RateFactor; description: string }; reason?: string }
+  | { op: 'delete_item'; id: string; reason?: string }
+  | { op: 'set_gross'; field: 'start' | 'end' | 'hours'; from?: unknown; to: unknown; reason?: string }
+  // 둘 다
+  | { op: 'confirm'; id: string }                   // 줄 · 공제 줄 id, "gross", 또는 extract.review의 사유 문자열
+// 시각 입력(to)은 KST ISO 또는 "YYYY-MM-DD HH:MM"(항구 현지 시각, port_tz). 서버가 KST ISO로 바꿔 저장.
+// 서버가 채움: by(로그인 사용자), at(KST ISO)
+
+type EditLogEntry = Edit & { by: string; at: KstIso; applied: boolean; error: string | null; before: unknown }
+
+interface Choices { concede: string[]; claim_nego: string[] }   // concede: finding type, claim_nego: "<doc_id>#<seq>"
+// 기본: 모두 다툼(concede = []), 감액 후보는 주장 안 함(claim_nego = [])
+
+interface Scenario {
+  amount_cents: Cents | null        // 이 조합으로 낼 금액 (대조 ERROR면 null, 이유는 notes)
+  undisputed_cents: Cents | null    // 다툼 없는 몫 — 먼저 지급 가능
+  exposure_cents: Cents | null      // 선주가 나중에 늘릴 수 있는 몫 — 지급 기준 아님
+  recalculated_cents: Cents | null; claimed_cents: Cents
+  used_h: Hours | null; over_h: Hours | null; laytime_expiry: KstIso | null
+  choices: Choices
+  per_item: { key: string; amount_impact_cents_alone: Cents }[]   // 하나만 바꿨을 때. 합하지 않음
+  notes: string[]
+}
+
+interface SavedScenario { name: string; choices: Choices; by: string; at: KstIso }
+
+interface ClaimSummary {   // GET /claims (서버가 run에서 뽑아 만듦)
+  claim_id: string; vessel: string; owner: string; port: string; port_tz: string; received_at: KstIso; cp_ref: string | null
+  status: Status; claimed_cents: Cents; recalculated_cents: Cents | null; diff_cents: Cents | null; items: number
+  docs_missing: DocKind[]   // 검토에 필요한 서류 중 없는 것
+}
+
+type DocKind = 'invoice' | 'laytime' | 'sof' | 'nor' | 'lop'   // 필요한 서류: invoice · laytime · sof · nor
+interface ClaimDocument { kind: DocKind; name: string; at: KstIso; by: string | null }   // run.documents[]
+
+interface Receipt {
+  no: number; name: string; form: 'pdf' | 'eml' | 'txt' | 'paste'; at: KstIso; by: string
+  status: 'extracting' | 'done' | 'error'
+  kind: DocKind | null; claimId: string | null
+  result: 'new' | 'attached' | null       // 새 청구를 만듦 / 기존 청구에 붙음
+  error: 'kind' | 'empty' | 'duplicate' | 'nomatch' | null
+}
+
+interface ContractTerms {  // 제안: run.contract (§8)
+  cps: string[]            // 연결된 C/P 문서 번호
+  terms: { key: 'laytime_total_h' | 'demurrage_rate_per_day' | 'nor_notice_h' | 'weather'; value: unknown; state: 'ok' | 'review' | 'missing'; edited: boolean }[]
+}
+```
+
+목업 JSON에는 화면용 칸 `vessel` · `owner` · `received_at` · `cp_ref` · `documents` · `synthetic`이 run 바로 아래 있습니다. 서버는 `ClaimSummary`로 주거나, run에 같은 이름으로 붙여 주면 됩니다.
+
+## 6. 화면 표시 규칙
+
+- 금액: 센트 정수 → `USD 12,345.67`(`usd()`). `null`은 `—`.
+- 시각: 받은 KST ISO를 KST로 보이고, 항구 시간대(`port_tz`)가 KST와 다르면 아래 줄에 「현지」 시각을 함께 보입니다.
+- 고치기 칸의 시각 입력은 항구 현지 `YYYY-MM-DD HH:MM`이고, 그대로 `to`에 넣어 보냅니다. 바꾸는 일은 서버가 합니다.
+- 대조를 막는 이유(`pipeline.blockers`)가 있거나 상태가 ERROR면, 요약 맨 위에 경고를 띄우고 금액 칸을 모두 비웁니다.
+- 공제형(`extract.deduction_form`이 있는 청구)은 「총 기간 + 공제 · 가산 줄」을 고칩니다. 기간 줄(`derived`)은 읽기 전용으로 보입니다.
+- 고친 줄 · 칸에는 「고침」 표시가 남습니다. `edits_log`에서 적용된 것만 셉니다.
+
+## 7. 기밀
+
+- `quote`(원문 인용)와 문서 미리보기는 **권한 있는 사용자의 이 화면에만** 보입니다.
+  - 지금은 지불 담당(`payer`) 역할 메뉴에만 있습니다(`src/lib/workspace.js` `NAV`).
+  - 서버도 같은 권한 검사를 해야 합니다. `GET /claims/{id}/run` · `/items`는 지불 담당만 부를 수 있게 합니다.
+- 인용 · 문서 내용을 **로그, 분석 도구, 오류 리포트(예: 오류 수집 서비스의 breadcrumb · 요청 본문)에 보내지 않습니다.**
+  - 프론트는 `console.log`로 인용을 찍지 않습니다.
+  - 서버 접근 로그에도 요청 · 응답 본문을 남기지 않습니다.
+- 청구서 · SOF · 계약서 원문을 **외부 AI나 클라우드 OCR로 보내지 않습니다.** 추출과 판독은 사내(로컬) 파이프라인에서만 합니다.
+- 문서 쪽 이미지를 붙일 때:
+  - 인증된 요청으로만 받습니다(예: `GET /claims/{id}/pages/{page}`). 공개 URL이나 CDN 캐시를 쓰지 않습니다.
+  - 화면을 떠나면 메모리에서 버립니다.
+- 목업 데이터는 모두 합성(SYNTHETIC)입니다. 실제 청구서 · SOF · 계약서를 목업에 넣지 않습니다.
+
+## 8. 계약 조건 연결 (목업은 화면끼리, 진짜는 서버)
+
+- **지금(목업):** 청구 검토의 「계약 조건」은 계약 담당 화면 저장소(`src/state/useContract.js`)를 **선박명으로 직접 읽습니다**(`contractTermsOf`).
+  - 계약 담당이 계약 문서 화면에서 값을 고치면 지불 담당 화면에 바로 보입니다.
+  - 계약 담당이 아직 C/P를 등록하지 않았으면 「계약 담당 미등록」입니다.
+  - 청구서 값(허용 시간 · 체선료율)과 다르면 「다름」으로 **표시만** 합니다. 바뀐 값으로 다시 계산하지 않습니다.
+  - 청구 목업의 선박 · 선주 · 체선료율 · 허용 시간은 계약 화면 목업(`src/mock/contract`)의 C/P와 맞췄습니다(테스트로 확인).
+- **진짜 연결은 서버 몫입니다.**
+  1. 계약 담당 확정값을 저장합니다.
+  2. 청구와 C/P를 짝짓습니다.
+  3. 청구 대조(D-MIN-claim)가 그 값을 씁니다.
+  4. 계약 값이 바뀌면 관련 청구를 다시 대조합니다.
+  5. 권한을 검사합니다.
+  - 화면은 `run.contract`(위 `ContractTerms`)를 받아 그리기만 합니다.
+- **서버를 만들기 전에 기획에서 정할 것**
+  1. 청구와 C/P를 무엇으로 짝짓는지(C/P 번호 · 선박명 · 항차 · 선주), 짝이 애매하거나 여럿이면 누가 고르는지
+  2. 계약 담당의 「검토 남음」 값을 청구 대조에 쓰는지, 확정될 때까지 막는지
+  3. 청구 검토 뒤에 계약 값이 바뀌면 이미 만든 시나리오 · 의견서를 어떻게 하는지(다시 대조 · 알림 · 그대로)
+  4. 스케줄러의 예상 체선료(접안 계획)와 실제 청구를 비교해 보여 줄지
+- **알려진 어긋남(목업):** 계약 화면 목업의 Laydays는 기준 시각(2025-11-09) 뒤(11-10~16)인데, 청구는 그 전에 끝난 항차(10월~11월 초)로 만들었습니다. 계약 조건 값만 연결하고 날짜는 맞추지 않았습니다.

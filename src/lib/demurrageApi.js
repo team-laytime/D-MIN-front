@@ -1,0 +1,149 @@
+// 체선료 청구 검토 가짜 API 층. 화면은 이 파일의 함수만 부른다. 서버가 생기면 이 파일만 fetch로 갈아 끼운다(docs/demurrage-review-api.md).
+// 가짜 서버가 들고 있는 것: 원래 추출(목업 JSON), 청구마다 고치기 목록 전체, 저장한 시나리오(이름 + choices). 계산 결과는 들고 있지 않고 부를 때마다 다시 만든다.
+// 목업 rerun은 줄 값 · 점검만 바뀌고 대조 상태(reconcile)는 고정이다.
+import { REQUIRED_DOCS, applyEdits as rerun, detectDoc, itemsOf, scenarioOf } from './demurrage.js'
+
+/**
+ * @typedef {{ id: string, line_no: number, start: string, end: string, description: string, counted_ratio: 0|0.5|1, rate_factor?: 1|0.5|0,
+ *   hours: number, hours_counted: number, quote: string|null, page: number|null, arith_mismatch: boolean, review: string[],
+ *   source?: string, derived?: boolean, source_id?: string, confirmed?: boolean }} ClaimLine
+ * @typedef {{ op: string, id?: string, field?: string, from?: any, to?: any, reason?: string, by?: string, at?: string }} Edit
+ * @typedef {Edit & { applied: boolean, error: string|null, before: any }} EditLogEntry
+ * @typedef {{ kind: 'blocker'|'pairing'|'extract'|'unexplained'|'finding', reason: string, id?: string, page?: number, quote?: string, hours?: number, amount_impact_cents?: number }} Item
+ * @typedef {{ concede: string[], claim_nego: string[] }} Choices
+ * @typedef {{ claim_id: string, extract: object, reconcile: object, pipeline: object, opinion: object, opinion_md: string, claim_input: object, edits_log?: EditLogEntry[] }} Run
+ */
+
+const MOCK = Object.values(import.meta.glob('../mock/demurrage/SYN-DC-*.json', { eager: true, import: 'default' }))
+// 올리면 붙는 미리 만든 결과: 새 청구(SYN-DC-2506) · SOF를 받은 뒤의 청구(SYN-DC-2505-sof)
+const POOL = Object.fromEntries(Object.entries(import.meta.glob('../mock/demurrage/pool/*.json', { eager: true, import: 'default' })).map(([p, v]) => [p.split('/').pop().replace('.json', ''), v]))
+const EXTRACT_MS = 1800
+const LATENCY = 250
+const wait = (v) => new Promise((ok) => setTimeout(() => ok(structuredClone(v)), LATENCY))
+const fail = (msg) => new Promise((_, no) => setTimeout(() => no(new Error(msg)), LATENCY))
+
+// 시연 시계: 계약 화면과 같이 상단 기준 시각(2025-11-09 09:00 KST)에서 화면을 연 뒤 흐른 만큼
+const T0 = Date.parse('2025-11-09T09:00:00+09:00')
+const OPENED = Date.now()
+const nowIso = () => `${new Date(T0 + Date.now() - OPENED + 9 * 3600e3).toISOString().slice(0, 19)}+09:00`
+
+let db
+let gen = 0 // 시연 초기화 횟수: 초기화 전에 시작한 「추출 중」이 끝나도 새 저장소에 붙지 않게
+/** 가짜 서버 저장소를 처음으로(시연 초기화) */
+export function resetMock() {
+  gen++
+  db = { claims: Object.fromEntries(MOCK.map(({ seed_edits, ...run }) => [run.claim_id, { original: run, edits: seed_edits ?? [], scenarios: [], documents: run.documents }])), receipts: [], seq: 0 }
+  emit()
+}
+// 바뀜 알림(목업 전용): 「추출 중」이 끝나면 화면이 다시 불러온다. 서버가 붙으면 GET /receipts 폴링이나 SSE로 바꾼다.
+const listeners = new Set()
+const emit = () => listeners.forEach((l) => l())
+export const onChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn) }
+resetMock()
+
+function current(id) {
+  const c = db.claims[id]
+  if (!c) return null
+  const { extract, log } = rerun(c.original.extract, c.edits)
+  return { ...c.original, documents: c.documents, extract, edits_log: log }
+}
+const has = (id) => Boolean(db.claims[id])
+
+/** GET /claims */
+export function listClaims() {
+  return wait(Object.keys(db.claims).map((id) => {
+    const r = current(id)
+    const rc = r.reconcile
+    return { claim_id: id, synthetic: r.synthetic, vessel: r.vessel, owner: r.owner, port: r.extract.port, port_tz: r.extract.port_tz, received_at: r.received_at, cp_ref: r.cp_ref,
+      status: rc.status, claimed_cents: rc.claimed.amount_cents, recalculated_cents: rc.recalculated.amount_cents, diff_cents: rc.total_diff_cents, items: itemsOf(r).length,
+      docs_missing: REQUIRED_DOCS.filter((k) => !r.documents.some((d) => d.kind === k)) }
+  }).sort((a, b) => (b.received_at ?? '').localeCompare(a.received_at ?? '')))
+}
+/** GET /claims/{id}/run → Run(+edits_log) */
+export const getRun = (id) => (has(id) ? wait(current(id)) : fail('청구를 찾지 못함'))
+/** GET /claims/{id}/items → Item[] (중요한 순서) */
+export const getItems = (id) => (has(id) ? wait(itemsOf(current(id))) : fail('청구를 찾지 못함'))
+/** GET /claims/{id}/edits */
+export const getEdits = (id) => (has(id) ? wait(current(id).edits_log) : fail('청구를 찾지 못함'))
+/**
+ * POST /claims/{id}/edits: 고치기를 목록 끝에 붙이고(by · at은 서버가 채움) 원래 추출 + 전체 목록으로 다시 부른다.
+ * @returns {Promise<{ run: Run, results: EditLogEntry[] }>} results = 이번에 보낸 고치기의 결과
+ */
+export function applyEdits(id, edits, by) {
+  if (!has(id)) return fail('청구를 찾지 못함')
+  const at = nowIso()
+  const n = db.claims[id].edits.length
+  db.claims[id].edits.push(...edits.map((e) => ({ ...e, by, at })))
+  const run = current(id)
+  return wait({ run, results: run.edits_log.slice(n) })
+}
+/** POST /claims/{id}/scenarios */
+export const runScenario = (id, choices) => (has(id) ? wait(scenarioOf(current(id), choices)) : fail('청구를 찾지 못함'))
+/** GET /claims/{id}/scenarios/saved → [{name, choices, by, at}] */
+export const listScenarios = (id) => (has(id) ? wait(db.claims[id].scenarios) : fail('청구를 찾지 못함'))
+/** PUT /claims/{id}/scenarios/saved: 같은 이름이면 바꾼다. choices = null이면 그 이름을 지운다 */
+export function saveScenario(id, name, choices, by) {
+  if (!has(id)) return fail('청구를 찾지 못함')
+  const rest = db.claims[id].scenarios.filter((s) => s.name !== name)
+  db.claims[id].scenarios = choices ? [...rest, { name, choices, by, at: nowIso() }] : rest
+  return wait(db.claims[id].scenarios)
+}
+
+/**
+ * POST /claims/receive: 선주 메일 · 파일을 받는다. 받은 건마다 접수(receipt)가 생기고, 「추출 중」 뒤 서버가 종류를 판정해
+ *   청구서 · laytime 계산서 → 새 청구(이미 있는 청구면 그 청구에 붙임), SOF · NOR · 항의서 → 선박명 · 청구 번호로 찾은 청구에 붙임.
+ * items = [{ name, size?, text? }] (파일이면 name · size, 붙여 넣은 메일이면 text), target = { claimId, kind } (청구 검토의 「올리기」)
+ * 목업은 파일 내용을 읽지 않고 파일 이름(붙여 넣기는 본문)으로 판정해 미리 만든 결과(POOL)를 붙인다.
+ */
+export function receive(items, by, target = null) {
+  const at = nowIso()
+  const made = items.map(({ name, size, text }) => {
+    const form = text != null ? 'paste' : (name.toLowerCase().split('.').pop() === 'eml' ? 'eml' : name.toLowerCase().endsWith('.txt') ? 'txt' : 'pdf')
+    const title = text != null ? text.trim().split('\n')[0].slice(0, 80) : name
+    const key = text != null ? `paste:${text.trim()}` : name
+    // shortcut: 파일 이름이 같으면 중복으로 본다. 서버가 붙으면 내용 해시로 본다.
+    const dup = db.receipts.some((r) => r.status !== 'error' && r.key === key) || Object.values(db.claims).some((c) => c.documents.some((d) => d.name === name))
+    const empty = text != null ? !text.trim() : size === 0
+    const r = { no: ++db.seq, name: title, key, form, at, by, status: 'extracting', kind: target?.kind ?? null, claimId: target?.claimId ?? null, result: null, error: null }
+    if (dup || empty) Object.assign(r, { status: 'error', error: dup ? 'duplicate' : 'empty' })
+    db.receipts.push(r)
+    if (r.status === 'extracting') {
+      const g = gen
+      setTimeout(() => { if (g === gen) { settle(r, text ?? name); emit() } }, EXTRACT_MS)
+    }
+    return r
+  })
+  emit()
+  return wait(made)
+}
+
+const vesselIn = (probe) => Object.values(db.claims).find((c) => probe.includes(c.original.claim_id) || probe.includes(c.original.vessel.split(' ').pop()))
+function settle(r, probe) {
+  const P = probe.toUpperCase()
+  const kind = r.kind ?? detectDoc(probe)
+  if (!kind) return Object.assign(r, { status: 'error', error: 'kind' })
+  const doc = { kind, name: r.form === 'paste' ? `메일 본문: ${r.name}` : r.name, at: r.at, by: r.by }
+  const found = r.claimId ? db.claims[r.claimId] : vesselIn(P)
+  if (kind === 'invoice' || kind === 'laytime') {
+    if (found) { found.documents = [...found.documents, doc]; return Object.assign(r, { status: 'done', kind, claimId: found.original.claim_id, result: 'attached' }) }
+    // 새 청구: 미리 만든 결과 중 선박명이 맞는 것, 없으면 아직 안 쓴 첫 결과
+    const free = Object.entries(POOL).filter(([k, v]) => !k.endsWith('-sof') && !db.claims[v.claim_id])
+    const hit = free.find(([, v]) => P.includes(v.vessel.split(' ').pop())) ?? free[0]
+    if (!hit) return Object.assign(r, { status: 'error', error: 'pool', kind })
+    const run = { ...structuredClone(hit[1]), received_at: r.at }
+    // 메일(eml · 붙여 넣기)은 첨부가 다 같이 온 것으로, 파일 하나면 그 파일만 받은 것으로 본다
+    const documents = r.form === 'eml' || r.form === 'paste' ? run.documents.map((d) => ({ ...d, at: r.at, by: r.by })) : [doc]
+    db.claims[run.claim_id] = { original: run, edits: [], scenarios: [], documents }
+    return Object.assign(r, { status: 'done', kind, claimId: run.claim_id, result: 'new' })
+  }
+  if (!found) return Object.assign(r, { status: 'error', error: 'nomatch', kind })
+  const id = found.original.claim_id
+  found.documents = [...found.documents.filter((d) => !(d.kind === kind && r.claimId)), doc]
+  // SOF가 없어 막혀 있던 청구는 SOF를 받으면 서버가 다시 대조한다 → 미리 만든 대조 결과로 바꾼다(고친 기록은 그대로)
+  if (kind === 'sof' && POOL[`${id}-sof`]) found.original = { ...structuredClone(POOL[`${id}-sof`]), received_at: found.original.received_at }
+  return Object.assign(r, { status: 'done', kind, claimId: id, result: 'attached' })
+}
+/** GET /receipts (최근 받은 순) */
+export const listReceipts = () => wait([...db.receipts].reverse())
+/** DELETE /receipts/{no}: 예외 접수 지우기 */
+export function removeReceipt(no) { db.receipts = db.receipts.filter((r) => r.no !== no); emit(); return wait(null) }

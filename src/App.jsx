@@ -12,6 +12,8 @@ import Activity from './screens/Activity.jsx'
 import Schedule from './screens/Schedule.jsx'
 import ContractDocs from './screens/ContractDocs.jsx'
 import ContractTerms from './screens/ContractTerms.jsx'
+import ClaimList from './screens/ClaimList.jsx'
+import ClaimReview from './screens/ClaimReview.jsx'
 import VesselDrawer from './screens/VesselDrawer.jsx'
 import Tour from './screens/Tour.jsx'
 
@@ -24,8 +26,8 @@ export default function App() {
   if (new URLSearchParams(window.location.search).get('view') === 'admin') return <Admin onLogout={() => { const url = new URL(window.location.href); url.searchParams.delete('view'); window.location.assign(url) }} />
   if (!role) return <Login />
   let screen
-  // 확정 일정 · 계약 문서 화면은 데이터셋 없이 열린다.
-  const opensWithoutDataset = ['ops', 'docs', 'terms'].includes(tab)
+  // 확정 일정 · 계약 문서 · 체선료 청구 화면은 데이터셋 없이 열린다.
+  const opensWithoutDataset = ['ops', 'docs', 'terms', 'claims', 'claim'].includes(tab)
   if (result.loading && !opensWithoutDataset) {
     screen = <div className="screen-body" />
   } else if (NEEDS_RESULT.includes(tab) && result.error) {
@@ -41,6 +43,8 @@ export default function App() {
       ops: <Schedule />,
       docs: <ContractDocs />,
       terms: <ContractTerms />,
+      claims: <ClaimList />,
+      claim: <ClaimReview />,
     }[tab]
   }
   return (

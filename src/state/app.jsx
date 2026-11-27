@@ -12,6 +12,7 @@ import { diffScen } from '../lib/scenDiff.js'
 import { ROLES, activePlan, canUse, groupOf, logActivity, nowText, recordChange, resetWorkspace, restoreAlertStatus, setAlertStatus, setRole, useWorkspace, ws } from '../lib/workspace.js'
 import { TOUR as TOUR_ALL } from '../tour.js'
 import { resetContract } from './useContract.js'
+import { resetDemurrage } from './useDemurrage.js'
 
 const TOUR = TOUR_ALL.filter((s) => groupOf(s.tab === 'risk' ? 'compare' : s.tab)).map((s) => (s.tab === 'risk' ? { ...s, tab: 'compare' } : s))
 
@@ -371,6 +372,7 @@ export function AppProvider({ children }) {
     setCalc({ sims: [], version: 0, error: null, running: false, at: null })
     resetWorkspace()
     resetContract() // 11-26 계약 문서 담당 화면(문서 등록 · 추출값 검토)도 처음으로
+    resetDemurrage() // 11-27 체선료 청구 화면(고치기 · 저장 시나리오)도 처음으로
     setChecks({})
     setMailDecision(null)
     setWhatIf({})

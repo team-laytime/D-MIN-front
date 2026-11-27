@@ -1,0 +1,250 @@
+{
+ "claim_id": "SYN-DC-2502",
+ "synthetic": true,
+ "vessel": "SYN DENEB",
+ "owner": "SYN Keppelview Product Tankers Pte. Ltd.",
+ "received_at": "2025-11-05T15:40:00+09:00",
+ "cp_ref": "SYN-CP-303",
+ "documents": [
+  {
+   "kind": "invoice",
+   "name": "SYN_DENEB_Demurrage_Invoice.pdf",
+   "at": "2025-11-05T15:40:00+09:00",
+   "by": "선주 메일"
+  },
+  {
+   "kind": "laytime",
+   "name": "SYN_DENEB_Laytime_Statement.pdf",
+   "at": "2025-11-05T15:40:00+09:00",
+   "by": "선주 메일"
+  },
+  {
+   "kind": "sof",
+   "name": "SYN_DENEB_SOF.pdf",
+   "at": "2025-11-05T15:40:00+09:00",
+   "by": "선주 메일"
+  },
+  {
+   "kind": "nor",
+   "name": "SYN_DENEB_NOR.pdf",
+   "at": "2025-11-05T15:40:00+09:00",
+   "by": "선주 메일"
+  }
+ ],
+ "extract": {
+  "claim_lines": [
+   {
+    "id": "e1",
+    "line_no": 1,
+    "start": "2025-10-11T02:00:00+09:00",
+    "end": "2025-10-11T08:00:00+09:00",
+    "description": "Laytime commenced",
+    "counted_ratio": 1,
+    "rate_factor": 1,
+    "hours": 6.0,
+    "hours_counted": 6.0,
+    "quote": "11 Oct 2025 0200 - 11 Oct 2025 0800  Laytime commenced  6.00",
+    "page": 2,
+    "arith_mismatch": false,
+    "review": [],
+    "source": "rule"
+   },
+   {
+    "id": "e2",
+    "line_no": 2,
+    "start": "2025-10-11T08:00:00+09:00",
+    "end": "2025-10-11T11:00:00+09:00",
+    "description": "Shifting from anchorage to berth",
+    "counted_ratio": 1,
+    "rate_factor": 1,
+    "hours": 3.0,
+    "hours_counted": 3.0,
+    "quote": "11 Oct 2025 0800 - 11 Oct 2025 1100  Shifting from anchorage to berth  3.00",
+    "page": 2,
+    "arith_mismatch": false,
+    "review": [],
+    "source": "rule"
+   },
+   {
+    "id": "e3",
+    "line_no": 3,
+    "start": "2025-10-11T11:00:00+09:00",
+    "end": "2025-10-12T23:00:00+09:00",
+    "description": "Loading",
+    "counted_ratio": 1,
+    "rate_factor": 1,
+    "hours": 36.0,
+    "hours_counted": 36.0,
+    "quote": "11 Oct 2025 1100 - 12 Oct 2025 2300  Loading  36.00",
+    "page": 2,
+    "arith_mismatch": false,
+    "review": [],
+    "source": "rule"
+   },
+   {
+    "id": "e4",
+    "line_no": 4,
+    "start": "2025-10-12T23:00:00+09:00",
+    "end": "2025-10-13T05:00:00+09:00",
+    "description": "Rain stoppage (half time)",
+    "counted_ratio": 0.5,
+    "rate_factor": 1,
+    "hours": 6.0,
+    "hours_counted": 3.0,
+    "quote": "12 Oct 2025 2300 - 13 Oct 2025 0500  Rain stoppage (half time)  6.00",
+    "page": 3,
+    "arith_mismatch": false,
+    "review": [],
+    "source": "rule"
+   },
+   {
+    "id": "e5",
+    "line_no": 5,
+    "start": "2025-10-13T05:00:00+09:00",
+    "end": "2025-10-14T11:00:00+09:00",
+    "description": "Loading completed, hoses off 1100",
+    "counted_ratio": 1,
+    "rate_factor": 1,
+    "hours": 30.0,
+    "hours_counted": 30.0,
+    "quote": "13 Oct 2025 0500 - 14 Oct 2025 1100  Loading completed, hoses off 1100  30.00",
+    "page": 3,
+    "arith_mismatch": false,
+    "review": [],
+    "source": "rule"
+   }
+  ],
+  "claim_totals": {
+   "laytime_start": "2025-10-11T02:00:00+09:00",
+   "laytime_end": "2025-10-14T11:00:00+09:00",
+   "used_h": 78.0,
+   "allowance_h": 60,
+   "over_h": 18.0,
+   "billed_h": 18.0,
+   "rate_per_day_cents": 2410000,
+   "amount_cents": 1807500,
+   "amount_quote": {
+    "quote": "Demurrage 18.00 hrs @ USD 24,100.00 PDPR = USD 18,075.00",
+    "page": 3
+   },
+   "arith_mismatch": false
+  },
+  "review": [],
+  "checks": {
+   "lines_ok": true,
+   "continuity_ok": true,
+   "required_ok": true,
+   "totals_ok": true
+  },
+  "source": "SYNTHETIC laytime statement + invoice (tesseract + rules)",
+  "port": "Sikka",
+  "port_tz": "Asia/Kolkata"
+ },
+ "reconcile": {
+  "status": "DISPUTED",
+  "claimed": {
+   "laytime_start": "2025-10-11T02:00:00+09:00",
+   "laytime_end": "2025-10-14T11:00:00+09:00",
+   "used_h": 78.0,
+   "over_h": 18.0,
+   "rate_per_day_cents": 2410000,
+   "amount_cents": 1807500
+  },
+  "recalculated": {
+   "laytime_start": "2025-10-11T06:00:00+09:00",
+   "start_basis": "NOR + 0h",
+   "laytime_end": "2025-10-14T11:00:00+09:00",
+   "laytime_expiry": "2025-10-14T00:00:00+09:00",
+   "used_h": 71,
+   "over_h": 11,
+   "rate_per_day_cents": 2410000,
+   "amount_cents": 1104583
+  },
+  "total_diff_cents": 702917,
+  "findings": [
+   {
+    "type": "START_BEFORE_NOR",
+    "line_nos": [
+     1
+    ],
+    "hours_diff": 4,
+    "amount_impact_cents": 401667,
+    "depends_on": null,
+    "alternatives": [],
+    "note": "NOR 2025-10-11 06:00 제출, C/P상 NOR 즉시 기산. 청구는 02:00부터 셈"
+   },
+   {
+    "type": "SHIFT_COUNTED",
+    "line_nos": [
+     2
+    ],
+    "hours_diff": 3,
+    "amount_impact_cents": 301250,
+    "depends_on": null,
+    "alternatives": [],
+    "note": "정박지 → 선석 이동 시간은 C/P상 산입하지 않음"
+   }
+  ],
+  "unexplained": [],
+  "under_claims": [
+   {
+    "kind": "WEATHER_FULL",
+    "line_nos": [
+     4
+    ],
+    "hours": 3,
+    "amount_cents": 301250,
+    "reason": "비 정지 6시간을 절반만 셈 — 계약상 전부 셀 수도 있음"
+   }
+  ],
+  "nego_points": [
+   {
+    "doc_id": "SYN-SOF-2502",
+    "seq": 1,
+    "kind": "PUMP_SLOW",
+    "start": "2025-10-12T03:00:00+09:00",
+    "end": "2025-10-12T09:00:00+09:00",
+    "hours": 6,
+    "hours_in_laytime": 0,
+    "reason": "선적 펌프 압력이 보증값(100 psi)보다 낮았던 구간",
+    "basis": "C/P 펌프 보증 조항(SYNTHETIC Cl. 18)",
+    "in_default": false,
+    "strength": "약",
+    "reduce_cents": 602500,
+    "quote": "0300-0900 Shore reports manifold pressure 72 psi"
+   },
+   {
+    "doc_id": "SYN-SOF-2502",
+    "seq": 2,
+    "kind": "OWNER_DELAY",
+    "start": "2025-10-13T20:00:00+09:00",
+    "end": "2025-10-13T22:00:00+09:00",
+    "hours": 2,
+    "hours_in_laytime": 0,
+    "reason": "선박 서류 미비로 작업 대기",
+    "basis": "C/P 선주 사유 대기 조항(SYNTHETIC Cl. 7)",
+    "in_default": false,
+    "strength": "강",
+    "reduce_cents": 200833,
+    "quote": "2000-2200 Awaiting vessel cargo documents"
+   }
+  ]
+ },
+ "pipeline": {
+  "blockers": [],
+  "warnings": [],
+  "extract_review": [],
+  "source": "SYNTHETIC mock"
+ },
+ "opinion": {
+  "status": "DISPUTED",
+  "pay_cents": 1104583
+ },
+ "opinion_md": "> SYNTHETIC — 합성 데이터로 만든 시연용 의견서입니다.\n\n# Laytime / Demurrage comments — SYN-DC-2502\n\n**Vessel** SYN DENEB · **Owner** SYN Keppelview Product Tankers Pte. Ltd. · **Port** Sikka\n\n## Summary\n\nClaimed **USD 18,075.00**. Our calculation **USD 11,045.83**.\n\n## Points\n\n1. **Laytime commencement** — NOR tendered 11 Oct 0600 hrs; laytime counts from NOR, not from 0200 hrs. (4.00 hrs)\n2. **Shifting** — shifting from anchorage to berth is not to count as laytime. (3.00 hrs)\n\nWe propose to settle the undisputed amount now and discuss the remaining items.",
+ "claim_input": {
+  "invoice": "SYN_DENEB_Demurrage_Invoice.pdf",
+  "laytime_statement": "SYN_DENEB_Laytime_Statement.pdf",
+  "sof": "SYN_DENEB_SOF.pdf",
+  "cp": "SYN-CP-303"
+ }
+}

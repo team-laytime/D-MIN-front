@@ -1,0 +1,99 @@
+/* 체선료 청구 목록 · 청구 검토(지불 담당). 다른 화면과 섞이지 않게 dm- 접두. 색은 theme.css 토큰만 쓴다. */
+.dm-page { display: flex; flex-direction: column; gap: 10px; }
+.dm-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.dm-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: start; }
+.dm-split { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 10px; align-items: start; }
+.dm-state { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 160px; }
+.dm-callout { width: auto; margin: 10px 12px; }
+.dm-page > .dm-callout { margin: 0; }
+.dm-list { margin: 4px 0; padding-left: 18px; }
+.dm-pad { margin: 0; padding: 10px 12px; }
+.dm-list.dm-pad { padding-left: 30px; }
+.dm-when { white-space: nowrap; }
+.dm-page .panel-actions { flex-wrap: nowrap; white-space: nowrap; }
+.dm-views { display: flex; }
+/* 칩은 팀 공통이 모노 글꼴이지만, 이 화면 칩은 한글이 많아 본문 글꼴로(DESIGN.md: 모노에 한글 금지) */
+.dm-page .chip { font-family: var(--sans); letter-spacing: 0; }
+.dm-chip { margin-left: 4px; }
+
+.dm-claims td { vertical-align: top; padding-top: 7px; padding-bottom: 7px; }
+.dm-sum { border: 0; }
+.dm-big .stat-value { font-size: calc(24px * var(--fs)); }
+.dm-big .stat-sub { white-space: normal; }
+
+/* 좁은 화면(1400px 미만)에서는 원문 위치를 표 아래로: 청구 줄 표가 가로로 넘치지 않게 */
+@media (max-width: 1399px) { .dm-split { grid-template-columns: minmax(0, 1fr); } .dm-source { position: static; } }
+.dm-totals { max-width: 720px; }
+
+/* 볼 것 */
+.dm-items { margin: 0; padding: 0; list-style: none; }
+.dm-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--fg); text-align: left; cursor: pointer; }
+.dm-item:hover { background: var(--bg-4); }
+.dm-item.on { background: var(--accent-wash); box-shadow: inset 2px 0 0 var(--accent); }
+.dm-item .chip { flex: none; min-width: 72px; justify-content: center; }
+.dm-item-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; margin-right: auto; }
+
+/* 원문 위치: 목업 문서 미리보기 자리 */
+.dm-source { position: sticky; top: 0; }
+.dm-src { display: flex; flex-direction: column; gap: 8px; }
+.dm-src-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--fg-3); font-size: calc(11.5px * var(--fs)); }
+.dm-src-head b { color: var(--fg); font-weight: 500; }
+.dm-doc { display: flex; flex-direction: column; gap: 7px; padding: 12px; aspect-ratio: 1 / 1.1; border: 1px solid var(--line-3); background: var(--bg-3); overflow: hidden; }
+.dm-doc-mark { color: var(--fg-3); font-size: calc(10.5px * var(--fs)); letter-spacing: 0.04em; }
+.dm-doc-bar { height: 6px; background: var(--line-2); }
+.dm-doc-bar.short { width: 60%; }
+.dm-doc-hit { padding: 4px 6px; outline: 2px solid var(--accent); background: var(--accent-wash); font-family: var(--mono); font-size: calc(11px * var(--fs)); color: var(--fg); word-break: break-word; }
+.dm-quote { margin: 0; padding: 6px 10px; border-left: 2px solid var(--line-3); color: var(--fg); line-height: 1.6; font-family: var(--mono); font-size: calc(12px * var(--fs)); }
+
+/* 청구 줄 */
+.dm-lines td { vertical-align: top; padding-top: 6px; padding-bottom: 6px; }
+.dm-checks { display: inline-flex; gap: 10px; margin-right: 6px; font-size: calc(11px * var(--fs)); }
+.dm-rv { display: flex; flex-direction: column; gap: 1px; }
+.dm-acts { width: 1%; white-space: nowrap; text-align: right; }
+.dm-gross td { background: var(--bg-3); }
+.dm-net td { background: var(--bg-3); font-weight: 600; }
+.dm-totals td:first-child { width: 160px; }
+
+/* 고친 기록 */
+.dm-edits td { vertical-align: top; padding-top: 6px; padding-bottom: 6px; }
+.dm-rej { display: flex; flex-direction: column; gap: 2px; }
+
+/* 시나리오 */
+.dm-choices { margin: 0; padding: 0; list-style: none; }
+.dm-choices li { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+.dm-choices li:last-child { border-bottom: 0; }
+.dm-choice-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin-right: auto; }
+.dm-choice-main b { font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.dm-choices .bp6-segmented-control { flex: none; }
+.dm-save { display: flex; gap: 6px; }
+
+/* 의견서 */
+.dm-md { max-width: 760px; line-height: 1.65; }
+.dm-md h1 { font-size: calc(17px * var(--fs)); margin: 0 0 8px; }
+.dm-md h2 { font-size: calc(14px * var(--fs)); margin: 14px 0 6px; }
+.dm-md blockquote { margin: 0 0 10px; padding: 4px 10px; border-left: 2px solid var(--amber); color: var(--fg-2); }
+.dm-md p, .dm-md ul, .dm-md ol { margin: 0 0 8px; }
+
+.dm-dialog { width: 460px; }
+
+/* 받기: 파일 올리기 · 메일 붙여 넣기 · 받은 문서 */
+.dm-drop { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 112px; padding: 0 12px; border: 1px dashed var(--line-3); color: var(--fg-2); text-align: center; cursor: pointer; }
+.dm-drop:hover, .dm-drop.on { border-color: var(--accent); color: var(--fg); background: var(--accent-wash); }
+.dm-drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dm-file { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.dm-paste { min-height: 88px; resize: vertical; }
+.dm-paste-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.dm-receipts td { vertical-align: top; padding-top: 6px; padding-bottom: 6px; }
+.dm-name { max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-link { margin-left: -6px; font-family: var(--mono); }
+
+/* 받은 서류 · 계약 조건 */
+.dm-docs { margin: 0; padding: 0; list-style: none; }
+.dm-docs li { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 4px 12px; border-bottom: 1px solid var(--line); }
+.dm-docs li:last-child { border-bottom: 0; }
+.dm-docs .st { width: 118px; flex: none; }
+.dm-doc-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; margin-right: auto; }
+.dm-name-in { font-family: var(--mono); }
+.dm-up { position: relative; overflow: hidden; }
+.dm-terms td:first-child { width: 40%; }
+.dm-receipts .dm-rej { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
