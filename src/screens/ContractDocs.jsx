@@ -1,4 +1,4 @@
-// 계약 문서 담당: C/P · recap · 매매 확인서 등록과 등록 문서 목록. recap은 브로커 메일로 오므로 본문 붙여 넣기가 따로 있다.
+// 계약 문서 담당: C/P · recap · 매매계약서 등록과 등록 문서 목록. recap은 브로커 메일로 오므로 본문 붙여 넣기가 따로 있다.
 import { useRef, useState } from 'react'
 import { Alert, Button, Checkbox, Icon, TextArea } from '@blueprintjs/core'
 import { useApp } from '../state/app.jsx'
@@ -54,7 +54,7 @@ export default function ContractDocs() {
           { label: '예외', value: errCount, sub: '다시 넣거나 지우기', tone: 'red' },
         ]} />
         <div className="ct-reg">
-          <Panel code="UPLOAD" title="파일 올리기" desc="C/P · 매매 확인서 · recap 파일 (PDF, 스캔 PDF, docx, eml, txt)" pad>
+          <Panel code="UPLOAD" title="파일 올리기" desc="C/P · 매매계약서 · recap 파일 (PDF, 스캔 PDF, docx, eml, txt)" pad>
             <label className={`ct-drop ${drag ? 'on' : ''}`}
               onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
               onDrop={(e) => { e.preventDefault(); files(e.dataTransfer.files) }}>

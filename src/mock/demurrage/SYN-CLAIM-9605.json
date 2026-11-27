@@ -1,0 +1,317 @@
+{
+ "claim_id": "SYN-CLAIM-9605",
+ "extract": {
+  "claim_id": "SYN-CLAIM-9605",
+  "source": "rule",
+  "llm_tried": false,
+  "llm": null,
+  "port": "KRUSN",
+  "port_source": "sof",
+  "port_tz": "Asia/Seoul",
+  "claim_lines": [
+   {
+    "line_no": 1,
+    "start": "2025-10-27T13:45:00+09:00",
+    "end": "2025-10-27T17:51:00+09:00",
+    "description": "laytime",
+    "counted_ratio": 1.0,
+    "rate_factor": 1.0,
+    "hours": 4.1,
+    "hours_counted": 4.1,
+    "quote": "Laytime commenced 27.10.25 13:45 completed 29.10.25 12:21 Total time elapsed 1d 22h 36m",
+    "page": 1,
+    "arith_mismatch": false,
+    "review": [],
+    "derived": true,
+    "source_id": "gross"
+   },
+   {
+    "line_no": 2,
+    "start": "2025-10-27T17:51:00+09:00",
+    "end": "2025-10-27T19:51:00+09:00",
+    "description": "Shifting anchorage to berth",
+    "counted_ratio": 0.0,
+    "rate_factor": 1.0,
+    "hours": 2.0,
+    "hours_counted": 0.0,
+    "quote": "1 27.10.25 17:51 27.10.25 19:51 0d 02h 00m 100% Shifting anchorage to berth",
+    "page": 1,
+    "arith_mismatch": false,
+    "review": [],
+    "derived": true,
+    "source_id": "d1"
+   },
+   {
+    "line_no": 3,
+    "start": "2025-10-27T19:51:00+09:00",
+    "end": "2025-10-28T03:33:00+09:00",
+    "description": "laytime",
+    "counted_ratio": 1.0,
+    "rate_factor": 1.0,
+    "hours": 7.7,
+    "hours_counted": 7.7,
+    "quote": "Laytime commenced 27.10.25 13:45 completed 29.10.25 12:21 Total time elapsed 1d 22h 36m",
+    "page": 1,
+    "arith_mismatch": false,
+    "review": [],
+    "derived": true,
+    "source_id": "gross"
+   },
+   {
+    "line_no": 4,
+    "start": "2025-10-28T03:33:00+09:00",
+    "end": "2025-10-28T04:33:00+09:00",
+    "description": "Stoppage - bad weather",
+    "counted_ratio": 0.5,
+    "rate_factor": 1.0,
+    "hours": 1.0,
+    "hours_counted": 0.5,
+    "quote": "2 28.10.25 03:33 28.10.25 07:27 0d 03h 54m 50% Stoppage - bad weather",
+    "page": 1,
+    "arith_mismatch": false,
+    "review": [],
+    "derived": true,
+    "source_id": "d2"
+   },
+   {
+    "line_no": 5,
+    "start": "2025-10-28T04:33:00+09:00",
+    "end": "2025-10-28T06:45:00+09:00",
+    "description": "Stoppage - vessel pump trouble (during bad weather)",
+    "counted_ratio": 0.0,
+    "rate_factor": 1.0,
+    "hours": 2.2,
+    "hours_counted": 0.0,
+    "quote": "3 28.10.25 04:33 28.10.25 06:45 0d 02h 12m 100% Stoppage - vessel pump trouble (during bad weather)",
+    "page": 1,
+    "arith_mismatch": false,
+    "review": [],
+    "derived": true,
+    "source_id": "d3"
+   },
+   {
+    "line_no": 6,
+    "start": "2025-10-28T06:45:00+09:00",
+    "end": "2025-10-28T07:27:00+09:00",
+    "description": "Stoppage - bad weather",
+    "counted_ratio": 0.5,
+    "rate_factor": 1.0,
+    "hours": 0.7,
+    "hours_counted": 0.35,
+    "quote": "2 28.10.25 03:33 28.10.25 07:27 0d 03h 54m 50% Stoppage - bad weather",
+    "page": 1,
+    "arith_mismatch": false,
+    "review": [],
+    "derived": true,
+    "source_id": "d2"
+   },
+   {
+    "line_no": 7,
+    "start": "2025-10-28T07:27:00+09:00",
+    "end": "2025-10-29T12:21:00+09:00",
+    "description": "laytime",
+    "counted_ratio": 1.0,
+    "rate_factor": 1.0,
+    "hours": 28.9,
+    "hours_counted": 28.9,
+    "quote": "Laytime commenced 27.10.25 13:45 completed 29.10.25 12:21 Total time elapsed 1d 22h 36m",
+    "page": 1,
+    "arith_mismatch": false,
+    "review": [],
+    "derived": true,
+    "source_id": "gross"
+   }
+  ],
+  "claim_totals": {
+   "laytime_start": "2025-10-27T13:45:00+09:00",
+   "laytime_end": "2025-10-29T12:21:00+09:00",
+   "used_h": 41.55,
+   "allowance_h": 18.0,
+   "over_h": 23.55,
+   "billed_h": 23.55,
+   "rate_per_day_cents": 5325000,
+   "amount_cents": 5225156,
+   "amount_quote": {
+    "quote": "Demurrage 0d 23h 33m @ USD 53,250 PDPR pro rata = USD 52,251.56",
+    "page": 1
+   },
+   "arith_mismatch": false,
+   "evidence": {
+    "rate_per_day_cents": {
+     "quote": "Charterers SYN Petrochem Charterers Rate of demurrage USD 53,250 PDPR",
+     "page": 1
+    },
+    "used_h": {
+     "quote": "Net time used 1d 17h 33m",
+     "page": 1
+    },
+    "allowance_h": {
+     "quote": "Laytime allowed 0d 18h 00m",
+     "page": 1
+    },
+    "over_h": {
+     "quote": "Time on demurrage 0d 23h 33m",
+     "page": 1
+    },
+    "billed_h": {
+     "quote": "Demurrage 0d 23h 33m @ USD 53,250 PDPR pro rata = USD 52,251.56",
+     "page": 1
+    },
+    "amount_cents": {
+     "quote": "Demurrage 0d 23h 33m @ USD 53,250 PDPR pro rata = USD 52,251.56",
+     "page": 1
+    },
+    "laytime_start": {
+     "quote": "Laytime commenced 27.10.25 13:45 completed 29.10.25 12:21 Total time elapsed 1d 22h 36m",
+     "page": 1
+    },
+    "laytime_end": {
+     "quote": "Laytime commenced 27.10.25 13:45 completed 29.10.25 12:21 Total time elapsed 1d 22h 36m",
+     "page": 1
+    }
+   }
+  },
+  "deduction_form": {
+   "gross": {
+    "start": "2025-10-27T13:45:00+09:00",
+    "end": "2025-10-29T12:21:00+09:00",
+    "hours": 46.6,
+    "quote": "Laytime commenced 27.10.25 13:45 completed 29.10.25 12:21 Total time elapsed 1d 22h 36m",
+    "page": 1
+   },
+   "items": [
+    {
+     "id": "d1",
+     "kind": "deduction",
+     "start": "2025-10-27T17:51:00+09:00",
+     "end": "2025-10-27T19:51:00+09:00",
+     "hours": 2.0,
+     "percent": 100.0,
+     "rate_factor": 1.0,
+     "description": "Shifting anchorage to berth",
+     "quote": "1 27.10.25 17:51 27.10.25 19:51 0d 02h 00m 100% Shifting anchorage to berth",
+     "page": 1,
+     "arith_mismatch": false
+    },
+    {
+     "id": "d2",
+     "kind": "deduction",
+     "start": "2025-10-28T03:33:00+09:00",
+     "end": "2025-10-28T07:27:00+09:00",
+     "hours": 3.9,
+     "percent": 50.0,
+     "rate_factor": 1.0,
+     "description": "Stoppage - bad weather",
+     "quote": "2 28.10.25 03:33 28.10.25 07:27 0d 03h 54m 50% Stoppage - bad weather",
+     "page": 1,
+     "arith_mismatch": false
+    },
+    {
+     "id": "d3",
+     "kind": "deduction",
+     "start": "2025-10-28T04:33:00+09:00",
+     "end": "2025-10-28T06:45:00+09:00",
+     "hours": 2.2,
+     "percent": 100.0,
+     "rate_factor": 1.0,
+     "description": "Stoppage - vessel pump trouble (during bad weather)",
+     "quote": "3 28.10.25 04:33 28.10.25 06:45 0d 02h 12m 100% Stoppage - vessel pump trouble (during bad weather)",
+     "page": 1,
+     "arith_mismatch": false
+    }
+   ],
+   "net_hours": 41.55,
+   "net_quote": "Net time used 1d 17h 33m",
+   "net_page": 1
+  },
+  "checks": {
+   "lines_ok": true,
+   "continuity_ok": true,
+   "required_ok": true,
+   "totals_ok": true
+  },
+  "rule_checks": {
+   "lines_ok": true,
+   "continuity_ok": true,
+   "required_ok": true,
+   "totals_ok": true
+  },
+  "review": [
+   "conflicting amount_cents"
+  ]
+ },
+ "reconcile": {
+  "claim_id": "SYN-CLAIM-9605",
+  "status": "ERROR",
+  "error": "PipelineBlocked",
+  "pipeline": {
+   "blockers": [
+    "SOF not found"
+   ],
+   "warnings": [],
+   "extract_review": [],
+   "source": "rule"
+  }
+ },
+ "pipeline": {
+  "blockers": [
+   "SOF not found"
+  ],
+  "warnings": [],
+  "extract_review": [],
+  "source": "rule"
+ },
+ "opinion": {
+  "claim_id": "SYN-CLAIM-9605",
+  "status": "ERROR",
+  "port": null,
+  "operation": null,
+  "error": "PipelineBlocked",
+  "issues": [],
+  "needs_human": [
+   "자동 검토에 실패해 처음부터 사람이 검토해야 합니다.",
+   "자동 대조 불가: SOF not found"
+  ],
+  "nego_points": [],
+  "under_claims": []
+ },
+ "opinion_md": "# 체선료 청구 검토 의견서 초안: SYN-CLAIM-9605\n\n> **내부 검토용 초안입니다.** 법률 자문이 아닙니다. 지급 승인이 아닙니다. 최종 결정은 담당자가 합니다.\n\n- 항구·작업: 미상 / 미상\n\n## 1. 결론 요약\n\n자동 검토에 실패했습니다(PipelineBlocked). 이 청구는 처음부터 사람이 검토해야 합니다.\n\n- 자동 대조 불가: SOF not found\n",
+ "claim_input": null,
+ "synthetic": true,
+ "vessel": "SYN FORNAX",
+ "owner": "SYN Bluewake Shipping",
+ "sof_ref": null,
+ "cp_terms": null,
+ "scenarios": {
+  "|": {
+   "amount_cents": null,
+   "undisputed_cents": null,
+   "exposure_cents": null,
+   "recalculated_cents": null,
+   "claimed_cents": null,
+   "used_h": null,
+   "over_h": null,
+   "laytime_expiry": null,
+   "choices": {},
+   "per_item": [],
+   "notes": [
+    "대조 결과 없음: SOF not found"
+   ]
+  }
+ },
+ "items_real": [
+  {
+   "kind": "blocker",
+   "reason": "SOF not found"
+  }
+ ],
+ "received_at": "2025-11-07T10:12:00+09:00",
+ "documents": [
+  {
+   "kind": "invoice",
+   "name": "SYN-CLAIM-9605.pdf",
+   "at": "2025-11-07T10:12:00+09:00",
+   "by": "선주 메일"
+  }
+ ]
+}

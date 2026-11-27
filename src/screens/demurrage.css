@@ -91,7 +91,7 @@
 .dm-docs { margin: 0; padding: 0; list-style: none; }
 .dm-docs li { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 4px 12px; border-bottom: 1px solid var(--line); }
 .dm-docs li:last-child { border-bottom: 0; }
-.dm-docs .st { width: 118px; flex: none; }
+.dm-docs .st { width: 180px; flex: none; }
 .dm-doc-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; margin-right: auto; }
 .dm-name-in { font-family: var(--mono); }
 .dm-up { position: relative; overflow: hidden; }

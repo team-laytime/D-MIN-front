@@ -1,12 +1,12 @@
 // 계약 문서 파서(D-MIN-contract) 출력 → 추출값 검토 화면의 행. 파서 JSON은 고치지 않고 여기서만 화면용으로 바꾼다.
 //   문서 JSON: { doc_id, kind: cp|recap|sales, cp|sales: { 필드: { value, evidence } }, review, link? }
 //   evidence: { doc_id, page, section, quote, confidence, method: rule|llm|manual, ocr, reviewed_by }
-//   deals.json: [{ documents, conflicts(C/P↔recap), mismatches(C/P↔매매 확인서), cp_gaps(C/P 빈칸을 매매 확인서로 채움) }]
+//   deals.json: [{ documents, conflicts(C/P↔recap), mismatches(C/P↔매매계약서), cp_gaps(C/P 빈칸을 매매계약서로 채움) }]
 // 검토 필수: 스캔본 문자 인식(evidence.ocr, confidence와 상관없이), 스캔본만 있을 때의 양식 기본값(특약을 못 읽었을 수 있음),
 // 규칙에 안 맞아 LLM이 판정(method llm), 문서 간 불일치(deals · 체선료 요율 기준), C/P 요율을 못 읽음.
 // 파서 review[]는 쓰지 않는다: 스캔본 특약 값은 confidence 0.8이라 review[]에 안 들어가고, 「필수 칸 없음」은 이 기준이 아니다.
 
-export const KIND = { cp: 'C/P', recap: 'Recap', sales: '매매 확인서' }
+export const KIND = { cp: 'C/P', recap: 'Recap', sales: '매매계약서' }
 // recap · sales 구역은 문서 종류와 같아 출처에 다시 쓰지 않는다
 export const SECTION = { part1: 'Part I', rider: 'Rider' }
 // 파서 ocr_conf: 값 낱말 가운데 가장 낮은 tesseract 신뢰도. 확률이 아니라 0.5 미만이면 원본 확인이라는 신호(바르게 읽은 낱말도 0 근처가 흔함)
@@ -98,8 +98,8 @@ export function dealRows(docs, deal) {
   // 문서끼리 다른 값: 두 문서가 다 등록돼 있을 때만 센다
   const diffs = {}
   for (const c of deal?.conflicts ?? []) if (c.documents.every((id) => byId[id])) diffs[c.field] = { resolved: c.resolved_value, docs: c.documents, why: 'C/P와 recap 값이 다릅니다. 파서는 C/P 값을 골랐습니다.' }
-  for (const m of deal?.mismatches ?? []) if (byId[deal.documents[0]] && byId[m.sc]) diffs[m.field] = { resolved: m.resolved_value, docs: [deal.documents[0], m.sc], why: 'C/P와 매매 확인서 값이 다릅니다. 파서는 C/P 값을 골랐습니다.' }
-  for (const g of deal?.cp_gaps ?? []) if (byId[deal.documents[0]] && byId[g.sc]) diffs[g.field] = { resolved: g.resolved_value, docs: [deal.documents[0], g.sc], cpText: g.cp_text, why: 'C/P에 값이 없어(「' + g.cp_text + '」) 매매 확인서 값을 씁니다.' }
+  for (const m of deal?.mismatches ?? []) if (byId[deal.documents[0]] && byId[m.sc]) diffs[m.field] = { resolved: m.resolved_value, docs: [deal.documents[0], m.sc], why: 'C/P와 매매계약서 값이 다릅니다. 파서는 C/P 값을 골랐습니다.' }
+  for (const g of deal?.cp_gaps ?? []) if (byId[deal.documents[0]] && byId[g.sc]) diffs[g.field] = { resolved: g.resolved_value, docs: [deal.documents[0], g.sc], cpText: g.cp_text, why: 'C/P에 값이 없어(「' + g.cp_text + '」) 매매계약서 값을 씁니다.' }
   const form = ds.map((d) => bodyOf(d).cp_form?.value).find(Boolean) ?? ''
   const cps = ds.filter((d) => d.kind === 'cp')
   const scanOnly = cps.length > 0 && cps.every(isScan)
@@ -113,27 +113,27 @@ export function dealRows(docs, deal) {
       row.src = row.sources.find((s) => norm(s.value) === norm(diff.resolved)) ?? row.sources[0]
       return { ...row, status: 'review', reason: 'diff', note: diff.why }
     }
-    // 일 체선료: 매매 확인서가 「CP 요율 준용」이면 C/P 값이 기준이다(파서 reconcile.py와 같은 규칙). 「별도」 요율은 다른 계약이라 쓰지 않는다.
+    // 체선료율: 매매계약서가 「CP 요율 준용」이면 C/P 값이 기준이다(파서 reconcile.py와 같은 규칙). 「별도」 요율은 다른 계약이라 쓰지 않는다.
     if (f.key === 'demurrage_rate_per_day') {
       const sc = ds.find((d) => d.kind === 'sales' && bodyOf(d).rate_basis?.value === 'CP 요율 준용' && bodyOf(d)[f.key]?.value != null)
       const cp = ds.find((d) => d.kind !== 'sales' && bodyOf(d)[f.key]?.value != null)
       if (sc && cp && bodyOf(cp)[f.key].value !== bodyOf(sc)[f.key].value) {
         row.sources = [source(cp, f.key), source(sc, f.key)]
-        return { ...row, value: row.sources[0].value, src: row.sources[0], status: 'review', reason: 'diff', note: `매매 확인서가 C/P 요율을 따르는데(CP 요율 준용) 두 문서 값이 다릅니다. ${KIND[cp.kind]} 값을 씁니다.` }
+        return { ...row, value: row.sources[0].value, src: row.sources[0], status: 'review', reason: 'diff', note: `매매계약서가 C/P 요율을 따르는데(CP 요율 준용) 두 문서 값이 다릅니다. ${KIND[cp.kind]} 값을 씁니다.` }
       }
       if (sc && !cp) {
         const scS = source(sc, f.key)
         row.sources = cps[0] ? [source(cps[0], f.key), scS] : [scS]
-        // 적용값은 매매 확인서에서 임시로 가져오지만, 확인할 곳은 C/P(요율의 기준)
+        // 적용값은 매매계약서에서 임시로 가져오지만, 확인할 곳은 C/P(요율의 기준)
         const check = cps[0] ? { doc_id: cps[0].doc_id, kind: 'cp', page: null, section: null, scan: isScan(cps[0]) } : null
         return { ...row, value: scS.value, src: scS, status: 'review', reason: 'rate', srcTag: '임시', check,
-          note: `매매 확인서는 C/P 요율을 따르는데(CP 요율 준용) ${cps[0] ? 'C/P에서 체선료율을 읽지 못했습니다' : 'C/P가 아직 없습니다'}. 매매 확인서 값을 임시로 씁니다. 원본 C/P에서 요율을 확인하십시오.` }
+          note: `매매계약서는 C/P 요율을 따르는데(CP 요율 준용) ${cps[0] ? 'C/P에서 체선료율을 읽지 못했습니다' : 'C/P가 아직 없습니다'}. 매매계약서 값을 임시로 씁니다. 원본 C/P에서 요율을 확인하십시오.` }
       }
     }
     const hit = ds.filter((d) => !(f.key === 'demurrage_rate_per_day' && d.kind === 'sales')).map((d) => source(d, f.key)).find((s) => s.value != null)
     // 스캔본에서 라벨 줄은 찾았는데 값을 못 읽은 칸(파서 evidence.unread: value null, quote · boxes는 라벨 줄)
     const unread = ds.map((d) => source(d, f.key)).find((s) => s.ev?.unread)
-    // 다른 문서(recap · 매매 확인서) 값으로 채워졌으면 그 값은 임시, 확인할 곳은 못 읽은 스캔본. 글자층 C/P 사본이 채웠으면 그게 기준이라 그대로
+    // 다른 문서(recap · 매매계약서) 값으로 채워졌으면 그 값은 임시, 확인할 곳은 못 읽은 스캔본. 글자층 C/P 사본이 채웠으면 그게 기준이라 그대로
     if (unread && hit && (hit.kind !== 'cp' || hit.scan)) {
       return { ...row, value: hit.value, src: hit, sources: [unread, hit], status: 'review', reason: 'unread', srcTag: '임시',
         check: { doc_id: unread.doc_id, kind: unread.kind, page: unread.page, section: unread.section, scan: true },
@@ -171,7 +171,7 @@ export function dealRows(docs, deal) {
   })
 }
 
-/** 화면에 보이는 값. cur = 거래의 통화(일 체선료 앞에 붙임). */
+/** 화면에 보이는 값. cur = 거래의 통화(체선료율 앞에 붙임). */
 export function fmtValue(f, v, cur = 'USD') {
   if (v == null || v === '') return '—'
   v = norm(v)

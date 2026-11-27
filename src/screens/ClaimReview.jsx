@@ -7,7 +7,7 @@ import { Alert, Button, Callout, Dialog, DialogBody, DialogFooter, FormGroup, HT
 import { Marked } from 'marked'
 import { useApp } from '../state/app.jsx'
 import { applyEdits, getItems, getRun, listClaims, listReceipts, listScenarios, receive, runScenario, saveScenario } from '../lib/demurrageApi.js'
-import { DOC_KIND, EDIT_ERROR, FINDING, RECEIPT_ERROR, REQUIRED_DOCS, ITEM_KIND, NEGO, PERCENTS, RATE_FACTORS, RATIOS, STATUS, hoursText, negoKey, reasonText, timeText, usd } from '../lib/demurrage.js'
+import { DOC_KIND, EDIT_ERROR, FINDING, RECEIPT_ERROR, REQUIRED_DOCS, ITEM_KIND, NEGO, PERCENTS, RATE_FACTORS, RATIOS, STATUS, hoursText, lineId, negoKey, reasonText, timeText, usd } from '../lib/demurrage.js'
 import { choicesOf, pickClaim, setChoices, useDemurrage } from '../state/useDemurrage.js'
 import { contractTermsOf, useContract } from '../state/useContract.js'
 import { fmtValue } from '../lib/contract.js'
@@ -20,12 +20,13 @@ const md = new Marked({ renderer: { html: ({ text }) => esc(text), link({ tokens
 
 const FIELD = {
   start: '시작', end: '끝', hours: '시간(h)', counted_ratio: '산입 비율', rate_factor: '요율 배수', hours_counted: '산입 시간(h)', description: '설명', percent: '공제 %', kind: '종류',
-  laytime_start: '기산 시각', laytime_end: '끝 시각', used_h: '사용 시간(h)', allowance_h: '허용 시간(h)', over_h: '체선 시간(h)', billed_h: '청구 시간(h)', rate_per_day_cents: '일 체선료율(USD)', amount_cents: '청구액(USD)',
+  laytime_start: '기산 시각', laytime_end: '끝 시각', used_h: '사용 시간(h)', allowance_h: '허용 시간(h)', over_h: '체선 시간(h)', billed_h: '청구 시간(h)', rate_per_day_cents: '체선료율(USD/일)', amount_cents: '청구액(USD)',
 }
 const TYPE = { start: 'time', end: 'time', laytime_start: 'time', laytime_end: 'time', counted_ratio: 'ratio', rate_factor: 'rate', percent: 'percent', kind: 'kind', description: 'text', rate_per_day_cents: 'usd', amount_cents: 'usd' }
 const OPTIONS = { ratio: RATIOS.map((v) => [String(v), String(v)]), rate: RATE_FACTORS.map((v) => [String(v), `×${v}`]), percent: PERCENTS.map((v) => [String(v), `${v}%`]), kind: [['deduction', '공제'], ['addition', '가산']] }
 const OP = { set_line: '줄 고침', add_line: '줄 추가', delete_line: '줄 삭제', set_total: '합계 고침', confirm: '확인함', set_item: '공제 줄 고침', add_item: '공제 줄 추가', delete_item: '공제 줄 삭제', set_gross: '총 기간 고침' }
 const SOURCE = { rule: '규칙', llm: 'AI', human: '사람' }
+const sourceText = (s) => (s ? SOURCE[s] ?? (s.startsWith('human') ? '사람' : s) : '—')
 const LINE_EDIT = ['start', 'end', 'hours', 'counted_ratio', 'rate_factor', 'hours_counted', 'description']
 const ITEM_EDIT = ['kind', 'start', 'end', 'hours', 'percent', 'rate_factor', 'description']
 const TOTALS = ['laytime_start', 'laytime_end', 'used_h', 'allowance_h', 'over_h', 'billed_h', 'rate_per_day_cents', 'amount_cents']
@@ -93,6 +94,16 @@ export default function ClaimReview() {
   // 볼 것에서 줄로 옮겨 가면 그 줄이 보이게
   useEffect(() => { if (focus?.id && view === 'lines') document.getElementById(`dm-row-${focus.id}`)?.scrollIntoView({ block: 'center' }) }, [focus, view])
 
+  // 볼 것마다 원문 자리: 서버 items는 쟁점에 줄이 없어 reconcile.findings의 line_nos로 찾는다
+  const targets = useMemo(() => {
+    const lines = run?.extract?.claim_lines ?? []
+    return items.map((it) => {
+      if (it.kind !== 'finding' || it.id) return it
+      const no = (run.reconcile.findings ?? []).find((f) => f.type === it.reason)?.line_nos?.[0]
+      const l = lines.find((x) => x.line_no === no)
+      return l ? { ...it, id: lineId(l), page: l.page, quote: l.quote } : it
+    })
+  }, [items, run])
   const edited = useMemo(() => new Set((run?.edits_log ?? []).filter((e) => e.applied && e.op !== 'confirm').map((e) => (e.op === 'set_gross' ? 'gross' : e.to?.id && e.op.startsWith('add') ? e.to.id : e.id))), [run])
 
   const apply = async (edits) => {
@@ -104,7 +115,8 @@ export default function ClaimReview() {
   }
   const openItem = (it) => {
     setFocus(it)
-    const rows = run.extract.deduction_form ? ['gross', ...run.extract.deduction_form.items.map((i) => i.id), ...run.extract.claim_lines.map((l) => l.id)] : run.extract.claim_lines.map((l) => l.id)
+    const ex = run.extract
+    const rows = !ex ? [] : ex.deduction_form ? ['gross', ...ex.deduction_form.items.map((i) => i.id), ...ex.claim_lines.map((l) => l.id)] : ex.claim_lines.map((l) => l.id)
     if (it.id && rows.includes(it.id)) setView('lines')
   }
 
@@ -122,10 +134,10 @@ export default function ClaimReview() {
   else if (res.error) body = <Callout intent="danger" icon="error" title="청구를 불러오지 못함">{res.error} <Button size="small" text="다시 불러오기" onClick={() => setRetry((n) => n + 1)} /></Callout>
   else {
     const ex = run.extract
-    const tz = ex.port_tz
+    const tz = ex?.port_tz ?? 'Asia/Seoul'
     const views = [
       { value: 'items', label: `볼 것 ${items.length}` },
-      { value: 'lines', label: ex.deduction_form ? '총 기간 · 공제 줄' : '청구 줄' },
+      { value: 'lines', label: ex?.deduction_form ? '총 기간 · 공제 줄' : '청구 줄' },
       { value: 'edits', label: `고친 기록 ${run.edits_log.length}` },
       { value: 'scenario', label: '시나리오' },
       { value: 'opinion', label: '의견서' },
@@ -146,11 +158,12 @@ export default function ClaimReview() {
         )}
         {view === 'items' && (
           <div className="dm-split">
-            <ItemsPanel items={items} focus={focus} onPick={openItem} onFocus={setFocus} />
+            <ItemsPanel items={targets} focus={focus} onPick={openItem} onFocus={setFocus} />
             <SourcePanel run={run} focus={focus} />
           </div>
         )}
-        {view === 'lines' && (
+        {view === 'lines' && !ex && <NonIdealState icon="document" title="추출 결과가 없습니다" description="대조 전에 막혀 청구서를 읽지 않았습니다. 막힌 이유를 먼저 해결하세요." />}
+        {view === 'lines' && ex && (
           <>
             <div className="dm-split">
               <div className="dm-col">
@@ -184,14 +197,15 @@ export default function ClaimReview() {
 
 function Summary({ run, scen }) {
   const rc = run.reconcile
-  const c = rc.claimed
-  const r = rc.recalculated
-  const tz = run.extract.port_tz
+  // 대조 불가 결과에는 claimed · recalculated · findings 칸이 없다
+  const c = rc.claimed ?? {}
+  const r = rc.recalculated ?? {}
+  const tz = run.extract?.port_tz ?? 'Asia/Seoul'
   const blocked = run.pipeline.blockers.length > 0 || rc.status === 'ERROR'
   const blank = (v) => (blocked ? '—' : v)
   return (
     <>
-      <Panel code="CLAIM" title={`${run.claim_id} · ${run.vessel}`} desc={`${run.owner} · ${run.extract.port} (${tz}) · 받음 ${timeText(run.received_at)}`}
+      <Panel code="CLAIM" title={`${run.claim_id} · ${run.vessel}`} desc={[run.owner, `${run.extract?.port ?? '항구 미상'} (${tz})`, `받음 ${timeText(run.received_at)}`].filter(Boolean).join(' · ')}
         actions={<><span className="chip">SYNTHETIC</span><St tone={STATUS[rc.status].tone}>{rc.status} · {STATUS[rc.status].label}</St></>}>
         {blocked && (
           <Callout intent="danger" icon="error" title="대조할 수 없습니다 — 금액 칸을 비웠습니다" className="dm-callout">
@@ -202,7 +216,7 @@ function Summary({ run, scen }) {
           { label: '선주 청구액', value: blank(usd(c.amount_cents)), sub: blocked ? '대조 막힘' : `사용 ${hoursText(c.used_h)} · 체선 ${hoursText(c.over_h)}` },
           { label: '우리 재계산', value: blank(usd(r.amount_cents)), sub: blocked ? '대조 막힘' : `사용 ${hoursText(r.used_h)} · 체선 ${hoursText(r.over_h)}`, tone: 'accent' },
           { label: '지금 고른 시나리오', value: blank(scen ? usd(scen.amount_cents) : '…'), sub: blocked ? '대조 막힘' : `양보 ${scen?.choices.concede.length ?? 0} · 감액 주장 ${scen?.choices.claim_nego.length ?? 0}`, tone: 'green' },
-          { label: '차이(청구 − 재계산)', value: blank(usd(rc.total_diff_cents)), sub: blocked ? '대조 막힘' : `쟁점 ${rc.findings.length}건` },
+          { label: '차이(청구 − 재계산)', value: blank(usd(rc.total_diff_cents)), sub: blocked ? '대조 막힘' : `쟁점 ${(rc.findings ?? []).length}건` },
           { label: '허용 시간 만료', value: blank(timeText(r.laytime_expiry).slice(5)), sub: blocked ? '대조 막힘' : tz !== 'Asia/Seoul' ? `KST · 현지 ${timeText(r.laytime_expiry, tz).slice(5)}` : 'KST' },
         ]} />
       </Panel>
@@ -244,41 +258,36 @@ function DocsPanel({ run, receipts, by }) {
   )
 }
 
-// 계약 조건: 계약 담당이 검토한 C/P 값(고친 값이면 고친 값). 청구서 값과 다르면 표시만 한다(재계산은 서버 몫).
+// 계약 조건: 이 청구를 계산할 때 서버가 쓴 용선계약 조건(run.cp_terms). 계약 담당 화면에 같은 배의 C/P가 있으면 그 상태도 함께(목업 연결).
+const CP = [
+  ['cp_form', 'C/P 양식'], ['laytime_terms', '정박시간 조건'], ['laytime_load_h', '선적 허용시간', 'h'], ['laytime_discharge_h', '양하 허용시간', 'h'],
+  ['demurrage_rate_per_day', '체선료율', 'rate'], ['nor_notice_h', 'NOR 후 기산', 'h'], ['bad_weather_half', '악천후 절반 산입', 'bool'],
+  ['anchorage_to_berth_counts', '정박지 → 선석 이동 산입', 'bool'], ['berth_shift_counts', '선석 이동(Shifting) 산입', 'bool'], ['laytime_end_rule', '정박시간 종료'],
+]
+const cpText = (v, f) => (v == null ? '—' : f === 'h' ? `${v} h` : f === 'bool' ? (v ? '예' : '아니오') : f === 'rate' ? `${usd(Math.round(v * 100))} /일` : String(v))
 function ContractPanel({ run }) {
-  const cs = useContract()
-  const link = contractTermsOf(cs, run.vessel)
-  const t = run.extract.claim_totals
-  const claimSide = { laytime_total_h: t.allowance_h, demurrage_rate_per_day: t.rate_per_day_cents / 100 }
-  if (!link) {
-    return (
-      <Panel code="C/P" title="계약 조건" desc="계약 담당 확정값">
-        <p className="dm-pad tiny">
-          <St tone="warn">계약 담당 미등록</St> 청구서에 적힌 C/P는 <span className="num">{run.cp_ref ?? '—'}</span>입니다. 계약 담당이 계약 문서 업무에 이 배의 C/P를 등록하면 여기 바로 연결됩니다.
-        </p>
-      </Panel>
-    )
-  }
+  const link = contractTermsOf(useContract(), run.vessel)
+  const cp = run.cp_terms
+  const claimRate = run.extract?.claim_totals?.rate_per_day_cents
+  const linkLine = link
+    ? <>계약 담당 화면 C/P <span className="num">{link.cps.join(' · ')}</span> · {link.left ? <span className="c-amber">검토 남음 {link.left}칸</span> : '검토 끝'}</>
+    : '계약 담당 화면에는 이 배의 C/P가 아직 없습니다.'
   return (
-    <Panel code="C/P" title="계약 조건" desc={`${link.cps.join(' · ')} · 계약 담당 ${link.left ? `검토 남음 ${link.left}칸` : '검토 끝'}`}>
-      <table className="dt dm-terms">
-        <thead><tr><th>항목</th><th>계약 담당 값</th><th>청구서</th></tr></thead>
-        <tbody>{link.terms.map(({ row, value, state, edited }) => {
-          const theirs = claimSide[row.key]
-          const differ = theirs != null && value != null && Number(value) !== theirs
-          return (
-            <tr key={row.key}>
-              <td className="tiny">{row.label}</td>
-              <td>
-                <span className={state === 'ok' ? '' : 'c-amber'}>{value == null ? '값 없음' : fmtValue(row, value)}</span>
-                {' '}{edited ? <span className="chip accent">고침</span> : state === 'review' ? <span className="chip amber">검토 남음</span> : state === 'missing' ? <span className="chip red">값 없음</span> : null}
-              </td>
-              <td className={differ ? 'c-amber' : 'faint'}>{theirs == null ? '—' : `${fmtValue(row, theirs)}${differ ? ' · 다름' : ''}`}</td>
-            </tr>
-          )
-        })}</tbody>
-      </table>
-      <p className="dm-pad faint tiny">계약 담당이 계약 문서 화면에서 값을 고치면 여기 바로 바뀝니다. 바뀐 값으로 다시 계산하는 일은 서버가 붙으면 합니다(목업은 표시만).</p>
+    <Panel code="C/P" title="계약 조건" desc="이 청구 계산에 쓴 용선계약 조건">
+      {!cp ? <p className="dm-pad tiny"><St tone="warn">계약 조건 없음</St> 서버에 이 청구와 짝지은 용선계약 조건이 없습니다.</p> : (
+        <table className="dt dm-terms">
+          <tbody>{CP.filter(([k]) => cp[k] != null).map(([k, label, f]) => {
+            const differ = k === 'demurrage_rate_per_day' && claimRate != null && Math.round(cp[k] * 100) !== claimRate
+            return (
+              <tr key={k}>
+                <td className="tiny">{label}</td>
+                <td>{cpText(cp[k], f)}{differ && <span className="c-amber tiny"> · 청구서 {usd(claimRate)} /일과 다름</span>}</td>
+              </tr>
+            )
+          })}</tbody>
+        </table>
+      )}
+      <p className="dm-pad faint tiny">{linkLine}</p>
     </Panel>
   )
 }
@@ -310,12 +319,12 @@ function ItemsPanel({ items, focus, onPick, onFocus }) {
 // 원문 위치: 목업은 문서 미리보기 자리 + 인용 글. 진짜 서버가 붙으면 쪽 이미지를 받아 그린다.
 function SourcePanel({ run, focus }) {
   const ex = run.extract
-  const ded = ex.deduction_form
-  const row = !focus?.id ? null
+  const ded = ex?.deduction_form
+  const row = !focus?.id || !ex ? null
     : ded && focus.id === 'gross' ? ded.gross
       : (ded?.items.find((i) => i.id === focus.id) ?? ex.claim_lines.find((l) => l.id === focus.id))
-  const src = row ?? (focus?.id === 'invoice_total_ocr' ? ex.claim_totals.amount_quote : focus)
-  const file = focus?.id === 'invoice_total_ocr' ? run.claim_input.invoice : run.claim_input.laytime_statement
+  const src = row ?? focus
+  const file = run.documents.find((d) => d.kind === 'invoice')?.name ?? '청구서'
   return (
     <Panel code="SOURCE" title="원문 위치" className="dm-source">
       {!focus ? <p className="faint dm-pad">볼 것이나 줄을 누르면 원문 위치가 여기 나옵니다.</p>
@@ -386,7 +395,7 @@ function LinesPanel({ run, edited, focusId, onFocus, apply }) {
               <td className="r num">×{l.rate_factor ?? 1}</td>
               <td className="r num">{hoursText(l.hours_counted)}</td>
               <td>{l.description} {edited.has(l.id) && <span className="chip accent dm-chip">고침</span>}</td>
-              <td className="tiny">{SOURCE[l.source] ?? l.source ?? '—'}</td>
+              <td className="tiny">{sourceText(l.source ?? ex.source)}</td>
               <td><Rv row={l} /></td>
               <td className="dm-acts" onClick={(e) => e.stopPropagation()}>
                 <Button size="small" variant="minimal" icon="edit" aria-label={`줄 ${l.line_no} 고치기`} title="고치기" onClick={() => ed.edit({ title: `줄 ${l.line_no} 고치기`, fields: LINE_EDIT, values: l, make: sets('set_line', l.id) })} />
@@ -437,7 +446,7 @@ function DeductionPanel({ run, edited, focusId, onFocus, apply }) {
                 </td>
               </tr>
             ))}
-            <tr className="dm-net"><td colSpan={3}>순 사용 시간</td><td className="r num">{hoursText(d.net_hours)}</td><td colSpan={5} className="faint tiny">총 기간 − 공제 × % + 가산 × %</td></tr>
+            <tr className="dm-net"><td colSpan={3}>순 사용 시간</td><td className="r num">{hoursText(d.net_hours)}</td><td colSpan={5} className="faint tiny">총 기간에서 공제 구간을 뺌(겹치는 구간은 가장 큰 %만) + 가산</td></tr>
           </tbody>
         </table>
         {ed.ui}
@@ -549,7 +558,10 @@ function ScenarioPanel({ run, scen, pick, choices, by, rev }) {
   useEffect(() => { let live = true; Promise.all(saved.map((s) => runScenario(pick, s.choices))).then((r) => live && setCmp(r)); return () => { live = false } }, [saved, pick, run])
   const toggle = (key, list, on) => setChoices(pick, { ...choices, [list]: on ? [...choices[list], key] : choices[list].filter((k) => k !== key) })
   const save = async () => { setSaved(await saveScenario(pick, name.trim(), choices, by)); setName('') }
-  const label = (key) => FINDING[key] ?? (() => { const p = rc.nego_points.find((x) => negoKey(x) === key); return p ? `${NEGO[p.kind] ?? p.kind} (${key})` : key })()
+  const negos = rc.nego_points ?? []
+  const label = (key) => FINDING[key] ?? (() => { const p = negos.find((x) => negoKey(x) === key); return p ? `${NEGO[p.kind] ?? p.kind} (${key})` : key })()
+  // 켜고 끌 수 있는 감액 후보 = 서버 scenario의 per_item에 있는 것(이미 뺀 구간은 빠진다)
+  const live = new Set((scen?.per_item ?? []).map((p) => p.key))
 
   if (!scen) return <div className="dm-state"><Spinner size={20} /></div>
   if (scen.amount_cents == null) {
@@ -564,14 +576,14 @@ function ScenarioPanel({ run, scen, pick, choices, by, rev }) {
       ]} />
       <div className="dm-two">
         <Panel code="FINDINGS" title="쟁점" desc="선주 계산이 틀린 곳. 기본은 모두 다툽니다">
-          {!rc.findings.length ? <p className="faint dm-pad">쟁점이 없습니다.</p> : (
+          {!rc.findings?.length ? <p className="faint dm-pad">쟁점이 없습니다.</p> : (
             <ul className="dm-choices">{rc.findings.map((f) => {
               const conceded = choices.concede.includes(f.type)
               return (
                 <li key={f.type}>
                   <div className="dm-choice-main">
                     <b>{FINDING[f.type] ?? f.type}</b>
-                    <span className="faint tiny">줄 {f.line_nos.join(', ')} · {hoursText(f.hours_diff)} · <span className="num">{usd(f.amount_impact_cents)}</span></span>
+                    <span className="faint tiny">{f.line_nos.length ? `줄 ${f.line_nos.join(', ')} · ` : ''}{f.hours_diff ? `${hoursText(f.hours_diff)} · ` : ''}<span className="num">{usd(f.amount_impact_cents)}</span></span>
                     {f.note && <span className="tiny">{f.note}</span>}
                     {f.depends_on && <span className="c-amber tiny">조건: {f.depends_on}</span>}
                   </div>
@@ -583,20 +595,23 @@ function ScenarioPanel({ run, scen, pick, choices, by, rev }) {
           )}
         </Panel>
         <Panel code="NEGO" title="감액 후보" desc="협상으로 주장할 수 있는 몫. 기본은 주장하지 않습니다">
-          {!rc.nego_points.length ? <p className="faint dm-pad">감액 후보가 없습니다.</p> : (
-            <ul className="dm-choices">{rc.nego_points.map((p) => {
+          {!negos.length ? <p className="faint dm-pad">감액 후보가 없습니다.</p> : (
+            <ul className="dm-choices">{negos.map((p) => {
               const key = negoKey(p)
               const on = choices.claim_nego.includes(key)
               return (
                 <li key={key}>
                   <div className="dm-choice-main">
                     <b>{NEGO[p.kind] ?? p.kind} <span className={`chip ${p.strength === '강' ? 'green' : 'amber'}`}>근거 {p.strength}</span></b>
-                    <span className="faint tiny num">{timeText(p.start).slice(5)} ~ {timeText(p.end).slice(11)} · {hoursText(p.hours)}{p.reduce_cents != null && ` · −${usd(p.reduce_cents)}`}</span>
-                    <span className="tiny">{p.reason} — {p.basis}</span>
-                    {p.quote && <span className="tiny faint">“{p.quote}” ({p.doc_id})</span>}
+                    <span className="faint tiny num">{timeText(p.start).slice(5)} ~ {timeText(p.end).slice(11)} · {hoursText(p.hours)}{p.reduce_cents ? ` · −${usd(p.reduce_cents)}` : ''}</span>
+                    <span className="tiny">{p.reason} · 지금 계산: {p.in_default}</span>
+                    <span className="tiny faint">{p.basis}</span>
+                    {p.quote && <span className="tiny faint">“{p.quote}” (SOF)</span>}
                   </div>
-                  <SegmentedControl size="small" value={on ? 'claim' : 'skip'} onValueChange={(v) => toggle(key, 'claim_nego', v === 'claim')}
-                    options={[{ value: 'skip', label: '안 한다' }, { value: 'claim', label: '주장한다' }]} />
+                  {live.has(key)
+                    ? <SegmentedControl size="small" value={on ? 'claim' : 'skip'} onValueChange={(v) => toggle(key, 'claim_nego', v === 'claim')}
+                      options={[{ value: 'skip', label: '안 한다' }, { value: 'claim', label: '주장한다' }]} />
+                    : <span className="faint tiny">이미 뺀 구간</span>}
                 </li>
               )
             })}</ul>
@@ -604,10 +619,11 @@ function ScenarioPanel({ run, scen, pick, choices, by, rev }) {
         </Panel>
       </div>
       <div className="dm-two">
-        <Panel code="PER-ITEM" title="하나만 바꿨을 때 영향" desc="참고용 — 서로 합하지 않습니다(같이 바꾸면 겹치는 시간이 있음)">
-          <table className="dt"><tbody>{scen.per_item.map((p) => (
-            <tr key={p.key}><td>{label(p.key)}</td><td className={`r num ${p.amount_impact_cents_alone > 0 ? 'c-red' : 'c-green'}`}>{p.amount_impact_cents_alone > 0 ? '+' : ''}{usd(p.amount_impact_cents_alone)}</td></tr>
-          ))}</tbody></table>
+        <Panel code="PER-ITEM" title="하나만 바꿨을 때 영향" desc="기준(모두 다툼 · 감액 주장 안 함)에서 하나만 바꾼 값. 서로 합하지 않습니다">
+          <table className="dt"><tbody>{scen.per_item.map((p) => {
+            const nego = p.key.includes('#') // 쟁점은 양보하면 늘고, 감액 후보는 주장하면 준다
+            return <tr key={p.key}><td>{label(p.key)} <span className="faint tiny">{nego ? '주장하면' : '양보하면'}</span></td><td className={`r num ${nego ? 'c-green' : 'c-red'}`}>{nego ? '−' : '+'}{usd(p.amount_impact_cents_alone)}</td></tr>
+          })}</tbody></table>
           {!scen.per_item.length && <p className="faint dm-pad">바꿀 항목이 없습니다.</p>}
         </Panel>
         <Panel code="NOTES" title="알아 둘 것">

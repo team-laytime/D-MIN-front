@@ -1,7 +1,8 @@
 // 체선료 청구 검토 가짜 API 층. 화면은 이 파일의 함수만 부른다. 서버가 생기면 이 파일만 fetch로 갈아 끼운다(docs/demurrage-review-api.md).
 // 가짜 서버가 들고 있는 것: 원래 추출(목업 JSON), 청구마다 고치기 목록 전체, 저장한 시나리오(이름 + choices). 계산 결과는 들고 있지 않고 부를 때마다 다시 만든다.
-// 목업 rerun은 줄 값 · 점검만 바뀌고 대조 상태(reconcile)는 고정이다.
-import { REQUIRED_DOCS, applyEdits as rerun, detectDoc, itemsOf, scenarioOf } from './demurrage.js'
+// 목업 데이터는 D-MIN-claim 실제 출력(tools/demurrage-mock/from_claim.py). 목업 rerun은 줄 값 · 점검 · 볼 것만 바뀌고 대조 · 의견서(reconcile · opinion)는 고정이다.
+// 시나리오는 실제 scenario()를 조합마다 미리 계산해 둔 값(run.scenarios)을 찾아 쓴다.
+import { REQUIRED_DOCS, applyEdits as rerun, detectDoc, extractReview, itemsOf, scenarioKey } from './demurrage.js'
 
 /**
  * @typedef {{ id: string, line_no: number, start: string, end: string, description: string, counted_ratio: 0|0.5|1, rate_factor?: 1|0.5|0,
@@ -14,8 +15,8 @@ import { REQUIRED_DOCS, applyEdits as rerun, detectDoc, itemsOf, scenarioOf } fr
  * @typedef {{ claim_id: string, extract: object, reconcile: object, pipeline: object, opinion: object, opinion_md: string, claim_input: object, edits_log?: EditLogEntry[] }} Run
  */
 
-const MOCK = Object.values(import.meta.glob('../mock/demurrage/SYN-DC-*.json', { eager: true, import: 'default' }))
-// 올리면 붙는 미리 만든 결과: 새 청구(SYN-DC-2506) · SOF를 받은 뒤의 청구(SYN-DC-2505-sof)
+const MOCK = Object.values(import.meta.glob('../mock/demurrage/SYN-*.json', { eager: true, import: 'default' }))
+// 올리면 붙는 미리 만든 결과: 새 청구(SYN-CLAIM-820) · SOF를 받은 뒤의 청구(SYN-CLAIM-802-sof)
 const POOL = Object.fromEntries(Object.entries(import.meta.glob('../mock/demurrage/pool/*.json', { eager: true, import: 'default' })).map(([p, v]) => [p.split('/').pop().replace('.json', ''), v]))
 const EXTRACT_MS = 1800
 const LATENCY = 250
@@ -32,7 +33,7 @@ let gen = 0 // 시연 초기화 횟수: 초기화 전에 시작한 「추출 중
 /** 가짜 서버 저장소를 처음으로(시연 초기화) */
 export function resetMock() {
   gen++
-  db = { claims: Object.fromEntries(MOCK.map(({ seed_edits, ...run }) => [run.claim_id, { original: run, edits: seed_edits ?? [], scenarios: [], documents: run.documents }])), receipts: [], seq: 0 }
+  db = { claims: Object.fromEntries(MOCK.map(({ seed_edits, items_real, ...run }) => [run.claim_id, { original: run, edits: seed_edits ?? [], scenarios: [], documents: run.documents }])), receipts: [], seq: 0 }
   emit()
 }
 // 바뀜 알림(목업 전용): 「추출 중」이 끝나면 화면이 다시 불러온다. 서버가 붙으면 GET /receipts 폴링이나 SSE로 바꾼다.
@@ -44,8 +45,12 @@ resetMock()
 function current(id) {
   const c = db.claims[id]
   if (!c) return null
-  const { extract, log } = rerun(c.original.extract, c.edits)
-  return { ...c.original, documents: c.documents, extract, edits_log: log }
+  const o = c.original
+  if (!o.extract) return { ...o, documents: c.documents, edits_log: [] }   // 추출 전에 막힌 청구(서버 run_claim은 extract null)
+  const { extract, log } = rerun(o.extract, c.edits)
+  // 고친 것이 있으면 볼 것의 추출 사유를 고친 추출로 다시(서버 rerun처럼). 대조 결과는 그대로
+  const pipeline = log.some((l) => l.applied) ? { ...o.pipeline, extract_review: extractReview(extract, o.pipeline.blockers.length > 0) } : o.pipeline
+  return { ...o, documents: c.documents, extract, pipeline, edits_log: log }
 }
 const has = (id) => Boolean(db.claims[id])
 
@@ -55,7 +60,8 @@ export function listClaims() {
     const r = current(id)
     const rc = r.reconcile
     return { claim_id: id, synthetic: r.synthetic, vessel: r.vessel, owner: r.owner, port: r.extract.port, port_tz: r.extract.port_tz, received_at: r.received_at, cp_ref: r.cp_ref,
-      status: rc.status, claimed_cents: rc.claimed.amount_cents, recalculated_cents: rc.recalculated.amount_cents, diff_cents: rc.total_diff_cents, items: itemsOf(r).length,
+      // 대조 불가면 reconcile에 금액이 없다 → 청구액은 추출한 합계 칸에서
+      status: rc.status, claimed_cents: rc.claimed?.amount_cents ?? r.extract?.claim_totals?.amount_cents ?? null, recalculated_cents: rc.recalculated?.amount_cents ?? null, diff_cents: rc.total_diff_cents ?? null, items: itemsOf(r).length,
       docs_missing: REQUIRED_DOCS.filter((k) => !r.documents.some((d) => d.kind === k)) }
   }).sort((a, b) => (b.received_at ?? '').localeCompare(a.received_at ?? '')))
 }
@@ -78,7 +84,12 @@ export function applyEdits(id, edits, by) {
   return wait({ run, results: run.edits_log.slice(n) })
 }
 /** POST /claims/{id}/scenarios */
-export const runScenario = (id, choices) => (has(id) ? wait(scenarioOf(current(id), choices)) : fail('청구를 찾지 못함'))
+export function runScenario(id, choices) {
+  if (!has(id)) return fail('청구를 찾지 못함')
+  const sc = db.claims[id].original.scenarios
+  const hit = sc[scenarioKey(choices)] ?? { ...sc['|'], notes: [`목업에 없는 조합: ${scenarioKey(choices)}`] }
+  return wait({ ...hit, choices }) // 서버처럼 받은 조합을 그대로 돌려준다(대조 불가 건은 미리 계산할 때 빈 조합이었다)
+}
 /** GET /claims/{id}/scenarios/saved → [{name, choices, by, at}] */
 export const listScenarios = (id) => (has(id) ? wait(db.claims[id].scenarios) : fail('청구를 찾지 못함'))
 /** PUT /claims/{id}/scenarios/saved: 같은 이름이면 바꾼다. choices = null이면 그 이름을 지운다 */
@@ -117,14 +128,15 @@ export function receive(items, by, target = null) {
   return wait(made)
 }
 
-const vesselIn = (probe) => Object.values(db.claims).find((c) => probe.includes(c.original.claim_id) || probe.includes(c.original.vessel.split(' ').pop()))
+// 어느 청구 서류인가: 청구 번호 · SOF 번호 · 선박명 끝 낱말이 이름(본문)에 있으면
+const vesselIn = (probe) => Object.values(db.claims).find(({ original: o }) => [o.claim_id, o.sof_ref, o.vessel?.split(' ').pop()].some((k) => k && probe.includes(k.toUpperCase())))
 function settle(r, probe) {
   const P = probe.toUpperCase()
   const kind = r.kind ?? detectDoc(probe)
   if (!kind) return Object.assign(r, { status: 'error', error: 'kind' })
   const doc = { kind, name: r.form === 'paste' ? `메일 본문: ${r.name}` : r.name, at: r.at, by: r.by }
   const found = r.claimId ? db.claims[r.claimId] : vesselIn(P)
-  if (kind === 'invoice' || kind === 'laytime') {
+  if (kind === 'invoice') {
     if (found) { found.documents = [...found.documents, doc]; return Object.assign(r, { status: 'done', kind, claimId: found.original.claim_id, result: 'attached' }) }
     // 새 청구: 미리 만든 결과 중 선박명이 맞는 것, 없으면 아직 안 쓴 첫 결과
     const free = Object.entries(POOL).filter(([k, v]) => !k.endsWith('-sof') && !db.claims[v.claim_id])

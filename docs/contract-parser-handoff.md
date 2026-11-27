@@ -41,7 +41,7 @@
 ```
 { doc_id, kind: "cp" | "recap" | "sales",
   cp | sales: { <칸>: { value, evidence } },     // recap도 "cp" 키
-  link?: { vessel_name, imo, ... },               // 매매 확인서의 선박 · 물량
+  link?: { vessel_name, imo, ... },               // 매매계약서의 선박 · 물량
   review: [...] }                                 // 화면은 쓰지 않는다(4절)
 evidence: { doc_id, page, section: "part1" | "rider" | "sales" | ..., quote, confidence, method: "rule" | "llm" | "manual", ocr, reviewed_by }
 ```
@@ -82,16 +82,16 @@ evidence: { doc_id, page, section: "part1" | "rider" | "sales" | ..., quote, con
   - 계산 값 없음: 계산에 쓰는 4개(허용 정박시간 · 체선료율 · NOR 후 정박시간 개시 · 악천후 조항)가 어느 문서에도 없을 때. 빈칸 표기(To be advised · TBA) 문장이 있으면 근거로 보이고, 값을 직접 넣어야 끝난다.
 
   파서의 `review[]`는 쓰지 않는다. 「필수 칸 없음」 같은 이유가 화면 기준과 달라서다.
-- **체선료율**: 매매 확인서 `rate_basis`가 「CP 요율 준용」이면 C/P 값이 기준이다.
+- **체선료율**: 매매계약서 `rate_basis`가 「CP 요율 준용」이면 C/P 값이 기준이다.
   - 값이 다르면 문서 간 불일치로 보고, C/P 값을 쓴다.
-  - C/P에서 값을 못 읽었으면 매매 확인서 값을 임시로 쓰고 검토 필수로 둔다.
+  - C/P에서 값을 못 읽었으면 매매계약서 값을 임시로 쓰고 검토 필수로 둔다.
   - 「별도」 요율은 쓰지 않는다.
 
   `reconcile.py`와 같은 규칙이다.
 - **출처와 확인할 곳**: 표의 「출처」는 적용값을 가져온 곳이다. 둘이 다른 행은 출처에 「(임시)」 · 「(양식 기본값)」을 붙이고 「확인할 곳」을 따로 보인다(행의 `srcTag` · `check`).
-  - C/P 요율 미확인: 값은 매매 확인서에서 임시로, 확인은 C/P에서(파서가 C/P 값을 못 읽음).
+  - C/P 요율 미확인: 값은 매매계약서에서 임시로, 확인은 C/P에서(파서가 C/P 값을 못 읽음).
   - 스캔본 특약 미확인: 값은 양식 조항에서, 확인은 스캔 C/P 특약에서. 특약 · Box M 쪽 범위는 파서 `layout.sections`를 쓰고, 없으면 「특약 근거가 나온 첫 쪽 ~ 문서 끝」으로 추정한다(`riderRange`).
-- **문서 우선순위**: C/P → recap → 매매 확인서 순이다. 같은 종류 안에서는 글자층 있는 문서가 스캔 사본보다 앞이다(`reconcile`과 같음).
+- **문서 우선순위**: C/P → recap → 매매계약서 순이다. 같은 종류 안에서는 글자층 있는 문서가 스캔 사본보다 앞이다(`reconcile`과 같음).
 - **양식 기본값** (`FORM_DEFAULTS`): ASBATANKVOY 2025 Part II 기본값 8개를 `llm.py` 프롬프트에서 옮겨 적은 것이다. 출처 칸에는 조항 원문이 아니라 요약 문장이 나온다. 파서 쪽에 양식별 기본값 표가 생기면 그걸 읽게 바꾼다(`shortcut:` 주석).
 - **악천후 조항**: 파서는 산입 기준(FULL · HALF · NONE)이고 계산은 공제 기준(`weather_deduct_pct`)이다. FULL → 0, HALF → 50, NONE → 100(`weatherDeductPct`).
 

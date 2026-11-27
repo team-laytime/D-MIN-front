@@ -98,7 +98,7 @@ export function registerText(text, by) {
 export function pickDeal(key) { set({ pick: key }) }
 /** 시연 초기화(상단 메뉴): 등록 문서 · 검토 기록을 처음 상태로. 다른 화면처럼 메모리에만 있어 새로고침해도 처음으로 돌아간다. */
 export function resetContract() { gen++; state = fresh(); set({}) }
-/** 검토 기록. value가 없으면 「원문과 일치」, 있으면 고친 값(이것도 검토 완료). from = 문서 간 불일치에서 고른 문서 종류(C/P · 매매 확인서 …). */
+/** 검토 기록. value가 없으면 「원문과 일치」, 있으면 고친 값(이것도 검토 완료). from = 문서 간 불일치에서 고른 문서 종류(C/P · 매매계약서 …). */
 export function review(dealKey, field, by, value, from) {
   set({ reviews: { ...state.reviews, [`${dealKey}:${field}`]: { by, at: clock().slice(0, 16), ...(value !== undefined ? { value } : {}), ...(from ? { from } : {}) } } })
 }

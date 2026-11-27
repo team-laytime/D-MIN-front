@@ -11,22 +11,22 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `src/mock/demurrage/SYN-DC-25xx.json` | 합성 청구 5건. 각 파일은 `run` 꼴 + 목업 전용 칸(`vessel`, `owner`, `received_at`, `cp_ref`, `documents`, `synthetic`, `seed_edits`) |
-| `src/mock/demurrage/pool/` | 올리면 붙는 미리 만든 결과: 새 청구 `SYN-DC-2506`, SOF를 받은 뒤의 `SYN-DC-2505-sof` |
+| `src/mock/demurrage/SYN-CLAIM-*.json` | 청구 5건 = **D-MIN-claim 실제 출력**(합성 devclaim · devclaim8, 규칙만)을 날짜만 옮긴 것. `run` 꼴 그대로 + 화면용 칸(§5 끝) |
+| `src/mock/demurrage/pool/` | 올리면 붙는 결과(역시 실제 출력): 새 청구 `SYN-CLAIM-820`, SOF를 받은 뒤의 `SYN-CLAIM-802-sof` |
+| `tools/demurrage-mock/from_claim.py` | 목업 다시 만들기: claim 레포 파이프라인 출력 → 날짜 옮기기 → 조합별 시나리오 미리 계산(파일 머리에 순서) |
 | `src/lib/demurrageApi.js` | 가짜 API 층(가짜 서버 저장소 포함) — **서버가 붙으면 이 파일만 바꿈** |
 | `src/lib/demurrage.js` | 표시(금액 · 시각 · 사유 문구)와 목업 계산(고치기 적용, 볼 것 순서, 시나리오) |
 | `src/state/useDemurrage.js` | 화면 상태: 고른 청구, 청구마다 지금 고른 시나리오 조합, 가짜 서버 바뀜 알림(`tick`) |
-| `src/state/useContract.js`의 `contractTermsOf` | 계약 조건 연결(목업): 계약 담당 화면 저장소에서 선박명으로 확정값을 읽음 — §8 |
+| `src/state/useContract.js`의 `contractTermsOf` | 계약 담당 화면에 같은 배의 C/P가 있으면 그 검토 상태를 함께 보임(목업 연결) — §8 |
 | `src/screens/ClaimList.jsx` · `ClaimReview.jsx` · `demurrage.css` | 화면 |
 
 목업 계산은 서버 흉내입니다. 서버가 붙으면 `demurrage.js`의 `applyEdits` · `itemsOf` · `scenarioOf`는 쓰지 않습니다.
 표시 함수와 문구 표(`usd`, `timeText`, `EDIT_ERROR`, `REASON` 등)는 그대로 씁니다.
 
-- 목업 rerun: 줄 값과 점검(`checks`)만 다시 계산하고, 대조 결과(`reconcile`)는 바꾸지 않습니다.
-- 목업 시나리오 규칙(진짜 규칙은 D-MIN-claim):
-  - amount = 재계산 + 양보한 쟁점 영향 − 주장한 감액 후보
-  - undisputed = amount − 설명 안 되는 시간 몫
-  - exposure = under_claims 합
+- 처음 보이는 값(대조 · 볼 것 · 의견서 · 시나리오)은 모두 실제 계산 결과입니다.
+  - 시나리오는 쟁점 · 감액 후보를 켜고 끄는 **모든 조합**을 실제 `review.scenario()`로 미리 계산해 run의 `scenarios`에 넣었습니다(열쇠 `scenarioKey`).
+  - 볼 것은 화면이 `itemsOf`로 다시 만들고, 실제 `review.items()` 출력과 같은지 테스트로 확인합니다.
+- 흉내인 것: 고치기 뒤 다시 돌리기(`applyEdits`). 줄 값 · 점검 · 볼 것만 바뀌고 대조 · 의견서 · 시나리오는 그대로입니다. 서버가 붙으면 `review.rerun()`이 다시 대조합니다.
 
 ## 1. 화면별 데이터와 부르는 함수
 
@@ -36,7 +36,7 @@
 | 청구 목록 · 받기 | 파일 · 붙여 넣은 메일 본문 → 접수 | `receive(items, by)` | `POST /claims/receive` |
 | 청구 목록 · 받은 문서 | 접수 목록(추출 중 · 새 청구 · 기존 청구에 붙음 · 예외) | `listReceipts()`, `removeReceipt(no)` | `GET /receipts`, `DELETE /receipts/{no}` |
 | 청구 검토 · 받은 서류 | `run.documents`, 빠진 서류 올리기 | `receive(files, by, { claimId, kind })` | `POST /claims/{id}/documents` |
-| 청구 검토 · 계약 조건 | 계약 담당 확정값(허용 시간 · 체선료율 · NOR · 악천후) | 목업: `contractTermsOf(useContract(), vessel)` | 제안: `run.contract` (§8) |
+| 청구 검토 · 계약 조건 | 이 청구 계산에 쓴 용선계약 조건 | (run에 들어 있음: `run.cp_terms`) | 서버가 `item.cp_terms`를 run에 넣어 줌 (§8) |
 | 청구 검토 · 요약 | `run.reconcile.claimed` · `recalculated` · `total_diff_cents`, `run.pipeline.blockers`, 지금 조합의 `scenario.amount_cents` | `getRun(id)`, `runScenario(id, choices)` | `GET /claims/{id}/run`, `POST /claims/{id}/scenarios` |
 | 볼 것 | `items(run)` (중요한 순서) | `getItems(id)` | `GET /claims/{id}/items` |
 | 원문 위치 | 줄 · 공제 줄의 `page` · `quote` | (run에 들어 있음) | — (문서 쪽 이미지는 §5) |
@@ -84,7 +84,7 @@
 3. 화면은 거절된 결과를 「그사이 다른 사람이 같은 칸을 고침 — 지금 값을 보고 다시 고치세요」로 보이고, 새 `run`을 그립니다. 그래서 사용자는 바뀐 값을 보고 다시 고칠 수 있습니다.
 
 `from`이 없는 고치기(확인함 · 삭제 · 추가)는 이 검사를 하지 않습니다.
-목업에서는 SYN-DC-2503에 다른 담당자(지불 담당 E)가 남긴 stale · bad ratio 거절 기록을 미리 넣어 두었습니다.
+목업에서는 SYN-CLAIM-614에 다른 담당자(지불 담당 E)가 남긴 stale · bad ratio 거절 기록을 미리 넣어 두었습니다.
 
 거절 코드와 화면 문구는 `src/lib/demurrage.js`의 `EDIT_ERROR`에 있습니다.
 - `unknown op`, `unknown id`, `unknown field`
@@ -109,8 +109,8 @@
   - `nomatch`: 붙일 청구를 찾지 못함
   - `pool`: 목업 전용, 미리 만든 결과 없음
 - 목업은 파일 내용을 읽지 않고 **파일 이름(붙여 넣기는 본문)** 으로 판정합니다. 시연 예
-  - `SYN_RIGEL_SOF.pdf`를 올리면 SYN-DC-2505(SOF 없음 → 대조 불가)가 풀립니다.
-  - 「Demurrage claim - SYN BELLATRIX …」를 붙여 넣으면 새 청구 SYN-DC-2506이 생깁니다.
+  - `SYN-SOF-802.pdf`를 올리면 SYN-CLAIM-802(SOF 없음 → 대조 불가)가 풀립니다. 이름의 청구 번호 · SOF 번호 · 선박명으로 청구를 찾습니다.
+  - 「Demurrage claim - SYN TRITON …」을 붙여 넣으면 새 청구 SYN-CLAIM-820이 생깁니다.
 
 ## 5. 타입 (TypeScript)
 
@@ -126,14 +126,14 @@ type RateFactor = 1 | 0.5 | 0
 type Percent = 0 | 50 | 100 // 공제 · 가산 줄에서 빼거나 더하는 몫
 type Status = 'CLEAN' | 'DISPUTED' | 'NEEDS_REVIEW' | 'ERROR'
 
-interface Run {
+interface Run {             // pipeline.run_claim · review.rerun 결과
   claim_id: string
-  extract: Extract
-  reconcile: Reconcile
+  extract: Extract | null   // 추출 전에 막히면(SOF · CP · 파일 없음) null
+  reconcile: Reconcile | ReconcileError
   pipeline: { blockers: string[]; warnings: string[]; extract_review: string[]; source: string }
   opinion: unknown
   opinion_md: string
-  claim_input: unknown
+  claim_input: object | null   // 대조에 넣은 청구 입력. 대조 못 했으면 null
   edits_log?: EditLogEntry[]
 }
 
@@ -149,7 +149,7 @@ interface Extract {
 }
 
 interface ClaimLine {
-  id: string                // "e1" 추출 · "h1" 사람이 추가 · 공제형은 계산된 기간 줄
+  id?: string               // 첫 추출 결과에는 없다 → 이름은 e<line_no>(review.line_id). 사람이 넣은 줄은 "h1" 등, rerun 결과에는 다 붙는다
   line_no: number
   start: KstIso; end: KstIso
   description: string
@@ -159,7 +159,7 @@ interface ClaimLine {
   quote: string | null; page: number | null
   arith_mismatch: boolean
   review: string[]
-  source?: string           // "rule" | "llm" | "human" …
+  source?: string           // 사람이 넣은 줄만 "human". 그 밖은 extract.source("rule" | "llm" | "human+rule" …)
   derived?: boolean         // 공제형의 계산된 기간 줄(읽기 전용)
   source_id?: string        // 공제형: "gross" | "d1" | "a1"
 }
@@ -185,17 +185,21 @@ interface Reconcile {
   recalculated: { laytime_start: KstIso | null; start_basis: string | null; laytime_end: KstIso | null; laytime_expiry: KstIso | null;
                   used_h: Hours | null; over_h: Hours | null; rate_per_day_cents: Cents | null; amount_cents: Cents | null }
   total_diff_cents: Cents | null
-  findings: { type: string; line_nos: number[]; hours_diff: Hours; amount_impact_cents: Cents; depends_on: string | null; alternatives: unknown[] }[]
-  unexplained: { kind: string; line_nos: number[]; hours: Hours }[]
+  findings: { type: string; line_nos: number[]; hours_diff: Hours; amount_impact_cents: Cents; depends_on: string | null; alternatives: unknown[];
+              claimed: object; correct: object; slices: object[]; combined_impact_cents: Cents | null }[]   // line_nos가 빈 쟁점도 있음(RATE_ERROR 등)
+  no_impact: object[]; breakdown: object
+  unexplained: { kind: string; hours: Hours }[]
   under_claims: unknown[]
-  nego_points: { doc_id: string; seq: number; kind: string; start: KstIso; end: KstIso; hours: Hours; hours_in_laytime: Hours;
-                 reason: string; basis: string; in_default: boolean; strength: '강' | '약' | string; reduce_cents?: Cents; quote?: string }[]
+  nego_points: { doc_id: string | null; seq: number; kind: string; start: KstIso; end: KstIso; hours: Hours; hours_in_laytime: Hours;   // 열쇠 = `${doc_id ?? ''}#${seq}`
+                 reason: string; basis: string; in_default: string /* '산입' | '이미 뺌' | '산입(체선료 중 …)' */; strength: '강' | '약'; reduce_cents?: Cents; quote?: string }[]
 }
+// 대조 불가: 금액 · 쟁점 칸이 아예 없다. 화면은 claimed · findings 등을 없을 수 있는 칸으로 다룬다
+interface ReconcileError { claim_id: string; status: 'ERROR'; error: string /* 'PipelineBlocked' */; pipeline: Run['pipeline'] }
 
 interface Item {            // items(run): 이미 중요한 순서
   kind: 'blocker' | 'pairing' | 'extract' | 'unexplained' | 'finding'
   reason: string            // 코드 → 화면 문구는 REASON · FINDING 표
-  id?: string               // 줄 · 공제 줄 id 또는 "gross"
+  id?: string               // extract만: 줄 이름 · 공제 줄 id 또는 "gross". finding에는 없다 → 화면이 reconcile.findings의 line_nos로 줄을 찾는다
   page?: number; quote?: string; hours?: Hours; amount_impact_cents?: Cents
 }
 
@@ -222,7 +226,7 @@ interface Choices { concede: string[]; claim_nego: string[] }   // concede: find
 
 interface Scenario {
   amount_cents: Cents | null        // 이 조합으로 낼 금액 (대조 ERROR면 null, 이유는 notes)
-  undisputed_cents: Cents | null    // 다툼 없는 몫 — 먼저 지급 가능
+  undisputed_cents: Cents | null    // 다툼 없는 몫 = 모든 쟁점을 다투고 모든 감액 후보를 주장해도 남는 금액 — 먼저 지급 가능
   exposure_cents: Cents | null      // 선주가 나중에 늘릴 수 있는 몫 — 지급 기준 아님
   recalculated_cents: Cents | null; claimed_cents: Cents
   used_h: Hours | null; over_h: Hours | null; laytime_expiry: KstIso | null
@@ -234,12 +238,12 @@ interface Scenario {
 interface SavedScenario { name: string; choices: Choices; by: string; at: KstIso }
 
 interface ClaimSummary {   // GET /claims (서버가 run에서 뽑아 만듦)
-  claim_id: string; vessel: string; owner: string; port: string; port_tz: string; received_at: KstIso; cp_ref: string | null
+  claim_id: string; vessel: string; owner: string | null; port: string; port_tz: string; received_at: KstIso; sof_ref: string | null
   status: Status; claimed_cents: Cents; recalculated_cents: Cents | null; diff_cents: Cents | null; items: number
   docs_missing: DocKind[]   // 검토에 필요한 서류 중 없는 것
 }
 
-type DocKind = 'invoice' | 'laytime' | 'sof' | 'nor' | 'lop'   // 필요한 서류: invoice · laytime · sof · nor
+type DocKind = 'invoice' | 'sof' | 'nor' | 'lop'   // invoice = 청구서 · laytime 계산서. 대조에 꼭 필요한 것: invoice · sof (pre_blockers)
 interface ClaimDocument { kind: DocKind; name: string; at: KstIso; by: string | null }   // run.documents[]
 
 interface Receipt {
@@ -250,13 +254,15 @@ interface Receipt {
   error: 'kind' | 'empty' | 'duplicate' | 'nomatch' | null
 }
 
-interface ContractTerms {  // 제안: run.contract (§8)
-  cps: string[]            // 연결된 C/P 문서 번호
-  terms: { key: 'laytime_total_h' | 'demurrage_rate_per_day' | 'nor_notice_h' | 'weather'; value: unknown; state: 'ok' | 'review' | 'missing'; edited: boolean }[]
+type CpTerms = {           // run.cp_terms = 서버가 이 청구와 짝지은 item.cp_terms (D-MIN-claim 정답지 · 입력 목록과 같은 꼴)
+  cp_form: string; laytime_terms: string; laytime_load_h: Hours | null; laytime_discharge_h: Hours | null; demurrage_rate_per_day: number /* USD */
+  currency: string; nor_notice_h: Hours; anchorage_to_berth_counts: boolean; berth_shift_counts: boolean; bad_weather_half: boolean
+  half_rate_events: string; laytime_end_rule: string; laycan_from: string; laycan_to: string
+}[]
 }
 ```
 
-목업 JSON에는 화면용 칸 `vessel` · `owner` · `received_at` · `cp_ref` · `documents` · `synthetic`이 run 바로 아래 있습니다. 서버는 `ClaimSummary`로 주거나, run에 같은 이름으로 붙여 주면 됩니다.
+목업 JSON에서 D-MIN-claim 출력에 없는 칸은 이것뿐입니다. 서버가 run에 같은 이름으로 붙여 주면 됩니다: `synthetic` · `vessel`(SOF 선박명) · `owner`(문서에서 찾으면) · `received_at` · `sof_ref` · `cp_terms` · `documents`. 목업 전용: `scenarios`(조합별 시나리오 — 서버는 그때그때 `POST /scenarios`), `items_real`(테스트용 실제 items), `seed_edits`.
 
 ## 6. 화면 표시 규칙
 
@@ -283,11 +289,9 @@ interface ContractTerms {  // 제안: run.contract (§8)
 
 ## 8. 계약 조건 연결 (목업은 화면끼리, 진짜는 서버)
 
-- **지금(목업):** 청구 검토의 「계약 조건」은 계약 담당 화면 저장소(`src/state/useContract.js`)를 **선박명으로 직접 읽습니다**(`contractTermsOf`).
-  - 계약 담당이 계약 문서 화면에서 값을 고치면 지불 담당 화면에 바로 보입니다.
-  - 계약 담당이 아직 C/P를 등록하지 않았으면 「계약 담당 미등록」입니다.
-  - 청구서 값(허용 시간 · 체선료율)과 다르면 「다름」으로 **표시만** 합니다. 바뀐 값으로 다시 계산하지 않습니다.
-  - 청구 목업의 선박 · 선주 · 체선료율 · 허용 시간은 계약 화면 목업(`src/mock/contract`)의 C/P와 맞췄습니다(테스트로 확인).
+- **지금(목업):** 청구 검토의 「계약 조건」은 **이 청구 계산에 쓴 조건(`run.cp_terms`)** 을 보여 줍니다. 청구서 체선료율과 다르면 「다름」을 붙입니다(614의 RATE_ERROR가 그 예).
+  - 계약 담당 화면에 같은 선박의 C/P가 등록돼 있으면 그 문서 번호와 검토 상태를 한 줄 덧붙입니다(`contractTermsOf`, 화면끼리 메모리를 읽는 흉내).
+  - 지금 목업은 claim 레포의 합성 선박(SYN JUNO 등)이라 계약 화면 목업(SYN ALTAIR 등)과 선박이 겹치지 않아, 이 한 줄은 「아직 없습니다」로 나옵니다.
 - **진짜 연결은 서버 몫입니다.**
   1. 계약 담당 확정값을 저장합니다.
   2. 청구와 C/P를 짝짓습니다.
@@ -300,4 +304,12 @@ interface ContractTerms {  // 제안: run.contract (§8)
   2. 계약 담당의 「검토 남음」 값을 청구 대조에 쓰는지, 확정될 때까지 막는지
   3. 청구 검토 뒤에 계약 값이 바뀌면 이미 만든 시나리오 · 의견서를 어떻게 하는지(다시 대조 · 알림 · 그대로)
   4. 스케줄러의 예상 체선료(접안 계획)와 실제 청구를 비교해 보여 줄지
-- **알려진 어긋남(목업):** 계약 화면 목업의 Laydays는 기준 시각(2025-11-09) 뒤(11-10~16)인데, 청구는 그 전에 끝난 항차(10월~11월 초)로 만들었습니다. 계약 조건 값만 연결하고 날짜는 맞추지 않았습니다.
+
+## 9. 실제 출력과 맞추며 알게 된 것 (서버 · 화면이 같이 볼 것)
+목업을 D-MIN-claim 실제 출력으로 바꾸면서, 손으로 만든 꼴과 달랐던 점입니다. 서버를 붙일 때 이 꼴을 그대로 주면 화면은 고칠 것이 없습니다.
+- 막힘 · 경고 · 추출 사유는 **코드가 아니라 문장**입니다(`"SOF not found"`, `"hours vs times"`, `"line 3: time,ratio"`). 화면 문구 표(`REASON`)는 이 문장을 열쇠로 쓰고, 모르는 문장은 그대로 보입니다.
+- 대조 불가(ERROR) `reconcile`에는 금액 · 쟁점 칸이 없습니다. 목록의 청구액은 추출 합계 칸에서 가져옵니다.
+- 첫 추출 줄에는 `id`가 없습니다(`e<line_no>`로 부름). 볼 것의 쟁점 항목에는 줄 위치가 없습니다.
+- 감액 후보 `doc_id`가 null이라 열쇠가 `#0` 꼴입니다. `in_default`가 「이미 뺌」인 후보는 시나리오에서 켜고 끌 수 없습니다(`per_item`에 없음).
+- 공제형의 기간 줄은 총 기간을 공제 경계에서 자른 조각이고, 겹치는 공제는 가장 큰 %만 씁니다. 화면의 흉내 재계산도 같은 규칙입니다(테스트로 확인).
+- 목업에 쓴 묶음: devclaim(개발용 50건) 중 603 · 610 · 614 · 802 · 820, devclaim8(공제형 추출 연습용) 9605. 평가용 묶음(evalclaim · blind 등)은 열지 않았습니다. 9605는 짝 SOF가 없는 묶음이라 SOF를 올려도 풀리지 않습니다.

@@ -71,7 +71,7 @@ export default function ClaimList() {
           </Panel>
           <Panel code="PASTE" title="메일 본문 붙여 넣기" desc="선주 · 브로커가 본문에 청구 내용을 적어 보낸 경우" pad>
             <TextArea className="dm-paste" fill rows={4} value={text} onChange={(e) => setText(e.target.value)} aria-label="메일 본문"
-              placeholder={'메일 제목과 본문을 그대로 붙여 넣습니다.\n예) Demurrage claim - SYN BELLATRIX / Ulsan / USD 20,350.00 ...'} />
+              placeholder={'메일 제목과 본문을 그대로 붙여 넣습니다.\n예) Demurrage claim - SYN TRITON / Ulsan / USD 70,312.50 ...'} />
             <div className="dm-paste-foot">
               <span className="faint tiny">첫 줄을 문서 이름으로 씁니다</span>
               <Button intent="primary" icon="add" text="붙여 넣은 메일 등록" disabled={!text.trim()} onClick={paste} />

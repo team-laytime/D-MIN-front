@@ -1,5 +1,6 @@
-// 체선료 청구 검토(지불 담당) 순수 함수: 표시 · 고치기 적용(가짜 rerun) · 볼 것 순서 · 시나리오(가짜 규칙).
-// 진짜 계산은 D-MIN-claim(src/claim/review.py · pipeline.py)이 한다. 여기 적용 · 시나리오는 목업용이고, 서버가 붙으면 demurrageApi.js가 서버 값을 그대로 넘긴다.
+// 체선료 청구 검토(지불 담당) 순수 함수: 표시 · 고치기 적용(가짜 rerun) · 볼 것 순서.
+// 진짜 계산은 D-MIN-claim(src/claim/review.py · pipeline.py)이 한다. 목업 데이터는 그 실제 출력이고(tools/demurrage-mock/from_claim.py),
+// 고치기 적용만 여기서 흉내 낸다(대조 · 의견서는 다시 하지 않음). 시나리오는 실제 scenario()를 조합마다 미리 계산해 둔 값을 찾아 쓴다.
 // 값 규칙: 시각은 KST "+09:00" ISO, 금액은 USD 센트 정수, 시간은 시간 단위 소수.
 
 export const STATUS = {
@@ -28,19 +29,35 @@ export const EDIT_ERROR = {
   'derived lines — edit deductions': '계산된 기간 줄은 고칠 수 없음 — 총 기간이나 공제 줄을 고치세요',
 }
 
-// 확인 필요 사유 코드 → 문구 (줄 review · extract.review · pipeline 코드)
+// D-MIN-claim이 내는 사유 문자열 → 화면 문구(pipeline blockers · warnings · extract_review · 줄 review). 없는 문자열은 그대로 보인다.
 export const REASON = {
-  ocr_low: 'OCR 인식 낮음 · 원본 확인',
+  'SOF not found': 'SOF가 없어 대조할 수 없음',
+  'CP not found': '용선계약 조건이 없어 대조할 수 없음',
+  'file not found': '청구서 파일이 없음',
+  'no claim lines': '청구 줄을 읽지 못함',
+  'port timezone unknown': '항구 시간대를 모름',
+  'claim period does not overlap SOF': '청구 기간이 SOF 기간과 겹치지 않음',
+  'claim period extends outside SOF': '청구 기간이 SOF 기간을 벗어남',
+  'vessel not confirmed by document': '문서에서 선박명을 확인하지 못함',
+  'SOF pairing not confirmed by period': '기간으로 SOF 짝을 확인하지 못함',
+  ocr: '스캔본 OCR 판독 · 원본 확인',
   llm: 'AI 판독 값',
-  arith: '시각 차와 적힌 시간이 다름',
-  gap: '앞 줄과 시각이 이어지지 않음',
-  overlap: '앞 줄과 시각이 겹침',
-  invoice_total_ocr: '청구서 합계 OCR 인식 낮음',
-  sof_missing: 'SOF가 없어 대조할 수 없음',
-  cp_rate_missing: '용선계약 체선료율을 찾지 못함',
-  pair_vessel_name: '청구서와 SOF를 선박명으로만 짝지음',
-  line_llm: 'AI가 읽은 줄이 있음',
+  time: '시각 판독 확인',
+  ratio: '산입 비율 판독 확인',
+  counted: '산입 시간 판독 확인',
+  'hours vs times': '시각 차와 적힌 시간이 다름',
+  'amount vs rate×hours': '금액이 요율 × 시간과 다름',
+  'amount vs parts': '금액이 항목 합과 다름',
+  'hours unverified': '시간을 검산하지 못함',
+  'lines out of order': '줄 순서가 시각 순이 아님',
+  'ratio not 0/0.5/1': '산입 비율이 0 · 0.5 · 1이 아님',
+  'missing value': '값이 비어 있음',
+  'gross hours vs times': '총 기간 시간이 시각 차와 다름',
+  'net vs gross-deductions': '순 사용 시간이 총 기간 − 공제와 다름',
+  'period lines and deduction table': '기간 줄과 공제표가 함께 있음',
 }
+// 앞부분이 정해진 사유(뒤는 칸 이름 등)
+const REASON_PREFIX = [['missing ', '칸 없음: '], ['conflicting ', '문서 안 값이 서로 다름: '], ['pipeline error: ', '처리 오류: '], ['line ', '줄 ']]
 export const FINDING = {
   START_BEFORE_NOR: 'NOR 전부터 기산',
   START_NO_NOTICE: 'NOR 없이 기산',
@@ -51,13 +68,15 @@ export const FINDING = {
   RATE_ERROR: '요율 틀림',
   CONVERSION_ERROR: '단위 환산 틀림',
   RATE_FACTOR: '요율 배수 틀림',
+  START_INVALID_NOR: '유효하지 않은 NOR로 기산',
+  START_BEFORE_LAYDAYS: 'Laydays 전부터 기산',
 }
-export const NEGO = { PUMP_SLOW: '펌프 성능 미달', OWNER_DELAY: '선주 사유 대기' }
+export const NEGO = { WAITING: '선석 대기', SHIFTING: '이동', STOP_OTHER: '기타 정지', STOP_SHIP: '선박 사유 정지', PUMP_SLOW: '펌프 성능 미달', OWNER_DELAY: '선주 사유 대기' }
 export const UNEXPLAINED = { gap: '청구에 없는 빈 시간' }
 export const ITEM_KIND = { blocker: '대조 막힘', pairing: '문서 짝', extract: '추출 확인', unexplained: '설명 안 되는 시간', finding: '쟁점' }
-// 받은 서류. 청구를 검토하려면 REQUIRED_DOCS가 다 있어야 한다(용선계약은 계약 담당 등록분과 연결).
-export const DOC_KIND = { invoice: '청구서', laytime: 'laytime 계산서', sof: 'SOF', nor: 'NOR', lop: '항의서(LOP)' }
-export const REQUIRED_DOCS = ['invoice', 'laytime', 'sof', 'nor']
+// 받은 서류. 대조에 꼭 있어야 하는 것은 청구서(laytime 계산서 포함)와 SOF(D-MIN-claim pre_blockers). 용선계약 조건은 서버가 따로 가진다.
+export const DOC_KIND = { invoice: '청구서 · laytime 계산서', sof: 'SOF', nor: 'NOR', lop: '항의서(LOP)' }
+export const REQUIRED_DOCS = ['invoice', 'sof']
 export const RECEIPT_ERROR = { kind: '문서 종류 미확인', empty: '빈 파일 · 빈 본문', duplicate: '중복 등록', nomatch: '붙일 청구를 찾지 못함(선박명 · 청구 번호)', pool: '시연용 추출 결과 없음' }
 /** 파일 이름 · 메일 본문으로 서류 종류 판정(목업). 서버가 붙으면 서버 판정을 쓴다. */
 export function detectDoc(text) {
@@ -66,11 +85,16 @@ export function detectDoc(text) {
   if (word('sof') || s.includes('statement of facts')) return 'sof'
   if (word('nor') || s.includes('notice of readiness')) return 'nor'
   if (word('lop') || s.includes('protest')) return 'lop'
-  if (/laytime/.test(s)) return 'laytime'
-  if (/invoice|demurrage|claim|체선/.test(s)) return 'invoice'
+  if (/laytime|invoice|demurrage|claim|체선/.test(s)) return 'invoice'
   return null
 }
-export const reasonText = (code) => REASON[code] ?? FINDING[code] ?? UNEXPLAINED[code] ?? code
+export function reasonText(code) {
+  if (REASON[code] ?? FINDING[code] ?? UNEXPLAINED[code]) return REASON[code] ?? FINDING[code] ?? UNEXPLAINED[code]
+  const p = REASON_PREFIX.find(([k]) => code.startsWith(k))
+  return p ? p[1] + code.slice(p[0].length) : code
+}
+/** 줄 이름: 서버(review.line_id)와 같게, 추출 줄은 e<줄 번호>, 사람이 넣은 줄은 그 id */
+export const lineId = (l) => l.id ?? `e${l.line_no}`
 
 /** USD 센트 정수 → "USD 12,345.67". null은 '—' */
 export function usd(cents) {
@@ -138,6 +162,7 @@ const same = (a, b, tz) => a === b || (typeof b === 'string' && parseTime(b, tz)
  */
 export function applyEdits(original, edits) {
   const ex = structuredClone(original)
+  for (const l of ex.claim_lines) l.id = lineId(l)
   const tz = ex.port_tz
   const ded = ex.deduction_form
   const log = edits.map((e) => {
@@ -207,20 +232,30 @@ export function applyEdits(original, edits) {
     }
     return out('unknown op')
   })
-  return { extract: recompute(ex), log }
+  // 아무것도 적용되지 않았으면 서버 값 그대로(다시 계산하면 실제 출력과 어긋날 수 있다)
+  return { extract: log.some((l) => l.applied) ? recompute(ex) : ex, log }
 }
 
 // 고친 뒤 계산된 칸 · 점검 다시: 산입 시간, 공제형 기간 줄 · 순시간, 이어짐 · 산식 · 합계 점검
 function recompute(ex) {
   const ded = ex.deduction_form
   if (ded) {
+    // 서버(devclaim8 규칙)와 같게: 총 기간을 공제 줄 경계에서 자르고, 조각 비율 = 1 − 덮는 공제 중 가장 큰 %/100, 가산 줄은 뒤에 더한다
     const g = ded.gross
-    ded.net_hours = r2(g.hours + ded.items.reduce((n, it) => n + (it.kind === 'deduction' ? -1 : 1) * it.hours * it.percent / 100, 0))
-    ex.claim_lines = [
-      { id: 'g1', line_no: 1, start: g.start, end: g.end, description: 'Total time (gross)', counted_ratio: 1, rate_factor: 1, hours: g.hours, hours_counted: g.hours, quote: g.quote, page: g.page, arith_mismatch: false, review: [], derived: true, source_id: 'gross' },
-      ...ded.items.map((it, i) => ({ id: `g${i + 2}`, line_no: i + 2, start: it.start, end: it.end, description: it.description, counted_ratio: it.percent / 100, rate_factor: it.rate_factor,
-        hours: it.hours, hours_counted: r2((it.kind === 'deduction' ? -1 : 1) * it.hours * it.percent / 100), quote: it.quote, page: it.page, arith_mismatch: false, review: [], derived: true, source_id: it.id })),
-    ]
+    const deds = ded.items.filter((i) => i.kind === 'deduction')
+    const cuts = [...new Set([g.start, g.end, ...deds.flatMap((i) => [i.start, i.end]).filter((t) => t > g.start && t < g.end)])].sort()
+    const slices = cuts.slice(1).map((b, i) => {
+      const a = cuts[i]
+      const cover = deds.filter((d) => d.start <= a && d.end >= b)
+      const top = cover.reduce((m, d) => (!m || d.percent > m.percent ? d : m), null)
+      const ratio = 1 - (top?.percent ?? 0) / 100
+      return { start: a, end: b, description: top?.description ?? 'laytime', source_id: top?.id ?? 'gross', counted_ratio: ratio, rate_factor: Math.min(1, ...cover.map((d) => d.rate_factor ?? 1)),
+        hours: H(a, b), hours_counted: r2(H(a, b) * ratio), quote: (top ?? g).quote, page: (top ?? g).page }
+    })
+    const adds = ded.items.filter((i) => i.kind === 'addition').map((i) => ({ start: i.start, end: i.end, description: i.description, source_id: i.id, counted_ratio: i.percent / 100,
+      rate_factor: i.rate_factor ?? 1, hours: i.hours, hours_counted: r2(i.hours * i.percent / 100), quote: i.quote, page: i.page }))
+    ex.claim_lines = [...slices, ...adds].map((l, i) => ({ ...l, line_no: i + 1, id: `e${i + 1}`, arith_mismatch: false, review: [], derived: true }))
+    ded.net_hours = r2(ex.claim_lines.reduce((n, l) => n + l.hours_counted, 0))
   } else {
     ex.claim_lines.sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || a.line_no - b.line_no)
     for (const l of ex.claim_lines) {
@@ -240,61 +275,39 @@ function recompute(ex) {
   return ex
 }
 
-const ORDER = ['blocker', 'pairing', 'extract', 'unexplained', 'finding']
-/** 볼 것 목록(서버 items(run)과 같은 꼴, 중요한 순서). 목업에서는 run에서 만든다. */
+const MONEY_REASONS = /time|start|end|ratio|counted|rate|amount|missing value/
+/** 볼 것 목록: 서버 review.items(run)과 같은 규칙 · 같은 꼴(테스트가 실제 출력과 비교). 고치기 뒤에도 화면이 같은 규칙으로 다시 만든다. */
 export function itemsOf(run) {
-  const ex = run.extract
-  const ded = ex.deduction_form
-  const lineId = (no) => ex.claim_lines.find((l) => l.line_no === no)
-  const out = [
-    ...run.pipeline.blockers.map((reason) => ({ kind: 'blocker', reason })),
-    ...run.pipeline.warnings.filter((w) => w.startsWith('pair_')).map((reason) => ({ kind: 'pairing', reason })),
-    ...(ded ? [{ ...ded.gross, id: 'gross' }, ...ded.items] : ex.claim_lines).flatMap((l) => (l.review ?? []).map((reason) => ({ kind: 'extract', reason, id: l.id, page: l.page, quote: l.quote }))),
-    ...ex.review.map((reason) => ({ kind: 'extract', reason, id: reason })),
-    ...run.reconcile.unexplained.map((u) => ({ kind: 'unexplained', reason: u.kind, id: lineId(u.line_nos[0])?.id, hours: u.hours, page: lineId(u.line_nos[0])?.page })),
-    ...[...run.reconcile.findings].sort((a, b) => b.amount_impact_cents - a.amount_impact_cents).map((f) => {
-      const l = lineId(f.line_nos[0])
-      return { kind: 'finding', reason: f.type, id: l?.id, page: l?.page, quote: l?.quote, hours: f.hours_diff, amount_impact_cents: f.amount_impact_cents }
-    }),
+  const ex = run.extract ?? {}
+  const info = run.pipeline
+  const rec = run.reconcile
+  const byNo = new Map((ex.claim_lines ?? []).map((l) => [l.line_no, l]))
+  const perLine = new Map()
+  const doc = []
+  for (const r of info.extract_review) {
+    const m = /^line (\d+): (.*)$/.exec(r)
+    const l = m && byNo.get(Number(m[1]))
+    if (l) for (const one of m[2].split(',')) { const id = l.source_id ?? lineId(l); perLine.set(`${id} ${one}`, { kind: 'extract', reason: one, id, page: l.page, quote: l.quote }) }
+    else if (!r.startsWith('line ') && !r.startsWith('item ')) doc.push({ kind: 'extract', reason: r })
+  }
+  const lines = [...perLine.values()]
+  return [
+    ...info.blockers.map((reason) => ({ kind: 'blocker', reason })),
+    ...info.warnings.map((reason) => ({ kind: 'pairing', reason })),
+    ...lines.filter((x) => MONEY_REASONS.test(x.reason)), ...lines.filter((x) => !MONEY_REASONS.test(x.reason)),
+    ...doc,
+    ...[...(rec.unexplained ?? [])].sort((a, b) => Math.abs(b.hours) - Math.abs(a.hours)).map((u) => ({ kind: 'unexplained', reason: u.kind, hours: u.hours })),
+    ...[...(rec.findings ?? [])].sort((a, b) => b.amount_impact_cents - a.amount_impact_cents).map((f) => ({ kind: 'finding', reason: f.type, amount_impact_cents: f.amount_impact_cents })),
   ]
-  return out.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))
+}
+/** 고친 추출로 extract_review 다시 만들기(서버 after_extract처럼: 막혔으면 비움, 줄 사유는 'line N: a,b') */
+export function extractReview(ex, blocked) {
+  if (blocked || !ex) return []
+  const lines = ex.claim_lines.filter((l) => l.review?.length).map((l) => `line ${l.line_no}: ${l.review.join(',')}`)
+  return [...new Set([...ex.review.filter((r) => !r.startsWith('line ')), ...lines])]
 }
 
-export const negoKey = (p) => `${p.doc_id}#${p.seq}`
+export const negoKey = (p) => `${p.doc_id ?? ''}#${p.seq}`
 export const DEFAULT_CHOICES = { concede: [], claim_nego: [] }
-
-/**
- * 가짜 scenario: 서버 scenario()와 같은 꼴을 돌려준다. 목업 규칙(진짜 규칙은 D-MIN-claim):
- *   amount = 재계산 + 양보한 쟁점 영향 − 주장한 감액 후보
- *   undisputed = amount − 설명 안 되는 시간 몫(먼저 내지 않는다)
- *   exposure = 선주가 덜 청구한 몫(under_claims) 합 — 나중에 늘릴 수 있음, 지급 기준 아님
- */
-export function scenarioOf(run, choices = DEFAULT_CHOICES) {
-  const rc = run.reconcile
-  const rec = rc.recalculated
-  const base = { claimed_cents: rc.claimed.amount_cents, recalculated_cents: rec.amount_cents, used_h: rec.used_h, over_h: rec.over_h, laytime_expiry: rec.laytime_expiry, choices }
-  if (rc.status === 'ERROR' || rec.amount_cents == null) {
-    return { ...base, amount_cents: null, undisputed_cents: null, exposure_cents: null, per_item: [], notes: ['대조가 끝나지 않아 금액을 낼 수 없습니다: ' + run.pipeline.blockers.map(reasonText).join(', ')] }
-  }
-  const rate = rec.rate_per_day_cents
-  const conceded = rc.findings.filter((f) => choices.concede.includes(f.type))
-  const claimed = rc.nego_points.filter((p) => choices.claim_nego.includes(negoKey(p)))
-  const amount = rec.amount_cents + conceded.reduce((n, f) => n + f.amount_impact_cents, 0) - claimed.reduce((n, p) => n + (p.reduce_cents ?? 0), 0)
-  const held = Math.round(rc.unexplained.reduce((n, u) => n + u.hours, 0) / 24 * rate)
-  const notes = [
-    ...rc.findings.filter((f) => f.depends_on && !choices.concede.includes(f.type)).map((f) => `${FINDING[f.type] ?? f.type}: ${f.depends_on} 전까지 바뀔 수 있습니다`),
-    ...claimed.filter((p) => p.strength !== '강').map((p) => `${NEGO[p.kind] ?? p.kind}: 근거가 약한 감액 후보입니다`),
-    ...(rc.under_claims.length ? ['선주가 덜 청구한 몫이 있습니다(노출 금액). 지급 기준에는 넣지 않습니다'] : []),
-  ]
-  return {
-    ...base,
-    amount_cents: Math.max(0, amount),
-    undisputed_cents: Math.max(0, amount - held),
-    exposure_cents: rc.under_claims.reduce((n, u) => n + u.amount_cents, 0),
-    per_item: [
-      ...rc.findings.map((f) => ({ key: f.type, amount_impact_cents_alone: choices.concede.includes(f.type) ? -f.amount_impact_cents : f.amount_impact_cents })),
-      ...rc.nego_points.map((p) => ({ key: negoKey(p), amount_impact_cents_alone: choices.claim_nego.includes(negoKey(p)) ? (p.reduce_cents ?? 0) : -(p.reduce_cents ?? 0) })),
-    ],
-    notes,
-  }
-}
+/** 미리 계산해 둔 실제 scenario() 값의 열쇠: '양보한 쟁점,…|주장한 감액 후보,…'(정렬) */
+export const scenarioKey = (c) => `${[...c.concede].sort().join(',')}|${[...c.claim_nego].sort().join(',')}`

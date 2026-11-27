@@ -1,100 +1,96 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { applyEdits, detectDoc, itemsOf, negoKey, parseTime, scenarioOf, timeText, usd } from './demurrage.js'
+import { readFileSync, readdirSync } from 'node:fs'
+import { applyEdits, detectDoc, extractReview, itemsOf, lineId, parseTime, reasonText, scenarioKey, timeText, usd } from './demurrage.js'
 
-const load = (id) => JSON.parse(readFileSync(new URL(`../mock/demurrage/${id}.json`, import.meta.url), 'utf8'))
-const cents = (h, rate) => Math.round(h / 24 * rate)
+const dir = new URL('../mock/demurrage/', import.meta.url)
+const load = (id) => JSON.parse(readFileSync(new URL(`${id}.json`, dir), 'utf8'))
+const ALL = [...readdirSync(dir).filter((f) => f.endsWith('.json')), ...readdirSync(new URL('pool/', dir)).map((f) => `pool/${f}`)].map((f) => f.replace('.json', ''))
 
 test('금액 · 시각 표시', () => {
   assert.equal(usd(1234567), 'USD 12,345.67')
   assert.equal(usd(-5), '-USD 0.05')
   assert.equal(usd(null), '—')
   assert.equal(timeText('2025-10-11T06:00:00+09:00', 'Asia/Singapore'), '2025-10-11 05:00')
-  // 항구 현지 시각 입력 → KST ISO
   assert.equal(parseTime('2025-10-11 05:00', 'Asia/Singapore'), '2025-10-11T06:00:00+09:00')
   assert.equal(parseTime('2025-11-03 06:00', 'America/Chicago'), '2025-11-03T21:00:00+09:00')
   assert.equal(parseTime('2025-13-01 00:00', 'Asia/Seoul'), null)
 })
 
-test('목업 5건: 차이 = 청구 − 재계산, 상태별 한 건씩', () => {
-  const runs = ['2501', '2502', '2503', '2504', '2505'].map((n) => load(`SYN-DC-${n}`))
-  assert.deepEqual(runs.map((r) => r.reconcile.status), ['CLEAN', 'DISPUTED', 'NEEDS_REVIEW', 'DISPUTED', 'ERROR'])
-  for (const r of runs.filter((x) => x.reconcile.status !== 'ERROR')) assert.equal(r.reconcile.total_diff_cents, r.reconcile.claimed.amount_cents - r.reconcile.recalculated.amount_cents)
-  assert.ok(runs[3].extract.deduction_form)
-  assert.ok(runs.every((r) => r.synthetic && r.vessel.includes('SYN')))
+test('목업 = D-MIN-claim 실제 출력: 상태별 사례 · 합성 표시 · 로컬 경로 없음', () => {
+  assert.deepEqual(['SYN-CLAIM-603', 'SYN-CLAIM-610', 'SYN-CLAIM-614', 'SYN-CLAIM-802', 'SYN-CLAIM-9605'].map((id) => load(id).reconcile.status),
+    ['CLEAN', 'DISPUTED', 'NEEDS_REVIEW', 'ERROR', 'ERROR'])
+  assert.ok(load('SYN-CLAIM-9605').extract.deduction_form)
+  for (const id of ALL) {
+    const r = load(id)
+    assert.ok(r.synthetic && r.vessel.startsWith('SYN '), id)
+    assert.ok(!JSON.stringify(r).includes('/Users/'), id)
+    // 대조 불가 결과에는 금액 칸이 없다(실제 꼴)
+    if (r.reconcile.status === 'ERROR') assert.equal(r.reconcile.claimed, undefined)
+  }
 })
 
-test('고치기: 원래 추출은 그대로, 적용 · 거절은 기록', () => {
-  const r = load('SYN-DC-2503')
+test('볼 것: 화면이 다시 만든 목록이 서버 review.items() 실제 출력과 같다', () => {
+  for (const id of ALL) {
+    const r = load(id)
+    const ex = applyEdits(r.extract, []).extract
+    assert.deepEqual(itemsOf({ ...r, extract: ex }), r.items_real, id)
+  }
+})
+
+test('고치기: 원래 추출은 그대로, 적용 · 거절은 기록, 확인하면 볼 것에서 빠진다', () => {
+  const r = load('SYN-CLAIM-614')
   const orig = structuredClone(r.extract)
   const { extract, log } = applyEdits(r.extract, r.seed_edits)
   assert.deepEqual(r.extract, orig)
   assert.deepEqual(log.map((l) => l.error), [null, 'stale', 'bad ratio'])
-  assert.deepEqual(extract.claim_lines[0].review, [])
-  // 3번 줄 시간을 시각 차(36h)로 고치면 산식 확인이 풀린다
-  const fixed = applyEdits(r.extract, [{ op: 'set_line', id: 'e3', field: 'hours', from: 34, to: 36 }]).extract
-  assert.equal(fixed.claim_lines[2].arith_mismatch, false)
-  assert.deepEqual(fixed.claim_lines[2].review, [])
-  assert.equal(fixed.checks.totals_ok, false)
+  const run = { ...r, extract, pipeline: { ...r.pipeline, extract_review: extractReview(extract, false) } }
+  assert.ok(!itemsOf(run).some((i) => i.kind === 'extract'))
+  // 줄 이름은 서버와 같게 e<줄 번호>
+  assert.equal(lineId(r.extract.claim_lines[0]), `e${r.extract.claim_lines[0].line_no}`)
   const bad = applyEdits(r.extract, [{ op: 'set_item', id: 'd1', field: 'hours', to: 1 }, { op: 'nope' }, { op: 'set_line', id: 'x', field: 'hours', to: 1 }, { op: 'add_line', to: { id: 'e1', start: '2025-10-20 00:00', end: '2025-10-20 01:00' } }]).log
   assert.deepEqual(bad.map((l) => l.error), ['not a deduction form', 'unknown op', 'unknown id', 'duplicate id'])
 })
 
 test('공제형: 기간 줄은 거절, 공제 줄을 고치면 순시간이 바뀐다', () => {
-  const r = load('SYN-DC-2504')
+  const r = load('SYN-CLAIM-9605')
+  const d = r.extract.deduction_form
+  const it = d.items.find((x) => x.percent === 100)
   const { extract, log } = applyEdits(r.extract, [
-    { op: 'set_line', id: 'g1', field: 'hours', to: 1 },
-    { op: 'set_item', id: 'd2', field: 'percent', from: 50, to: 100 },
-    { op: 'set_item', id: 'd1', field: 'percent', to: 30 },
-    { op: 'confirm', id: 'd2' },
+    { op: 'set_line', id: 'e1', field: 'hours', to: 1 },
+    { op: 'set_item', id: it.id, field: 'percent', from: 100, to: 50 },
+    { op: 'set_item', id: it.id, field: 'percent', to: 30 },
   ])
-  assert.deepEqual(log.map((l) => l.error), ['derived lines — edit deductions', null, 'bad percent', null])
-  assert.equal(extract.deduction_form.net_hours, 66 - 4 - 6 + 1)
-  assert.equal(extract.claim_lines.find((l) => l.source_id === 'd2').hours_counted, -6)
-  assert.equal(itemsOf({ ...r, extract }).filter((i) => i.kind === 'extract').length, 0)
+  assert.deepEqual(log.map((l) => l.error), ['derived lines — edit deductions', null, 'bad percent'])
+  assert.equal(extract.deduction_form.net_hours, Math.round((d.net_hours + it.hours / 2) * 100) / 100)
+  // 공제 줄을 고쳐 다시 만든 기간 줄이 서버가 만든 기간 줄과 같은 규칙인지: 설명만 고치면 조각 · 비율 · 산입 시간이 그대로
+  const same = applyEdits(r.extract, [{ op: 'set_item', id: it.id, field: 'description', to: it.description }]).extract
+  const pick = (ls) => ls.map((l) => [l.source_id, l.start, l.end, l.hours, l.counted_ratio, l.hours_counted])
+  assert.deepEqual(pick(same.claim_lines), pick(r.extract.claim_lines))
+  assert.equal(same.deduction_form.net_hours, d.net_hours)
 })
 
-test('볼 것은 대조 막힘 → 추출 → 설명 안 됨 → 쟁점(영향 큰 순)', () => {
-  assert.deepEqual(itemsOf(load('SYN-DC-2505')).map((i) => [i.kind, i.reason]), [['blocker', 'sof_missing']])
-  const kinds = itemsOf(load('SYN-DC-2503')).map((i) => i.kind)
-  assert.deepEqual([...new Set(kinds)], ['extract', 'unexplained', 'finding'])
-  assert.deepEqual(itemsOf(load('SYN-DC-2502')).map((i) => i.reason), ['START_BEFORE_NOR', 'SHIFT_COUNTED'])
+test('시나리오: 모든 조합을 실제 scenario()로 미리 계산해 두었다', () => {
+  for (const id of ['SYN-CLAIM-610', 'SYN-CLAIM-614', 'pool/SYN-CLAIM-820']) {
+    const r = load(id)
+    const base = r.scenarios[scenarioKey({ concede: [], claim_nego: [] })]
+    assert.equal(base.amount_cents, r.reconcile.recalculated.amount_cents, id)
+    assert.equal(Object.keys(r.scenarios).length, 2 ** base.per_item.length, id)
+    for (const s of Object.values(r.scenarios)) assert.ok(s.amount_cents <= s.claimed_cents, id)
+  }
+  assert.equal(load('SYN-CLAIM-802').scenarios['|'].amount_cents, null)
+  assert.equal(scenarioKey({ concede: ['B', 'A'], claim_nego: ['#6', '#0'] }), 'A,B|#0,#6')
 })
 
-test('시나리오: 기본은 모두 다툼 · 감액 주장 안 함, ERROR는 금액 없음', () => {
-  const r = load('SYN-DC-2502')
-  const base = scenarioOf(r)
-  assert.equal(base.amount_cents, r.reconcile.recalculated.amount_cents)
-  const rate = r.reconcile.recalculated.rate_per_day_cents
-  assert.equal(base.exposure_cents, cents(3, rate))
-  const n = r.reconcile.nego_points
-  const s = scenarioOf(r, { concede: ['SHIFT_COUNTED'], claim_nego: [negoKey(n[1])] })
-  assert.equal(s.amount_cents, base.amount_cents + cents(3, rate) - n[1].reduce_cents)
-  const r3 = load('SYN-DC-2503')
-  assert.equal(scenarioOf(r3).undisputed_cents, r3.reconcile.recalculated.amount_cents - cents(1, r3.reconcile.recalculated.rate_per_day_cents))
-  const e = scenarioOf(load('SYN-DC-2505'))
-  assert.equal(e.amount_cents, null)
-  assert.equal(e.notes.length, 1)
-})
-
-test('받은 서류: 이름으로 종류 판정, SOF가 없는 2505는 받은 뒤 결과가 따로 있다', () => {
-  assert.deepEqual(['SYN_RIGEL_SOF.pdf', 'SYN_RIGEL_NOR.pdf', 'Fwd_ laytime statement.eml', 'Demurrage claim - SYN BELLATRIX', 'north sea.pdf'].map(detectDoc), ['sof', 'nor', 'laytime', 'invoice', null])
-  const before = load('SYN-DC-2505')
-  assert.deepEqual(before.pipeline.blockers, ['sof_missing'])
+test('받은 서류 · 사유 문구', () => {
+  assert.deepEqual(['SYN-SOF-802.pdf', 'SYN_HERON_NOR.pdf', 'Fwd_ laytime statement.eml', 'Demurrage claim - SYN TRITON', 'north sea.pdf'].map(detectDoc), ['sof', 'nor', 'invoice', 'invoice', null])
+  const before = load('SYN-CLAIM-802')
+  assert.deepEqual(before.pipeline.blockers, ['SOF not found'])
   assert.ok(!before.documents.some((d) => d.kind === 'sof'))
-  const after = load('pool/SYN-DC-2505-sof')
+  const after = load('pool/SYN-CLAIM-802-sof')
   assert.equal(after.claim_id, before.claim_id)
   assert.equal(after.pipeline.blockers.length, 0)
-  assert.equal(after.reconcile.total_diff_cents, after.reconcile.findings.reduce((n, f) => n + f.amount_impact_cents, 0))
-})
-
-test('청구 목업은 계약 화면 목업의 C/P와 선박 · 체선료율 · 허용 시간이 같다', () => {
-  for (const n of ['2501', '2502', '2503', '2504', '2505']) {
-    const r = load(`SYN-DC-${n}`)
-    const cp = JSON.parse(readFileSync(new URL(`../mock/contract/${r.cp_ref}.json`, import.meta.url), 'utf8')).cp
-    assert.equal(cp.vessel_name.value, r.vessel)
-    assert.equal(cp.laytime_total_h.value, r.extract.claim_totals.allowance_h)
-    if (cp.demurrage_rate_per_day.value != null) assert.equal(cp.demurrage_rate_per_day.value * 100, r.extract.claim_totals.rate_per_day_cents)
-  }
+  assert.equal(reasonText('SOF not found'), 'SOF가 없어 대조할 수 없음')
+  assert.equal(reasonText('missing amount_cents'), '칸 없음: amount_cents')
+  assert.equal(reasonText('처음 보는 사유'), '처음 보는 사유')
 })

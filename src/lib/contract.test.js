@@ -22,7 +22,7 @@ test('규칙 추출만 있는 거래는 검토 필수가 없고, 비어 있는 �
   assert.equal(row(rows, 'laytime_total_h').status, 'rule')
   assert.equal(row(rows, 'nor_notice_h').status, 'default')
   assert.equal(row(rows, 'weather').value, 'HALF')
-  // C/P에 없는 매매 확인서 칸은 매매 확인서에서
+  // C/P에 없는 매매계약서 칸은 매매계약서에서
   assert.equal(row(rows, 'incoterm').src.doc_id, 'SYN-SC-301')
 })
 
@@ -56,8 +56,8 @@ test('스캔본: 특약 값은 confidence와 상관없이(evidence.ocr), 양식 
   assert.equal(row(both, 'laytime_total_h').src.doc_id, 'SYN-CP-302')
 })
 
-test('일 체선료: 매매 확인서가 CP 요율 준용이면 C/P 값이 기준', () => {
-  // 스캔 C/P에서 못 읽음(예시: SYN-CP-304의 체선료율을 비움) → 매매 확인서 값을 임시로 쓰고 검토 필수
+test('체선료율: 매매계약서가 CP 요율 준용이면 C/P 값이 기준', () => {
+  // 스캔 C/P에서 못 읽음(예시: SYN-CP-304의 체선료율을 비움) → 매매계약서 값을 임시로 쓰고 검토 필수
   const unreadCp = load('SYN-CP-304')
   unreadCp.cp.demurrage_rate_per_day = { value: null, evidence: null }
   const vega = row(dealRows([unreadCp, load('SYN-SC-302')], dealOf('SYN-CP-304')), 'demurrage_rate_per_day')
@@ -78,7 +78,7 @@ test('일 체선료: 매매 확인서가 CP 요율 준용이면 C/P 값이 기�
   assert.deepEqual([own.status, own.reason, own.value], ['review', 'missing', null])
 })
 
-test('cp_gaps: C/P가 비어 매매 확인서 값을 적용값으로, C/P 쪽 원문은 deals의 cp_text', () => {
+test('cp_gaps: C/P가 비어 매매계약서 값을 적용값으로, C/P 쪽 원문은 deals의 cp_text', () => {
   const rows = dealRows([load('SYN-CP-307'), load('SYN-SC-306')], dealOf('SYN-CP-307'))
   const r = row(rows, 'demurrage_rate_per_day')
   assert.equal(r.reason, 'diff')
@@ -131,7 +131,7 @@ test('계산에 쓰는 값이 비면 검토 필수(계산 값 없음): C/P 빈�
   const r = row(dealRows([load('SYN-CP-307')], dealOf('SYN-CP-307')), 'demurrage_rate_per_day')
   assert.deepEqual([r.status, r.reason, r.value], ['review', 'missing', null])
   assert.equal(r.src.quote, 'Demurrage per day: To be advised')
-  // 매매 확인서가 있으면 지금처럼 문서 간 불일치(C/P 빈칸을 매매 확인서 값으로)
+  // 매매계약서가 있으면 지금처럼 문서 간 불일치(C/P 빈칸을 매매계약서 값으로)
   assert.equal(row(dealRows([load('SYN-CP-307'), load('SYN-SC-306')], dealOf('SYN-CP-307')), 'demurrage_rate_per_day').reason, 'diff')
 })
 
@@ -140,7 +140,7 @@ test('파서 layout · unread 출력: 특약 범위 · Box M, OCR 못 읽음', (
   cp.layout = { pages: 5, sections: { part1: [1, 2], box_m: [2, 2], rider: [3, 5] } }
   // 허용 정박시간: 라벨 줄은 찾았는데 값을 못 읽음 → 계산 값이라 값을 넣어 끝낸다
   cp.cp.laytime_total_h = { value: null, evidence: { ...cp.cp.laytime_total_h.evidence, unread: true } }
-  // 선적 Laydays 개시일: C/P에서 못 읽고 매매 확인서 값으로 채움 → 임시, 확인할 곳은 스캔 C/P
+  // 선적 Laydays 개시일: C/P에서 못 읽고 매매계약서 값으로 채움 → 임시, 확인할 곳은 스캔 C/P
   cp.cp.load_laydays_from = { value: null, evidence: { ...cp.cp.load_laydays_from.evidence, unread: true } }
   const rows = dealRows([cp, load('SYN-SC-302')], dealOf('SYN-CP-304'))
   const nor = row(rows, 'nor_notice_h')
