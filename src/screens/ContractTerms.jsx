@@ -378,14 +378,17 @@ function DocViewer({ doc, page, field, hint, rows, left, rvOf, cur, onGoto, onCl
 function FormLine({ doc, chosen, ids, by }) {
   const f = formOf(doc)
   const pickedLabel = (c) => (c === 'new' ? '새 양식' : `양식 ${c}`)
+  // 파서 _form은 'new' · 'F<번호>'만 받는다: 되돌리기는 처음 맞춘 양식(못 맞췄으면 'new')을 다시 고르는 기록이다
+  const auto = f?.id ?? 'new'
+  const changed = chosen && chosen.choice !== auto
   return (
     <li>
       <span className="ct-form-doc">{KIND[doc.kind]} <span className="num">{doc.doc_id}</span></span>
       {f ? <span><St tone="ok">양식 {f.id}</St> <span className="faint tiny">확인 문서 <span className="num">{f.checked_docs}</span>건 · {similarityText(f.similarity)}{f.fields ? <> · 양식 기억으로 채운 칸 <span className="num">{f.fields}</span></> : ''}</span></span>
         : <span><St tone="idle">새 양식</St> <span className="faint tiny">처음 보는 모양</span></span>}
-      {chosen?.choice
+      {changed
         ? <span className="tiny"><span className="c-blue">{pickedLabel(chosen.choice)}(으)로 고침</span> <span className="faint">· {chosen.by} · <span className="num">{chosen.at.slice(11)}</span> · 다음 추출부터 반영</span>
-          <Button size="small" variant="minimal" text="되돌리기" onClick={() => chooseForm(doc.doc_id, null, by)} /></span>
+          <Button size="small" variant="minimal" text="되돌리기" onClick={() => chooseForm(doc.doc_id, auto, by)} /></span>
         : <HTMLSelect size="small" value="" aria-label={`${doc.doc_id} 양식이 틀림`} onChange={(e) => e.target.value && chooseForm(doc.doc_id, e.target.value, by)}
             options={[{ value: '', label: '양식이 틀림…' }, ...(f ? [{ value: 'new', label: '새 양식으로(다른 양식과 묶지 않음)' }] : []),
               ...ids.filter((id) => id !== f?.id).map((id) => ({ value: id, label: `다른 양식 ${id}로` }))]}

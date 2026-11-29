@@ -105,8 +105,8 @@ export function review(dealKey, field, by, value, from) {
   set({ reviews: { ...state.reviews, [`${dealKey}:${field}`]: { by, at: clock().slice(0, 16), ...(value !== undefined ? { value } : {}), ...(from ? { from } : {}) } } })
 }
 /**
- * 양식이 틀림: 이 문서를 새 양식으로('new') 또는 다른 양식(F3 등)으로. 파서 기록 꼴 {doc, field: '_form', action: 'set', new: 'new' | 'F3'}.
- * 양식 기억은 다음 추출 때 edits.jsonl로 다시 만들어진다 — 화면 값은 그때 바뀐다. choice = null이면 고른 것을 거둔다(기록은 덧붙이기: 맞춘 양식으로 되돌림).
+ * 양식이 틀림: 이 문서를 새 양식으로('new') 또는 다른 양식(F3 등)으로. 파서 기록 꼴 {doc, field: '_form', action: 'set', new: 'new' | 'F3'}(파서는 이 둘만 받음).
+ * 양식 기억은 다음 추출 때 edits.jsonl로 다시 만들어진다 — 화면 값은 그때 바뀐다. 되돌리기도 기록 한 줄(처음 맞춘 양식 · 못 맞췄으면 'new'를 다시 고름).
  */
 export function chooseForm(docId, choice, by) {
   set({ forms: { ...state.forms, [docId]: { choice, by, at: clock().slice(0, 16) } } })

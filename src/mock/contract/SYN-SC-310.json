@@ -1,4 +1,10 @@
 {
+ "form": {
+  "id": "F2",
+  "similarity": 0.756,
+  "checked_docs": 1,
+  "fields": 2
+ },
  "doc_id": "SYN-SC-310",
  "kind": "sales",
  "sales": {
@@ -195,16 +201,16 @@
     "doc_id": "SYN-SC-310",
     "page": 1,
     "section": "sales",
-    "quote": "Laytime at loading port: thirty-six (36) hours, Sundays and holidays included",
-    "confidence": 0.9,
-    "method": "rule",
+    "quote": "Laytime at loading port: thirty-six (36)",
+    "confidence": 0.8,
+    "method": "memory",
     "ocr": false,
     "reviewed_by": null,
     "boxes": [
      [
       0.1291,
       0.5743,
-      0.6814,
+      0.4229,
       0.5892
      ]
     ],
@@ -213,14 +219,9 @@
    },
    "checks": [
     {
-     "name": "range",
-     "ok": true,
-     "detail": null
-    },
-    {
-     "name": "words",
-     "ok": true,
-     "detail": null
+     "name": "form_memory",
+     "ok": false,
+     "detail": "양식 기억 값: 같은 양식에서 사람이 확인한 문서 1건(2건 전에는 확인)"
     }
    ]
   },
@@ -230,29 +231,17 @@
     "doc_id": "SYN-SC-310",
     "page": 1,
     "section": "sales",
-    "quote": "Demurrage at loading port: for Seller's account as per Buyer's charter party rate, USD 40,700 PDPR",
-    "confidence": 0.9,
-    "method": "rule",
+    "quote": "rate, USD 40,700",
+    "confidence": 0.8,
+    "method": "memory",
     "ocr": false,
     "reviewed_by": null,
     "boxes": [
      [
-      0.1291,
+      0.6505,
       0.5981,
-      0.2868,
+      0.7681,
       0.6129
-     ],
-     [
-      0.3291,
-      0.5981,
-      0.8143,
-      0.6129
-     ],
-     [
-      0.1291,
-      0.6135,
-      0.1655,
-      0.6284
      ]
     ],
     "ocr_conf": null,
@@ -260,9 +249,9 @@
    },
    "checks": [
     {
-     "name": "range",
-     "ok": true,
-     "detail": null
+     "name": "form_memory",
+     "ok": false,
+     "detail": "양식 기억 값: 같은 양식에서 사람이 확인한 문서 1건(2건 전에는 확인)"
     }
    ]
   },
@@ -303,7 +292,16 @@
    "checks": []
   }
  },
- "review": [],
+ "review": [
+  {
+   "field": "load_port_laytime_h",
+   "reason": "검사 실패(양식 기억 값: 같은 양식에서 사람이 확인한 문서 1건(2건 전에는 확인))"
+  },
+  {
+   "field": "demurrage_rate_per_day",
+   "reason": "검사 실패(양식 기억 값: 같은 양식에서 사람이 확인한 문서 1건(2건 전에는 확인))"
+  }
+ ],
  "layout": {
   "pages": 2
  },
