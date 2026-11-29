@@ -110,6 +110,18 @@ evidence: { doc_id, page, section: "part1" | "rider" | "sales" | ..., quote, con
   - `weather` → `weatherPct`
 - **관리자 화면**: 계정 관리의 역할 목록(`src/lib/accounts.js` `ROLE_LABELS`)에 계약 담당이 없다.
 
+## 5-1. 양식 기억 (파서 main #20, 2026-11-30 반영)
+
+- **화면이 읽는 것**
+  - 문서 맨 위 `form`: `null`(못 맞춤 → 「새 양식 · 처음 보는 모양」) 또는 `{id, similarity, checked_docs, fields}`(→ 「양식 F3 · 확인 문서 1건 · 매우 비슷함/비슷함」). similarity는 숫자 대신 0.9 이상 「매우 비슷함」, 그 밑(0.7 이상만 맞춰짐) 「비슷함」.
+  - 칸 `evidence.method: "memory"` → 상태 칸에 「양식 기억에서 옴」. 그 칸 `checks`의 `form_memory`가 `ok: false`면 검토 필수(이유 「양식 기억 확인」, 설명은 `detail` 글). `ok: true`면 「자동 추출」에 표시만.
+  - 화면은 `review` 목록이 아니라 칸의 evidence · checks로 검토 필수를 정한다(`contract.js` `dealRows`). OCR 칸이면 OCR 이유가 먼저다.
+  - 문서 맨 위 `source` · `work`(원문 경로 · OCR 캐시)는 목업에 넣지 않고 화면에 보이지 않는다(테스트로 확인).
+- **양식이 틀림:** 「추출값 검토」 원본 줄 아래 문서마다 양식 줄. 「새 양식으로」 · 「다른 양식 F○로」를 고르면 검토 기록 `{doc, field: "_form", action: "set", old: null, new: "new" | "F3"}`로 남는다(화면 `chooseForm`, 「되돌리기」는 `new: null`).
+  고를 수 있는 번호는 `data/forms/forms.json` 각 항목의 `id`만 옮긴 `src/mock/contract/forms.json`과 문서들이 맞춘 양식 번호다. forms.json의 다른 칸(라벨 글자)은 기밀이라 옮기지 않는다. 지금 파서 forms.json이 비어 있어 목업도 `[]`다.
+- **반영 시점(정할 것):** 양식 기억은 추출을 시작할 때 edits.jsonl로 다시 만들어진다. 화면은 지금 「다음 추출부터 반영」이라고만 적는다. 「다시 읽기」 버튼으로 그 문서를 다시 추출할지, 다음 일괄 실행 때 반영할지는 아직 정하지 않았다.
+- **목업 한계:** 지금 목업 16건(파서 data/out/front 기준)은 고친 기록이 없어 `form`이 모두 없고 memory 칸도 없다. 그래서 화면에는 모두 「새 양식」이고 「양식이 틀림」은 고를 양식이 없어 꺼져 있다. 기억 칸 표시는 테스트에서 한 칸을 꾸며 확인했다. 파서 쪽에 같은 양식 합성 문서로 만든 시험 데이터를 부탁했다.
+
 ## 6. 연결할 때 알아 둘 것
 
 - **시간**: 파서는 느리다. 특약 조항을 로컬 Ollama(`qwen3:8b`)로 읽어서다.

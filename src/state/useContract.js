@@ -3,6 +3,8 @@
 import { useSyncExternalStore } from 'react'
 import { dealRows, detectKind, vesselOf } from '../lib/contract.js'
 import DEALS from '../mock/contract/deals.json'
+// 고를 수 있는 양식 번호: 파서 data/forms/forms.json 각 항목의 id만 옮긴 것(라벨 글자 등 다른 칸은 기밀이라 목업에 넣지 않는다)
+import FORM_IDS from '../mock/contract/forms.json'
 
 const DOCS = Object.fromEntries(Object.values(import.meta.glob('../mock/contract/SYN-*.json', { eager: true, import: 'default' })).map((d) => [d.doc_id, d]))
 export const FORM = { pdf: 'PDF', scan: '스캔 PDF', docx: 'DOCX', eml: '메일 (eml)', txt: '텍스트 (txt)', paste: '메일 붙여 넣기' }
@@ -44,7 +46,7 @@ const reg = (docId, form, name, at, error = null, by = BY) => {
 }
 const fresh = () => {
   seq = 0
-  return { regs: SEED.map(([id, form, name, md, err]) => reg(id, form, name, `2025-${md}`, err)), reviews: {}, pick: null }
+  return { regs: SEED.map(([id, form, name, md, err]) => reg(id, form, name, `2025-${md}`, err)), reviews: {}, forms: {}, pick: null }
 }
 
 let state = fresh()
@@ -102,6 +104,15 @@ export function resetContract() { gen++; state = fresh(); set({}) }
 export function review(dealKey, field, by, value, from) {
   set({ reviews: { ...state.reviews, [`${dealKey}:${field}`]: { by, at: clock().slice(0, 16), ...(value !== undefined ? { value } : {}), ...(from ? { from } : {}) } } })
 }
+/**
+ * 양식이 틀림: 이 문서를 새 양식으로('new') 또는 다른 양식(F3 등)으로. 파서 기록 꼴 {doc, field: '_form', action: 'set', new: 'new' | 'F3'}.
+ * 양식 기억은 다음 추출 때 edits.jsonl로 다시 만들어진다 — 화면 값은 그때 바뀐다. choice = null이면 고른 것을 거둔다(기록은 덧붙이기: 맞춘 양식으로 되돌림).
+ */
+export function chooseForm(docId, choice, by) {
+  set({ forms: { ...state.forms, [docId]: { choice, by, at: clock().slice(0, 16) } } })
+}
+/** 고를 수 있는 양식 번호: forms.json의 id + 지금 문서들이 맞춘 양식(정렬) */
+export const formIds = () => [...new Set([...FORM_IDS.map((f) => f.id), ...Object.values(DOCS).map((d) => d.form?.id).filter(Boolean)])].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))
 /** 같은 쪽 · 같은 이유의 검토 필수를 한 번에 「원문과 일치」(스캔본 특약 기본값이면 「변경 조항 없음」)로. */
 export function reviewMany(dealKey, fields, by) {
   const at = clock().slice(0, 16)

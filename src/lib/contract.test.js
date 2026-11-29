@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { FIELDS, dealRows, detectKind, editKind, findInQuote, findQuoteInText, fmtValue, fromDraft, ocrLow, toDraft, weatherDeductPct } from './contract.js'
+import { FIELDS, dealRows, formOf, similarityText, detectKind, editKind, findInQuote, findQuoteInText, fmtValue, fromDraft, ocrLow, toDraft, weatherDeductPct } from './contract.js'
 
 const load = (name) => JSON.parse(readFileSync(new URL(`../mock/contract/${name}.json`, import.meta.url), 'utf8'))
 const deals = load('deals')
@@ -175,4 +175,34 @@ test('ocrLow: 0.5 미만만 원본 확인, 못 읽은 칸(null)은 표시 없음
   assert.equal(ocrLow({ ocr_conf: 0.5 }), false)
   assert.equal(ocrLow({ ocr_conf: null }), false)
   assert.equal(ocrLow(undefined), false)
+})
+
+test('양식 기억: method memory 칸은 늘 표시, 확인 문서 2건 전(form_memory ok false)엔 검토 필수, OCR이 먼저', () => {
+  // shortcut: 파서 목업 16건에는 아직 양식 기억 칸이 없어(form null) 한 칸만 꾸며서 본다. 파서가 합성 예시를 주면 그 출력으로 바꾼다
+  const withMemory = (doc, key, ok, detail) => {
+    const d = structuredClone(doc)
+    const c = d.cp[key]
+    c.evidence = { ...c.evidence, method: 'memory' }
+    c.checks = [...(c.checks ?? []), { name: 'form_memory', ok, detail }]
+    d.form = { id: 'F3', similarity: 0.93, checked_docs: ok ? 2 : 1, fields: 1 }
+    return d
+  }
+  const sc = load('SYN-SC-301')
+  const learning = row(dealRows([withMemory(load('SYN-CP-301'), 'laytime_total_h', false, '양식 기억 값: 같은 양식에서 사람이 확인한 문서 1건(2건 전에는 확인)'), sc], dealOf('SYN-CP-301')), 'laytime_total_h')
+  assert.deepEqual([learning.status, learning.reason, learning.memory], ['review', 'memory', true])
+  assert.match(learning.note, /확인한 문서 1건/)
+  const trusted = row(dealRows([withMemory(load('SYN-CP-301'), 'laytime_total_h', true, null), sc], dealOf('SYN-CP-301')), 'laytime_total_h')
+  assert.deepEqual([trusted.status, trusted.reason, trusted.memory], ['rule', null, true])
+  // 기억으로 채우지 않은 칸은 그대로
+  assert.ok(!row(dealRows([load('SYN-CP-301'), sc], dealOf('SYN-CP-301')), 'laytime_total_h').memory)
+  assert.equal(formOf(load('SYN-CP-301')), null)
+  assert.deepEqual([similarityText(0.93), similarityText(0.72)], ['매우 비슷함', '비슷함'])
+})
+
+test('목업 파서 출력에 원문 경로(source · work)가 없다', () => {
+  for (const id of ['SYN-CP-301', 'SYN-CP-304', 'SYN-CP-315', 'SYN-SC-301', 'SYN-RECAP-305']) {
+    const d = load(id)
+    assert.ok(!('source' in d) && !('work' in d), id)
+    assert.ok(!JSON.stringify(d).includes('/Users/'), id)
+  }
 })

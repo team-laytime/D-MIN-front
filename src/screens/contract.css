@@ -100,3 +100,7 @@
 @media (max-width: 1180px) {
   .ct-reg, .ct-grid { grid-template-columns: minmax(0, 1fr); }
 }
+/* 맞춘 양식(양식 기억): 문서마다 한 줄 */
+.ct-forms { list-style: none; margin: 0; padding: 6px 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+.ct-forms li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 26px; }
+.ct-form-doc { min-width: 150px; font-size: 12px; }

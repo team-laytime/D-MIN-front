@@ -5,8 +5,8 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button, ButtonGroup, Callout, Checkbox, Drawer, HTMLSelect, Icon, NonIdealState } from '@blueprintjs/core'
 import { useApp } from '../state/app.jsx'
-import { dealViews, docFile, pageCount, pageImage, pickDeal, review, reviewMany, useContract } from '../state/useContract.js'
-import { GROUPS, KIND, REASON, SECTION, WEATHER, bodyOf, editKind, findInQuote, findQuoteInText, fmtValue, fromDraft, norm, ocrLow, toDraft } from '../lib/contract.js'
+import { chooseForm, dealViews, docFile, formIds, pageCount, pageImage, pickDeal, review, reviewMany, useContract } from '../state/useContract.js'
+import { GROUPS, KIND, REASON, SECTION, WEATHER, bodyOf, editKind, formOf, similarityText, findInQuote, findQuoteInText, fmtValue, fromDraft, norm, ocrLow, toDraft } from '../lib/contract.js'
 import { Panel, Screen, St } from '../ui/kit.jsx'
 import './contract.css'
 
@@ -109,6 +109,7 @@ function Source({ s, row, cur, pick, onOpen }) {
   )
 }
 
+const MemoryChip = () => <span className="chip" title="같은 양식에서 사람이 고친 · 확인한 기록으로 배운 라벨 위치로 읽은 값">양식 기억에서 옴</span>
 function StatusCell({ row, rv }) {
   if (rv) {
     return (
@@ -117,11 +118,12 @@ function StatusCell({ row, rv }) {
           : 'value' in rv ? <span className="chip blue">직접 수정</span>
             : <St tone="ok">{row.reason === 'scan' ? '변경 조항 없음' : '원문과 일치'}</St>}
         <span className="faint tiny">{rv.by} · <span className="num">{rv.at.slice(11)}</span></span>
+        {row.memory && <MemoryChip />}
       </span>
     )
   }
-  if (row.status === 'review') return <span className="ct-rv"><St tone="warn">검토 필수</St><span className="chip amber">{REASON[row.reason]}</span></span>
-  if (row.status === 'rule') return <St tone="idle">자동 추출</St>
+  if (row.status === 'review') return <span className="ct-rv"><St tone="warn">검토 필수</St><span className="chip amber">{REASON[row.reason]}</span>{row.memory && row.reason !== 'memory' && <MemoryChip />}</span>
+  if (row.status === 'rule') return row.memory ? <span className="ct-rv"><St tone="idle">자동 추출</St><MemoryChip /></span> : <St tone="idle">자동 추출</St>
   if (row.status === 'default') return <St tone="idle">양식 기본값</St>
   return <span className="faint">값 없음</span>
 }
@@ -210,7 +212,7 @@ const ZOOM = [1, 4]
 function rowStatus(r, rv) {
   if (!r) return '표에 없는 항목'
   if (rv) return rv.from ? `${rv.from} 값 적용` : 'value' in rv ? '직접 수정' : r.reason === 'scan' ? '변경 조항 없음 확인' : '원문과 일치 확인'
-  return r.status === 'review' ? `검토 필수 · ${REASON[r.reason]}` : r.status === 'rule' ? '자동 추출' : r.status === 'default' ? '양식 기본값' : '값 없음'
+  return r.status === 'review' ? `검토 필수 · ${REASON[r.reason]}` : r.status === 'rule' ? (r.memory ? '자동 추출 · 양식 기억에서 옴' : '자동 추출') : r.status === 'default' ? '양식 기본값' : '값 없음'
 }
 
 // 칠한 곳을 눌렀을 때의 설명(쪽 이미지에서는 그 위치 아래, 본문에서는 위쪽 줄)
@@ -371,6 +373,27 @@ function DocViewer({ doc, page, field, hint, rows, left, rvOf, cur, onGoto, onCl
   )
 }
 
+// 맞춘 양식: 파서가 문서 내용(지문)으로 맞춘 양식. 틀리면 「양식이 틀림」으로 새 양식 · 다른 양식을 고른다(파서 기록 _form).
+// 양식 기억은 다음 추출 때 다시 만들어지므로 고른 결과는 그때 반영된다. 화면에는 양식 번호 · 비슷한 정도 · 확인 문서 수만.
+function FormLine({ doc, chosen, ids, by }) {
+  const f = formOf(doc)
+  const pickedLabel = (c) => (c === 'new' ? '새 양식' : `양식 ${c}`)
+  return (
+    <li>
+      <span className="ct-form-doc">{KIND[doc.kind]} <span className="num">{doc.doc_id}</span></span>
+      {f ? <span><St tone="ok">양식 {f.id}</St> <span className="faint tiny">확인 문서 <span className="num">{f.checked_docs}</span>건 · {similarityText(f.similarity)}{f.fields ? <> · 양식 기억으로 채운 칸 <span className="num">{f.fields}</span></> : ''}</span></span>
+        : <span><St tone="idle">새 양식</St> <span className="faint tiny">처음 보는 모양</span></span>}
+      {chosen?.choice
+        ? <span className="tiny"><span className="c-blue">{pickedLabel(chosen.choice)}(으)로 고침</span> <span className="faint">· {chosen.by} · <span className="num">{chosen.at.slice(11)}</span> · 다음 추출부터 반영</span>
+          <Button size="small" variant="minimal" text="되돌리기" onClick={() => chooseForm(doc.doc_id, null, by)} /></span>
+        : <HTMLSelect size="small" value="" aria-label={`${doc.doc_id} 양식이 틀림`} onChange={(e) => e.target.value && chooseForm(doc.doc_id, e.target.value, by)}
+            options={[{ value: '', label: '양식이 틀림…' }, ...(f ? [{ value: 'new', label: '새 양식으로(다른 양식과 묶지 않음)' }] : []),
+              ...ids.filter((id) => id !== f?.id).map((id) => ({ value: id, label: `다른 양식 ${id}로` }))]}
+            disabled={!f && !ids.length} title={!f && !ids.length ? '고를 수 있는 다른 양식이 아직 없습니다' : undefined} />}
+    </li>
+  )
+}
+
 export default function ContractTerms() {
   const { role } = useApp()
   const s = useContract()
@@ -420,7 +443,7 @@ export default function ContractTerms() {
   const viewerDoc = viewer && view.docs.find((d) => d.doc_id === viewer.docId)
 
   return (
-    <Screen tab="terms" title="추출값 검토" desc="검토 필수는 OCR 판독 값 · 스캔본의 양식 기본값, AI 판독, 문서 간 불일치입니다. 나머지는 원문만 볼 수 있습니다.">
+    <Screen tab="terms" title="추출값 검토" desc="검토 필수는 OCR 판독 값 · 스캔본의 양식 기본값, AI 판독, 문서 간 불일치, 아직 확인이 덜 된 양식 기억 값입니다. 나머지는 원문만 볼 수 있습니다.">
       <div className="ct-grid">
         <Panel code="VESSELS" title="선박" desc={`${views.length}척`}>
           <ul className="ct-vessels">
@@ -455,6 +478,9 @@ export default function ContractTerms() {
             ))}
             <span className="faint tiny ct-docbar-note">{DATE_HINT}</span>
           </div>
+          <ul className="ct-forms" aria-label="맞춘 양식">
+            {view.docs.map((d) => <FormLine key={d.doc_id} doc={d} chosen={s.forms[d.doc_id]} ids={formIds()} by={role.name} />)}
+          </ul>
           {view.recapOnly && (
             <Callout intent="warning" icon="warning-sign" className="ct-callout" title="서명된 C/P 없이 recap만 있습니다">
               값은 recap 기준입니다. 서명된 C/P를 넣으면 문서끼리 다시 맞춰 봅니다.
