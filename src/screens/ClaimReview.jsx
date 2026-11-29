@@ -6,8 +6,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Alert, Button, Callout, Dialog, DialogBody, DialogFooter, FormGroup, HTMLSelect, InputGroup, NonIdealState, SegmentedControl, Spinner } from '@blueprintjs/core'
 import { Marked } from 'marked'
 import { useApp } from '../state/app.jsx'
-import { applyEdits, getItems, getRun, listClaims, listReceipts, listScenarios, receive, runScenario, saveScenario } from '../lib/demurrageApi.js'
-import { DOC_KIND, EDIT_ERROR, FINDING, RECEIPT_ERROR, REQUIRED_DOCS, ITEM_KIND, NEGO, PERCENTS, RATE_FACTORS, RATIOS, STATUS, hoursText, lineId, negoKey, reasonText, timeText, usd } from '../lib/demurrage.js'
+import { applyEdits, chooseForm, finishReview, getItems, getRun, listClaims, listReceipts, listScenarios, receive, runScenario, saveScenario } from '../lib/demurrageApi.js'
+import { DOC_KIND, EDIT_ERROR, FINDING, RECEIPT_ERROR, REQUIRED_DOCS, ITEM_KIND, NEGO, PERCENTS, RATE_FACTORS, RATIOS, STATUS, FORM_KIND, hoursText, isFormMemory, isGuess, lineId, negoKey, reasonText, timeText, usd } from '../lib/demurrage.js'
 import { choicesOf, pickClaim, setChoices, useDemurrage } from '../state/useDemurrage.js'
 import { contractTermsOf, useContract } from '../state/useContract.js'
 import { fmtValue } from '../lib/contract.js'
@@ -25,7 +25,7 @@ const FIELD = {
 const TYPE = { start: 'time', end: 'time', laytime_start: 'time', laytime_end: 'time', counted_ratio: 'ratio', rate_factor: 'rate', percent: 'percent', kind: 'kind', description: 'text', rate_per_day_cents: 'usd', amount_cents: 'usd' }
 const OPTIONS = { ratio: RATIOS.map((v) => [String(v), String(v)]), rate: RATE_FACTORS.map((v) => [String(v), `×${v}`]), percent: PERCENTS.map((v) => [String(v), `${v}%`]), kind: [['deduction', '공제'], ['addition', '가산']] }
 const OP = { set_line: '줄 고침', add_line: '줄 추가', delete_line: '줄 삭제', set_total: '합계 고침', confirm: '확인함', set_item: '공제 줄 고침', add_item: '공제 줄 추가', delete_item: '공제 줄 삭제', set_gross: '총 기간 고침' }
-const SOURCE = { rule: '규칙', llm: 'AI', human: '사람' }
+const SOURCE = { rule: '규칙', llm: 'AI', human: '사람', merged: '규칙 + AI', form: '양식 기억' }
 const sourceText = (s) => (s ? SOURCE[s] ?? (s.startsWith('human') ? '사람' : s) : '—')
 const LINE_EDIT = ['start', 'end', 'hours', 'counted_ratio', 'rate_factor', 'hours_counted', 'description']
 const ITEM_EDIT = ['kind', 'start', 'end', 'hours', 'percent', 'rate_factor', 'description']
@@ -98,6 +98,9 @@ export default function ClaimReview() {
   const targets = useMemo(() => {
     const lines = run?.extract?.claim_lines ?? []
     return items.map((it) => {
+      // 근거 없는 모델 값 막기(서버 항목엔 id가 없다) → 그 줄로 이어서 거기서 확인 · 고치기
+      const nc = it.kind === 'blocker' && /^not confirmed: line (\d+): /.exec(it.reason)
+      if (nc) { const l = lines.find((x) => x.line_no === Number(nc[1])); return l ? { ...it, id: l.id, page: l.page, quote: l.quote } : it }
       if (it.kind !== 'finding' || it.id) return it
       const no = (run.reconcile.findings ?? []).find((f) => f.type === it.reason)?.line_nos?.[0]
       const l = lines.find((x) => x.line_no === no)
@@ -145,6 +148,7 @@ export default function ClaimReview() {
     body = (
       <div className="dm-page">
         <Summary run={run} scen={scen} />
+        <FormBar run={run} by={role.name} onDone={async (next) => { setRes({ data: next }); setItems(await getItems(pick)); setFocus(null); setRejected([]) }} />
         <div className="dm-two">
           <DocsPanel run={run} receipts={receipts.filter((r) => r.claimId === run.claim_id)} by={role.name} />
           <ContractPanel run={run} />
@@ -202,6 +206,7 @@ function Summary({ run, scen }) {
   const r = rc.recalculated ?? {}
   const tz = run.extract?.port_tz ?? 'Asia/Seoul'
   const blocked = run.pipeline.blockers.length > 0 || rc.status === 'ERROR'
+  const guesses = run.pipeline.blockers.filter((b) => b.startsWith('not confirmed: ')).length
   const blank = (v) => (blocked ? '—' : v)
   return (
     <>
@@ -209,7 +214,10 @@ function Summary({ run, scen }) {
         actions={<><span className="chip">SYNTHETIC</span><St tone={STATUS[rc.status].tone}>{rc.status} · {STATUS[rc.status].label}</St></>}>
         {blocked && (
           <Callout intent="danger" icon="error" title="대조할 수 없습니다 — 금액 칸을 비웠습니다" className="dm-callout">
-            <ul className="dm-list">{run.pipeline.blockers.map((b) => <li key={b}>{reasonText(b)}</li>)}</ul>
+            {run.pipeline.blockers.length > 0
+              ? <ul className="dm-list">{run.pipeline.blockers.map((b) => <li key={b}>{reasonText(b)}</li>)}</ul>
+              : <p className="tiny">막는 이유는 풀렸습니다. 목업은 다시 대조하지 않아 금액이 비어 있습니다(서버가 붙으면 다시 돌리기가 대조합니다).</p>}
+            {guesses > 0 && <p className="tiny">모델이 근거 없이 채운 값이 {guesses}줄 있습니다. 청구 줄에서 그 줄의 「값 확인」이나 「값 고치기」로만 풀립니다 — 설명만 고치거나 문서 단위로 확인해서는 풀리지 않습니다.</p>}
           </Callout>
         )}
         <Stats className="dm-sum" items={[
@@ -221,6 +229,65 @@ function Summary({ run, scen }) {
         ]} />
       </Panel>
     </>
+  )
+}
+
+// 양식: 엔진이 문서 내용(발행 회사 줄 · 표 머리 · 합계 라벨)으로 맞춘 양식. 검토 시작 전에 확인하고, 틀리면 다른 양식 · 새 양식으로 다시 추출한다.
+// 검토를 끝내면 서버가 그 고친 기록으로 양식 기억을 배운다(record_review). 화면에는 form_id · 점수 · 문서 수만 — 지문은 서버 안에만.
+const NEW = 'new' // 엔진 form_memory.NEW_FORM: 맞추지 않고 양식 기억 없이 다시 추출
+function FormBar({ run, by, onDone }) {
+  const [ask, setAsk] = useState(null) // { kind: 'form', to } | { kind: 'finish' }
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState(null)
+  const f = run.extract?.form
+  if (!f) return null
+  const chosen = f.score == null // 사람이 고른 양식(엔진은 고른 경우 score null, 후보는 그대로 준다)
+  const fin = run.finished
+  const docs = f.id ? (run.form_docs?.[f.id] ?? 0) - (fin?.form_id === f.id ? 1 : 0) : 0 // 지난 문서: 이 청구를 끝냈으면 그 1건은 뺀다
+  const used = Object.entries(f.memory_used.reduce((m, [k]) => ({ ...m, [k]: (m[k] ?? 0) + 1 }), {}))
+  const stale = fin && (fin.stale || fin.edits !== run.edits_log.length)
+  const blocked = run.pipeline.blockers.length > 0
+  const label = (id) => (id && id !== NEW ? `양식 ${id}` : '새 양식')
+  const go = async () => {
+    const a = ask
+    setAsk(null); setBusy(true); setErr(null)
+    try {
+      if (a.kind === 'form') onDone((await chooseForm(run.claim_id, a.to)).run)
+      else { await finishReview(run.claim_id, by); onDone(await getRun(run.claim_id)) }
+    } catch (e) { setErr(e.message) } finally { setBusy(false) }
+  }
+  const pickForm = (v) => {
+    const to = v
+    if (to === (f.id ?? NEW)) return
+    if (run.edits_log.length) setAsk({ kind: 'form', to }); else { setAsk(null); setBusy(true); chooseForm(run.claim_id, to).then((r) => onDone(r.run)).finally(() => setBusy(false)) }
+  }
+  return (
+    <div className="dm-form">
+      <span className="dm-form-main">
+        <St tone={f.id ? 'ok' : 'warn'}>{label(f.id)}</St>
+        <span className="tiny">
+          {f.id ? (chosen ? '직접 고른 양식' : <>지난 문서 <span className="num">{docs}</span>건과 같은 양식 · 일치 <span className="num">{f.score.toFixed(2)}</span></>)
+            : chosen ? '직접 고름 — 양식 기억 없이 읽음' : '처음 보는 양식 — 양식 기억 없이 읽음'}
+          {used.length > 0 && <span className="c-amber"> · 양식 기억 사용: {used.map(([k, n]) => `${FORM_KIND[k] ?? k} ${n}곳`).join(', ')}</span>}
+        </span>
+        <HTMLSelect size="small" value={f.id ?? NEW} disabled={busy} onChange={(e) => pickForm(e.target.value)} aria-label="양식 바꾸기"
+          options={[...f.candidates.map(([id, sc]) => ({ value: id, label: `${id} · 일치 ${sc.toFixed(2)}` })),
+            ...(f.id && !f.candidates.some(([id]) => id === f.id) ? [{ value: f.id, label: f.id }] : []), { value: NEW, label: '새 양식' }]} />
+        {busy && <span className="faint tiny"><Spinner size={12} /> 처리 중</span>}
+      </span>
+      <span className="dm-form-end">
+        {fin && <span className="tiny">검토 끝냄 <span className="num">{timeText(fin.at).slice(5)}</span> · {fin.by} → 양식 {fin.form_id}{stale && <span className="c-amber"> · 끝낸 뒤 바뀐 것 있음</span>}</span>}
+        {(!fin || stale) && <Button size="small" intent="primary" icon="tick-circle" text={fin ? '다시 끝내기' : '검토 끝내기'} disabled={busy || blocked}
+          title={blocked ? '막는 이유를 먼저 푸세요' : '고친 기록으로 이 양식의 기억을 갱신합니다'} onClick={() => setAsk({ kind: 'finish' })} />}
+      </span>
+      {err && <span className="c-red tiny">{err}</span>}
+      <Alert isOpen={!!ask} intent={ask?.kind === 'form' ? 'warning' : 'primary'} icon={ask?.kind === 'form' ? 'warning-sign' : 'tick-circle'} cancelButtonText="취소" canEscapeKeyCancel canOutsideClickCancel
+        confirmButtonText={ask?.kind === 'form' ? '버리고 다시 추출' : '검토 끝내기'} onConfirm={go} onCancel={() => setAsk(null)}>
+        {ask?.kind === 'form'
+          ? <p>{label(ask.to)}(으)로 다시 추출합니다. 양식이 바뀌면 줄 id가 달라져 지금까지 고친 기록 {run.edits_log.length}건은 버려집니다.</p>
+          : <p>검토를 끝냅니다. 이 청구의 고친 기록 {run.edits_log.length}건으로 {label(f.id)} 기억을 갱신합니다{f.id ? '' : '(새 양식 번호를 받습니다)'}. 다시 끝내면 앞 기록을 바꿔 넣습니다.</p>}
+      </Alert>
+    </div>
   )
 }
 
@@ -300,7 +367,7 @@ function ItemsPanel({ items, focus, onPick, onFocus }) {
           <ul className="dm-items">
             {items.map((it, i) => (
               <li key={i}>
-                <button type="button" className={`dm-item ${focus === it ? 'on' : ''}`} onClick={() => onPick(it)} onFocus={() => onFocus(it)}>
+                <button type="button" className={`dm-item ${focus === it ? 'on' : ''} ${isGuess(it.reason) ? 'guess' : ''}`} onClick={() => onPick(it)} onFocus={() => onFocus(it)}>
                   <span className={`chip ${it.kind === 'blocker' ? 'red' : it.kind === 'finding' ? 'accent' : 'amber'}`}>{ITEM_KIND[it.kind]}</span>
                   <span className="dm-item-main">
                     <span>{reasonText(it.reason)}</span>
@@ -339,6 +406,7 @@ function SourcePanel({ run, focus }) {
                 <div className="dm-doc-bar" /><div className="dm-doc-bar" /><div className="dm-doc-bar short" />
               </div>
               <blockquote className="dm-quote">{src.quote}</blockquote>
+              {src.review?.some(isGuess) && <p className="c-red tiny">모델 추정 — 확인 필요: 이 원문에는 산입 비율 · 산입 시간 근거가 없습니다. 원본을 보고 청구 줄에서 「값 확인」이나 「값 고치기」를 하세요.</p>}
               <p className="faint tiny">원문 인용은 권한 있는 이 화면에만 보이고, 로그 · 분석 도구로 보내지 않습니다.</p>
             </div>
           )}
@@ -385,25 +453,36 @@ function LinesPanel({ run, edited, focusId, onFocus, apply }) {
         <thead><tr><th>#</th><th>시작</th><th>끝</th><th className="r">시간</th><th className="r">산입</th><th className="r">요율</th><th className="r">산입 시간</th><th>설명</th><th>출처</th><th>확인 필요</th><th aria-label="동작" /></tr></thead>
         <tbody>
           {!ex.claim_lines.length && <tr><td colSpan={11} className="faint">청구 줄이 없습니다. 줄을 추가하세요.</td></tr>}
-          {ex.claim_lines.map((l) => (
-            <tr key={l.id} id={`dm-row-${l.id}`} className={`click ${focusId === l.id ? 'on' : ''}`} onClick={() => onFocus(l)}>
+          {ex.claim_lines.map((l) => {
+            const g = (l.review ?? []).filter(isGuess)
+            const guessed = (k) => g.some((r) => r.startsWith(k)) && <span className="chip red dm-chip" title="모델 추정 — 확인 필요">추정</span>
+            return (
+            <tr key={l.id} id={`dm-row-${l.id}`} className={`click ${focusId === l.id ? 'on' : ''} ${g.length ? 'dm-guess' : ''}`} onClick={() => onFocus(l)}>
               <td className="num">{l.line_no}<div className="faint tiny">{l.id}</div></td>
               <td><When iso={l.start} tz={tz} /></td>
               <td><When iso={l.end} tz={tz} /></td>
               <td className={`r num ${l.arith_mismatch ? 'c-amber' : ''}`}>{hoursText(l.hours)}</td>
-              <td className="r num">{l.counted_ratio}</td>
+              <td className="r num">{l.counted_ratio ?? '—'} {guessed('ratio')}</td>
               <td className="r num">×{l.rate_factor ?? 1}</td>
-              <td className="r num">{hoursText(l.hours_counted)}</td>
+              <td className="r num">{hoursText(l.hours_counted)} {guessed('counted')}</td>
               <td>{l.description} {edited.has(l.id) && <span className="chip accent dm-chip">고침</span>}</td>
-              <td className="tiny">{sourceText(l.source ?? ex.source)}</td>
+              <td className="tiny">{sourceText(l.source ?? (l.review?.includes('from llm') ? 'llm' : l.review?.some(isFormMemory) ? 'form' : ex.source))}</td>
               <td><Rv row={l} /></td>
               <td className="dm-acts" onClick={(e) => e.stopPropagation()}>
-                <Button size="small" variant="minimal" icon="edit" aria-label={`줄 ${l.line_no} 고치기`} title="고치기" onClick={() => ed.edit({ title: `줄 ${l.line_no} 고치기`, fields: LINE_EDIT, values: l, make: sets('set_line', l.id) })} />
-                {l.review?.length > 0 && <Button size="small" variant="minimal" icon="tick" text="확인함" onClick={() => apply([{ op: 'confirm', id: l.id }])} />}
-                <Button size="small" variant="minimal" icon="trash" aria-label={`줄 ${l.line_no} 삭제`} title="삭제" onClick={() => ed.remove({ label: `줄 ${l.line_no}`, edit: { op: 'delete_line', id: l.id } })} />
+                <div className="dm-act-stack">
+                  <span>
+                    <Button size="small" variant="minimal" icon="edit" aria-label={`줄 ${l.line_no} 고치기`} title="고치기" onClick={() => ed.edit({ title: `줄 ${l.line_no} 고치기`, fields: LINE_EDIT, values: l, make: sets('set_line', l.id) })} />
+                    <Button size="small" variant="minimal" icon="trash" aria-label={`줄 ${l.line_no} 삭제`} title="삭제" onClick={() => ed.remove({ label: `줄 ${l.line_no}`, edit: { op: 'delete_line', id: l.id } })} />
+                  </span>
+                  {g.length > 0 ? <>
+                    <Button size="small" intent="danger" variant="outlined" icon="tick" text="값 확인" title="모델 값을 원본과 대조해 그대로 둡니다(이 줄 확인)" onClick={() => apply([{ op: 'confirm', id: l.id }])} />
+                    <Button size="small" intent="danger" variant="minimal" icon="edit" text="값 고치기" title="산입 비율 · 산입 시간을 넣습니다" onClick={() => ed.edit({ title: `줄 ${l.line_no} 산입 값 고치기`, fields: ['counted_ratio', 'hours_counted'], values: l, make: sets('set_line', l.id) })} />
+                  </> : l.review?.length > 0 && <Button size="small" variant="minimal" icon="tick" text="확인함" onClick={() => apply([{ op: 'confirm', id: l.id }])} />}
+                </div>
               </td>
             </tr>
-          ))}
+            )
+          })}
         </tbody>
       </table>
       {ed.ui}
@@ -470,6 +549,8 @@ function TotalsPanel({ ex, tz, edited, apply }) {
   const ed = useEditor(apply, tz)
   const t = ex.claim_totals
   const changed = new Set(edited.filter((e) => e.applied && e.op === 'set_total').map((e) => e.field))
+  const byLlm = new Set((ex.review ?? []).filter((r) => r.startsWith('totals from llm: ')).map((r) => r.slice('totals from llm: '.length)))
+  const byForm = new Set((ex.review ?? []).filter((r) => r.startsWith('from form memory: ')).map((r) => r.slice('from form memory: '.length)))
   return (
     <Panel code="TOTALS" title="청구서 합계 칸" desc={`청구서에 적힌 값 · 산식 ${t.arith_mismatch ? '안 맞음' : '맞음'}`}>
       <table className="dt dm-totals">
@@ -477,7 +558,7 @@ function TotalsPanel({ ex, tz, edited, apply }) {
           {TOTALS.map((k) => (
             <tr key={k}>
               <td className="faint">{FIELD[k]}</td>
-              <td className="num">{valText(k, t[k], tz)} {changed.has(k) && <span className="chip accent dm-chip">고침</span>}</td>
+              <td className="num">{valText(k, t[k], tz)} {changed.has(k) && <span className="chip accent dm-chip">고침</span>}{byLlm.has(k) && !changed.has(k) && <span className="chip amber dm-chip" title="AI가 채운 칸 — 원문 확인">AI</span>}{byForm.has(k) && !changed.has(k) && <span className="chip amber dm-chip" title="양식 기억으로 읽은 칸 — 확인">양식 기억</span>}</td>
               <td className="dm-acts"><Button size="small" variant="minimal" icon="edit" aria-label={`${FIELD[k]} 고치기`} title="고치기" onClick={() => ed.edit({ title: `${FIELD[k]} 고치기`, fields: [k], values: t, make: (c, r) => c.map((x) => withReason({ op: 'set_total', field: x.field, from: x.from, to: x.to }, r)) })} /></td>
             </tr>
           ))}
@@ -532,17 +613,20 @@ function EditsPanel({ log, tz }) {
         : (
           <table className="dt dm-edits">
             <thead><tr><th>때</th><th>누가</th><th>무엇을</th><th>이전 값</th><th>바꾼 값</th><th>결과</th><th>사유</th></tr></thead>
-            <tbody>{[...log].reverse().map((e, i) => (
+            <tbody>{[...log].reverse().map((e, i) => {
+              const docConfirm = e.op === 'confirm' && !e.id // 문서 단위 확인: reason이 확인한 사유(서버 꼴)
+              return (
               <tr key={i}>
                 <td className="num">{timeText(e.at).slice(5)}</td>
                 <td>{e.by ?? '—'}</td>
-                <td>{OP[e.op] ?? e.op} <span className="num faint">{e.id ?? e.to?.id ?? ''}</span> {FIELD[e.field] ?? ''}</td>
+                <td>{OP[e.op] ?? e.op} <span className="num faint">{e.id ?? e.to?.id ?? ''}</span> {docConfirm ? reasonText(e.reason ?? '') : FIELD[e.field] ?? ''}</td>
                 <td className="num">{e.op === 'delete_line' || e.op === 'delete_item' || e.op === 'confirm' || e.field ? valText(e.field, e.before, tz) : '—'}</td>
                 <td className="num">{e.op.startsWith('add') ? valText(null, e.to, tz) : e.op.startsWith('delete') || e.op === 'confirm' ? '—' : valText(e.field, e.to, tz)}</td>
                 <td>{e.applied ? <St tone="ok">적용</St> : <span className="dm-rej"><St tone="bad">거절</St><span className="tiny">{EDIT_ERROR[e.error] ?? e.error}</span></span>}</td>
-                <td className="tiny">{e.reason ?? ''}</td>
+                <td className="tiny">{docConfirm ? '' : e.reason ?? ''}</td>
               </tr>
-            ))}</tbody>
+              )
+            })}</tbody>
           </table>
         )}
     </Panel>

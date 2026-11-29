@@ -1,0 +1,646 @@
+{
+ "claim_id": "SYN-CLAIM-8705",
+ "extract": {
+  "claim_id": "SYN-CLAIM-8705",
+  "source": "merged",
+  "llm_tried": true,
+  "llm": {
+   "outcome": "answered",
+   "chosen": true,
+   "pages_asked": 2,
+   "lines_returned": 13,
+   "lines_kept": 13,
+   "dropped": {},
+   "totals_returned": 6,
+   "totals_kept": 6,
+   "totals_rejected": {}
+  },
+  "port": "KRUSN",
+  "port_source": "sof",
+  "port_tz": "Asia/Seoul",
+  "claim_lines": [
+   {
+    "line_no": 1,
+    "start": "2025-10-31T19:15:00+09:00",
+    "end": "2025-10-31T22:45:00+09:00",
+    "description": "x1.0 Waiting at anchorage",
+    "counted_ratio": 1.0,
+    "hours": 3.5,
+    "hours_counted": 3.5,
+    "quote": "2025-10-31 19:15 2025-10-31 22:45 3:30 x1.0 3:30 Waiting at anchorage",
+    "arith_mismatch": false,
+    "review": [
+     "columns not readable"
+    ],
+    "page": 1
+   },
+   {
+    "line_no": 2,
+    "start": "2025-10-31T23:57:00+09:00",
+    "end": "2025-11-01T01:42:00+09:00",
+    "description": "x1.0 Shifting anchorage to berth",
+    "counted_ratio": 1.0,
+    "hours": 1.75,
+    "hours_counted": 1.75,
+    "quote": "2025-10-31 23:57 2025-11-01 01:42 1:45 x1.0 1:45 Shifting anchorage to berth",
+    "arith_mismatch": false,
+    "review": [
+     "columns not readable"
+    ],
+    "page": 1
+   },
+   {
+    "line_no": 3,
+    "start": "2025-11-01T02:57:00+09:00",
+    "end": "2025-11-01T05:27:00+09:00",
+    "description": "x1.0 Hose connection",
+    "counted_ratio": 1.0,
+    "hours": 2.5,
+    "hours_counted": 2.5,
+    "quote": "2025-11-01 02:57 2025-11-01 05:27 2:30 x1.0 2:30 Hose connection",
+    "arith_mismatch": false,
+    "review": [
+     "columns not readable"
+    ],
+    "page": 1
+   },
+   {
+    "line_no": 4,
+    "start": "2025-11-01T05:36:00+09:00",
+    "end": "2025-11-01T15:33:00+09:00",
+    "description": "x1.0 Discharging",
+    "counted_ratio": 1.0,
+    "hours": 9.95,
+    "hours_counted": 9.95,
+    "quote": "2025-11-01 05:36 2025-11-01 15:33 9:57 x1.0 9:57 Discharging",
+    "arith_mismatch": false,
+    "review": [
+     "columns not readable"
+    ],
+    "page": 1
+   },
+   {
+    "line_no": 5,
+    "start": "2025-11-01T15:33:00+09:00",
+    "end": "2025-11-01T17:09:00+09:00",
+    "description": "Stoppage - vessel pump trouble",
+    "counted_ratio": 0.0,
+    "hours": 1.6,
+    "hours_counted": 0.0,
+    "quote": "2025-11-01 15:33 - 2025-11-01 17:09 / 2025-11-01 17:24 - 2025-11-01 18:12 Stoppage - vessel pump trouble",
+    "page": 2,
+    "arith_mismatch": false,
+    "review": [
+     "hours unverified",
+     "no counted hours",
+     "ratio from llm, no evidence",
+     "from llm"
+    ]
+   },
+   {
+    "line_no": 6,
+    "start": "2025-11-01T17:09:00+09:00",
+    "end": "2025-11-01T17:24:00+09:00",
+    "description": "x1.0 Discharging resumed",
+    "counted_ratio": 1.0,
+    "hours": 0.25,
+    "hours_counted": 0.25,
+    "quote": "2025-11-01 17:09 2025-11-01 17:24 0:15 x1.0 0:15 Discharging resumed",
+    "arith_mismatch": false,
+    "review": [
+     "columns not readable"
+    ],
+    "page": 1
+   },
+   {
+    "line_no": 7,
+    "start": "2025-11-01T17:24:00+09:00",
+    "end": "2025-11-01T18:12:00+09:00",
+    "description": "Stoppage - vessel pump trouble",
+    "counted_ratio": 0.0,
+    "hours": 0.8,
+    "hours_counted": 0.0,
+    "quote": "2025-11-01 15:33 - 2025-11-01 17:09 / 2025-11-01 17:24 - 2025-11-01 18:12 Stoppage - vessel pump trouble",
+    "page": 2,
+    "arith_mismatch": false,
+    "review": [
+     "hours unverified",
+     "no counted hours",
+     "ratio from llm, no evidence",
+     "from llm"
+    ]
+   },
+   {
+    "line_no": 8,
+    "start": "2025-11-01T18:12:00+09:00",
+    "end": "2025-11-02T06:27:00+09:00",
+    "description": "x1.0 Discharging",
+    "counted_ratio": 1.0,
+    "hours": 12.25,
+    "hours_counted": 12.25,
+    "quote": "2025-11-01 18:12 2025-11-02 06:27 12:15 x1.0 12:15 Discharging",
+    "arith_mismatch": false,
+    "review": [
+     "columns not readable"
+    ],
+    "page": 1
+   },
+   {
+    "line_no": 9,
+    "start": "2025-11-02T06:27:00+09:00",
+    "end": "2025-11-02T08:18:00+09:00",
+    "description": "x1.0 Stoppage - shore tank change",
+    "counted_ratio": 1.0,
+    "hours": 1.85,
+    "hours_counted": 1.85,
+    "quote": "2025-11-02 06:27 2025-11-02 08:18 1:51 x1.0 1:51 Stoppage - shore tank change",
+    "arith_mismatch": false,
+    "review": [
+     "columns not readable"
+    ],
+    "page": 1
+   },
+   {
+    "line_no": 10,
+    "start": "2025-11-02T09:42:00+09:00",
+    "end": "2025-11-02T18:12:00+09:00",
+    "description": "x1.0 Discharging",
+    "counted_ratio": 1.0,
+    "hours": 8.5,
+    "hours_counted": 8.5,
+    "quote": "2025-11-02 09:42 2025-11-02 18:12 8:30 x1.0 8:30 Discharging",
+    "arith_mismatch": false,
+    "review": [
+     "columns not readable"
+    ],
+    "page": 1
+   },
+   {
+    "line_no": 11,
+    "start": "2025-11-02T18:12:00+09:00",
+    "end": "2025-11-02T19:42:00+09:00",
+    "description": "Stoppage - bad weather",
+    "counted_ratio": 0.5,
+    "hours": 1.5,
+    "hours_counted": 0.75,
+    "quote": "2025-11-02 18:12 2025-11-02 19:42 1:30 x0.5 0:45 Stoppage - bad weather",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 1
+   },
+   {
+    "line_no": 12,
+    "start": "2025-11-02T20:24:00+09:00",
+    "end": "2025-11-03T11:24:00+09:00",
+    "description": "x1.0 Discharging",
+    "counted_ratio": 1.0,
+    "hours": 15.0,
+    "hours_counted": 15.0,
+    "quote": "2025-11-02 20:24 2025-11-03 11:24 15:00 x1.0 15:00 Discharging",
+    "arith_mismatch": false,
+    "review": [
+     "columns not readable"
+    ],
+    "page": 1
+   },
+   {
+    "line_no": 13,
+    "start": "2025-11-03T11:24:00+09:00",
+    "end": "2025-11-03T13:12:00+09:00",
+    "description": "x1.0 Hose disconnection",
+    "counted_ratio": 1.0,
+    "hours": 1.8,
+    "hours_counted": 1.8,
+    "quote": "2025-11-03 11:24 2025-11-03 13:12 1:48 x1.0 1:48 Hose disconnection",
+    "arith_mismatch": false,
+    "review": [
+     "columns not readable"
+    ],
+    "page": 1
+   }
+  ],
+  "claim_totals": {
+   "laytime_start": "2025-10-31T19:15:00+09:00",
+   "laytime_end": "2025-11-03T13:12:00+09:00",
+   "used_h": 58.1,
+   "allowance_h": 30.0,
+   "over_h": 28.1,
+   "billed_h": 28.1,
+   "rate_per_day_cents": 2350000,
+   "amount_cents": 2751458,
+   "amount_quote": {
+    "quote": "Demurrage 28:06 hrs @ USD 23,500.00 PDPR = USD 27,514.58",
+    "page": 1
+   },
+   "arith_mismatch": false,
+   "evidence": {
+    "used_h": {
+     "quote": "Time counted 58:06 hrs",
+     "page": 1
+    },
+    "allowance_h": {
+     "quote": "Laytime allowed 30:00 hrs",
+     "page": 1
+    },
+    "over_h": {
+     "quote": "Time on demurrage 28:06 hrs",
+     "page": 1
+    },
+    "billed_h": {
+     "quote": "Demurrage 28:06 hrs @ USD 23,500.00 PDPR = USD 27,514.58",
+     "page": 1
+    },
+    "amount_cents": {
+     "quote": "Demurrage 28:06 hrs @ USD 23,500.00 PDPR = USD 27,514.58",
+     "page": 1
+    },
+    "rate_per_day_cents": {
+     "quote": "Demurrage 28:06 hrs @ USD 23,500.00 PDPR = USD 27,514.58",
+     "page": 1
+    },
+    "laytime_start": {
+     "quote": "2025-10-31 19:15 2025-10-31 22:45 3:30 x1.0 3:30 Waiting at anchorage",
+     "page": 1
+    },
+    "laytime_end": {
+     "quote": "2025-11-03 11:24 2025-11-03 13:12 1:48 x1.0 1:48 Hose disconnection",
+     "page": 1
+    }
+   }
+  },
+  "checks": {
+   "lines_ok": true,
+   "continuity_ok": false,
+   "required_ok": true,
+   "totals_ok": true
+  },
+  "rule_checks": {
+   "lines_ok": false,
+   "continuity_ok": false,
+   "required_ok": true,
+   "totals_ok": false
+  },
+  "review": [
+   "lines out of order",
+   "line 1: columns not readable",
+   "line 2: columns not readable",
+   "line 3: columns not readable",
+   "line 4: columns not readable",
+   "line 5: hours unverified",
+   "line 5: no counted hours",
+   "line 5: ratio from llm, no evidence",
+   "line 5: from llm",
+   "line 6: columns not readable",
+   "line 7: hours unverified",
+   "line 7: no counted hours",
+   "line 7: ratio from llm, no evidence",
+   "line 7: from llm",
+   "line 8: columns not readable",
+   "line 9: columns not readable",
+   "line 10: columns not readable",
+   "line 12: columns not readable",
+   "line 13: columns not readable",
+   "line 2: gap before line",
+   "line 3: gap before line",
+   "line 4: gap before line",
+   "line 10: gap before line",
+   "line 12: gap before line"
+  ],
+  "form": {
+   "id": null,
+   "score": 0.0,
+   "candidates": [
+    [
+     "F0001",
+     0.0
+    ],
+    [
+     "F0002",
+     0.0
+    ],
+    [
+     "F0003",
+     0.0
+    ]
+   ],
+   "memory_used": []
+  }
+ },
+ "reconcile": {
+  "claim_id": "SYN-CLAIM-8705",
+  "status": "ERROR",
+  "error": "PipelineBlocked",
+  "pipeline": {
+   "blockers": [
+    "not confirmed: line 5: ratio from llm, no evidence",
+    "not confirmed: line 7: ratio from llm, no evidence"
+   ],
+   "warnings": [],
+   "extract_review": [
+    "lines out of order",
+    "line 1: columns not readable",
+    "line 2: columns not readable",
+    "line 3: columns not readable",
+    "line 4: columns not readable",
+    "line 5: hours unverified",
+    "line 5: no counted hours",
+    "line 5: ratio from llm, no evidence",
+    "line 5: from llm",
+    "line 6: columns not readable",
+    "line 7: hours unverified",
+    "line 7: no counted hours",
+    "line 7: ratio from llm, no evidence",
+    "line 7: from llm",
+    "line 8: columns not readable",
+    "line 9: columns not readable",
+    "line 10: columns not readable",
+    "line 12: columns not readable",
+    "line 13: columns not readable",
+    "line 2: gap before line",
+    "line 3: gap before line",
+    "line 4: gap before line",
+    "line 10: gap before line",
+    "line 12: gap before line"
+   ],
+   "source": "merged"
+  }
+ },
+ "pipeline": {
+  "blockers": [
+   "not confirmed: line 5: ratio from llm, no evidence",
+   "not confirmed: line 7: ratio from llm, no evidence"
+  ],
+  "warnings": [],
+  "extract_review": [
+   "lines out of order",
+   "line 1: columns not readable",
+   "line 2: columns not readable",
+   "line 3: columns not readable",
+   "line 4: columns not readable",
+   "line 5: hours unverified",
+   "line 5: no counted hours",
+   "line 5: ratio from llm, no evidence",
+   "line 5: from llm",
+   "line 6: columns not readable",
+   "line 7: hours unverified",
+   "line 7: no counted hours",
+   "line 7: ratio from llm, no evidence",
+   "line 7: from llm",
+   "line 8: columns not readable",
+   "line 9: columns not readable",
+   "line 10: columns not readable",
+   "line 12: columns not readable",
+   "line 13: columns not readable",
+   "line 2: gap before line",
+   "line 3: gap before line",
+   "line 4: gap before line",
+   "line 10: gap before line",
+   "line 12: gap before line"
+  ],
+  "source": "merged"
+ },
+ "opinion": {
+  "claim_id": "SYN-CLAIM-8705",
+  "status": "ERROR",
+  "port": null,
+  "operation": null,
+  "error": "PipelineBlocked",
+  "issues": [],
+  "needs_human": [
+   "자동 검토에 실패해 처음부터 사람이 검토해야 합니다.",
+   "자동 대조 불가: not confirmed: line 5: ratio from llm, no evidence",
+   "자동 대조 불가: not confirmed: line 7: ratio from llm, no evidence",
+   "추출 확인 필요: lines out of order",
+   "추출 확인 필요: columns not readable (10건)",
+   "추출 확인 필요: hours unverified (2건)",
+   "추출 확인 필요: no counted hours (2건)",
+   "추출 확인 필요: ratio from llm, no evidence (2건)",
+   "추출 확인 필요: from llm (2건)",
+   "추출 확인 필요: gap before line (5건)"
+  ],
+  "nego_points": [],
+  "under_claims": []
+ },
+ "opinion_md": "# 체선료 청구 검토 의견서 초안: SYN-CLAIM-8705\n\n> **내부 검토용 초안입니다.** 법률 자문이 아닙니다. 지급 승인이 아닙니다. 최종 결정은 담당자가 합니다.\n\n- 항구·작업: 미상 / 미상\n\n## 1. 결론 요약\n\n자동 검토에 실패했습니다(PipelineBlocked). 이 청구는 처음부터 사람이 검토해야 합니다.\n\n- 자동 대조 불가: not confirmed: line 5: ratio from llm, no evidence\n- 자동 대조 불가: not confirmed: line 7: ratio from llm, no evidence\n- 추출 확인 필요: lines out of order\n- 추출 확인 필요: columns not readable (10건)\n- 추출 확인 필요: hours unverified (2건)\n- 추출 확인 필요: no counted hours (2건)\n- 추출 확인 필요: ratio from llm, no evidence (2건)\n- 추출 확인 필요: from llm (2건)\n- 추출 확인 필요: gap before line (5건)\n",
+ "claim_input": null,
+ "synthetic": true,
+ "vessel": "SYN BOREAS",
+ "owner": "SYN Bluewake Shipping",
+ "sof_ref": null,
+ "cp_terms": null,
+ "scenarios": {
+  "|": {
+   "amount_cents": null,
+   "undisputed_cents": null,
+   "exposure_cents": null,
+   "recalculated_cents": null,
+   "claimed_cents": null,
+   "used_h": null,
+   "over_h": null,
+   "laytime_expiry": null,
+   "choices": {},
+   "per_item": [],
+   "notes": [
+    "대조 결과 없음: not confirmed: line 5: ratio from llm, no evidence, not confirmed: line 7: ratio from llm, no evidence"
+   ]
+  }
+ },
+ "items_real": [
+  {
+   "kind": "blocker",
+   "reason": "not confirmed: line 5: ratio from llm, no evidence"
+  },
+  {
+   "kind": "blocker",
+   "reason": "not confirmed: line 7: ratio from llm, no evidence"
+  },
+  {
+   "kind": "extract",
+   "reason": "no counted hours",
+   "id": "e5",
+   "page": 2,
+   "quote": "2025-11-01 15:33 - 2025-11-01 17:09 / 2025-11-01 17:24 - 2025-11-01 18:12 Stoppage - vessel pump trouble"
+  },
+  {
+   "kind": "extract",
+   "reason": "ratio from llm",
+   "id": "e5",
+   "page": 2,
+   "quote": "2025-11-01 15:33 - 2025-11-01 17:09 / 2025-11-01 17:24 - 2025-11-01 18:12 Stoppage - vessel pump trouble"
+  },
+  {
+   "kind": "extract",
+   "reason": "no counted hours",
+   "id": "e7",
+   "page": 2,
+   "quote": "2025-11-01 15:33 - 2025-11-01 17:09 / 2025-11-01 17:24 - 2025-11-01 18:12 Stoppage - vessel pump trouble"
+  },
+  {
+   "kind": "extract",
+   "reason": "ratio from llm",
+   "id": "e7",
+   "page": 2,
+   "quote": "2025-11-01 15:33 - 2025-11-01 17:09 / 2025-11-01 17:24 - 2025-11-01 18:12 Stoppage - vessel pump trouble"
+  },
+  {
+   "kind": "extract",
+   "reason": "columns not readable",
+   "id": "e1",
+   "page": 1,
+   "quote": "2025-10-31 19:15 2025-10-31 22:45 3:30 x1.0 3:30 Waiting at anchorage"
+  },
+  {
+   "kind": "extract",
+   "reason": "columns not readable",
+   "id": "e2",
+   "page": 1,
+   "quote": "2025-10-31 23:57 2025-11-01 01:42 1:45 x1.0 1:45 Shifting anchorage to berth"
+  },
+  {
+   "kind": "extract",
+   "reason": "columns not readable",
+   "id": "e3",
+   "page": 1,
+   "quote": "2025-11-01 02:57 2025-11-01 05:27 2:30 x1.0 2:30 Hose connection"
+  },
+  {
+   "kind": "extract",
+   "reason": "columns not readable",
+   "id": "e4",
+   "page": 1,
+   "quote": "2025-11-01 05:36 2025-11-01 15:33 9:57 x1.0 9:57 Discharging"
+  },
+  {
+   "kind": "extract",
+   "reason": "hours unverified",
+   "id": "e5",
+   "page": 2,
+   "quote": "2025-11-01 15:33 - 2025-11-01 17:09 / 2025-11-01 17:24 - 2025-11-01 18:12 Stoppage - vessel pump trouble"
+  },
+  {
+   "kind": "extract",
+   "reason": " no evidence",
+   "id": "e5",
+   "page": 2,
+   "quote": "2025-11-01 15:33 - 2025-11-01 17:09 / 2025-11-01 17:24 - 2025-11-01 18:12 Stoppage - vessel pump trouble"
+  },
+  {
+   "kind": "extract",
+   "reason": "from llm",
+   "id": "e5",
+   "page": 2,
+   "quote": "2025-11-01 15:33 - 2025-11-01 17:09 / 2025-11-01 17:24 - 2025-11-01 18:12 Stoppage - vessel pump trouble"
+  },
+  {
+   "kind": "extract",
+   "reason": "columns not readable",
+   "id": "e6",
+   "page": 1,
+   "quote": "2025-11-01 17:09 2025-11-01 17:24 0:15 x1.0 0:15 Discharging resumed"
+  },
+  {
+   "kind": "extract",
+   "reason": "hours unverified",
+   "id": "e7",
+   "page": 2,
+   "quote": "2025-11-01 15:33 - 2025-11-01 17:09 / 2025-11-01 17:24 - 2025-11-01 18:12 Stoppage - vessel pump trouble"
+  },
+  {
+   "kind": "extract",
+   "reason": " no evidence",
+   "id": "e7",
+   "page": 2,
+   "quote": "2025-11-01 15:33 - 2025-11-01 17:09 / 2025-11-01 17:24 - 2025-11-01 18:12 Stoppage - vessel pump trouble"
+  },
+  {
+   "kind": "extract",
+   "reason": "from llm",
+   "id": "e7",
+   "page": 2,
+   "quote": "2025-11-01 15:33 - 2025-11-01 17:09 / 2025-11-01 17:24 - 2025-11-01 18:12 Stoppage - vessel pump trouble"
+  },
+  {
+   "kind": "extract",
+   "reason": "columns not readable",
+   "id": "e8",
+   "page": 1,
+   "quote": "2025-11-01 18:12 2025-11-02 06:27 12:15 x1.0 12:15 Discharging"
+  },
+  {
+   "kind": "extract",
+   "reason": "columns not readable",
+   "id": "e9",
+   "page": 1,
+   "quote": "2025-11-02 06:27 2025-11-02 08:18 1:51 x1.0 1:51 Stoppage - shore tank change"
+  },
+  {
+   "kind": "extract",
+   "reason": "columns not readable",
+   "id": "e10",
+   "page": 1,
+   "quote": "2025-11-02 09:42 2025-11-02 18:12 8:30 x1.0 8:30 Discharging"
+  },
+  {
+   "kind": "extract",
+   "reason": "columns not readable",
+   "id": "e12",
+   "page": 1,
+   "quote": "2025-11-02 20:24 2025-11-03 11:24 15:00 x1.0 15:00 Discharging"
+  },
+  {
+   "kind": "extract",
+   "reason": "columns not readable",
+   "id": "e13",
+   "page": 1,
+   "quote": "2025-11-03 11:24 2025-11-03 13:12 1:48 x1.0 1:48 Hose disconnection"
+  },
+  {
+   "kind": "extract",
+   "reason": "gap before line",
+   "id": "e2",
+   "page": 1,
+   "quote": "2025-10-31 23:57 2025-11-01 01:42 1:45 x1.0 1:45 Shifting anchorage to berth"
+  },
+  {
+   "kind": "extract",
+   "reason": "gap before line",
+   "id": "e3",
+   "page": 1,
+   "quote": "2025-11-01 02:57 2025-11-01 05:27 2:30 x1.0 2:30 Hose connection"
+  },
+  {
+   "kind": "extract",
+   "reason": "gap before line",
+   "id": "e4",
+   "page": 1,
+   "quote": "2025-11-01 05:36 2025-11-01 15:33 9:57 x1.0 9:57 Discharging"
+  },
+  {
+   "kind": "extract",
+   "reason": "gap before line",
+   "id": "e10",
+   "page": 1,
+   "quote": "2025-11-02 09:42 2025-11-02 18:12 8:30 x1.0 8:30 Discharging"
+  },
+  {
+   "kind": "extract",
+   "reason": "gap before line",
+   "id": "e12",
+   "page": 1,
+   "quote": "2025-11-02 20:24 2025-11-03 11:24 15:00 x1.0 15:00 Discharging"
+  },
+  {
+   "kind": "extract",
+   "reason": "lines out of order"
+  }
+ ],
+ "received_at": "2025-11-07T10:12:00+09:00",
+ "documents": [
+  {
+   "kind": "invoice",
+   "name": "SYN-CLAIM-8705.pdf",
+   "at": "2025-11-07T10:12:00+09:00",
+   "by": "선주 메일"
+  }
+ ]
+}

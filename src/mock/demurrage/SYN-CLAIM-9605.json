@@ -236,9 +236,26 @@
    "required_ok": true,
    "totals_ok": true
   },
-  "review": [
-   "conflicting amount_cents"
-  ]
+  "review": [],
+  "form": {
+   "id": null,
+   "score": 0.025,
+   "candidates": [
+    [
+     "F0004",
+     0.025
+    ],
+    [
+     "F0001",
+     0.0222
+    ],
+    [
+     "F0002",
+     0.0222
+    ]
+   ],
+   "memory_used": []
+  }
  },
  "reconcile": {
   "claim_id": "SYN-CLAIM-9605",

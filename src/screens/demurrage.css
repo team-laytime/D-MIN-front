@@ -30,6 +30,11 @@
 .dm-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--fg); text-align: left; cursor: pointer; }
 .dm-item:hover { background: var(--bg-4); }
 .dm-item.on { background: var(--accent-wash); box-shadow: inset 2px 0 0 var(--accent); }
+/* 근거 없는 모델 값: 볼 것 · 청구 줄에서 왼쪽 빨간 줄로 일반 값과 구분 */
+.dm-item.guess { box-shadow: inset 2px 0 0 var(--red); }
+.dm-item.guess.on { box-shadow: inset 2px 0 0 var(--accent); }
+.dm-lines tr.dm-guess > td { background: var(--red-wash); }
+.dm-lines tr.dm-guess > td:first-child { box-shadow: inset 2px 0 0 var(--red); }
 .dm-item .chip { flex: none; min-width: 72px; justify-content: center; }
 .dm-item-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; margin-right: auto; }
 
@@ -50,6 +55,7 @@
 .dm-checks { display: inline-flex; gap: 10px; margin-right: 6px; font-size: calc(11px * var(--fs)); }
 .dm-rv { display: flex; flex-direction: column; gap: 1px; }
 .dm-acts { width: 1%; white-space: nowrap; text-align: right; }
+.dm-act-stack { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .dm-gross td { background: var(--bg-3); }
 .dm-net td { background: var(--bg-3); font-weight: 600; }
 .dm-totals td:first-child { width: 160px; }
@@ -97,3 +103,7 @@
 .dm-up { position: relative; overflow: hidden; }
 .dm-terms td:first-child { width: 40%; }
 .dm-receipts .dm-rej { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+/* 양식 줄: 맞춘 양식 · 바꾸기 · 검토 끝내기 */
+.dm-form { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 12px; border: 1px solid var(--line); background: var(--bg-2, transparent); }
+.dm-form-main, .dm-form-end { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dm-form .bp6-spinner { display: inline-block; vertical-align: middle; }

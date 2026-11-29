@@ -1,0 +1,47 @@
+{
+ "F0001": {
+  "docs": 2,
+  "edits_first": 0,
+  "edits_later": 0.0,
+  "items": 0,
+  "trusted": 0,
+  "dropped": 0,
+  "not_learned": 0
+ },
+ "F0002": {
+  "docs": 4,
+  "edits_first": 0,
+  "edits_later": 0.0,
+  "items": 0,
+  "trusted": 0,
+  "dropped": 0,
+  "not_learned": 0
+ },
+ "F0003": {
+  "docs": 1,
+  "edits_first": 0,
+  "edits_later": 0,
+  "items": 0,
+  "trusted": 0,
+  "dropped": 0,
+  "not_learned": 0
+ },
+ "F0004": {
+  "docs": 2,
+  "edits_first": 0,
+  "edits_later": 0.0,
+  "items": 0,
+  "trusted": 0,
+  "dropped": 0,
+  "not_learned": 0
+ },
+ "F0005": {
+  "docs": 2,
+  "edits_first": 0,
+  "edits_later": 8.0,
+  "items": 2,
+  "trusted": 0,
+  "dropped": 0,
+  "not_learned": 6
+ }
+}

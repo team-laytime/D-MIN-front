@@ -55,9 +55,33 @@ export const REASON = {
   'gross hours vs times': '총 기간 시간이 시각 차와 다름',
   'net vs gross-deductions': '순 사용 시간이 총 기간 − 공제와 다름',
   'period lines and deduction table': '기간 줄과 공제표가 함께 있음',
+  // 로컬 LLM이 채운 값(D-MIN-claim extract_llm). 근거 없는 비율 · 산입 시간은 사람이 그 줄을 확인하기 전엔 대조를 막는다
+  'ratio from llm, no evidence': '산입 비율 — 모델 추정(근거 없음), 확인 필요',
+  'counted hours from llm, no evidence': '산입 시간 — 모델 추정(근거 없음), 확인 필요',
+  'from llm': 'AI가 읽음 — 원문 확인',
+  'no counted hours': '산입 시간이 비어 있었음',
+  'columns not readable': '칸 구분을 읽지 못함',
+  'gap before line': '앞 줄과 사이에 빈 시간',
+  'port not confirmed by document': '문서에서 항구를 확인하지 못함',
+  'used_h vs lines': '사용 시간이 줄 합과 다름',
+  hours_vs_times: '시각 차와 적힌 시간이 다름',
+  // 양식 기억(D-MIN-claim form_memory): 같은 양식에서 사람이 고친 기록으로 읽은 값. 막지 않고 강조만(확인 문서 두 건이 쌓이면 엔진이 뗀다)
+  'from form memory': '양식 기억으로 읽음 — 확인',
+  'from form memory: skip_section': '양식 기억으로 한 구역을 청구 줄 아님으로 건너뜀',
+  'from form memory: date_order': '양식 기억으로 일/월 순서를 정함',
+  'form memory skip not applied': '건너뛸 구역 기억이 너무 많이 지울 것 같아 쓰지 않음',
 }
+// 합계 칸 이름(사유 'from form memory: <칸>' · 'totals from llm: <칸>'에 쓴다)
+const TOTAL_NAME = { laytime_start: '기산 시각', laytime_end: '끝 시각', used_h: '사용 시간', allowance_h: '허용 시간', over_h: '체선 시간', billed_h: '청구 시간', rate_per_day_cents: '체선료율', amount_cents: '청구액' }
+export const isFormMemory = (r) => r === 'from form memory' || r.startsWith('from form memory: ')
+/** 양식 기억 항목 종류(form.memory_used의 [kind, key]) */
+export const FORM_KIND = { total_label: '합계 라벨', skip_section: '건너뛸 구역', column: '칸 순서', ratio_word: '비율 표기', date_order: '날짜 순서' }
+/** 근거 없이 채운 모델 값의 사유 끝(서버 extract_llm.UNVERIFIED). 그 줄을 id로 확인하거나 비율 · 산입 시간을 넣어야 풀린다 */
+export const UNVERIFIED = 'from llm, no evidence'
+export const isGuess = (r) => r.endsWith(UNVERIFIED)
+const NOT_CONFIRMED = 'not confirmed: '
 // 앞부분이 정해진 사유(뒤는 칸 이름 등)
-const REASON_PREFIX = [['missing ', '칸 없음: '], ['conflicting ', '문서 안 값이 서로 다름: '], ['pipeline error: ', '처리 오류: '], ['line ', '줄 ']]
+const REASON_PREFIX = [['missing ', '칸 없음: '], ['conflicting ', '문서 안 값이 서로 다름: '], ['pipeline error: ', '처리 오류: '], ['totals from llm: ', 'AI가 채운 합계 칸: ', true], ['from form memory: ', '양식 기억으로 채운 합계 칸: ', true]]
 export const FINDING = {
   START_BEFORE_NOR: 'NOR 전부터 기산',
   START_NO_NOTICE: 'NOR 없이 기산',
@@ -90,8 +114,13 @@ export function detectDoc(text) {
 }
 export function reasonText(code) {
   if (REASON[code] ?? FINDING[code] ?? UNEXPLAINED[code]) return REASON[code] ?? FINDING[code] ?? UNEXPLAINED[code]
+  if (code.startsWith(NOT_CONFIRMED)) return `확인 전엔 대조 안 함 — ${reasonText(code.slice(NOT_CONFIRMED.length))}`
+  const m = /^line (\d+): (.*)$/.exec(code)
+  if (m) return `줄 ${m[1]}: ${reasonText(m[2])}`
   const p = REASON_PREFIX.find(([k]) => code.startsWith(k))
-  return p ? p[1] + code.slice(p[0].length) : code
+  if (!p) return code
+  const rest = code.slice(p[0].length)
+  return p[1] + (p[2] ? TOTAL_NAME[rest] ?? rest : rest)
 }
 /** 줄 이름: 서버(review.line_id)와 같게, 추출 줄은 e<줄 번호>, 사람이 넣은 줄은 그 id */
 export const lineId = (l) => l.id ?? `e${l.line_no}`
@@ -165,6 +194,8 @@ export function applyEdits(original, edits) {
   for (const l of ex.claim_lines) l.id = lineId(l)
   const tz = ex.port_tz
   const ded = ex.deduction_form
+  // 서버 apply_edits처럼: 고치거나 확인한 줄(touched)은 끝에서 사유를 다시 정한다. valued = 비율 · 산입 시간을 사람이 넣은 줄
+  const st = { touched: new Set(), confirmed: new Set(), valued: new Set() }
   const log = edits.map((e) => {
     const out = (error, before = null) => ({ ...e, applied: !error, error: error ?? null, before })
     const dedOps = ['set_item', 'add_item', 'delete_item', 'set_gross']
@@ -182,6 +213,10 @@ export function applyEdits(original, edits) {
       const err = setField(copy, e.field, e.to, tz)
       if (err) return out(err, before)
       Object.assign(target, copy)
+      if (e.op === 'set_line') {
+        st.touched.add(e.id); st.confirmed.delete(e.id) // 확인한 것은 고치기 전 값이다
+        if (e.field === 'counted_ratio' || e.field === 'hours_counted') st.valued.add(e.id)
+      }
       return out(null, before)
     }
     if (e.op === 'add_line' || e.op === 'add_item') {
@@ -225,19 +260,27 @@ export function applyEdits(original, edits) {
       return out(null, before)
     }
     if (e.op === 'confirm') {
-      const row = ded ? (e.id === 'gross' ? ded.gross : ded.items.find((l) => l.id === e.id)) : ex.claim_lines.find((l) => l.id === e.id)
-      if (row) { const before = row.review ?? []; row.review = []; row.confirmed = true; return out(null, before) }
-      if (ex.review.includes(e.id)) { ex.review = ex.review.filter((x) => x !== e.id); return out(null, e.id) }
-      return out('unknown id')
+      // 문서 단위 사유는 id 없이 reason으로(서버와 같은 꼴). 'line N: …'을 적어도 근거 없는 모델 값 막기는 풀리지 않는다(막기는 줄 사유로 본다)
+      if (!e.id) { if (!e.reason) return out('unknown field'); ex.confirmed = [...(ex.confirmed ?? []), e.reason]; return out(null) }
+      if (ded) {
+        const row = e.id === 'gross' ? ded.gross : ded.items.find((l) => l.id === e.id)
+        if (!row) return out('unknown id')
+        const before = row.review ?? []; row.review = []; row.confirmed = true
+        return out(null, before)
+      }
+      const row = ex.claim_lines.find((l) => l.id === e.id)
+      if (!row) return out('unknown id')
+      st.touched.add(e.id); st.confirmed.add(e.id)
+      return out(null)
     }
     return out('unknown op')
   })
   // 아무것도 적용되지 않았으면 서버 값 그대로(다시 계산하면 실제 출력과 어긋날 수 있다)
-  return { extract: log.some((l) => l.applied) ? recompute(ex) : ex, log }
+  return { extract: log.some((l) => l.applied) ? recompute(ex, st) : ex, log }
 }
 
 // 고친 뒤 계산된 칸 · 점검 다시: 산입 시간, 공제형 기간 줄 · 순시간, 이어짐 · 산식 · 합계 점검
-function recompute(ex) {
+function recompute(ex, st) {
   const ded = ex.deduction_form
   if (ded) {
     // 서버(devclaim8 규칙)와 같게: 총 기간을 공제 줄 경계에서 자르고, 조각 비율 = 1 − 덮는 공제 중 가장 큰 %/100, 가산 줄은 뒤에 더한다
@@ -257,12 +300,19 @@ function recompute(ex) {
     ex.claim_lines = [...slices, ...adds].map((l, i) => ({ ...l, line_no: i + 1, id: `e${i + 1}`, arith_mismatch: false, review: [], derived: true }))
     ded.net_hours = r2(ex.claim_lines.reduce((n, l) => n + l.hours_counted, 0))
   } else {
+    // 서버처럼 시작 시각 순으로 줄 번호를 다시 매긴다(id는 그대로 — 고치기는 늘 id로 가리킨다)
     ex.claim_lines.sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || a.line_no - b.line_no)
-    for (const l of ex.claim_lines) {
-      if (!l.counted_manual) l.hours_counted = r2(l.hours * l.counted_ratio)
+    ex.claim_lines.forEach((l, i) => {
+      l.line_no = i + 1
+      if (!l.counted_manual && l.counted_ratio != null && l.hours != null) l.hours_counted = r2(l.hours * l.counted_ratio)
       l.arith_mismatch = Math.abs(l.hours - H(l.start, l.end)) > 0.01
-      if (!l.arith_mismatch) l.review = (l.review ?? []).filter((x) => x !== 'arith')
-    }
+      if (!st.touched.has(l.id)) return
+      // 고치거나 확인한 줄: 추출 사유는 지우고 검산만 다시. 비율 · 산입 시간을 넣지 않았으면(설명만 고침 등) 근거 없는 모델 값 사유는 남는다
+      // shortcut: 검산은 시간 산식 하나만(서버 line_problems는 더 많다). 서버가 붙으면 rerun 결과를 그대로 쓴다
+      l.source = 'human'
+      l.confirmed = st.confirmed.has(l.id)
+      l.review = l.confirmed ? [] : [...(st.valued.has(l.id) ? [] : (l.review ?? []).filter(isGuess)), ...(l.arith_mismatch ? ['hours vs times'] : [])]
+    })
   }
   const lines = ex.claim_lines
   const used = ded ? ded.net_hours : r2(lines.reduce((n, l) => n + l.hours_counted, 0))
@@ -287,7 +337,8 @@ export function itemsOf(run) {
   for (const r of info.extract_review) {
     const m = /^line (\d+): (.*)$/.exec(r)
     const l = m && byNo.get(Number(m[1]))
-    if (l) for (const one of m[2].split(',')) { const id = l.source_id ?? lineId(l); perLine.set(`${id} ${one}`, { kind: 'extract', reason: one, id, page: l.page, quote: l.quote }) }
+    // 사유 하나가 한 항목. 서버 items()는 ','로 더 자르는데 그러면 'ratio from llm, no evidence'가 둘로 쪼개진다(엔진에 알릴 것) — 화면은 약속대로 한 사유로 둔다
+    if (l) { const id = l.source_id ?? lineId(l); perLine.set(`${id} ${m[2]}`, { kind: 'extract', reason: m[2], id, page: l.page, quote: l.quote }) }
     else if (!r.startsWith('line ') && !r.startsWith('item ')) doc.push({ kind: 'extract', reason: r })
   }
   const lines = [...perLine.values()]
@@ -300,11 +351,23 @@ export function itemsOf(run) {
     ...[...(rec.findings ?? [])].sort((a, b) => b.amount_impact_cents - a.amount_impact_cents).map((f) => ({ kind: 'finding', reason: f.type, amount_impact_cents: f.amount_impact_cents })),
   ]
 }
-/** 고친 추출로 extract_review 다시 만들기(서버 after_extract처럼: 막혔으면 비움, 줄 사유는 'line N: a,b') */
-export function extractReview(ex, blocked) {
-  if (blocked || !ex) return []
-  const lines = ex.claim_lines.filter((l) => l.review?.length).map((l) => `line ${l.line_no}: ${l.review.join(',')}`)
-  return [...new Set([...ex.review.filter((r) => !r.startsWith('line ')), ...lines])]
+/** 고친 추출로 extract_review 다시 만들기(서버 apply_edits의 review처럼: 문서 사유 + 줄 사유 'line N: 사유' 하나씩, 문서 단위로 확인한 사유는 뺌) */
+export function extractReview(ex) {
+  if (!ex) return []
+  const done = new Set(ex.confirmed ?? [])
+  const lines = ex.claim_lines.flatMap((l) => (l.review ?? []).map((r) => `line ${l.line_no}: ${r}`))
+  return [...new Set([...ex.review.filter((r) => !r.startsWith('line ')), ...lines])].filter((r) => !done.has(r))
+}
+// 추출 전에 막는 이유(서버 pre_blockers · run_claim 예외). 이게 있으면 서버는 추출 사유도 근거 없는 값 막기도 보지 않는다
+const PRE_EXTRACT = /^(SOF not found|CP not found|file not found|SOF pairing: |pipeline error: )/
+/**
+ * 고친 추출로 pipeline 다시(서버 after_extract의 앞부분): 근거 없는 모델 값이 남은 줄마다 'not confirmed: line N: 사유'로 막는다.
+ * 대조(reconcile) · SOF 짝 확인은 목업이 다시 하지 않는다.
+ */
+export function pipelineOf(pipeline, ex) {
+  if (!ex || pipeline.blockers.some((b) => PRE_EXTRACT.test(b))) return pipeline
+  const guess = ex.claim_lines.flatMap((l) => (l.review ?? []).filter(isGuess).map((r) => `${NOT_CONFIRMED}line ${l.line_no}: ${r}`))
+  return { ...pipeline, blockers: [...pipeline.blockers.filter((b) => !b.startsWith(NOT_CONFIRMED)), ...guess], extract_review: extractReview(ex) }
 }
 
 export const negoKey = (p) => `${p.doc_id ?? ''}#${p.seq}`

@@ -242,7 +242,26 @@
   },
   "review": [
    "ocr"
-  ]
+  ],
+  "form": {
+   "id": "F0003",
+   "score": 0.66,
+   "candidates": [
+    [
+     "F0003",
+     0.66
+    ],
+    [
+     "F0004",
+     0.42
+    ],
+    [
+     "F0002",
+     0.16
+    ]
+   ],
+   "memory_used": []
+  }
  },
  "reconcile": {
   "claim_id": "SYN-CLAIM-614",
@@ -969,7 +988,7 @@
  "seed_edits": [
   {
    "op": "confirm",
-   "id": "ocr",
+   "reason": "ocr",
    "by": "지불 담당 E",
    "at": "2025-10-28T11:20:00+09:00"
   },

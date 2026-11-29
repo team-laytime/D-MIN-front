@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { applyEdits, detectDoc, extractReview, itemsOf, lineId, parseTime, reasonText, scenarioKey, timeText, usd } from './demurrage.js'
+import { applyEdits, detectDoc, isFormMemory, itemsOf, lineId, parseTime, pipelineOf, reasonText, scenarioKey, timeText, usd } from './demurrage.js'
 
 const dir = new URL('../mock/demurrage/', import.meta.url)
 const load = (id) => JSON.parse(readFileSync(new URL(`${id}.json`, dir), 'utf8'))
@@ -30,12 +30,48 @@ test('목업 = D-MIN-claim 실제 출력: 상태별 사례 · 합성 표시 · �
   }
 })
 
+// 서버 items()는 줄 사유를 ','로 잘라 'ratio from llm, no evidence'를 'ratio from llm' · ' no evidence' 둘로 낸다(엔진 버그, 약속은 한 사유).
+// 화면은 약속대로 한 사유로 두므로, 비교할 때만 서버 출력의 쪼개진 둘을 다시 붙인다. shortcut: 엔진이 고쳐지면 이 함수를 지우고 목업을 다시 만든다
+const joinSplit = (items) => items.flatMap((x, i, all) => {
+  if (x.reason?.startsWith(' ')) return []
+  const tail = all.find((y, j) => j > i && y.id === x.id && y.kind === x.kind && y.reason === ' no evidence')
+  return [tail && x.reason.endsWith(' from llm') ? { ...x, reason: `${x.reason}, no evidence` } : x]
+})
 test('볼 것: 화면이 다시 만든 목록이 서버 review.items() 실제 출력과 같다', () => {
   for (const id of ALL) {
     const r = load(id)
     const ex = applyEdits(r.extract, []).extract
-    assert.deepEqual(itemsOf({ ...r, extract: ex }), r.items_real, id)
+    assert.deepEqual(itemsOf({ ...r, extract: ex }), joinSplit(r.items_real), id)
   }
+  // 엔진 버그가 아직 있는지(고쳐지면 이 줄이 실패 → 위 joinSplit을 지운다)
+  assert.ok(load('SYN-CLAIM-8705').items_real.some((x) => x.reason === ' no evidence'))
+})
+
+test('근거 없는 모델 값: 그 줄 확인(id) · 비율 · 산입 시간 넣기로만 막기가 풀린다', () => {
+  const r = load('SYN-CLAIM-8705')
+  assert.equal(r.reconcile.status, 'ERROR')
+  assert.deepEqual(r.pipeline.blockers, ['not confirmed: line 5: ratio from llm, no evidence', 'not confirmed: line 7: ratio from llm, no evidence'])
+  const it = itemsOf(r)
+  assert.deepEqual(it.slice(0, 2).map((x) => x.kind), ['blocker', 'blocker'])
+  assert.ok(it.some((x) => x.kind === 'extract' && x.id === 'e5' && x.reason === 'ratio from llm, no evidence' && x.page))
+  const blockersAfter = (edits) => pipelineOf(r.pipeline, applyEdits(r.extract, edits).extract).blockers
+  // 안 풀리는 것: 문서 단위 확인('line N:'을 붙여도) · 설명만 고치기 · 다른 줄 고치기
+  assert.equal(blockersAfter([{ op: 'confirm', reason: 'line 5: ratio from llm, no evidence' }]).length, 2)
+  assert.equal(blockersAfter([{ op: 'set_line', id: 'e5', field: 'description', to: 'x' }]).length, 2)
+  assert.equal(blockersAfter([{ op: 'confirm', id: 'e1' }]).length, 2)
+  // 풀리는 것: 줄 확인 · 같은 값으로 비율 넣기 · 산입 시간 넣기
+  assert.deepEqual(blockersAfter([{ op: 'confirm', id: 'e5' }]), ['not confirmed: line 7: ratio from llm, no evidence'])
+  assert.deepEqual(blockersAfter([{ op: 'confirm', id: 'e5' }, { op: 'set_line', id: 'e7', field: 'counted_ratio', from: 0, to: 0 }]), [])
+  assert.deepEqual(blockersAfter([{ op: 'set_line', id: 'e5', field: 'hours_counted', to: 1.6 }, { op: 'set_line', id: 'e7', field: 'counted_ratio', to: 1 }]), [])
+  // 확인한 뒤 고치면 확인은 고치기 전 값이므로 다시 막힌다
+  assert.equal(blockersAfter([{ op: 'confirm', id: 'e5' }, { op: 'set_line', id: 'e5', field: 'description', to: 'x' }]).length, 2)
+  // 줄을 넣어도 id는 그대로, 줄 번호는 다시 매겨 막는 이유가 새 번호를 가리킨다
+  const first = r.extract.claim_lines[0]
+  const ex = applyEdits(r.extract, [{ op: 'add_line', to: { id: 'h1', start: '2025-01-01 00:00', end: '2025-01-01 01:00' } }]).extract
+  assert.deepEqual([ex.claim_lines[0].id, ex.claim_lines[1].id], ['h1', lineId(first)])
+  assert.deepEqual(pipelineOf(r.pipeline, ex).blockers, ['not confirmed: line 6: ratio from llm, no evidence', 'not confirmed: line 8: ratio from llm, no evidence'])
+  assert.equal(reasonText('not confirmed: line 5: ratio from llm, no evidence'), '확인 전엔 대조 안 함 — 줄 5: 산입 비율 — 모델 추정(근거 없음), 확인 필요')
+  assert.equal(reasonText('totals from llm: used_h'), 'AI가 채운 합계 칸: 사용 시간')
 })
 
 test('고치기: 원래 추출은 그대로, 적용 · 거절은 기록, 확인하면 볼 것에서 빠진다', () => {
@@ -44,7 +80,7 @@ test('고치기: 원래 추출은 그대로, 적용 · 거절은 기록, 확인�
   const { extract, log } = applyEdits(r.extract, r.seed_edits)
   assert.deepEqual(r.extract, orig)
   assert.deepEqual(log.map((l) => l.error), [null, 'stale', 'bad ratio'])
-  const run = { ...r, extract, pipeline: { ...r.pipeline, extract_review: extractReview(extract, false) } }
+  const run = { ...r, extract, pipeline: pipelineOf(r.pipeline, extract) }
   assert.ok(!itemsOf(run).some((i) => i.kind === 'extract'))
   // 줄 이름은 서버와 같게 e<줄 번호>
   assert.equal(lineId(r.extract.claim_lines[0]), `e${r.extract.claim_lines[0].line_no}`)
@@ -93,4 +129,32 @@ test('받은 서류 · 사유 문구', () => {
   assert.equal(reasonText('SOF not found'), 'SOF가 없어 대조할 수 없음')
   assert.equal(reasonText('missing amount_cents'), '칸 없음: amount_cents')
   assert.equal(reasonText('처음 보는 사유'), '처음 보는 사유')
+})
+
+test('양식 기억: 맞춘 양식 · 기억에서 나온 값 표시 · 지문은 목업에 없음', () => {
+  const r = load('SYN-CLAIM-8708')
+  assert.equal(r.extract.form.id, 'F0005')
+  assert.ok(r.extract.form.memory_used.length > 0)
+  assert.ok(r.pipeline.extract_review.some(isFormMemory))
+  assert.equal(reasonText('from form memory: used_h'), '양식 기억으로 채운 합계 칸: 사용 시간')
+  assert.equal(reasonText('from form memory: skip_section'), '양식 기억으로 한 구역을 청구 줄 아님으로 건너뜀')
+  // 다른 양식 · 새 양식으로 다시 추출한 실제 결과: 기억을 안 쓰므로 표시가 없고, 고른 양식은 점수 없이
+  // 엔진 꼴: 고르면 score null, 후보는 그대로, 새 양식은 form_id 'new' → id null
+  for (const [k, a] of Object.entries(r.form_alts)) {
+    assert.equal(a.extract.form.id, k === 'new' ? null : k)
+    assert.equal(a.extract.form.score, null)
+    assert.deepEqual(a.extract.form.candidates, r.extract.form.candidates)
+    assert.ok(!a.pipeline.extract_review.some(isFormMemory), k)
+  }
+  assert.equal(load('SYN-CLAIM-8705').extract.form.id, null) // 처음 보는 양식
+  // 지문 · 쪽 글자는 서버 안에서만(record_review) — 화면 목업에 없어야 한다
+  for (const id of ALL) {
+    const t = JSON.stringify(load(id))
+    assert.ok(!t.includes('fingerprint') && !t.includes('"issuer"'), id)
+  }
+  const stats = JSON.parse(readFileSync(new URL('forms/stats.json', dir), 'utf8'))
+  for (const [fid, v] of Object.entries(stats)) {
+    assert.match(fid, /^F\d{4}$/)
+    for (const x of Object.values(v)) assert.equal(typeof x, 'number') // 밖으로는 숫자 · form_id만
+  }
 })

@@ -2,7 +2,7 @@
 // 가짜 서버가 들고 있는 것: 원래 추출(목업 JSON), 청구마다 고치기 목록 전체, 저장한 시나리오(이름 + choices). 계산 결과는 들고 있지 않고 부를 때마다 다시 만든다.
 // 목업 데이터는 D-MIN-claim 실제 출력(tools/demurrage-mock/from_claim.py). 목업 rerun은 줄 값 · 점검 · 볼 것만 바뀌고 대조 · 의견서(reconcile · opinion)는 고정이다.
 // 시나리오는 실제 scenario()를 조합마다 미리 계산해 둔 값(run.scenarios)을 찾아 쓴다.
-import { REQUIRED_DOCS, applyEdits as rerun, detectDoc, extractReview, itemsOf, scenarioKey } from './demurrage.js'
+import { REQUIRED_DOCS, applyEdits as rerun, detectDoc, itemsOf, pipelineOf, scenarioKey } from './demurrage.js'
 
 /**
  * @typedef {{ id: string, line_no: number, start: string, end: string, description: string, counted_ratio: 0|0.5|1, rate_factor?: 1|0.5|0,
@@ -14,6 +14,9 @@ import { REQUIRED_DOCS, applyEdits as rerun, detectDoc, extractReview, itemsOf, 
  * @typedef {{ concede: string[], claim_nego: string[] }} Choices
  * @typedef {{ claim_id: string, extract: object, reconcile: object, pipeline: object, opinion: object, opinion_md: string, claim_input: object, edits_log?: EditLogEntry[] }} Run
  */
+
+// 양식별 숫자(엔진 form_stats — 수 · form_id만). 지문 · 검토 기록 사본은 서버 안(data/forms)에만 있고 화면으로 오지 않는다
+import FORM_STATS from '../mock/demurrage/forms/stats.json'
 
 const MOCK = Object.values(import.meta.glob('../mock/demurrage/SYN-*.json', { eager: true, import: 'default' }))
 // 올리면 붙는 미리 만든 결과: 새 청구(SYN-CLAIM-820) · SOF를 받은 뒤의 청구(SYN-CLAIM-802-sof)
@@ -33,7 +36,9 @@ let gen = 0 // 시연 초기화 횟수: 초기화 전에 시작한 「추출 중
 /** 가짜 서버 저장소를 처음으로(시연 초기화) */
 export function resetMock() {
   gen++
-  db = { claims: Object.fromEntries(MOCK.map(({ seed_edits, items_real, ...run }) => [run.claim_id, { original: run, edits: seed_edits ?? [], scenarios: [], documents: run.documents }])), receipts: [], seq: 0 }
+  // form: 사람이 고른 양식(undefined = 엔진이 맞춘 그대로, 'new' = 새 양식, 'F0002' 등), finished: 검토를 끝낸 기록(record_review를 부른 것)
+  db = { claims: Object.fromEntries(MOCK.map(({ seed_edits, items_real, ...run }) => [run.claim_id, { original: run, edits: seed_edits ?? [], scenarios: [], documents: run.documents, form: undefined, finished: null }])),
+    receipts: [], seq: 0, forms: structuredClone(FORM_STATS) }
   emit()
 }
 // 바뀜 알림(목업 전용): 「추출 중」이 끝나면 화면이 다시 불러온다. 서버가 붙으면 GET /receipts 폴링이나 SSE로 바꾼다.
@@ -42,15 +47,27 @@ const emit = () => listeners.forEach((l) => l())
 export const onChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn) }
 resetMock()
 
+// 사람이 고른 양식으로 다시 추출한 결과(목업은 미리 만든 form_alts). 추출이 같은 양식이면 form 칸만 바꾼다(엔진 꼴: 고르면 score null, 후보는 그대로)
+function withForm(o, form) {
+  if (form === undefined || !o.extract) return o
+  const alt = o.form_alts?.[form]
+  if (alt) return { ...o, ...alt }
+  // 처음 맞춘 양식을 다시 고르면 같은 기억으로 같은 추출(memory_used 그대로), 다른 양식이면 기억이 없어 추출이 같은 경우만 여기로 온다
+  const same = form === o.extract.form?.id
+  return { ...o, extract: { ...o.extract, form: { id: form === 'new' ? null : form, score: null, candidates: o.extract.form?.candidates ?? [], memory_used: same ? o.extract.form.memory_used : [] } } }
+}
 function current(id) {
   const c = db.claims[id]
   if (!c) return null
-  const o = c.original
-  if (!o.extract) return { ...o, documents: c.documents, edits_log: [] }   // 추출 전에 막힌 청구(서버 run_claim은 extract null)
+  const o = withForm(c.original, c.form)
+  // form_docs: 양식별로 검토를 끝낸 문서 수(form_stats의 docs)
+  const extra = { documents: c.documents, finished: c.finished, form_docs: Object.fromEntries(Object.entries(db.forms).map(([k, v]) => [k, v.docs])) }
+  if (!o.extract) return { ...o, ...extra, edits_log: [] }   // 추출 전에 막힌 청구(서버 run_claim은 extract null)
+  // 늘 원래 추출 + 고치기 목록 전체로(고친 추출을 다음 rerun에 다시 넣지 않는다 — 확인 기록이 줄 번호로 엉뚱한 줄을 가릴 수 있다)
   const { extract, log } = rerun(o.extract, c.edits)
-  // 고친 것이 있으면 볼 것의 추출 사유를 고친 추출로 다시(서버 rerun처럼). 대조 결과는 그대로
-  const pipeline = log.some((l) => l.applied) ? { ...o.pipeline, extract_review: extractReview(extract, o.pipeline.blockers.length > 0) } : o.pipeline
-  return { ...o, documents: c.documents, extract, pipeline, edits_log: log }
+  // 고친 것이 있으면 추출 사유 · 근거 없는 값 막기를 고친 추출로 다시(서버 rerun처럼). 대조 결과는 그대로
+  const pipeline = log.some((l) => l.applied) ? pipelineOf(o.pipeline, extract) : o.pipeline
+  return { ...o, ...extra, extract, pipeline, edits_log: log }
 }
 const has = (id) => Boolean(db.claims[id])
 
@@ -83,10 +100,48 @@ export function applyEdits(id, edits, by) {
   const run = current(id)
   return wait({ run, results: run.edits_log.slice(n) })
 }
+/**
+ * POST /claims/{id}/form { form_id }: 양식을 바꿔 다시 추출한다(서버는 extract(..., form_store, form_id)).
+ * form_id = 'F0002' 등(그 양식으로) · 'new'(맞추지 않고 기억 없이 — 엔진 NEW_FORM) · null(엔진이 다시 맞춤).
+
+ * 줄 id가 달라지므로 그때까지의 고치기는 버린다(화면이 먼저 경고). 끝낸 검토 기록은 다시 끝내야 한다.
+ * @returns {Promise<{ run: Run, dropped: number }>}
+ */
+export function chooseForm(id, formId) {
+  if (!has(id)) return fail('청구를 찾지 못함')
+  const c = db.claims[id]
+  const dropped = c.edits.length
+  c.form = formId ?? undefined
+  c.edits = []
+  if (c.finished) c.finished = { ...c.finished, stale: true }   // 끝낸 기록은 다시 끝내야 새 양식으로 옮겨 간다(엔진이 앞 양식에서 이 문서를 뺌)
+  return new Promise((ok) => setTimeout(() => ok({ run: structuredClone(current(id)), dropped }), EXTRACT_MS))
+}
+/**
+ * POST /claims/{id}/finish: 검토를 끝낸다 → 서버가 form_memory.record_review(data/forms, {claim_id, form_id, finished_at, pages, extract: 처음 추출, edits: 고치기 전체, fingerprint})를 부른다.
+ * 같은 청구로 다시 부르면 앞 기록을 바꿔 넣는다(두 번 세지 않음). 반환은 숫자 · form_id만. 막는 이유가 남아 있으면 끝내지 않는다(화면 규칙).
+ */
+export function finishReview(id, by) {
+  if (!has(id)) return fail('청구를 찾지 못함')
+  const run = current(id)
+  if (!run.extract) return fail('추출 결과가 없어 검토를 끝낼 수 없음')
+  if (run.pipeline.blockers.length) return fail('막는 이유가 남아 있어 검토를 끝낼 수 없음')
+  const c = db.claims[id]
+  const prev = c.finished?.form_id
+  // 새 양식이면 다음 일련번호(엔진 add_fingerprint와 같은 F + 네 자리). shortcut: 목업은 기억 항목 수를 셀 수 없어 문서 수만 바꾼다
+  const fid = run.extract.form?.id ?? c.newForm ?? `F${String(Math.max(0, ...Object.keys(db.forms).map((k) => Number(k.slice(1)))) + 1).padStart(4, '0')}`
+  if (!run.extract.form?.id) c.newForm = fid
+  if (prev && prev !== fid) db.forms[prev].docs--
+  if (prev !== fid) db.forms[fid] = { ...(db.forms[fid] ?? { docs: 0 }), docs: (db.forms[fid]?.docs ?? 0) + 1 }
+  c.finished = { at: nowIso(), by, form_id: fid, edits: c.edits.length }
+  emit()
+  return wait({ form_id: fid, docs: db.forms[fid].docs })
+}
+/** GET /forms/stats → { [form_id]: { docs, edits_first, edits_later, items, trusted, dropped, not_learned } } (엔진 form_stats, 숫자만) */
+export const formStats = () => wait(db.forms)
 /** POST /claims/{id}/scenarios */
 export function runScenario(id, choices) {
   if (!has(id)) return fail('청구를 찾지 못함')
-  const sc = db.claims[id].original.scenarios
+  const sc = withForm(db.claims[id].original, db.claims[id].form).scenarios
   const hit = sc[scenarioKey(choices)] ?? { ...sc['|'], notes: [`목업에 없는 조합: ${scenarioKey(choices)}`] }
   return wait({ ...hit, choices }) // 서버처럼 받은 조합을 그대로 돌려준다(대조 불가 건은 미리 계산할 때 빈 조합이었다)
 }
@@ -145,7 +200,7 @@ function settle(r, probe) {
     const run = { ...structuredClone(hit[1]), received_at: r.at }
     // 메일(eml · 붙여 넣기)은 첨부가 다 같이 온 것으로, 파일 하나면 그 파일만 받은 것으로 본다
     const documents = r.form === 'eml' || r.form === 'paste' ? run.documents.map((d) => ({ ...d, at: r.at, by: r.by })) : [doc]
-    db.claims[run.claim_id] = { original: run, edits: [], scenarios: [], documents }
+    db.claims[run.claim_id] = { original: run, edits: [], scenarios: [], documents, form: undefined, finished: null }
     return Object.assign(r, { status: 'done', kind, claimId: run.claim_id, result: 'new' })
   }
   if (!found) return Object.assign(r, { status: 'error', error: 'nomatch', kind })

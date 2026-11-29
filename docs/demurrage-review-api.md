@@ -63,6 +63,9 @@
 | `GET /claims/{id}/scenarios/saved` | — | `SavedScenario[]` | |
 | `PUT /claims/{id}/scenarios/saved/{name}` | `{ choices }` | `SavedScenario[]` | 같은 이름이면 바꿈 |
 | `DELETE /claims/{id}/scenarios/saved/{name}` | — | `SavedScenario[]` | 목업은 `saveScenario(id, name, null)` |
+| `POST /claims/{id}/form` | `{ form_id: string \| null }` | `{ run: Run, dropped: number }` | 양식 바꾸기 → 다시 추출, 고치기 버림(§11). `"F0002"` · `"new"`(새 양식) · `null`(엔진이 다시 맞춤). 목업 `chooseForm` |
+| `POST /claims/{id}/finish` | — | `{ form_id, docs }` | 검토 끝내기 → `record_review`(§11). 막는 이유가 남으면 409. 목업 `finishReview` |
+| `GET /forms/stats` | — | `{ [form_id]: FormStats }` | `form_stats` 숫자만. 목업 `formStats` |
 
 - 오류 응답: 청구가 없으면 404이고, 화면은 「청구를 불러오지 못함」과 「다시 불러오기」를 보입니다.
 - **고치기 거절은 오류가 아닙니다.** 200으로 돌려주고, 거절 내용은 `results[].error`에 담습니다(§4).
@@ -74,6 +77,7 @@
   - 원래 추출 결과(`extract`): 처음 파이프라인이 만든 그대로. 절대 덮어쓰지 않습니다.
   - 고치기 목록 전체(`Edit[]`, 순서대로): 서버가 `by`(로그인 사용자)와 `at`(KST ISO)을 채웁니다. 화면이 보낸 `by`는 믿지 않습니다.
   - 저장한 시나리오: 이름 · `choices` · `by` · `at`.
+  - 양식: 사람이 고른 양식(`form_id`), 검토를 끝낸 기록(`at` · `by` · `form_id`). 후보는 다시 추출해도 엔진이 늘 돌려주므로 따로 두지 않는다. 양식 기억 폴더 `data/forms/`는 엔진이 쓴다(§11).
 - **저장하지 않을 것:** `reconcile`, `scenario`, `items`, `opinion_md` 같은 계산 결과. 원래 추출 + 고치기 목록으로 다시 부르면 같은 값이 나옵니다.
 - 고칠 때마다 `rerun(item, sof, 원래 extract, 전체 edits)`를 다시 부릅니다. 화면은 누적 상태를 들고 있지 않고, 받은 `run`을 그대로 그립니다.
 
@@ -135,6 +139,16 @@ interface Run {             // pipeline.run_claim · review.rerun 결과
   opinion_md: string
   claim_input: object | null   // 대조에 넣은 청구 입력. 대조 못 했으면 null
   edits_log?: EditLogEntry[]
+  // 서버가 더하는 칸(§11): 양식별 끝낸 문서 수, 이 청구의 검토 끝낸 기록
+  form_docs?: Record<string, number>
+  finished?: { at: KstIso; by: string; form_id: string; edits: number; stale?: boolean } | null
+}
+
+interface FormMatch {       // extract(..., form_store) 결과의 form 칸에서 fingerprint를 뺀 것(지문은 서버 안에서만)
+  id: string | null         // "F0001" · null = 새 양식
+  score: number | null      // 0~1. 사람이 고른 양식(form_id 지정 · "new")으로 다시 추출하면 null
+  candidates: [string, number][]   // 맞춘 후보 점수 순 최대 3. 다시 추출해도 그대로 온다
+  memory_used: [string, string][]  // [kind, key]. 화면은 kind만 보인다(key는 문서 라벨 글자)
 }
 
 interface Extract {
@@ -200,6 +214,7 @@ interface Item {            // items(run): 이미 중요한 순서
   kind: 'blocker' | 'pairing' | 'extract' | 'unexplained' | 'finding'
   reason: string            // 코드 → 화면 문구는 REASON · FINDING 표
   id?: string               // extract만: 줄 이름 · 공제 줄 id 또는 "gross". finding에는 없다 → 화면이 reconcile.findings의 line_nos로 줄을 찾는다
+                            // blocker "not confirmed: line N: …"에도 없다 → 화면이 지금 추출의 line_no N 줄로 이어 준다(§10)
   page?: number; quote?: string; hours?: Hours; amount_impact_cents?: Cents
 }
 
@@ -215,7 +230,9 @@ type Edit =
   | { op: 'delete_item'; id: string; reason?: string }
   | { op: 'set_gross'; field: 'start' | 'end' | 'hours'; from?: unknown; to: unknown; reason?: string }
   // 둘 다
-  | { op: 'confirm'; id: string }                   // 줄 · 공제 줄 id, "gross", 또는 extract.review의 사유 문자열
+  | { op: 'confirm'; id: string }                   // 줄 확인: 줄 · 공제 줄 id 또는 "gross". 근거 없는 모델 값 막기는 이것(또는 비율 · 산입 시간 넣기)으로만 풀린다
+  | { op: 'confirm'; reason: string }               // 문서 단위 확인: extract.review의 사유 문자열(예 "ocr"). id를 붙이면 서버는 unknown id로 거절
+// 고치기는 늘 줄 id로 가리킨다(line_no 아님). 줄을 넣고 빼면 line_no는 시작 시각 순으로 다시 매겨지고 id는 그대로다
 // 시각 입력(to)은 KST ISO 또는 "YYYY-MM-DD HH:MM"(항구 현지 시각, port_tz). 서버가 KST ISO로 바꿔 저장.
 // 서버가 채움: by(로그인 사용자), at(KST ISO)
 
@@ -272,6 +289,8 @@ type CpTerms = {           // run.cp_terms = 서버가 이 청구와 짝지은 i
 - 대조를 막는 이유(`pipeline.blockers`)가 있거나 상태가 ERROR면, 요약 맨 위에 경고를 띄우고 금액 칸을 모두 비웁니다.
 - 공제형(`extract.deduction_form`이 있는 청구)은 「총 기간 + 공제 · 가산 줄」을 고칩니다. 기간 줄(`derived`)은 읽기 전용으로 보입니다.
 - 고친 줄 · 칸에는 「고침」 표시가 남습니다. `edits_log`에서 적용된 것만 셉니다.
+- 근거 없는 모델 값(줄 사유 끝 `from llm, no evidence`)은 일반 값과 다르게 보입니다: 줄 전체 붉은 배경, 그 칸에 「추정」, 「값 확인」 · 「값 고치기」 버튼(§10).
+- 그 밖의 AI 표시는 강조만 합니다: 줄 사유 `from llm` → 출처 「AI」, 문서 사유 `totals from llm: <칸>` → 합계 칸에 「AI」, 문서 사유 `from llm` → 볼 것에 「AI가 읽음 — 원문 확인」.
 
 ## 7. 기밀
 
@@ -313,3 +332,39 @@ type CpTerms = {           // run.cp_terms = 서버가 이 청구와 짝지은 i
 - 감액 후보 `doc_id`가 null이라 열쇠가 `#0` 꼴입니다. `in_default`가 「이미 뺌」인 후보는 시나리오에서 켜고 끌 수 없습니다(`per_item`에 없음).
 - 공제형의 기간 줄은 총 기간을 공제 경계에서 자른 조각이고, 겹치는 공제는 가장 큰 %만 씁니다. 화면의 흉내 재계산도 같은 규칙입니다(테스트로 확인).
 - 목업에 쓴 묶음: devclaim(개발용 50건) 중 603 · 610 · 614 · 802 · 820, devclaim8(공제형 추출 연습용) 9605. 평가용 묶음(evalclaim · blind 등)은 열지 않았습니다. 9605는 짝 SOF가 없는 묶음이라 SOF를 올려도 풀리지 않습니다.
+- (2026-11-29) 엔진 `review.items()`는 줄 사유를 `,`로 한 번 더 잘라, `"ratio from llm, no evidence"`가 `"ratio from llm"` · `" no evidence"` 두 항목으로 나옵니다. 약속(사유 하나 = 항목 하나)과 다르므로 엔진 쪽에 알릴 것. 화면은 약속대로 한 사유로 다루고, 테스트는 비교할 때만 쪼개진 둘을 다시 붙입니다(엔진이 고쳐지면 테스트가 알려 줌).
+- (2026-11-29) 목업의 문서 단위 확인이 `{op:'confirm', id:'ocr'}`였는데, 엔진은 `{op:'confirm', reason:'ocr'}`만 받습니다(id면 unknown id). 목업 · 614 시드를 엔진 꼴로 바꿨습니다.
+
+## 10. 근거 없는 모델 값 (D-MIN-claim 2026-11-28 변경, 화면이 지킬 약속)
+- **무엇:** 처음 보는 양식에서 로컬 LLM이 낸 줄의 산입 비율 · 산입 시간이 그 줄 글에 근거가 없으면, 빈칸 대신 모델 값을 채우고 줄 사유를 단다: `ratio from llm, no evidence` · `counted hours from llm, no evidence`. 짐작이다(합성 평가 35줄 중 21줄만 맞음).
+- **막기:** 이런 줄이 하나라도 남으면 `pipeline.blockers`에 `not confirmed: line N: <사유>`, `reconcile.status = "ERROR"`, 금액 · 의견서 금액 없음.
+- **푸는 방법(이것만):** 그 줄 `{op:'confirm', id}` 또는 `{op:'set_line', id, field:'counted_ratio'|'hours_counted', from, to}`(같은 값이어도 됨).
+  안 풀리는 것: 문서 단위 확인(`reason`에 `line N:`을 붙여도), 설명만 고치기, 다른 줄 고치기, 확인한 뒤 그 줄을 다시 고치기(확인은 고치기 전 값이라 사라짐).
+- **화면:** 볼 것 맨 위 막힘 항목을 누르면 그 줄로 가고, 줄에서 「값 확인」(= confirm id) · 「값 고치기」(= 비율 · 산입 시간 set_line). 요약 경고에 「설명만 고치거나 문서 단위로 확인해서는 풀리지 않습니다」를 적는다. 원문 칸은 그 줄 인용 · 쪽을 보이고 「모델 추정 — 확인 필요」를 단다.
+- **다시 돌리기:** `rerun(item, sof, extract, edits)`의 `extract`는 늘 처음 `run_claim`이 낸 원래 추출, `edits`는 지금까지 고치기 전체. rerun 결과의 고친 추출을 다음 rerun에 넣지 않는다(확인 기록이 줄 번호로 넘어가 엉뚱한 줄을 가릴 수 있음). 서버는 원래 추출 + 고치기 목록만 저장한다(§3과 같음).
+- **목업 사례:** `SYN-CLAIM-8705`(devclaim10 holdout, LLM 합치기 녹화 재생, 근거 없는 비율 2줄). 짝 SOF가 없는 묶음이라 SOF 막기를 빼고 추출 뒤 단계만 실제 함수로 돌렸다(막기가 있으면 SOF 짝 확인 전에 멈추므로 결과는 같다).
+  목업은 대조를 다시 하지 않으므로, 두 줄을 다 풀어도 금액은 비어 있고 「목업은 다시 대조하지 않음」이 나온다. 막기가 풀리고 남는 순서(줄 번호 다시 매기기 포함)는 엔진 `apply_edits` + `after_extract`와 같은 결과임을 확인했다.
+- **기밀:** quote와 문서 값은 화면에만. 로그 · 오류 메시지 · 외부 전송에 넣지 않는다(§7). 외부 AI API · 클라우드로 보내지 않는다.
+
+## 11. 양식 기억 (D-MIN-claim 2026-11-29 변경, 화면이 지킬 약속)
+설계 전문은 D-MIN-claim `docs/design_form_memory.md`. 담당자가 검토를 끝낸 문서의 고친 기록으로, 같은 양식의 다음 문서를 더 잘 읽는다(승인 단계 없음).
+- **추출:** 서버는 `extract(path, ..., form_store="data/forms", form_id=None)`로 읽는다. 결과 `form` = `{id, score, candidates, memory_used, fingerprint}`.
+  `pipeline.run_claim`은 아직 `form_store`를 받지 않으므로 서버가 `extract` → `after_extract`를 차례로 부른다.
+- **검토 시작 전에 양식 확인:** 요약 아래 양식 줄에 「양식 F0005 · 지난 문서 2건과 같은 양식 · 일치 1.00」, 없으면 「새 양식 — 처음 보는 양식」. 양식 기억을 쓴 곳은 종류(합계 라벨 등)와 개수만.
+  「지난 문서 N건」은 `form_stats`의 `docs`(이 청구를 끝냈으면 1을 뺌).
+- **양식 바꾸기:** 후보(`form.candidates`) 중 하나나 「새 양식」을 고르면 다시 추출한다: `extract(..., form_store, form_id="F0002")`, 새 양식은 `form_id="new"`(엔진 `form_memory.NEW_FORM` — 맞추지 않고 기억 없이 읽음, 결과 `form.id` null).
+  `form_id=None`은 "엔진이 맞춰라"이다(새 양식이 아님). 고른 결과는 `score`가 null이고 후보는 그대로 온다. 고친 것이 있으면 「고친 기록 N건은 버려집니다」 경고 뒤에(줄 id가 달라짐). 끝낸 기록은 「끝낸 뒤 바뀐 것 있음」이 되고 다시 끝내야 새 양식으로 옮겨 간다.
+- **기억에서 나온 값(막지 않음, 상태 NEEDS_REVIEW):** 줄 사유 `from form memory` → 출처 「양식 기억」 · 사유 문구, 문서 사유 `from form memory: <칸>` → 그 합계 칸에 「양식 기억」 칩 · 볼 것 「양식 기억으로 채운 합계 칸: …」,
+  `from form memory: skip_section` · `date_order` · `form memory skip not applied` → 볼 것 문구. 그 양식에서 사람이 바꾸지 않고 끝낸 문서가 두 건 쌓이면 엔진이 표시를 뗀다(회사 줄이 없는 양식은 늘 붙음).
+- **검토 끝내기(꼭):** 양식 줄의 「검토 끝내기」 → 서버가 `form_memory.record_review("data/forms", {claim_id, form_id, finished_at, pages: pages_of(path)[0], extract: 처음 추출(form 칸 포함), edits: 고치기 전체, fingerprint: form.fingerprint})`.
+  `form_id`는 지금 추출의 `form.id` 그대로(사람이 고른 것 포함). 새 양식이면 null → 엔진이 새 F번호를 만든다. 같은 청구로 다시 부르면 앞 기록을 바꿔 넣는다. 화면 규칙: 막는 이유가 남아 있으면 끝내지 않는다.
+- **기밀(꼭):** `data/forms/`(검토 기록 · 양식 기억 · 지문)는 원문과 같은 기밀. `form.fingerprint`, record의 `pages` · `extract`는 서버 안에서만 쓰고 화면 응답 · 로그 · 오류 메시지 · 외부 전송에 넣지 않는다.
+  밖으로 내도 되는 것은 `form_stats` 숫자와 form_id뿐. 목업 JSON에도 지문을 넣지 않았다(테스트로 확인). `memory_used`의 key(문서 라벨 글자)는 화면에 보이지 않는다.
+- **목업:** `from_claim.py`가 양식 기억 폴더를 `RUN/forms`에 새로 만든다. 목록 밖 문서(608 · 613 · 605 · 615 · 620 · 604 · 602 · 607 · 815, 8706 · 8707)를 정답지대로 고쳤다고 흉내 내 먼저 기록하고(엔진 `simulate_forms`와 같은 방식), 목업 청구를 그 폴더로 다시 추출했다.
+  8708(devclaim10 holdout)은 8706 · 8707로 배운 양식 F0005와 맞고, 합계 라벨 기억으로 `from form memory: used_h`가 붙는다. 다른 양식 · 새 양식으로 다시 추출한 실제 결과는 `form_alts`(열쇠 `"F0001"` · `"new"`)에 있다(추출이 같으면 넣지 않고 화면이 form 칸만 바꿈).
+  `"new"`와 「다시 추출해도 후보 그대로」는 엔진 `feat/form-example`(f8addb0)에만 있고 main(e81a108)에는 없다. 그래서 목업의 새 양식은 빈 양식 폴더로 읽고(기억 없이 읽는 것과 같음) 양식 칸만 엔진 꼴로 맞췄다. main에 합쳐지면 `from_claim.py`의 shortcut을 지운다.
+  기억을 쓰지 않은 청구는 기억 없이 읽은 것과 같은지 확인한다. 목업 「검토 끝내기」는 문서 수만 바꾼다(기억 항목은 서버가 셈).
+- **목업 다시 만들기와 방식 B(엔진 답, 2026-11-29):** 방식 B(같은 양식의 지난 검토 문서를 LLM 예시로)는 양식이 맞은 문서에서 LLM을 부를 때만 질문을 바꾼다.
+  양식이 없거나 새 양식이거나 규칙만으로 검산이 통과한 문서는 녹화된 답을 그대로 쓴다. B가 main에 합쳐진 뒤 목업을 다시 만들면 로컬 Ollama가 필요한 것은 8707(기록) · 8708뿐이다.
+  Ollama는 D-MIN-contract와 같이 쓰므로 돌리기 전에 사용자에게 묻는다.
+- 9605에서 `conflicting amount_cents`가 사라진 것은 엔진의 의도된 변경이다(`Less …` 공제 줄 뒤의 `Amount payable`은 청구액 후보가 아님 — devclaim12).

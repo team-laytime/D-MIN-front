@@ -279,7 +279,26 @@
    "required_ok": true,
    "totals_ok": true
   },
-  "review": []
+  "review": [],
+  "form": {
+   "id": "F0002",
+   "score": 0.66,
+   "candidates": [
+    [
+     "F0002",
+     0.66
+    ],
+    [
+     "F0004",
+     0.42
+    ],
+    [
+     "F0003",
+     0.16
+    ]
+   ],
+   "memory_used": []
+  }
  },
  "reconcile": {
   "claim_id": "SYN-CLAIM-610",
