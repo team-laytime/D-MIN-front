@@ -2,7 +2,7 @@
 // 가짜 서버가 들고 있는 것: 원래 추출(목업 JSON), 청구마다 고치기 목록 전체, 저장한 시나리오(이름 + choices). 계산 결과는 들고 있지 않고 부를 때마다 다시 만든다.
 // 목업 데이터는 D-MIN-claim 실제 출력(tools/demurrage-mock/from_claim.py). 목업 rerun은 줄 값 · 점검 · 볼 것만 바뀌고 대조 · 의견서(reconcile · opinion)는 고정이다.
 // 시나리오는 실제 scenario()를 조합마다 미리 계산해 둔 값(run.scenarios)을 찾아 쓴다.
-import { REQUIRED_DOCS, applyEdits as rerun, detectDoc, itemsOf, pipelineOf, scenarioKey } from './demurrage.js'
+import { ACTIONS, REQUIRED_DOCS, byPriority, lastLive, applyEdits as rerun, detectDoc, itemsOf, pipelineOf, scenarioKey, workflowOf } from './demurrage.js'
 
 /**
  * @typedef {{ id: string, line_no: number, start: string, end: string, description: string, counted_ratio: 0|0.5|1, rate_factor?: 1|0.5|0,
@@ -17,6 +17,9 @@ import { REQUIRED_DOCS, applyEdits as rerun, detectDoc, itemsOf, pipelineOf, sce
 
 // 양식별 숫자(엔진 form_stats — 수 · form_id만). 지문 · 검토 기록 사본은 서버 안(data/forms)에만 있고 화면으로 오지 않는다
 import FORM_STATS from '../mock/demurrage/forms/stats.json'
+// 처리 기록(업무 기록, 합성): 목업 청구마다 처음 기록. 지난 청구(대시보드용): 금액은 엔진 실제 대조 결과, 날짜 · 합의 · 지급은 합성(tools/demurrage-mock/history.py)
+import WORKFLOW from '../mock/demurrage/workflow.json'
+import HISTORY from '../mock/demurrage/history.json'
 
 const MOCK = Object.values(import.meta.glob('../mock/demurrage/SYN-*.json', { eager: true, import: 'default' }))
 // 올리면 붙는 미리 만든 결과: 새 청구(SYN-CLAIM-820) · SOF를 받은 뒤의 청구(SYN-CLAIM-802-sof)
@@ -29,7 +32,7 @@ const fail = (msg) => new Promise((_, no) => setTimeout(() => no(new Error(msg))
 // 시연 시계: 계약 화면과 같이 상단 기준 시각(2025-11-09 09:00 KST)에서 화면을 연 뒤 흐른 만큼
 const T0 = Date.parse('2025-11-09T09:00:00+09:00')
 const OPENED = Date.now()
-const nowIso = () => `${new Date(T0 + Date.now() - OPENED + 9 * 3600e3).toISOString().slice(0, 19)}+09:00`
+export const nowIso = () => `${new Date(T0 + Date.now() - OPENED + 9 * 3600e3).toISOString().slice(0, 19)}+09:00`
 
 let db
 let gen = 0 // 시연 초기화 횟수: 초기화 전에 시작한 「추출 중」이 끝나도 새 저장소에 붙지 않게
@@ -37,7 +40,7 @@ let gen = 0 // 시연 초기화 횟수: 초기화 전에 시작한 「추출 중
 export function resetMock() {
   gen++
   // form: 사람이 고른 양식(undefined = 엔진이 맞춘 그대로, 'new' = 새 양식, 'F0002' 등), finished: 검토를 끝낸 기록(record_review를 부른 것)
-  db = { claims: Object.fromEntries(MOCK.map(({ seed_edits, items_real, ...run }) => [run.claim_id, { original: run, edits: seed_edits ?? [], scenarios: [], documents: run.documents, form: undefined, finished: null }])),
+  db = { claims: Object.fromEntries(MOCK.map(({ seed_edits, items_real, ...run }) => [run.claim_id, { original: run, edits: seed_edits ?? [], scenarios: [], documents: run.documents, form: undefined, finished: null, events: structuredClone(WORKFLOW[run.claim_id] ?? []) }])),
     receipts: [], seq: 0, forms: structuredClone(FORM_STATS) }
   emit()
 }
@@ -61,7 +64,7 @@ function current(id) {
   if (!c) return null
   const o = withForm(c.original, c.form)
   // form_docs: 양식별로 검토를 끝낸 문서 수(form_stats의 docs)
-  const extra = { documents: c.documents, finished: c.finished, form_docs: Object.fromEntries(Object.entries(db.forms).map(([k, v]) => [k, v.docs])) }
+  const extra = { documents: c.documents, finished: c.finished, workflow: { ...workflowOf(c.events), events: c.events }, form_docs: Object.fromEntries(Object.entries(db.forms).map(([k, v]) => [k, v.docs])) }
   if (!o.extract) return { ...o, ...extra, edits_log: [] }   // 추출 전에 막힌 청구(서버 run_claim은 extract null)
   // 늘 원래 추출 + 고치기 목록 전체로(고친 추출을 다음 rerun에 다시 넣지 않는다 — 확인 기록이 줄 번호로 엉뚱한 줄을 가릴 수 있다)
   const { extract, log } = rerun(o.extract, c.edits)
@@ -78,14 +81,28 @@ export function listClaims() {
     const rc = r.reconcile
     return { claim_id: id, synthetic: r.synthetic, vessel: r.vessel, owner: r.owner, port: r.extract.port, port_tz: r.extract.port_tz, received_at: r.received_at, cp_ref: r.cp_ref,
       // 대조 불가면 reconcile에 금액이 없다 → 청구액은 추출한 합계 칸에서
-      status: rc.status, claimed_cents: rc.claimed?.amount_cents ?? r.extract?.claim_totals?.amount_cents ?? null, recalculated_cents: rc.recalculated?.amount_cents ?? null, diff_cents: rc.total_diff_cents ?? null, items: itemsOf(r).length,
+      stage: r.workflow.stage, status: rc.status, claimed_cents: rc.claimed?.amount_cents ?? r.extract?.claim_totals?.amount_cents ?? null, recalculated_cents: rc.recalculated?.amount_cents ?? null, diff_cents: rc.total_diff_cents ?? null, items: itemsOf(r).length,
       docs_missing: REQUIRED_DOCS.filter((k) => !r.documents.some((d) => d.kind === k)) }
-  }).sort((a, b) => (b.received_at ?? '').localeCompare(a.received_at ?? '')))
+  }).concat(HISTORY.map(archivedRow)).sort(byPriority))
 }
+// 지난 청구(완료 · 보류 · 오래된 협상): 목업에는 요약만 있다(청구 내역 · 시나리오 · 의견서 원본 없음) → 검토 화면은 읽기 전용 요약
+// shortcut: 지난 청구 45건의 전체 run을 넣으면 화면 데이터가 수 MB라 요약만 둔다. 서버가 붙으면 GET /claims/{id}/run이 보관된 run을 준다
+const ARCHIVE = Object.fromEntries(HISTORY.map((h) => [h.claim_id, h]))
+function archivedRow(h) {
+  return { claim_id: h.claim_id, synthetic: h.synthetic, vessel: h.vessel, owner: h.owner, port: h.port, port_tz: null, received_at: h.received_at, stage: h.stage, status: h.status,
+    claimed_cents: h.claimed_cents, recalculated_cents: h.recalculated_cents, diff_cents: h.claimed_cents - h.recalculated_cents, items: null, docs_missing: [], archived: true }
+}
+// 지난 청구의 처리 기록: 날짜가 있는 것만(접수 · 보류 · 합의 · 지급)
+const archivedEvents = (h) => [
+  { action: 'receive', at: h.received_at },
+  ...(h.hold_at ? [{ action: 'hold', at: h.hold_at, note: h.hold_note }] : []),
+  ...(h.agreed_at ? [{ action: 'agree', at: h.agreed_at, amount_cents: h.agreed_cents }] : []),
+  ...(h.paid_at ? [{ action: 'pay', at: h.paid_at, amount_cents: h.paid_cents }] : []),
+]
 /** GET /claims/{id}/run → Run(+edits_log) */
-export const getRun = (id) => (has(id) ? wait(current(id)) : fail('청구를 찾지 못함'))
+export const getRun = (id) => (has(id) ? wait(current(id)) : ARCHIVE[id] ? wait({ archived: true, ...ARCHIVE[id], events: archivedEvents(ARCHIVE[id]) }) : fail('청구를 찾지 못함'))
 /** GET /claims/{id}/items → Item[] (중요한 순서) */
-export const getItems = (id) => (has(id) ? wait(itemsOf(current(id))) : fail('청구를 찾지 못함'))
+export const getItems = (id) => (has(id) ? wait(itemsOf(current(id))) : ARCHIVE[id] ? wait([]) : fail('청구를 찾지 못함'))
 /** GET /claims/{id}/edits */
 export const getEdits = (id) => (has(id) ? wait(current(id).edits_log) : fail('청구를 찾지 못함'))
 /**
@@ -135,6 +152,50 @@ export function finishReview(id, by) {
   c.finished = { at: nowIso(), by, form_id: fid, edits: c.edits.length }
   emit()
   return wait({ form_id: fid, docs: db.forms[fid].docs })
+}
+/**
+ * POST /claims/{id}/workflow { action, amount_cents?, note? }: 처리 단계 기록(덧붙이기만). 서버가 by · at을 채운다.
+ * 단계에 맞지 않는 동작 · 금액 없는 금액 동작은 거절. 「선주에게 의견 보냄」은 검토를 끝낸 뒤에만(검토 끝내기 = 양식 기억 기록).
+ */
+export function workflowAction(id, action, { amount_cents, note } = {}, by) {
+  if (!has(id)) return fail('청구를 찾지 못함')
+  const c = db.claims[id]
+  const a = ACTIONS[action]
+  const w = workflowOf(c.events)
+  if (!a || !a.from.includes(w.stage)) return fail('지금 단계에서 할 수 없는 동작')
+  if (a.amount && !(Number.isInteger(amount_cents) && amount_cents >= 0)) return fail('금액을 넣어 주세요')
+  if (action === 'offer' && w.stage === 'reviewing' && (!c.finished || c.finished.stale)) return fail('검토를 끝낸 뒤에 의견을 보낼 수 있음')
+  c.events = [...c.events, { action, at: nowIso(), by, ...(a.amount ? { amount_cents } : {}), ...(note ? { note } : {}) }]
+  emit()
+  return wait(current(id))
+}
+/**
+ * POST /claims/{id}/workflow/void { note }: 마지막 기록 정정 — 지우지 않고 {action: 'void', ref: 순번, note}를 덧붙인다(사유 필수).
+ */
+export function voidLast(id, note, by) {
+  if (!has(id)) return fail('청구를 찾지 못함')
+  const c = db.claims[id]
+  const ref = lastLive(c.events)
+  if (ref < 0) return fail('취소할 기록이 없음')
+  if (!note?.trim()) return fail('취소 사유를 넣어 주세요')
+  c.events = [...c.events, { action: 'void', ref, at: nowIso(), by, note: note.trim() }]
+  emit()
+  return wait(current(id))
+}
+/**
+ * GET /dashboard/claims: 체선료 현황용 청구 요약(지난 청구 + 지금 청구). 금액 · 날짜만 — 원문 · 인용 없음.
+ * row = { claim_id, synthetic, vessel, owner, port, received_at, claimed_cents, recalculated_cents, issues, stage, agreed_cents, agreed_at, paid_cents, paid_at }
+ */
+export function dashboardRows() {
+  const live = Object.keys(db.claims).map((id) => {
+    const r = current(id)
+    const rc = r.reconcile
+    const w = r.workflow
+    return { claim_id: id, synthetic: r.synthetic, vessel: r.vessel, owner: r.owner, port: r.extract?.port ?? null, received_at: r.received_at,
+      claimed_cents: rc.claimed?.amount_cents ?? r.extract?.claim_totals?.amount_cents ?? null, recalculated_cents: rc.recalculated?.amount_cents ?? null,
+      issues: (rc.findings ?? []).map((f) => f.type), stage: w.stage, agreed_cents: w.agreed_cents, agreed_at: w.agreed_at, paid_cents: w.paid_cents, paid_at: w.paid_at }
+  })
+  return wait([...HISTORY, ...live])
 }
 /** GET /forms/stats → { [form_id]: { docs, edits_first, edits_later, items, trusted, dropped, not_learned } } (엔진 form_stats, 숫자만) */
 export const formStats = () => wait(db.forms)
@@ -200,7 +261,7 @@ function settle(r, probe) {
     const run = { ...structuredClone(hit[1]), received_at: r.at }
     // 메일(eml · 붙여 넣기)은 첨부가 다 같이 온 것으로, 파일 하나면 그 파일만 받은 것으로 본다
     const documents = r.form === 'eml' || r.form === 'paste' ? run.documents.map((d) => ({ ...d, at: r.at, by: r.by })) : [doc]
-    db.claims[run.claim_id] = { original: run, edits: [], scenarios: [], documents, form: undefined, finished: null }
+    db.claims[run.claim_id] = { original: run, edits: [], scenarios: [], documents, form: undefined, finished: null, events: [] }
     return Object.assign(r, { status: 'done', kind, claimId: run.claim_id, result: 'new' })
   }
   if (!found) return Object.assign(r, { status: 'error', error: 'nomatch', kind })

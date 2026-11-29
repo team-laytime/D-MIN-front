@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { applyEdits, detectDoc, isFormMemory, itemsOf, lineId, parseTime, pipelineOf, reasonText, scenarioKey, timeText, usd } from './demurrage.js'
+import { applyEdits, byPriority, lastLive, dashboardOf, detectDoc, isFormMemory, itemsOf, monthlyOf, periodOf, shiftPeriod, workflowOf, lineId, parseTime, pipelineOf, reasonText, scenarioKey, timeText, usd } from './demurrage.js'
 
 const dir = new URL('../mock/demurrage/', import.meta.url)
 const load = (id) => JSON.parse(readFileSync(new URL(`${id}.json`, dir), 'utf8'))
-const ALL = [...readdirSync(dir).filter((f) => f.endsWith('.json')), ...readdirSync(new URL('pool/', dir)).map((f) => `pool/${f}`)].map((f) => f.replace('.json', ''))
+const ALL = [...readdirSync(dir).filter((f) => f.startsWith('SYN-') && f.endsWith('.json')), ...readdirSync(new URL('pool/', dir)).map((f) => `pool/${f}`)].map((f) => f.replace('.json', ''))
 
 test('금액 · 시각 표시', () => {
   assert.equal(usd(1234567), 'USD 12,345.67')
@@ -70,7 +70,7 @@ test('근거 없는 모델 값: 그 줄 확인(id) · 비율 · 산입 시간 �
   const ex = applyEdits(r.extract, [{ op: 'add_line', to: { id: 'h1', start: '2025-01-01 00:00', end: '2025-01-01 01:00' } }]).extract
   assert.deepEqual([ex.claim_lines[0].id, ex.claim_lines[1].id], ['h1', lineId(first)])
   assert.deepEqual(pipelineOf(r.pipeline, ex).blockers, ['not confirmed: line 6: ratio from llm, no evidence', 'not confirmed: line 8: ratio from llm, no evidence'])
-  assert.equal(reasonText('not confirmed: line 5: ratio from llm, no evidence'), '확인 전엔 대조 안 함 — 줄 5: 산입 비율 — 모델 추정(근거 없음), 확인 필요')
+  assert.equal(reasonText('not confirmed: line 5: ratio from llm, no evidence'), '확인 전에는 대조하지 않음 — 5행: 산입 비율 — 모델 추정(근거 없음), 확인 필요')
   assert.equal(reasonText('totals from llm: used_h'), 'AI가 채운 합계 칸: 사용 시간')
 })
 
@@ -127,7 +127,7 @@ test('받은 서류 · 사유 문구', () => {
   assert.equal(after.claim_id, before.claim_id)
   assert.equal(after.pipeline.blockers.length, 0)
   assert.equal(reasonText('SOF not found'), 'SOF가 없어 대조할 수 없음')
-  assert.equal(reasonText('missing amount_cents'), '칸 없음: amount_cents')
+  assert.equal(reasonText('missing amount_cents'), '항목 없음: amount_cents')
   assert.equal(reasonText('처음 보는 사유'), '처음 보는 사유')
 })
 
@@ -137,7 +137,7 @@ test('양식 기억: 맞춘 양식 · 기억에서 나온 값 표시 · 지문�
   assert.ok(r.extract.form.memory_used.length > 0)
   assert.ok(r.pipeline.extract_review.some(isFormMemory))
   assert.equal(reasonText('from form memory: used_h'), '양식 기억으로 채운 합계 칸: 사용 시간')
-  assert.equal(reasonText('from form memory: skip_section'), '양식 기억으로 한 구역을 청구 줄 아님으로 건너뜀')
+  assert.equal(reasonText('from form memory: skip_section'), '양식 기억으로 한 구역을 청구 내역이 아닌 것으로 건너뜀')
   // 다른 양식 · 새 양식으로 다시 추출한 실제 결과: 기억을 안 쓰므로 표시가 없고, 고른 양식은 점수 없이
   // 엔진 꼴: 고르면 score null, 후보는 그대로, 새 양식은 form_id 'new' → id null
   for (const [k, a] of Object.entries(r.form_alts)) {
@@ -157,4 +157,57 @@ test('양식 기억: 맞춘 양식 · 기억에서 나온 값 표시 · 지문�
     assert.match(fid, /^F\d{4}$/)
     for (const x of Object.values(v)) assert.equal(typeof x, 'number') // 밖으로는 숫자 · form_id만
   }
+})
+
+test('처리 상태: 기록 순서대로, 순서가 맞지 않는 기록은 건너뜀, 보류 뒤 다시 진행은 앞 단계로', () => {
+  const ev = (action, amount_cents, at = '2025-11-01T10:00:00+09:00') => ({ action, amount_cents, at, by: 'D' })
+  assert.equal(workflowOf([]).stage, 'received')
+  assert.equal(workflowOf([ev('agree', 1)]).stage, 'received')   // 접수에서 바로 합의는 안 됨
+  const w = workflowOf([ev('start'), ev('offer', 100), ev('counter', 300), ev('hold'), ev('resume'), ev('agree', 200, '2025-11-05T10:00:00+09:00')])
+  assert.deepEqual([w.stage, w.offer_cents, w.counter_cents, w.agreed_cents, w.agreed_at.slice(0, 10)], ['agreed', 100, 300, 200, '2025-11-05'])
+  assert.equal(workflowOf([ev('start'), ev('hold')]).stage, 'on_hold')
+  assert.equal(workflowOf([ev('start'), ev('hold'), ev('resume')]).stage, 'reviewing')
+})
+
+test('체선료 현황: 기간 · 기준일(청구 = 접수일, 합의 = 합의일, 지급 = 지급일)', () => {
+  assert.deepEqual(periodOf('month', '2025-11-09'), { from: '2025-11-01', to: '2025-12-01', label: '2025년 11월' })
+  assert.deepEqual(periodOf('quarter', '2025-11-09'), { from: '2025-10-01', to: '2026-01-01', label: '2025년 4분기' })
+  assert.deepEqual(periodOf('year', '2025-11-09'), { from: '2025-01-01', to: '2026-01-01', label: '2025년' })
+  assert.equal(shiftPeriod('month', periodOf('month', '2025-01-15'), -1).label, '2024년 12월')
+  assert.equal(shiftPeriod('quarter', periodOf('quarter', '2025-11-09'), 1).label, '2026년 1분기')
+  const rows = [
+    { claim_id: 'a', owner: 'O1', received_at: '2025-09-20T10:00:00+09:00', claimed_cents: 1000, issues: ['X'], stage: 'paid', agreed_cents: 800, agreed_at: '2025-10-05T10:00:00+09:00', paid_cents: 800, paid_at: '2025-10-15T10:00:00+09:00' },
+    { claim_id: 'b', owner: 'O1', received_at: '2025-10-02T10:00:00+09:00', claimed_cents: 500, issues: ['X', 'Y'], stage: 'negotiating', agreed_cents: null, agreed_at: null, paid_cents: null, paid_at: null },
+  ]
+  const d = dashboardOf(rows, periodOf('month', '2025-10-01'))
+  assert.deepEqual([d.received.count, d.received.claimed_cents, d.agreed.saved_cents, d.paid.paid_cents, d.open.count, d.avg_days], [1, 500, 200, 800, 1, 25])
+  assert.deepEqual(d.by_issue.map((g) => [g.key, g.count]), [['X', 1], ['Y', 1]])
+  // 협상 성과(10월 합의 a): 청구 1000 · 재계산 700 · 합의 800 → 찾은 차액 300 중 줄인 200, 양보 100
+  rows[0].recalculated_cents = 700
+  const n = dashboardOf(rows, periodOf('month', '2025-10-01')).nego
+  assert.deepEqual([n.found_cents, n.kept_cents, n.conceded_cents, n.rows[0].saved_cents], [300, 200, 100, 200])
+  assert.deepEqual(monthlyOf(rows, '2025-10-01', 2).map((m) => [m.label, m.received.claimed_cents]), [['2025년 9월', 1000], ['2025년 10월', 500]])
+  // 목업 지난 청구: 실제 대조 금액 · 합성 기록, 합의액은 재계산액 이상 청구액 이하
+  const hist = JSON.parse(readFileSync(new URL('history.json', dir), 'utf8'))
+  for (const h of hist) {
+    assert.ok(h.synthetic && h.claimed_cents >= 0, h.claim_id)
+    if (h.agreed_cents != null) assert.ok(h.agreed_cents <= h.claimed_cents && (h.agreed_cents >= h.recalculated_cents || h.claimed_cents <= h.recalculated_cents), h.claim_id)
+  }
+})
+
+test('목록 순서: 진행 중 → 보류 → 완료, 같은 묶음은 최신 접수 순', () => {
+  const r = (id, stage, at) => ({ claim_id: id, stage, received_at: at })
+  const xs = [r('p1', 'paid', '2025-10-01'), r('h1', 'on_hold', '2025-09-01'), r('n1', 'negotiating', '2025-08-01'), r('a1', 'agreed', '2025-10-05'), r('p2', 'paid', '2025-10-20'), r('new', 'received', null)]
+  assert.deepEqual([...xs].sort(byPriority).map((x) => x.claim_id), ['new', 'a1', 'n1', 'h1', 'p2', 'p1'])
+})
+
+test('처리 기록 정정: 마지막 기록을 취소 줄로(지우지 않음) → 단계 · 금액이 그 앞으로', () => {
+  const ev = [{ action: 'start' }, { action: 'offer', amount_cents: 100 }, { action: 'agree', amount_cents: 999, at: 'x' }]
+  assert.equal(lastLive(ev), 2)
+  const fixed = [...ev, { action: 'void', ref: 2 }]
+  const w = workflowOf(fixed)
+  assert.deepEqual([w.stage, w.agreed_cents], ['negotiating', null])
+  assert.equal(lastLive(fixed), 1)   // 다음 취소 대상은 그 앞 기록
+  assert.deepEqual(workflowOf([...fixed, { action: 'agree', amount_cents: 200 }]).agreed_cents, 200)
+  assert.equal(lastLive([]), -1)
 })

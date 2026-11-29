@@ -13,7 +13,7 @@ export const ROLES = {
   // 11-26 계약 문서 담당(임시): C/P · recap · 매매 확인서를 넣고 파서 추출값을 검토한다
   contract: { id: 'contract', name: '계약 담당 C', title: '계약 문서 담당', loginId: 'contract', home: 'docs', desc: '계약 문서 등록, 추출값 검토' },
   // 11-27 체선료 지불 담당(목업): 선주 체선료 청구를 우리 계산과 대조하고 협상한다. 서버 없음(lib/demurrageApi.js 가짜 API)
-  payer: { id: 'payer', name: '지불 담당 D', title: '체선료 지불 담당', loginId: 'payer', home: 'claims', desc: '체선료 청구 검토, 협상' },
+  payer: { id: 'payer', name: '지불 담당 D', title: '체선료 지불 담당', loginId: 'payer', home: 'board', desc: '체선료 청구 검토, 협상' },
 }
 
 // 왼쪽 레일 = 묶음. roles에 없는 계정에게는 어디에도 나오지 않는다. icon은 Blueprint 아이콘 이름.
@@ -36,8 +36,9 @@ export const NAV = [
     { id: 'terms', label: '추출값 검토', icon: 'search-text', no: 2 },
   ] },
   { key: 'DEMURRAGE', label: '체선료 청구 업무', roles: ['payer'], items: [
-    { id: 'claims', label: '청구 목록', icon: 'th-list', no: 1 },
-    { id: 'claim', label: '청구 검토', icon: 'comparison', no: 2 },
+    { id: 'board', label: '체선료 현황', icon: 'timeline-bar-chart', no: 1 },
+    { id: 'claims', label: '청구 목록', icon: 'th-list', no: 2 },
+    { id: 'claim', label: '청구 검토', icon: 'comparison', no: 3 },
   ] },
 ]
 

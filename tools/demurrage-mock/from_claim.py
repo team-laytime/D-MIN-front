@@ -11,7 +11,8 @@
 #    (1의 추출은 비교용 — 이 파일이 양식 기억 폴더를 RUN/forms에 새로 만들며 같은 문서를 다시 추출하고, 양식 칸 말고는 같은지 확인한다)
 # 2) claim 레포의 파이썬으로 이 파일을 돌린다:
 #    ../D-MIN-claim/.venv/bin/python tools/demurrage-mock/from_claim.py RUN src/mock/demurrage
-#    엔진 방식 B가 main에 합쳐진 뒤에는 양식이 맞은 문서의 LLM 질문(8707 기록 · 8708)이 바뀌어 로컬 Ollama가 필요하다 — D-MIN-contract와 같이 쓰므로 먼저 사용자에게 묻는다
+#    엔진 방식 B(main d9a2d7a부터): 양식이 맞은 문서에서 LLM을 부르면 질문이 바뀌어 녹화에 없다 → 그 경우만 로컬 Ollama로 새로 받는다(DMIN_LLM_LIVE=1, 답은 RUN/llm_cache에).
+#      Ollama는 D-MIN-contract와 같이 쓰므로 먼저 사용자에게 묻는다. 없으면 녹화에 없는 질문에서 멈춘다
 #    claim 레포가 main이 아닌 브랜치면 main 코드를 풀어 쓴다(작업 트리는 건드리지 않음):
 #    mkdir M && git -C ../D-MIN-claim archive main src ref | tar -x -C M && DMIN_CLAIM_SRC=M/src ../D-MIN-claim/.venv/bin/python tools/demurrage-mock/from_claim.py RUN src/mock/demurrage
 import itertools, json, os, re, shutil, subprocess, sys
@@ -26,7 +27,7 @@ sys.path.insert(0, os.environ.get('DMIN_CLAIM_SRC', str(CLAIM / 'src')))
 from claim.pipeline import after_extract, load_sofs, manifest_from_key  # noqa: E402
 from claim import form_memory, review  # noqa: E402
 from claim.extract import extract, pages_of  # noqa: E402
-from claim.llm_cache import cached  # noqa: E402
+from claim.llm_cache import CacheMiss, cached  # noqa: E402
 from claim.simulate_forms import edits_from_key  # noqa: E402
 
 RUN, OUT = Path(sys.argv[1]), Path(sys.argv[2])
@@ -94,7 +95,14 @@ KEYS = {}
 for k in ('devclaim/SYN-CLAIM-answer-key.json', 'devclaim8/tune/SYN-CLAIM-answer-key.json', 'devclaim10/holdout/SYN-CLAIM-answer-key.json'):
     if (CLAIM / k).exists():
         KEYS.update({c['claim_id']: c for c in json.loads((CLAIM / k).read_text())['claims']})
-ASK = cached('replay', cache_dir=CLAIM / 'data/llm_cache')   # 녹화된 LLM 답만(없으면 멈춤 — Ollama를 부르지 않는다)
+_REC = cached('replay', cache_dir=CLAIM / 'data/llm_cache')   # 녹화된 LLM 답(claim 레포, 읽기만)
+_LIVE = cached('use', cache_dir=RUN / 'llm_cache') if os.environ.get('DMIN_LLM_LIVE') == '1' else cached('replay', cache_dir=RUN / 'llm_cache')
+def ASK(system, user, schema):
+    """녹화에 있으면 그 답, 없으면 RUN/llm_cache(앞서 받은 답) → DMIN_LLM_LIVE=1일 때만 로컬 Ollama에 묻는다."""
+    try:
+        return _REC(system, user, schema)
+    except CacheMiss:
+        return _LIVE(system, user, schema)
 
 def read(path, port, llm, form_id='auto', store=FORMS):
     """엔진 extract 그대로. llm이면 녹화 재생, 아니면 규칙만(devclaim 목업은 규칙만으로 만들었다)."""
@@ -140,13 +148,10 @@ def build(cid, target, received_days, *, doc=None, port=None, llm=False, with_so
     real_items = review.items(run)
     sc = scenarios(it, sof, run)
     # 사람이 양식을 바꾸면 다시 추출: 후보마다 · 새 양식(엔진 form_id="new" = 맞추지 않고 기억 없이). 추출이 같으면(양식 칸 말고) 넣지 않는다 — 화면이 양식 칸만 바꾼다
-    # shortcut: "new"와 '다시 추출해도 후보 그대로'는 엔진 feat/form-example(f8addb0)에만 있다. main에 합쳐질 때까지 새 양식은 빈 폴더로 읽고,
-    #   양식 칸만 그 꼴(id null · score null · 후보 그대로 · memory_used [])로 맞춘다. 합쳐지면 read(..., form_id='new')로 바꾸고 아래 꼴 맞추기를 지운다
     form_alts = {}
     if alts:
-        empty = RUN / 'forms-empty'; shutil.rmtree(empty, ignore_errors=True); empty.mkdir()
-        for key, e in [*((c, read(path, ex['port'], llm, form_id=c)) for c, _ in ex['form']['candidates'] if c != ex['form']['id']), ('new', read(path, ex['port'], llm, store=empty))]:
-            e = {**e, 'form': {**e['form'], 'id': None if key == 'new' else key, 'score': None, 'candidates': ex['form']['candidates']}}
+        for key, e in [(c, read(path, ex['port'], llm, form_id=c)) for c, _ in ex['form']['candidates'] if c != ex['form']['id']] + [('new', read(path, ex['port'], llm, form_id='new'))]:
+            assert e['form']['score'] is None and e['form']['candidates'] == ex['form']['candidates'], f'{cid} {key}: engine form shape'   # 고르면 score null, 후보 그대로(엔진 약속)
             if {k: v for k, v in e.items() if k != 'form'} != {k: v for k, v in ex.items() if k != 'form'}:
                 r = run_of(e)
                 form_alts[key] = {'extract': r['extract'], 'pipeline': r['pipeline'], 'reconcile': r['reconcile'], 'opinion_md': r['opinion_md'], 'claim_input': r['claim_input'], 'scenarios': scenarios(it, sof, r)}
@@ -170,7 +175,6 @@ def build(cid, target, received_days, *, doc=None, port=None, llm=False, with_so
 
 # 시연 사례(상태별 하나씩). 목표 날짜 = 옮긴 뒤 선주 청구 Laytime 끝, 받은 날 = 그 며칠 뒤(기준 시각 2025-11-09 전)
 OUT.mkdir(parents=True, exist_ok=True); (OUT / 'pool').mkdir(exist_ok=True)
-for old in list(OUT.glob('*.json')) + list((OUT / 'pool').glob('*.json')): old.unlink()
 seed614 = [  # NEEDS_REVIEW 건에 다른 담당자가 남긴 기록: 확인함 1 · 그사이 바뀐 칸(stale) 1 · 틀린 비율 1
     {'op': 'confirm', 'reason': 'ocr', 'by': '지불 담당 E', 'at': '2025-10-28T11:20:00+09:00'},   # 문서 단위 사유는 id 없이 reason
     {'op': 'set_line', 'id': 'e2', 'field': 'description', 'from': 'At anchorage', 'to': 'At anchorage - awaiting berth (checked)', 'reason': 'SOF 대조', 'by': '지불 담당 E', 'at': '2025-10-28T11:24:00+09:00'},
@@ -202,6 +206,8 @@ pool = {
     'SYN-CLAIM-820': build('SYN-CLAIM-820', '2025-10-30', 0, new=True),   # 올리면 생기는 새 청구
 }
 pool['SYN-CLAIM-802-sof']['received_at'] = cases['SYN-CLAIM-802']['received_at']
+# 옛 목업은 새 결과가 다 만들어진 뒤에 지운다(중간에 멈춰도 그대로 남게)
+for old in list(OUT.glob('*.json')) + list((OUT / 'pool').glob('*.json')): old.unlink()
 (OUT / 'forms').mkdir(exist_ok=True)
 (OUT / 'forms' / 'stats.json').write_text(json.dumps(form_memory.form_stats(str(FORMS)), indent=1) + '\n', encoding='utf-8')
 for k, v in cases.items(): (OUT / f'{k}.json').write_text(json.dumps(v, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')

@@ -16,17 +16,17 @@ export const PERCENTS = [0, 50, 100]
 
 // 거절 코드 → 화면 문구
 export const EDIT_ERROR = {
-  'unknown op': '알 수 없는 고치기 종류',
-  'unknown id': '없는 줄',
-  'unknown field': '고칠 수 없는 칸',
+  'unknown op': '알 수 없는 수정 종류',
+  'unknown id': '없는 행',
+  'unknown field': '수정할 수 없는 항목',
   'bad time': '시각 형식이 틀렸거나 끝이 시작보다 앞섬',
   'bad ratio': '산입 비율은 0 · 0.5 · 1만 됩니다',
   'bad percent': '공제 비율은 0 · 50 · 100만 됩니다',
   'bad value': '값이 올바르지 않음',
-  'duplicate id': '이미 있는 줄 번호',
-  stale: '그사이 다른 사람이 같은 칸을 고침 — 지금 값을 보고 다시 고치세요',
+  'duplicate id': '이미 있는 행 번호',
+  stale: '그사이 다른 사람이 같은 항목을 수정했습니다. 현재 값을 확인하고 다시 수정해 주세요',
   'not a deduction form': '공제형 청구서가 아님',
-  'derived lines — edit deductions': '계산된 기간 줄은 고칠 수 없음 — 총 기간이나 공제 줄을 고치세요',
+  'derived lines — edit deductions': '산출 내역은 직접 수정할 수 없습니다. 총 기간이나 공제 행을 수정해 주세요',
 }
 
 // D-MIN-claim이 내는 사유 문자열 → 화면 문구(pipeline blockers · warnings · extract_review · 줄 review). 없는 문자열은 그대로 보인다.
@@ -34,7 +34,7 @@ export const REASON = {
   'SOF not found': 'SOF가 없어 대조할 수 없음',
   'CP not found': '용선계약 조건이 없어 대조할 수 없음',
   'file not found': '청구서 파일이 없음',
-  'no claim lines': '청구 줄을 읽지 못함',
+  'no claim lines': '청구 내역을 판독하지 못함',
   'port timezone unknown': '항구 시간대를 모름',
   'claim period does not overlap SOF': '청구 기간이 SOF 기간과 겹치지 않음',
   'claim period extends outside SOF': '청구 기간이 SOF 기간을 벗어남',
@@ -49,39 +49,39 @@ export const REASON = {
   'amount vs rate×hours': '금액이 요율 × 시간과 다름',
   'amount vs parts': '금액이 항목 합과 다름',
   'hours unverified': '시간을 검산하지 못함',
-  'lines out of order': '줄 순서가 시각 순이 아님',
+  'lines out of order': '행 순서가 시간순이 아님',
   'ratio not 0/0.5/1': '산입 비율이 0 · 0.5 · 1이 아님',
   'missing value': '값이 비어 있음',
   'gross hours vs times': '총 기간 시간이 시각 차와 다름',
   'net vs gross-deductions': '순 사용 시간이 총 기간 − 공제와 다름',
-  'period lines and deduction table': '기간 줄과 공제표가 함께 있음',
+  'period lines and deduction table': '기간 행과 공제표가 함께 있음',
   // 로컬 LLM이 채운 값(D-MIN-claim extract_llm). 근거 없는 비율 · 산입 시간은 사람이 그 줄을 확인하기 전엔 대조를 막는다
   'ratio from llm, no evidence': '산입 비율 — 모델 추정(근거 없음), 확인 필요',
   'counted hours from llm, no evidence': '산입 시간 — 모델 추정(근거 없음), 확인 필요',
-  'from llm': 'AI가 읽음 — 원문 확인',
+  'from llm': 'AI 판독 — 원문 확인 필요',
   'no counted hours': '산입 시간이 비어 있었음',
-  'columns not readable': '칸 구분을 읽지 못함',
-  'gap before line': '앞 줄과 사이에 빈 시간',
+  'columns not readable': '열 구분을 판독하지 못함',
+  'gap before line': '앞 행과의 사이에 빈 시간',
   'port not confirmed by document': '문서에서 항구를 확인하지 못함',
-  'used_h vs lines': '사용 시간이 줄 합과 다름',
+  'used_h vs lines': '사용 시간이 행 합계와 다름',
   hours_vs_times: '시각 차와 적힌 시간이 다름',
   // 양식 기억(D-MIN-claim form_memory): 같은 양식에서 사람이 고친 기록으로 읽은 값. 막지 않고 강조만(확인 문서 두 건이 쌓이면 엔진이 뗀다)
-  'from form memory': '양식 기억으로 읽음 — 확인',
-  'from form memory: skip_section': '양식 기억으로 한 구역을 청구 줄 아님으로 건너뜀',
+  'from form memory': '양식 기억으로 판독 — 확인 필요',
+  'from form memory: skip_section': '양식 기억으로 한 구역을 청구 내역이 아닌 것으로 건너뜀',
   'from form memory: date_order': '양식 기억으로 일/월 순서를 정함',
-  'form memory skip not applied': '건너뛸 구역 기억이 너무 많이 지울 것 같아 쓰지 않음',
+  'form memory skip not applied': '건너뛸 구역 기억이 너무 많은 행을 지울 것 같아 적용하지 않음',
 }
 // 합계 칸 이름(사유 'from form memory: <칸>' · 'totals from llm: <칸>'에 쓴다)
 const TOTAL_NAME = { laytime_start: '기산 시각', laytime_end: '끝 시각', used_h: '사용 시간', allowance_h: '허용 시간', over_h: '체선 시간', billed_h: '청구 시간', rate_per_day_cents: '체선료율', amount_cents: '청구액' }
 export const isFormMemory = (r) => r === 'from form memory' || r.startsWith('from form memory: ')
 /** 양식 기억 항목 종류(form.memory_used의 [kind, key]) */
-export const FORM_KIND = { total_label: '합계 라벨', skip_section: '건너뛸 구역', column: '칸 순서', ratio_word: '비율 표기', date_order: '날짜 순서' }
+export const FORM_KIND = { total_label: '합계 라벨', skip_section: '건너뛸 구역', column: '열 순서', ratio_word: '비율 표기', date_order: '날짜 순서' }
 /** 근거 없이 채운 모델 값의 사유 끝(서버 extract_llm.UNVERIFIED). 그 줄을 id로 확인하거나 비율 · 산입 시간을 넣어야 풀린다 */
 export const UNVERIFIED = 'from llm, no evidence'
 export const isGuess = (r) => r.endsWith(UNVERIFIED)
 const NOT_CONFIRMED = 'not confirmed: '
 // 앞부분이 정해진 사유(뒤는 칸 이름 등)
-const REASON_PREFIX = [['missing ', '칸 없음: '], ['conflicting ', '문서 안 값이 서로 다름: '], ['pipeline error: ', '처리 오류: '], ['totals from llm: ', 'AI가 채운 합계 칸: ', true], ['from form memory: ', '양식 기억으로 채운 합계 칸: ', true]]
+const REASON_PREFIX = [['missing ', '항목 없음: '], ['conflicting ', '문서 안 값이 서로 다름: '], ['pipeline error: ', '처리 오류: '], ['totals from llm: ', 'AI가 채운 합계 칸: ', true], ['from form memory: ', '양식 기억으로 채운 합계 칸: ', true]]
 export const FINDING = {
   START_BEFORE_NOR: 'NOR 전부터 기산',
   START_NO_NOTICE: 'NOR 없이 기산',
@@ -89,19 +89,21 @@ export const FINDING = {
   SHIP_STOP_COUNTED: '선박 사유 정지 산입',
   WEATHER_HALF_NOT_APPLIED: '날씨 절반 미적용',
   AFTER_HOSE_OFF: '호스 분리 뒤 산입',
-  RATE_ERROR: '요율 틀림',
-  CONVERSION_ERROR: '단위 환산 틀림',
-  RATE_FACTOR: '요율 배수 틀림',
+  RATE_ERROR: '요율 오류',
+  CONVERSION_ERROR: '단위 환산 오류',
+  RATE_FACTOR: '요율 적용 비율 오류',
   START_INVALID_NOR: '유효하지 않은 NOR로 기산',
   START_BEFORE_LAYDAYS: 'Laydays 전부터 기산',
 }
+// 감액 요소 사유(엔진 nego_points.reason, SOF 문구라 영어) → 화면 문구. 없는 문구는 그대로
+export const NEGO_REASON = { 'awaiting berth': '선석 대기', 'berth occupied': '선석 사용 중', 'awaiting cargo calculations': '화물 계산 대기', "ship's pump trouble": '선박 펌프 고장', 'port authority inspection': '항만 당국 검사', 'port authority instruction': '항만 당국 지시' }
 export const NEGO = { WAITING: '선석 대기', SHIFTING: '이동', STOP_OTHER: '기타 정지', STOP_SHIP: '선박 사유 정지', PUMP_SLOW: '펌프 성능 미달', OWNER_DELAY: '선주 사유 대기' }
 export const UNEXPLAINED = { gap: '청구에 없는 빈 시간' }
-export const ITEM_KIND = { blocker: '대조 막힘', pairing: '문서 짝', extract: '추출 확인', unexplained: '설명 안 되는 시간', finding: '쟁점' }
+export const ITEM_KIND = { blocker: '대조 불가', pairing: 'SOF 짝 확인', extract: '판독 확인', unexplained: '설명 안 되는 시간', finding: '쟁점' }
 // 받은 서류. 대조에 꼭 있어야 하는 것은 청구서(laytime 계산서 포함)와 SOF(D-MIN-claim pre_blockers). 용선계약 조건은 서버가 따로 가진다.
-export const DOC_KIND = { invoice: '청구서 · laytime 계산서', sof: 'SOF', nor: 'NOR', lop: '항의서(LOP)' }
+export const DOC_KIND = { invoice: '청구서 · Laytime 계산서', sof: 'SOF', nor: 'NOR', lop: '항의서(LOP)' }
 export const REQUIRED_DOCS = ['invoice', 'sof']
-export const RECEIPT_ERROR = { kind: '문서 종류 미확인', empty: '빈 파일 · 빈 본문', duplicate: '중복 등록', nomatch: '붙일 청구를 찾지 못함(선박명 · 청구 번호)', pool: '시연용 추출 결과 없음' }
+export const RECEIPT_ERROR = { kind: '문서 종류 미확인', empty: '빈 파일 · 빈 본문', duplicate: '중복 등록', nomatch: '첨부할 청구를 찾지 못함(선박명 · 청구 번호)', pool: '시연용 판독 결과 없음' }
 /** 파일 이름 · 메일 본문으로 서류 종류 판정(목업). 서버가 붙으면 서버 판정을 쓴다. */
 export function detectDoc(text) {
   const s = text.toLowerCase()
@@ -114,9 +116,9 @@ export function detectDoc(text) {
 }
 export function reasonText(code) {
   if (REASON[code] ?? FINDING[code] ?? UNEXPLAINED[code]) return REASON[code] ?? FINDING[code] ?? UNEXPLAINED[code]
-  if (code.startsWith(NOT_CONFIRMED)) return `확인 전엔 대조 안 함 — ${reasonText(code.slice(NOT_CONFIRMED.length))}`
+  if (code.startsWith(NOT_CONFIRMED)) return `확인 전에는 대조하지 않음 — ${reasonText(code.slice(NOT_CONFIRMED.length))}`
   const m = /^line (\d+): (.*)$/.exec(code)
-  if (m) return `줄 ${m[1]}: ${reasonText(m[2])}`
+  if (m) return `${m[1]}행: ${reasonText(m[2])}`
   const p = REASON_PREFIX.find(([k]) => code.startsWith(k))
   if (!p) return code
   const rest = code.slice(p[0].length)
@@ -374,3 +376,116 @@ export const negoKey = (p) => `${p.doc_id ?? ''}#${p.seq}`
 export const DEFAULT_CHOICES = { concede: [], claim_nego: [] }
 /** 미리 계산해 둔 실제 scenario() 값의 열쇠: '양보한 쟁점,…|주장한 감액 후보,…'(정렬) */
 export const scenarioKey = (c) => `${[...c.concede].sort().join(',')}|${[...c.claim_nego].sort().join(',')}`
+
+// ── 처리 상태(업무 흐름): 대조 결과(STATUS)와 따로, 사람이 진행하는 단계. 서버가 저장한다(엔진 출력 아님) ──
+export const STAGE = {
+  received: { label: '접수', tone: 'idle' },
+  reviewing: { label: '검토 중', tone: 'live' },
+  negotiating: { label: '협상 중', tone: 'warn' },
+  agreed: { label: '합의', tone: 'ok' },
+  paid: { label: '지급 완료', tone: 'ok' },
+  on_hold: { label: '보류', tone: 'bad' },
+}
+export const STAGE_FLOW = ['received', 'reviewing', 'negotiating', 'agreed', 'paid']
+// 단계마다 할 수 있는 일: [동작, 다음 단계(null = 그대로), 금액을 받는지]
+export const ACTIONS = {
+  start: { label: '검토 시작', from: ['received'], to: 'reviewing' },
+  offer: { label: '선주에게 의견 보냄', from: ['reviewing', 'negotiating'], to: 'negotiating', amount: '우리 제안액' },
+  counter: { label: '선주 회신 기록', from: ['negotiating'], to: null, amount: '선주 역제안액' },
+  agree: { label: '합의', from: ['negotiating'], to: 'agreed', amount: '합의액' },
+  pay: { label: '지급 기록', from: ['agreed'], to: 'paid', amount: '지급액' },
+  hold: { label: '보류', from: ['received', 'reviewing', 'negotiating', 'agreed'], to: 'on_hold', note: true },
+  resume: { label: '다시 진행', from: ['on_hold'], to: null },
+}
+/**
+ * 처리 기록(덧붙이기만) → 지금 상태. events = [{at, by, action, amount_cents?, note?}]
+ * @returns {{ stage, before, offer_cents, counter_cents, agreed_cents, agreed_at, paid_cents, paid_at }}
+ */
+export function workflowOf(events) {
+  const w = { stage: 'received', before: null, offer_cents: null, counter_cents: null, agreed_cents: null, agreed_at: null, paid_cents: null, paid_at: null }
+  // 기록 정정: {action: 'void', ref: 취소한 기록의 순번}을 덧붙인다(지우지 않음). 취소된 기록은 없던 것으로 친다
+  const voided = new Set(events.filter((e) => e.action === 'void').map((e) => e.ref))
+  for (const [i, e] of events.entries()) {
+    if (voided.has(i)) continue
+    const a = ACTIONS[e.action]
+    if (!a || !a.from.includes(w.stage)) continue   // 순서가 맞지 않는 기록은 건너뛴다(서버도 거절)
+    if (e.action === 'offer') w.offer_cents = e.amount_cents
+    if (e.action === 'counter') w.counter_cents = e.amount_cents
+    if (e.action === 'agree') Object.assign(w, { agreed_cents: e.amount_cents, agreed_at: e.at })
+    if (e.action === 'pay') Object.assign(w, { paid_cents: e.amount_cents, paid_at: e.at })
+    if (e.action === 'hold') w.before = w.stage
+    w.stage = e.action === 'resume' ? w.before : a.to ?? w.stage
+  }
+  return w
+}
+/** 취소할 수 있는 마지막 기록의 순번(취소 · 이미 취소된 기록은 건너뜀). 없으면 -1 */
+export function lastLive(events) {
+  const voided = new Set(events.filter((e) => e.action === 'void').map((e) => e.ref))
+  for (let i = events.length - 1; i >= 0; i--) if (events[i].action !== 'void' && !voided.has(i)) return i
+  return -1
+}
+
+// ── 체선료 현황(대시보드): 청구는 접수일, 합의는 합의일, 지급은 지급일 기준으로 기간에 넣는다 ──
+// row = { claim_id, vessel, owner, received_at, claimed_cents, recalculated_cents, issues[], stage, agreed_cents, agreed_at, paid_cents, paid_at }
+const ymd = (iso) => iso?.slice(0, 10)
+const inP = (iso, p) => iso != null && ymd(iso) >= p.from && ymd(iso) < p.to
+const sum = (xs, k) => xs.reduce((n, x) => n + (x[k] ?? 0), 0)
+const DAY = 864e5
+/** 기간 = { from: 'YYYY-MM-DD', to: 'YYYY-MM-DD'(포함 안 함) }. unit = month | quarter | year, at = 그 기간 안의 날 */
+export function periodOf(unit, at) {
+  const [y, m] = at.split('-').map(Number)
+  const pad = (n) => String(n).padStart(2, '0')
+  const start = unit === 'year' ? [y, 1] : unit === 'quarter' ? [y, Math.floor((m - 1) / 3) * 3 + 1] : [y, m]
+  const len = unit === 'year' ? 12 : unit === 'quarter' ? 3 : 1
+  const end = [start[0] + Math.floor((start[1] - 1 + len) / 12), ((start[1] - 1 + len) % 12) + 1]
+  const label = unit === 'year' ? `${y}년` : unit === 'quarter' ? `${y}년 ${Math.floor((m - 1) / 3) + 1}분기` : `${y}년 ${m}월`
+  return { from: `${start[0]}-${pad(start[1])}-01`, to: `${end[0]}-${pad(end[1])}-01`, label }
+}
+/** 기간 옮기기: dir = -1 | 1 */
+export function shiftPeriod(unit, p, dir) {
+  const [y, m] = p.from.split('-').map(Number)
+  const step = unit === 'year' ? 12 : unit === 'quarter' ? 3 : 1
+  const t = y * 12 + (m - 1) + dir * step
+  return periodOf(unit, `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}-01`)
+}
+export function dashboardOf(rows, p) {
+  const received = rows.filter((r) => inP(r.received_at, p))
+  const agreed = rows.filter((r) => inP(r.agreed_at, p))
+  const paid = rows.filter((r) => inP(r.paid_at, p))
+  const open = rows.filter((r) => r.stage !== 'paid')
+  const days = paid.map((r) => (Date.parse(r.paid_at) - Date.parse(r.received_at)) / DAY)
+  const group = (xs, keyOf) => Object.values(xs.reduce((m, r) => {
+    for (const k of [keyOf(r)].flat()) { const g = (m[k] ??= { key: k, count: 0, claimed_cents: 0 }); g.count++; g.claimed_cents += r.claimed_cents ?? 0 }
+    return m
+  }, {})).sort((a, b) => b.claimed_cents - a.claimed_cents)
+  return {
+    received: { count: received.length, claimed_cents: sum(received, 'claimed_cents') },
+    agreed: { count: agreed.length, agreed_cents: sum(agreed, 'agreed_cents'), claimed_cents: sum(agreed, 'claimed_cents'), saved_cents: sum(agreed, 'claimed_cents') - sum(agreed, 'agreed_cents') },
+    // 협상 성과(합의 건): 대조로 찾은 차액(청구 − 재계산) 중 협상으로 줄인 금액(청구 − 합의)과 선주 청구 수용 금액(합의 − 재계산). 재계산이 없는 건(대조 불가)은 차액에서 뺀다
+    nego: (() => {
+      const known = agreed.filter((r) => r.recalculated_cents != null)
+      const found = known.reduce((n, r) => n + Math.max(0, r.claimed_cents - r.recalculated_cents), 0)
+      const kept = known.reduce((n, r) => n + Math.max(0, Math.min(r.claimed_cents, r.claimed_cents - r.agreed_cents)), 0)
+      return { found_cents: found, kept_cents: kept, conceded_cents: Math.max(0, found - kept),
+        rows: agreed.map((r) => ({ claim_id: r.claim_id, vessel: r.vessel, owner: r.owner, claimed_cents: r.claimed_cents, recalculated_cents: r.recalculated_cents, agreed_cents: r.agreed_cents, agreed_at: r.agreed_at,
+          saved_cents: r.claimed_cents - r.agreed_cents })).sort((x, y) => y.saved_cents - x.saved_cents) }
+    })(),
+    paid: { count: paid.length, paid_cents: sum(paid, 'paid_cents') },
+    open: { count: open.length, claimed_cents: sum(open, 'claimed_cents') },   // 기간과 상관없이 지금 진행 중
+    avg_days: days.length ? Math.round(days.reduce((a, b) => a + b, 0) / days.length) : null,
+    by_stage: Object.keys(STAGE).map((k) => ({ key: k, ...(({ count, claimed_cents }) => ({ count, claimed_cents }))({ count: open.filter((r) => r.stage === k).length, claimed_cents: sum(open.filter((r) => r.stage === k), 'claimed_cents') }) })).filter((g) => g.count),
+    by_owner: group(received, (r) => r.owner ?? '선주 미상'),
+    by_issue: group(received.filter((r) => r.issues?.length), (r) => [...new Set(r.issues)]),
+  }
+}
+/** 월별: 기준일이 든 달부터 앞으로 n달(오래된 달 먼저) */
+export function monthlyOf(rows, at, n = 6) {
+  let p = periodOf('month', at)
+  const out = []
+  for (let i = 0; i < n; i++) { out.unshift({ label: p.label, ...dashboardOf(rows, p) }); p = shiftPeriod('month', p, -1) }
+  return out
+}
+
+// 청구 목록 · 검토 선택 순서: 진행 중(접수 · 검토 중 · 협상 중 · 합의) → 보류 → 완료(지급), 같은 묶음 안에서는 최신 접수 순(접수일 없으면 맨 앞)
+const STAGE_RANK = { received: 0, reviewing: 0, negotiating: 0, agreed: 0, on_hold: 1, paid: 2 }
+export const byPriority = (a, b) => (STAGE_RANK[a.stage] ?? 0) - (STAGE_RANK[b.stage] ?? 0) || (b.received_at ?? '9').localeCompare(a.received_at ?? '9')

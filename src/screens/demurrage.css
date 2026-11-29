@@ -10,7 +10,7 @@
 .dm-pad { margin: 0; padding: 10px 12px; }
 .dm-list.dm-pad { padding-left: 30px; }
 .dm-when { white-space: nowrap; }
-.dm-page .panel-actions { flex-wrap: nowrap; white-space: nowrap; }
+.dm-page .panel-actions { flex-wrap: wrap; white-space: nowrap; justify-content: flex-end; }
 .dm-views { display: flex; }
 /* 칩은 팀 공통이 모노 글꼴이지만, 이 화면 칩은 한글이 많아 본문 글꼴로(DESIGN.md: 모노에 한글 금지) */
 .dm-page .chip { font-family: var(--sans); letter-spacing: 0; }
@@ -107,3 +107,102 @@
 .dm-form { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 12px; border: 1px solid var(--line); background: var(--bg-2, transparent); }
 .dm-form-main, .dm-form-end { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .dm-form .bp6-spinner { display: inline-block; vertical-align: middle; }
+/* 체선료 현황: 기간 고르기 · 표 */
+.dm-period { display: inline-flex; align-items: center; gap: 6px; }
+.dm-period-label { min-width: 110px; text-align: center; }
+.dm-period .bp6-input-group { width: 150px; }
+.dm-board td, .dm-board th { white-space: nowrap; }
+/* 처리 상태: 단계 · 동작 · 기록 */
+.dm-stage-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 12px 6px; }
+.dm-stage { display: flex; margin: 0; padding: 0; list-style: none; }
+.dm-stage li { padding: 4px 12px; border: 1px solid var(--line); margin-right: -1px; font-size: 12px; color: var(--fg-3); }
+.dm-stage li.done { color: var(--fg); }
+.dm-stage li.done::before { content: '✓ '; color: var(--green, currentColor); }
+.dm-stage li.on { background: var(--accent-wash); border-color: var(--accent); color: var(--fg); font-weight: 600; position: relative; z-index: 1; }
+.dm-stage-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 0 12px 10px; }
+.dm-stage-form { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-top: 1px solid var(--line); }
+.dm-stage-form .bp6-form-group { margin: 0; }
+.dm-stage-log { border-top: 1px solid var(--line); }
+/* 체선료 현황 그래프: 계열 색(어두운 테마 기본 · 밝은 테마) — dataviz 검증기로 확인(어두운: 모두 통과, 밝은: 대비 경고 → 표로 보기 · tooltip 제공) */
+.dm-chart, .dm-legend, .dm-nego { --s-claim: #338ced; --s-paid: #e76624; --s-saved: #00a888; --s-base: #3a4654; }
+:root[data-theme='light'] :is(.dm-chart, .dm-legend, .dm-nego) { --s-claim: #257de0; --s-paid: #f47230; --s-saved: #00b894; --s-base: #c4ccd5; }
+.dm-chart { position: relative; }
+.dm-chart svg { display: block; overflow: visible; }
+.dm-chart svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dm-grid { stroke: var(--line); stroke-width: 1; }
+.dm-cross { stroke: var(--fg-3); stroke-width: 1; stroke-dasharray: 3 3; }
+.dm-axis { fill: var(--fg-3); font-size: 11px; font-family: var(--mono); }
+.dm-end { fill: var(--fg-2); font-size: 12px; }
+.dm-dot { stroke: var(--bg-2); stroke-width: 2; }
+.dm-tip { position: absolute; top: 4px; transform: translateX(-50%); pointer-events: none; background: var(--bg-3, var(--bg-2)); border: 1px solid var(--line); padding: 6px 10px;
+  display: flex; flex-direction: column; gap: 2px; font-size: 12px; white-space: nowrap; box-shadow: 0 4px 14px rgb(0 0 0 / 0.25); z-index: 2; }
+.dm-tip i, .dm-legend i, .dm-nego-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.dm-legend { display: flex; gap: 16px; font-size: 12px; color: var(--fg-2); margin-bottom: 6px; }
+.dm-legend i.line { height: 2px; width: 14px; vertical-align: 3px; }
+.dm-nego { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr); gap: 16px; padding: 12px; align-items: start; }
+.dm-nego-sum { display: flex; flex-direction: column; gap: 10px; }
+.dm-nego-hero { display: flex; flex-direction: column; gap: 2px; }
+.dm-nego-hero b { font-size: 26px; line-height: 1.2; }
+.dm-split-bar { display: flex; gap: 2px; height: 14px; }
+.dm-split-bar span { border-radius: 2px; min-width: 2px; }
+.dm-nego-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+@media (max-width: 1100px) { .dm-nego { grid-template-columns: 1fr; } }
+.dm-claims tr.dm-archived td { color: var(--fg-2); }
+/* ── 화면 다듬기(2026-11-30 검토 반영) ── */
+/* 서류 · 양식 · 계약 조건: 한 줄 요약 → 펼치기 */
+.dm-bg { border: 1px solid var(--line); background: var(--bg-2); }
+.dm-bg-head { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 0; background: none; color: var(--fg); text-align: left; cursor: pointer; font: inherit; }
+.dm-bg-head:hover { background: var(--bg-4); }
+.dm-bg-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.dm-bg-sum { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-bg-toggle { margin-left: auto; flex: none; }
+.dm-bg-body { display: flex; flex-direction: column; gap: 10px; padding: 0 10px 10px; }
+.dm-bg-body .dm-form { border-style: dashed; }
+/* 계약 조건: 2열 정의 목록(높이를 절반으로) */
+.dm-terms-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+.dm-terms-grid > div { padding: 6px 12px; border-bottom: 1px solid var(--line); }
+.dm-terms-grid dt { margin: 0 0 2px; }
+.dm-terms-grid dd { margin: 0; }
+/* 처리 기록 열 폭: 일시 · 담당자 · 처리는 고정, 메모가 남는 폭, 금액은 오른쪽 끝 */
+.dm-stage-log { table-layout: fixed; width: 100%; }
+.dm-stage-log col.dm-c-at { width: 120px; }
+.dm-stage-log col.dm-c-by { width: 110px; }
+.dm-stage-log col.dm-c-act { width: 160px; }
+.dm-stage-log col.dm-c-amt { width: 160px; }
+.dm-stage-log td { overflow: hidden; text-overflow: ellipsis; }
+.dm-stage-fin { margin-left: auto; }
+/* 줄바꿈 막기 · 좁으면 표만 옆으로 넘김 */
+.dm-nowrap { white-space: nowrap; }
+.dm-scroll { overflow-x: auto; }
+.dm-lines td.dm-nowrap { white-space: nowrap; }
+/* 청구 목록: 정렬 머리 · 검색 */
+.dm-sort { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.dm-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dm-sort-mark { color: var(--fg-3); font-size: 10px; }
+th[aria-sort='ascending'] .dm-sort-mark, th[aria-sort='descending'] .dm-sort-mark { color: var(--accent); }
+.dm-search { width: 200px; }
+.dm-picker select { max-width: 360px; }
+/* 체선료 현황 · 요약 숫자 칸: 폭이 모자라면 줄을 바꿔 겹치지 않게 */
+.dm-page .stats { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.dm-period { flex-wrap: wrap; justify-content: flex-end; }
+.dm-board tr.click { cursor: pointer; }
+.dm-board tr.click:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (max-width: 1100px) { .dm-terms-grid { grid-template-columns: 1fr; } .dm-search { width: 150px; } }
+/* 나란히 놓인 쪽 표: 줄 높이 · 줄 수 · 쪽 넘김 줄 고정(두 칸 줄이 맞게) */
+.dm-fixed { table-layout: fixed; width: 100%; }
+.dm-fixed tbody tr { height: 37px; }
+.dm-fixed td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-fixed th:not(:first-child), .dm-fixed td:not(:first-child) { width: 30%; }
+.dm-fixed th:nth-child(2), .dm-fixed td:nth-child(2) { width: 80px; }
+.dm-pad-row td { border-bottom-color: transparent; }
+.dm-pager { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 4px 8px; border-top: 1px solid var(--line); min-height: 34px; }
+.dm-pager > .faint { margin-right: auto; }
+.dm-pair > .panel .panel-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 두 줄 칸(청구 번호 + 선박 · 합의일)이 있는 쪽 표: 줄 높이만 크게, 열 폭은 내용대로 */
+.dm-fixed.dm-tall tbody tr { height: 48px; }
+.dm-fixed.dm-tall th, .dm-fixed.dm-tall td { width: auto; }
+.dm-fixed.dm-tall th:first-child { width: 22%; }
+.dm-fixed.dm-tall th:nth-child(2) { width: 20%; }
+/* 처리 기록 정정: 취소된 기록은 취소선으로 남긴다 */
+.dm-stage-log col.dm-c-fix { width: 64px; }
+.dm-stage-log tr.dm-voided td:not(.dm-acts) { color: var(--fg-3); text-decoration: line-through; }

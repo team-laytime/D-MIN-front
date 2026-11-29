@@ -66,6 +66,9 @@
 | `POST /claims/{id}/form` | `{ form_id: string \| null }` | `{ run: Run, dropped: number }` | 양식 바꾸기 → 다시 추출, 고치기 버림(§11). `"F0002"` · `"new"`(새 양식) · `null`(엔진이 다시 맞춤). 목업 `chooseForm` |
 | `POST /claims/{id}/finish` | — | `{ form_id, docs }` | 검토 끝내기 → `record_review`(§11). 막는 이유가 남으면 409. 목업 `finishReview` |
 | `GET /forms/stats` | — | `{ [form_id]: FormStats }` | `form_stats` 숫자만. 목업 `formStats` |
+| `POST /claims/{id}/workflow` | `{ action, amount_cents?, note? }` | `Run` | 처리 상태 기록(§12). 단계에 맞지 않으면 409. 목업 `workflowAction` |
+| `POST /claims/{id}/workflow/void` | `{ note }` | `Run` | 마지막 기록 정정: 지우지 않고 `{action:'void', ref, note}`를 덧붙임(사유 필수). 목업 `voidLast` |
+| `GET /dashboard/claims` | — | `DashboardRow[]` | 체선료 현황용 요약(지난 청구 + 지금 청구, 금액 · 날짜만). 목업 `dashboardRows` |
 
 - 오류 응답: 청구가 없으면 404이고, 화면은 「청구를 불러오지 못함」과 「다시 불러오기」를 보입니다.
 - **고치기 거절은 오류가 아닙니다.** 200으로 돌려주고, 거절 내용은 `results[].error`에 담습니다(§4).
@@ -368,3 +371,19 @@ type CpTerms = {           // run.cp_terms = 서버가 이 청구와 짝지은 i
   양식이 없거나 새 양식이거나 규칙만으로 검산이 통과한 문서는 녹화된 답을 그대로 쓴다. B가 main에 합쳐진 뒤 목업을 다시 만들면 로컬 Ollama가 필요한 것은 8707(기록) · 8708뿐이다.
   Ollama는 D-MIN-contract와 같이 쓰므로 돌리기 전에 사용자에게 묻는다.
 - 9605에서 `conflicting amount_cents`가 사라진 것은 엔진의 의도된 변경이다(`Less …` 공제 줄 뒤의 `Amount payable`은 청구액 후보가 아님 — devclaim12).
+
+## 12. 처리 상태와 체선료 현황 (2026-11-30, 엔진 밖 업무 기록 — 서버가 저장)
+- **처리 상태:** 대조 결과(`reconcile.status`)와 따로 담당자가 진행하는 단계. `접수(received) → 검토 중(reviewing) → 협상 중(negotiating) → 합의(agreed) → 지급 완료(paid)`, 그리고 `보류(on_hold)`.
+  - 기록은 덧붙이기만: `events = [{at, by, action, amount_cents?, note?}]`, `action` = `start` · `offer`(우리 제안액) · `counter`(선주 역제안액) · `agree`(합의액) · `pay`(지급액) · `hold`(사유) · `resume`.
+  - 지금 상태는 기록을 차례로 적용해 만든다(`demurrage.js` `workflowOf`, 단계에 맞지 않는 기록은 건너뜀). 화면 `run.workflow = {stage, offer_cents, counter_cents, agreed_cents, agreed_at, paid_cents, paid_at, events}`.
+  - 정정: 잘못 넣은 마지막 기록은 `void` 줄로 취소한다(취소된 기록은 없던 것으로 계산, 표에는 취소선으로 남음). 금액은 쉼표를 허용하고, 청구액보다 크거나 지급액이 합의액과 다르면 화면이 경고만 한다.
+  - 규칙: 「선주에게 의견 보냄」은 검토 중일 때 검토를 끝낸 뒤(§11 `record_review`)에만. 금액 기본값은 제안 = 선택한 시나리오 예상 지급액, 합의 = 마지막 역제안 · 제안, 지급 = 합의액.
+- **체선료 현황(메뉴 1, 지불 담당 첫 화면):** 기간 = 월(기본) · 분기 · 연 · 직접 지정. 기준일은 청구 = 접수일, 합의 = 합의일, 지급 = 지급일. 「지금 진행 중」은 기간과 상관없이 지급 전인 청구.
+  - 숫자: 접수 청구액 · 합의 금액 · 절감액(청구 − 합의, 합의 건) · 지급 금액 · 평균 처리 기간(접수 → 지급). 표: 월별 추이(6개월) · 처리 상태별 · 선주별 · 쟁점 유형별. 계산은 `dashboardOf` · `monthlyOf`(테스트 있음).
+  - 그래프: 월별 추이(접수 청구액 · 지급 금액 선 그래프, 축 하나), 협상 성과(달마다 합의 금액 + 협상으로 줄인 금액 쌓은 막대). 마우스 · 키보드(←/→)로 그 달 값, 「표로 보기」로 숫자 표. 색은 dataviz 검증기로 확인(어두운 테마 통과, 밝은 테마는 대비 경고라 표 보기를 둠).
+  - 협상 성과(합의 건, 합의일 기준): 과다 청구액 = Σ(청구 − 재계산), 협상 절감액 = Σ(청구 − 합의), 선주 청구 수용 = 과다 청구액 − 협상 절감액. 청구별 표(절감액 큰 순). 재계산이 없는 건(대조 불가)은 찾은 차액에서 뺀다.
+  - `DashboardRow = {claim_id, vessel, owner, port, received_at, claimed_cents, recalculated_cents, issues[], stage, agreed_cents, agreed_at, paid_cents, paid_at}`. 원문 · 인용은 없다.
+- **목업:** 지난 청구 45건 `src/mock/demurrage/history.json`(`tools/demurrage-mock/history.py`) — 청구액 · 재계산액 · 쟁점 · 선박 · 선주는 엔진 실제 대조 결과(devclaim, 목업 5건 제외), 접수일 · 합의 · 지급은 규칙으로 만든 합성. 지금 청구의 처음 기록은 `workflow.json`(합성).
+- **목록 순서 · 지난 청구:** `GET /claims`는 진행 중(접수 · 검토 중 · 협상 중 · 합의) → 보류 → 완료(지급) 순, 같은 묶음은 최근 접수 순(`byPriority`). 지난 청구도 함께 나온다(`archived: true`).
+  목업의 지난 청구 45건은 요약만 있어 검토 화면이 읽기 전용(금액 · 쟁점 · 처리 기록)으로 연다. 서버는 끝난 청구도 보관한 run을 `GET /claims/{id}/run`으로 주면 된다(그때는 일반 검토 화면).
+- **아직 안 한 것:** 시효(time bar) — 청구 접수 기한 · 남은 날은 계약 조항과 하역 완료일이 있어야 해서 넣지 않았다. 선주 포털로 청구를 받는 흐름(SK Seagate 등)은 출처 확인 전.
