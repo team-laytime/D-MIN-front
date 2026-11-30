@@ -11,7 +11,12 @@ export const KIND = { cp: 'C/P', recap: 'Recap', sales: '매매 확인서' }
 export const SECTION = { part1: 'Part I', rider: 'Rider' }
 // 파서 ocr_conf: 값 낱말 가운데 가장 낮은 tesseract 신뢰도. 확률이 아니라 0.5 미만이면 원본 확인이라는 신호(바르게 읽은 낱말도 0 근처가 흔함)
 export const ocrLow = (ev) => ev?.ocr_conf != null && ev.ocr_conf < 0.5
-export const REASON = { ocr: 'OCR 판독', scan: '스캔본 특약 미확인', llm: 'AI 판독', diff: '문서 간 불일치', rate: 'C/P 요율 미확인', missing: '계산 값 없음', unread: 'OCR 못 읽음' }
+export const REASON = { ocr: 'OCR 판독', scan: '스캔본 특약 미확인', llm: 'AI 판독', diff: '문서 간 불일치', rate: 'C/P 요율 미확인', missing: '계산 값 없음', unread: 'OCR 못 읽음', memory: '양식 기억 확인', engines: '두 엔진 값 다름' }
+
+// 양식 기억(D-MIN-contract #20): 문서 맨 위 form = null(못 맞춤 = 새 양식) | { id, similarity, checked_docs, fields }. 0.7 이상일 때만 맞춘다.
+// 화면에는 양식 번호 · 비슷한 정도 · 확인 문서 수만. 문서 맨 위 source · work(원문 경로 · OCR 캐시)는 보이지 않는다.
+export const formOf = (doc) => doc.form ?? null
+export const similarityText = (x) => (x >= 0.9 ? '매우 비슷함' : '비슷함')
 // 계산에 쓰는 4개(값을 고칠 수 있는 칸)를 맨 위에 따로 둔다
 export const GROUPS = ['계산에 쓰는 값', '정박시간 · 레이데이즈', '선박·화물', '계약 당사자·양식', '그 외 특약']
 
@@ -82,7 +87,10 @@ function pick(body, key) {
 const source = (doc, key, fallbackQuote = null) => {
   const c = pick(bodyOf(doc), key)
   const ev = c?.evidence ?? null
-  return { doc_id: doc.doc_id, kind: doc.kind, value: c?.value ?? null, page: ev?.page ?? null, section: ev?.section ?? null, quote: ev?.quote ?? fallbackQuote, ev, scan: isScan(doc) }
+  return { doc_id: doc.doc_id, kind: doc.kind, value: c?.value ?? null, page: ev?.page ?? null, section: ev?.section ?? null, quote: ev?.quote ?? fallbackQuote, ev, scan: isScan(doc),
+    memory: ev?.method === 'memory' ? c.checks?.find((x) => x.name === 'form_memory') ?? { ok: false, detail: null } : null,
+    // 스캔본 교차 검사: 두 번째 OCR 엔진이 다른 값을 읽음(ok false, detail 'tesseract: 21390.0'). 못 읽음(ok null)은 경고하지 않는다
+    engines: c?.checks?.find((x) => x.name === 'two_engines' && x.ok === false) ?? null }
 }
 
 /**
@@ -140,10 +148,17 @@ export function dealRows(docs, deal) {
         note: `${KIND[unread.kind]} 스캔본에서 이 칸의 값을 OCR이 읽지 못해 ${KIND[hit.kind]} 값을 임시로 씁니다. ${KIND[unread.kind]} 원본에서 값을 확인하십시오.` }
     }
     if (hit) {
-      const reason = hit.ev?.ocr ? 'ocr' : hit.ev?.method === 'llm' ? 'llm' : null
-      const note = reason === 'ocr' ? '스캔본을 OCR로 판독한 문장이라 글자가 틀렸을 수 있습니다.'
-        : reason === 'llm' ? `규칙에 맞는 문장이 없어 AI(LLM)가 판독했습니다 (확신도 ${hit.ev.confidence}).` : null
-      return { ...row, value: hit.value, src: hit, sources: [hit], status: reason ? 'review' : 'rule', reason, note }
+      // 양식 기억으로 채운 칸: 늘 「양식 기억에서 옴」 표시, 그 양식에서 사람이 확인한 문서가 2건이 되기 전(form_memory ok false)엔 검토 필수
+      const mem = hit.memory
+      const eng = hit.engines
+      const reason = eng ? 'engines' : hit.ev?.ocr ? 'ocr' : mem && !mem.ok ? 'memory' : hit.ev?.method === 'llm' ? 'llm' : null
+      const [engName, engVal] = eng?.detail?.split(/:\s*/) ?? []
+      const note = reason === 'engines' ? `두 OCR 엔진이 이 칸을 다르게 읽었습니다(다른 엔진 ${engName ?? ''}: ${engVal != null && engVal !== '' && !Number.isNaN(Number(engVal)) ? fmtValue(f, Number(engVal)) : engVal ?? '다른 값'}). 원본에서 어느 쪽이 맞는지 확인하십시오.`
+        : reason === 'ocr' ? '스캔본을 OCR로 판독한 문장이라 글자가 틀렸을 수 있습니다.'
+        : reason === 'memory' ? `같은 양식에서 배운 라벨 위치로 읽은 값입니다. ${mem.detail ?? '같은 양식에서 사람이 확인한 문서가 2건이 되기 전에는 확인합니다.'}`
+          : reason === 'llm' ? `규칙에 맞는 문장이 없어 AI(LLM)가 판독했습니다 (확신도 ${hit.ev.confidence}).`
+            : mem ? '같은 양식에서 배운 라벨 위치로 읽은 값입니다(그 양식에서 사람이 확인한 문서 2건 이상).' : null
+      return { ...row, value: hit.value, src: hit, sources: [hit], status: reason ? 'review' : 'rule', reason, note, memory: !!mem }
     }
     if (unread) {
       return { ...row, src: unread, sources: [unread], status: 'review', reason: 'unread',

@@ -110,6 +110,24 @@ evidence: { doc_id, page, section: "part1" | "rider" | "sales" | ..., quote, con
   - `weather` → `weatherPct`
 - **관리자 화면**: 계정 관리의 역할 목록(`src/lib/accounts.js` `ROLE_LABELS`)에 계약 담당이 없다.
 
+## 5-1. 양식 기억 (파서 main #20, 2026-11-30 반영)
+
+- **화면이 읽는 것**
+  - 문서 맨 위 `form`: `null`(못 맞춤 → 「새 양식 · 처음 보는 모양」) 또는 `{id, similarity, checked_docs, fields}`(→ 「양식 F3 · 확인 문서 1건 · 매우 비슷함/비슷함」). similarity는 숫자 대신 0.9 이상 「매우 비슷함」, 그 밑(0.7 이상만 맞춰짐) 「비슷함」.
+  - 칸 `evidence.method: "memory"` → 상태 칸에 「양식 기억에서 옴」. 그 칸 `checks`의 `form_memory`가 `ok: false`면 검토 필수(이유 「양식 기억 확인」, 설명은 `detail` 글). `ok: true`면 「자동 추출」에 표시만.
+  - 화면은 `review` 목록이 아니라 칸의 evidence · checks로 검토 필수를 정한다(`contract.js` `dealRows`). OCR 칸이면 OCR 이유가 먼저다.
+  - 문서 맨 위 `source` · `work`(원문 경로 · OCR 캐시)는 목업에 넣지 않고 화면에 보이지 않는다(테스트로 확인).
+- **양식이 틀림:** 「추출값 검토」 원본 줄 아래 문서마다 양식 줄. 「새 양식으로」 · 「다른 양식 F○로」를 고르면 검토 기록 `{doc, field: "_form", action: "set", old: null, new: "new" | "F3"}`로 남는다(화면 `chooseForm`). 「되돌리기」는 `new: "auto"` 한 줄이다(파서 #21).
+  고를 수 있는 번호는 `data/forms/forms.json` 각 항목의 `id`만 옮긴 `src/mock/contract/forms.json`과 문서들이 맞춘 양식 번호다. forms.json의 다른 칸(라벨 글자)은 기밀이라 옮기지 않는다. 지금 파서 forms.json이 비어 있어 목업도 `[]`다.
+- **반영 시점(정함, 2026-11-30):** 다음 일괄 실행 때 반영한다. 양식 기억은 추출을 시작할 때 edits.jsonl로 다시 만들어지므로, 화면은 「다음 추출부터 반영」이라고만 적고 「다시 읽기」 버튼은 두지 않는다.
+- **스캔 목업 갱신(2026-11-30):** SYN-CP-304 · 315를 파서 최신 출력(`data/out/front/llm`, 비전 OCR + tesseract 교차 검사)으로 바꿨다(`tools/contract-mock/refresh_scans.py`, 날짜만 옮김). 315 체선료율은 원본 스캔과 대조해 21,350이 맞음을 확인했다(전 목업 21,390은 tesseract 오독).
+- **두 엔진 값 다름:** 칸 `checks`의 `two_engines`가 `ok: false`면 검토 필수(이유 「두 엔진 값 다름」, 설명에 다른 엔진 값). `ok: null`(두 번째 엔진이 못 읽음)은 표시하지 않는다. OCR 판독보다 먼저 보인다.
+- **되돌리기 = `auto`:** 파서 #21부터 `_form`에 `auto`(사람이 고른 양식을 지우고 지문으로 다시 맞춤)가 생겨, 「되돌리기」는 `new: "auto"`를 남긴다.
+- **목업:** `tools/contract-mock/form_memory.py`가 파서 추출기를 규칙만(LLM · 비전 OCR 없음)으로, 결과 · 작업 · 양식 기억 · 고친 기록을 모두 스크래치 폴더로 돌려 실제 출력을 얻는다(파서 data/는 쓰지 않음).
+  목업 밖 eval4 문서 C/P 306 · 308(양식 F1, 확인 문서 2건)과 매매계약서 307(양식 F2, 1건)에서 다른 담당자가 값을 고친 것으로 흉내 내고,
+  「올리기」로 붙는 C/P 302 · 312(F1 → 「양식 기억에서 옴」 표시만)와 매매계약서 310 · 312(F2 → 검토 필수 「양식 기억 확인」)에 그 출력의 양식 기억 칸 · `form`만 옮겼다(값은 목업과 같은지 확인).
+  처음부터 등록된 문서는 양식 기억이 생기기 전에 추출한 것으로 두어 `form`이 없다(「새 양식」). `forms.json`은 id만(F1 · F2).
+
 ## 6. 연결할 때 알아 둘 것
 
 - **시간**: 파서는 느리다. 특약 조항을 로컬 Ollama(`qwen3:8b`)로 읽어서다.
@@ -132,4 +150,6 @@ evidence: { doc_id, page, section: "part1" | "rider" | "sales" | ..., quote, con
 시연 순서:
 1. 「메일 본문 붙여 넣기」에 `Fixture recap - SYN BELLATRIX`를 넣으면 「recap만 있음」이 된다.
 2. 이어서 `SYN-CP-312.pdf`(또는 이름에 `BELLATRIX`와 `CP`가 들어간 PDF)를 올리면 문서 간 불일치 1건이 생긴다. 흉내라서 올린 파일 내용은 읽지 않고, 파일 이름에 든 문서 번호 · 선박명으로 미리 돌린 결과를 고른다.
-3. 「추출값 검토」에서 SYN VEGA(스캔 C/P)를 열면 스캔본 검토 흐름을 볼 수 있다. 「체선료율 (Demurrage)」을 펼쳐 원본 2쪽으로 넘기면, OCR이 못 읽은 요율(USD 46,300)이 원본에 있는 것을 볼 수 있다.
+3. 「추출값 검토」에서 SYN VEGA(스캔 C/P)를 열면 스캔본 검토 흐름(OCR 판독 값 · 같은 쪽 한꺼번에 확인)을 볼 수 있다.
+4. SYN PROCYON(스캔 C/P SYN-CP-315)의 「체선료율」은 두 OCR 엔진이 다르게 읽은 칸이다(비전 21,350 · tesseract 21,390). 원본 1쪽은 21,350이다 — 「두 엔진 값 다름」 검토 필수로 나온다.
+5. 「선박명 판독 실패」 예외 예시는 `scan_0602.pdf`다(315가 선박명을 읽게 되어 옮김).

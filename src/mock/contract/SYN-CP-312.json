@@ -1,4 +1,10 @@
 {
+ "form": {
+  "id": "F1",
+  "similarity": 0.979,
+  "checked_docs": 2,
+  "fields": 2
+ },
  "doc_id": "SYN-CP-312",
  "kind": "cp",
  "cp": {
@@ -371,14 +377,14 @@
     "doc_id": "SYN-CP-312",
     "page": 1,
     "section": "part1",
-    "quote": "Total laytime in running hours: 3 days",
-    "confidence": 0.9,
-    "method": "rule",
+    "quote": "running hours: 3 days",
+    "confidence": 0.8,
+    "method": "memory",
     "ocr": false,
     "reviewed_by": null,
     "boxes": [
      [
-      0.1053,
+      0.2175,
       0.7726,
       0.366,
       0.7867
@@ -389,7 +395,7 @@
    },
    "checks": [
     {
-     "name": "range",
+     "name": "form_memory",
      "ok": true,
      "detail": null
     }
@@ -401,16 +407,16 @@
     "doc_id": "SYN-CP-312",
     "page": 1,
     "section": "part1",
-    "quote": "Demurrage per day: USD 40,700 PDPR",
-    "confidence": 0.9,
-    "method": "rule",
+    "quote": "Demurrage per day: USD 40,700",
+    "confidence": 0.8,
+    "method": "memory",
     "ocr": false,
     "reviewed_by": null,
     "boxes": [
      [
       0.5101,
       0.7726,
-      0.7769,
+      0.733,
       0.7867
      ]
     ],
@@ -419,7 +425,7 @@
    },
    "checks": [
     {
-     "name": "range",
+     "name": "form_memory",
      "ok": true,
      "detail": null
     }

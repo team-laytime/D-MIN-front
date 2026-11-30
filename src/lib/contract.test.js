@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { FIELDS, dealRows, detectKind, editKind, findInQuote, findQuoteInText, fmtValue, fromDraft, ocrLow, toDraft, weatherDeductPct } from './contract.js'
+import { FIELDS, dealRows, formOf, similarityText, detectKind, editKind, findInQuote, findQuoteInText, fmtValue, fromDraft, ocrLow, toDraft, weatherDeductPct } from './contract.js'
 
 const load = (name) => JSON.parse(readFileSync(new URL(`../mock/contract/${name}.json`, import.meta.url), 'utf8'))
 const deals = load('deals')
@@ -175,4 +175,61 @@ test('ocrLow: 0.5 미만만 원본 확인, 못 읽은 칸(null)은 표시 없음
   assert.equal(ocrLow({ ocr_conf: 0.5 }), false)
   assert.equal(ocrLow({ ocr_conf: null }), false)
   assert.equal(ocrLow(undefined), false)
+})
+
+test('양식 기억: method memory 칸은 늘 표시, 확인 문서 2건 전(form_memory ok false)엔 검토 필수, OCR이 먼저', () => {
+  // shortcut: 파서 목업 16건에는 아직 양식 기억 칸이 없어(form null) 한 칸만 꾸며서 본다. 파서가 합성 예시를 주면 그 출력으로 바꾼다
+  const withMemory = (doc, key, ok, detail) => {
+    const d = structuredClone(doc)
+    const c = d.cp[key]
+    c.evidence = { ...c.evidence, method: 'memory' }
+    c.checks = [...(c.checks ?? []), { name: 'form_memory', ok, detail }]
+    d.form = { id: 'F3', similarity: 0.93, checked_docs: ok ? 2 : 1, fields: 1 }
+    return d
+  }
+  const sc = load('SYN-SC-301')
+  const learning = row(dealRows([withMemory(load('SYN-CP-301'), 'laytime_total_h', false, '양식 기억 값: 같은 양식에서 사람이 확인한 문서 1건(2건 전에는 확인)'), sc], dealOf('SYN-CP-301')), 'laytime_total_h')
+  assert.deepEqual([learning.status, learning.reason, learning.memory], ['review', 'memory', true])
+  assert.match(learning.note, /확인한 문서 1건/)
+  const trusted = row(dealRows([withMemory(load('SYN-CP-301'), 'laytime_total_h', true, null), sc], dealOf('SYN-CP-301')), 'laytime_total_h')
+  assert.deepEqual([trusted.status, trusted.reason, trusted.memory], ['rule', null, true])
+  // 기억으로 채우지 않은 칸은 그대로
+  assert.ok(!row(dealRows([load('SYN-CP-301'), sc], dealOf('SYN-CP-301')), 'laytime_total_h').memory)
+  assert.equal(formOf(load('SYN-CP-301')), null)
+  assert.deepEqual([similarityText(0.93), similarityText(0.72)], ['매우 비슷함', '비슷함'])
+})
+
+test('목업 파서 출력에 원문 경로(source · work)가 없다', () => {
+  for (const id of ['SYN-CP-301', 'SYN-CP-304', 'SYN-CP-315', 'SYN-SC-301', 'SYN-RECAP-305']) {
+    const d = load(id)
+    assert.ok(!('source' in d) && !('work' in d), id)
+    assert.ok(!JSON.stringify(d).includes('/Users/'), id)
+  }
+})
+
+test('양식 기억 목업(파서 실제 출력): F1 칸은 표시만, F2 칸(확인 문서 1건)은 검토 필수', () => {
+  // tools/contract-mock/form_memory.py: C/P 312(F1, 확인 문서 2건) · 매매계약서 310 · 312(F2, 1건)
+  const docs = ['SYN-CP-312', 'SYN-RECAP-318', 'SYN-SC-310'].map(load)
+  assert.deepEqual([formOf(docs[0]).id, formOf(docs[0]).checked_docs, formOf(docs[2]).id, formOf(docs[2]).checked_docs], ['F1', 2, 'F2', 1])
+  const rows = dealRows(docs, dealOf('SYN-CP-312'))
+  const mem = rows.filter((r) => r.memory)
+  assert.ok(mem.length > 0)
+  for (const r of mem) {
+    const fromSc = r.src.kind === 'sales'
+    assert.equal(r.reason === 'memory', fromSc, r.key)   // F2(매매계약서)는 확인 필요, F1(C/P)은 표시만
+  }
+  assert.ok(mem.some((r) => r.reason === 'memory'))
+  const ids = JSON.parse(readFileSync(new URL('../mock/contract/forms.json', import.meta.url), 'utf8')).map((f) => f.id)
+  assert.deepEqual(ids, ['F1', 'F2'])
+  assert.equal(formOf(load('SYN-CP-301')), null)   // 처음부터 등록된 문서는 양식 기억 전 추출
+})
+
+test('두 엔진 값 다름: 파서 교차 검사(two_engines ok false)는 검토 필수, 못 읽음(null)은 표시 안 함', () => {
+  // SYN-CP-315(파서 최신 출력): 체선료율을 비전 OCR은 21,350(원본과 같음), tesseract는 21,390으로 읽음
+  const rows = dealRows([load('SYN-CP-315')], dealOf('SYN-CP-315'))
+  const rate = row(rows, 'demurrage_rate_per_day')
+  assert.deepEqual([rate.value, rate.status, rate.reason], [21350, 'review', 'engines'])
+  assert.match(rate.note, /다른 엔진 tesseract: USD 21,390/)
+  // 두 번째 엔진이 값을 못 읽은 칸(ok null)은 OCR 판독 이유 그대로
+  assert.equal(row(rows, 'vessel_name').reason, 'ocr')
 })
