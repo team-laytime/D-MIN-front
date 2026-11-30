@@ -101,7 +101,7 @@ export function registerText(text, by) {
 export function pickDeal(key) { set({ pick: key }) }
 /** 시연 초기화(상단 메뉴): 등록 문서 · 검토 기록을 처음 상태로. 다른 화면처럼 메모리에만 있어 새로고침해도 처음으로 돌아간다. */
 export function resetContract() { gen++; state = fresh(); set({}) }
-/** 검토 기록. value가 없으면 「원문과 일치」, 있으면 고친 값(이것도 검토 완료). from = 문서 간 불일치에서 고른 문서 종류(C/P · 매매 확인서 …). */
+/** 검토 기록. value가 없으면 「원문과 일치」, 있으면 고친 값(이것도 검토 완료). from = 문서 간 불일치에서 고른 문서 종류(C/P · 매매계약서 …). */
 export function review(dealKey, field, by, value, from) {
   set({ reviews: { ...state.reviews, [`${dealKey}:${field}`]: { by, at: clock().slice(0, 16), ...(value !== undefined ? { value } : {}), ...(from ? { from } : {}) } } })
 }
@@ -156,3 +156,20 @@ const PDFS = Object.fromEntries(Object.entries(import.meta.glob('../mock/contrac
 const TEXTS = Object.fromEntries(Object.entries(import.meta.glob('../mock/contract/files/*.txt', { eager: true, query: '?raw', import: 'default' })).map(([p, t]) => [name(p), t]))
 /** 원본 파일: { pages: 스캔본 쪽 수 } | { pdf: 주소 } | { text: 본문 } | null */
 export const docFile = (docId) => (pageCount(docId) ? { pages: pageCount(docId) } : PDFS[docId] ? { pdf: PDFS[docId] } : TEXTS[docId] != null ? { text: TEXTS[docId] } : null)
+
+/**
+ * 계약 조건 연결(목업): 체선료 지불 담당 화면이 선박명으로 계약 담당의 계산에 쓰는 값(허용 시간 · 체선료율 · NOR · 악천후)을 읽는다.
+ * 계약 담당이 고친 값이 있으면 고친 값. state: ok(확정) · review(검토 남음) · missing(값 없음). 등록된 C/P가 없으면 null.
+ * shortcut: 화면끼리 메모리 저장소를 직접 읽는다. 서버가 붙으면 청구 run에 서버가 계약 조건을 넣어 준다(docs/demurrage-review-api.md).
+ */
+export function contractTermsOf(s, vessel) {
+  const view = dealViews(s).find((v) => v.vessel === vessel && v.docs.some((d) => d.kind === 'cp'))
+  if (!view) return null
+  const terms = view.rows.filter((r) => r.edit).map((r) => {
+    const rv = s.reviews[`${view.key}:${r.key}`]
+    const edited = rv != null && 'value' in rv
+    const value = edited ? rv.value : r.value
+    return { row: r, value, edited, state: value == null ? 'missing' : r.status === 'review' && !rv ? 'review' : 'ok' }
+  })
+  return { key: view.key, cps: view.docs.filter((d) => d.kind === 'cp').map((d) => d.doc_id), terms, left: terms.filter((t) => t.state !== 'ok').length }
+}

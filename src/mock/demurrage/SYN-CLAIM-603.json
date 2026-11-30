@@ -1,0 +1,715 @@
+{
+ "claim_id": "SYN-CLAIM-603",
+ "extract": {
+  "claim_id": "SYN-CLAIM-603",
+  "source": "rule",
+  "llm_tried": false,
+  "llm": null,
+  "port": "KRUSN",
+  "port_source": "sof",
+  "port_tz": "Asia/Seoul",
+  "claim_lines": [
+   {
+    "line_no": 1,
+    "start": "2025-10-04T17:07:00+09:00",
+    "end": "2025-10-04T19:19:00+09:00",
+    "description": "Connecting hoses",
+    "counted_ratio": 1.0,
+    "hours": 2.2,
+    "hours_counted": 2.2,
+    "quote": "04.10.2025 1707 - 04.10.2025 1919 Connecting hoses counted 0d 02h 12m",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 2,
+    "start": "2025-10-04T19:19:00+09:00",
+    "end": "2025-10-04T20:28:00+09:00",
+    "description": "Alongside",
+    "counted_ratio": 1.0,
+    "hours": 1.15,
+    "hours_counted": 1.15,
+    "quote": "04.10.2025 1919 - 04.10.2025 2028 Alongside counted 0d 01h 09m",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 3,
+    "start": "2025-10-04T20:28:00+09:00",
+    "end": "2025-10-04T23:45:00+09:00",
+    "description": "Loading",
+    "counted_ratio": 1.0,
+    "hours": 3.283333333333333,
+    "hours_counted": 3.283333333333333,
+    "quote": "04.10.2025 2028 - 04.10.2025 2345 Loading counted 0d 03h 17m",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 4,
+    "start": "2025-10-04T23:45:00+09:00",
+    "end": "2025-10-05T00:30:00+09:00",
+    "description": "Stopped - slow rate requested by terminal",
+    "counted_ratio": 1.0,
+    "hours": 0.75,
+    "hours_counted": 0.75,
+    "quote": "04.10.2025 2345 - 05.10.2025 0030 Stopped - slow rate requested by terminal counted 0d 00h 45m",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 5,
+    "start": "2025-10-05T00:30:00+09:00",
+    "end": "2025-10-05T05:34:00+09:00",
+    "description": "Loading",
+    "counted_ratio": 1.0,
+    "hours": 5.066666666666666,
+    "hours_counted": 5.066666666666666,
+    "quote": "05.10.2025 0030 - 05.10.2025 0534 Loading counted 0d 05h 04m",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 6,
+    "start": "2025-10-05T05:34:00+09:00",
+    "end": "2025-10-05T06:50:00+09:00",
+    "description": "Disconnecting hoses",
+    "counted_ratio": 1.0,
+    "hours": 1.2666666666666666,
+    "hours_counted": 1.2666666666666666,
+    "quote": "05.10.2025 0534 - 05.10.2025 0650 Disconnecting hoses counted 0d 01h 16m",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 7,
+    "start": "2025-10-05T06:50:00+09:00",
+    "end": "2025-10-05T08:20:00+09:00",
+    "description": "Alongside",
+    "counted_ratio": 1.0,
+    "hours": 1.5,
+    "hours_counted": 1.5,
+    "quote": "05.10.2025 0650 - 05.10.2025 0820 Alongside counted 0d 01h 30m",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 8,
+    "start": "2025-10-05T08:20:00+09:00",
+    "end": "2025-10-05T09:44:00+09:00",
+    "description": "Shifting to next berth (not to count)",
+    "counted_ratio": 0.0,
+    "hours": 1.4,
+    "hours_counted": 0.0,
+    "quote": "05.10.2025 0820 - 05.10.2025 0944 Shifting to next berth (not to count) counted 0d 00h 00m",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 9,
+    "start": "2025-10-05T09:44:00+09:00",
+    "end": "2025-10-05T11:39:00+09:00",
+    "description": "Connecting hoses",
+    "counted_ratio": 1.0,
+    "hours": 1.9166666666666667,
+    "hours_counted": 1.9166666666666665,
+    "quote": "05.10.2025 0944 - 05.10.2025 1139 Connecting hoses counted 0d 01h 55m",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 10,
+    "start": "2025-10-05T11:39:00+09:00",
+    "end": "2025-10-05T12:33:00+09:00",
+    "description": "Alongside",
+    "counted_ratio": 1.0,
+    "hours": 0.9,
+    "hours_counted": 0.9,
+    "quote": "05.10.2025 1139 - 05.10.2025 1233 Alongside counted 0d 00h 54m",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 11,
+    "start": "2025-10-05T12:33:00+09:00",
+    "end": "2025-10-05T16:41:00+09:00",
+    "description": "Loading",
+    "counted_ratio": 1.0,
+    "hours": 4.133333333333334,
+    "hours_counted": 4.133333333333334,
+    "quote": "05.10.2025 1233 - 05.10.2025 1641 Loading counted 0d 04h 08m",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 12,
+    "start": "2025-10-05T16:41:00+09:00",
+    "end": "2025-10-05T17:21:00+09:00",
+    "description": "Stopped - shore tank change",
+    "counted_ratio": 1.0,
+    "hours": 0.6666666666666666,
+    "hours_counted": 0.6666666666666666,
+    "quote": "05.10.2025 1641 - 05.10.2025 1721 Stopped - shore tank change counted 0d 00h 40m",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 13,
+    "start": "2025-10-05T17:21:00+09:00",
+    "end": "2025-10-05T18:31:00+09:00",
+    "description": "Loading",
+    "counted_ratio": 1.0,
+    "hours": 1.1666666666666667,
+    "hours_counted": 1.1666666666666667,
+    "quote": "05.10.2025 1721 - 05.10.2025 1831 Loading counted 0d 01h 10m",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 14,
+    "start": "2025-10-05T18:31:00+09:00",
+    "end": "2025-10-05T20:44:00+09:00",
+    "description": "Loading",
+    "counted_ratio": 1.0,
+    "hours": 2.216666666666667,
+    "hours_counted": 2.216666666666667,
+    "quote": "05.10.2025 1831 - 05.10.2025 2044 Loading counted 0d 02h 13m",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 15,
+    "start": "2025-10-05T20:44:00+09:00",
+    "end": "2025-10-05T21:21:00+09:00",
+    "description": "Stopped - awaiting cargo calculations",
+    "counted_ratio": 1.0,
+    "hours": 0.6166666666666667,
+    "hours_counted": 0.6166666666666667,
+    "quote": "05.10.2025 2044 - 05.10.2025 2121 Stopped - awaiting cargo calculations counted 0d 00h 37m",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 16,
+    "start": "2025-10-05T21:21:00+09:00",
+    "end": "2025-10-05T23:47:00+09:00",
+    "description": "Loading",
+    "counted_ratio": 1.0,
+    "hours": 2.433333333333333,
+    "hours_counted": 2.4333333333333336,
+    "quote": "05.10.2025 2121 - 05.10.2025 2347 Loading counted 0d 02h 26m",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 17,
+    "start": "2025-10-05T23:47:00+09:00",
+    "end": "2025-10-06T00:59:00+09:00",
+    "description": "Disconnecting hoses",
+    "counted_ratio": 1.0,
+    "hours": 1.2,
+    "hours_counted": 1.2,
+    "quote": "05.10.2025 2347 - 06.10.2025 0059 Disconnecting hoses counted 0d 01h 12m",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   }
+  ],
+  "claim_totals": {
+   "laytime_start": "2025-10-04T17:07:00+09:00",
+   "laytime_end": "2025-10-06T00:59:00+09:00",
+   "used_h": 30.4667,
+   "allowance_h": 24.0,
+   "over_h": 6.4667,
+   "billed_h": 6.4667,
+   "rate_per_day_cents": 2200000,
+   "amount_cents": 592778,
+   "amount_quote": {
+    "quote": "Demurrage: 0d 06h 28m @ USD 22,000.00 per day pro rata = USD 5,927.78",
+    "page": 2
+   },
+   "arith_mismatch": false,
+   "evidence": {
+    "rate_per_day_cents": {
+     "quote": "Rate of demurrage: USD 22,000.00 per day pro rata",
+     "page": 2
+    },
+    "allowance_h": {
+     "quote": "Laytime allowed for loading: 24 running hours",
+     "page": 2
+    },
+    "used_h": {
+     "quote": "Total laytime used: 1d 06h 28m Laytime allowed: 1d 00h 00m",
+     "page": 2
+    },
+    "over_h": {
+     "quote": "Time on demurrage: 0d 06h 28m",
+     "page": 2
+    },
+    "billed_h": {
+     "quote": "Demurrage: 0d 06h 28m @ USD 22,000.00 per day pro rata = USD 5,927.78",
+     "page": 2
+    },
+    "amount_cents": {
+     "quote": "Demurrage: 0d 06h 28m @ USD 22,000.00 per day pro rata = USD 5,927.78",
+     "page": 2
+    },
+    "laytime_start": {
+     "quote": "04.10.2025 1707 - 04.10.2025 1919 Connecting hoses counted 0d 02h 12m",
+     "page": 2
+    },
+    "laytime_end": {
+     "quote": "05.10.2025 2347 - 06.10.2025 0059 Disconnecting hoses counted 0d 01h 12m",
+     "page": 2
+    }
+   }
+  },
+  "checks": {
+   "lines_ok": true,
+   "continuity_ok": true,
+   "required_ok": true,
+   "totals_ok": true
+  },
+  "rule_checks": {
+   "lines_ok": true,
+   "continuity_ok": true,
+   "required_ok": true,
+   "totals_ok": true
+  },
+  "review": [],
+  "form": {
+   "id": "F0001",
+   "score": 0.7,
+   "candidates": [
+    [
+     "F0001",
+     0.7
+    ],
+    [
+     "F0002",
+     0.2
+    ],
+    [
+     "F0004",
+     0.16
+    ]
+   ],
+   "memory_used": []
+  }
+ },
+ "reconcile": {
+  "claim_id": "SYN-CLAIM-603",
+  "status": "CLEAN",
+  "claimed": {
+   "laytime_start": "2025-10-04T17:07:00+09:00",
+   "laytime_end": "2025-10-06T00:59:00+09:00",
+   "used_h": 30.47,
+   "over_h": 6.47,
+   "rate_per_day_cents": 2200000,
+   "amount_cents": 592778
+  },
+  "recalculated": {
+   "laytime_start": "2025-10-04T17:07:00+09:00",
+   "start_basis": "접안",
+   "laytime_end": "2025-10-06T00:59:00+09:00",
+   "laytime_expiry": "2025-10-05T18:31:00+09:00",
+   "used_h": 30.47,
+   "over_h": 6.47,
+   "rate_per_day_cents": 2200000,
+   "amount_cents": 592778
+  },
+  "total_diff_cents": 0,
+  "findings": [],
+  "no_impact": [],
+  "unexplained": [],
+  "under_claims": [],
+  "breakdown": {
+   "explained_cents": 0,
+   "overlap_cents": 0,
+   "unexplained_cents": 0
+  },
+  "nego_points": [
+   {
+    "doc_id": null,
+    "seq": 4,
+    "kind": "SHIFTING",
+    "start": "2025-10-05T08:20:00+09:00",
+    "end": "2025-10-05T09:44:00+09:00",
+    "hours": 1.4,
+    "hours_in_laytime": 1.4,
+    "reason": null,
+    "basis": "선석→선석 이동(Rider)",
+    "in_default": "이미 뺌",
+    "strength": "강",
+    "quote": "08:20 05-Oct-2025 Last line let go from No. 5 berth",
+    "reduce_cents": 0
+   },
+   {
+    "doc_id": null,
+    "seq": 8,
+    "kind": "STOP_OTHER",
+    "start": "2025-10-05T20:44:00+09:00",
+    "end": "2025-10-05T21:21:00+09:00",
+    "hours": 0.62,
+    "hours_in_laytime": 0.62,
+    "reason": "awaiting cargo calculations",
+    "basis": "사유 미분류(근거 확인)",
+    "in_default": "산입",
+    "strength": "약",
+    "quote": "20:44 05-Oct-2025 Loading suspended, awaiting cargo calculations",
+    "reduce_cents": 56528
+   }
+  ],
+  "pipeline": {
+   "blockers": [],
+   "warnings": [],
+   "extract_review": [],
+   "source": "rule"
+  }
+ },
+ "pipeline": {
+  "blockers": [],
+  "warnings": [],
+  "extract_review": [],
+  "source": "rule"
+ },
+ "opinion": {
+  "claim_id": "SYN-CLAIM-603",
+  "status": "CLEAN",
+  "port": "KRUSN",
+  "operation": "LOAD",
+  "claimed": {
+   "laytime_start": "2025-10-04T17:07:00+09:00",
+   "laytime_end": "2025-10-06T00:59:00+09:00",
+   "used_h": 30.47,
+   "over_h": 6.47,
+   "rate_per_day_cents": 2200000,
+   "amount_cents": 592778
+  },
+  "recalculated": {
+   "laytime_start": "2025-10-04T17:07:00+09:00",
+   "start_basis": "접안",
+   "laytime_end": "2025-10-06T00:59:00+09:00",
+   "laytime_expiry": "2025-10-05T18:31:00+09:00",
+   "used_h": 30.47,
+   "over_h": 6.47,
+   "rate_per_day_cents": 2200000,
+   "amount_cents": 592778
+  },
+  "total_diff_cents": 0,
+  "breakdown": {
+   "explained_cents": 0,
+   "overlap_cents": 0,
+   "unexplained_cents": 0
+  },
+  "issues": [],
+  "no_impact": [],
+  "needs_human": [],
+  "nego_points": [
+   {
+    "kind": "STOP_OTHER",
+    "start": "2025-10-05T20:44:00+09:00",
+    "end": "2025-10-05T21:21:00+09:00",
+    "hours_in_laytime": 0.62,
+    "reason": "awaiting cargo calculations",
+    "basis": "사유 미분류(근거 확인)",
+    "in_default": "산입",
+    "strength": "약",
+    "reduce_cents": 56528,
+    "quote": "20:44 05-Oct-2025 Loading suspended, awaiting cargo calculations"
+   }
+  ],
+  "under_claims": []
+ },
+ "opinion_md": "# 체선료 청구 검토 의견서 초안: SYN-CLAIM-603\n\n> **내부 검토용 초안입니다.** 법률 자문이 아닙니다. 지급 승인이 아닙니다. 최종 결정은 담당자가 합니다.\n\n- 항구·작업: KRUSN / LOAD\n\n> 근거 문구는 공개 ASBATANKVOY 1977판(SCI 개정본) 기준입니다. 실제 계약의 판본과 Rider가 우선합니다.\n\n## 1. 결론 요약\n\n자동 대조에서 쟁점이 없습니다. 다른 사유까지 없다는 뜻은 아닙니다.\n\n| 항목 | 선주 청구 | 재계산 |\n|---|---|---|\n| 기산 | 2025-10-04 17:07 KST | 2025-10-04 17:07 KST |\n| 끝 | 2025-10-06 00:59 KST | 2025-10-06 00:59 KST |\n| 사용 시간 | 30.47시간 | 30.47시간 |\n| 체선 시간 | 6.47시간 | 6.47시간 |\n| 일 요율 | $22,000.00 | $22,000.00 |\n| 체선료 | $5,927.78 | $5,927.78 |\n\n**총 차이: $0.00**\n\n## 2. 쟁점\n\n쟁점이 없습니다.\n\n## 3. 사람이 확인할 것\n\n자동 대조에서 추가로 표시한 항목이 없습니다.\n\n## 4. 협상 포인트 (청구 오류는 아니지만 다툴 수 있는 구간)\n\n구간끼리 겹칠 수 있어 금액을 더할 수 없습니다.\n\n- STOP_OTHER 구간 2025-10-05 20:44 KST~2025-10-05 21:21 KST (정박시간 안 0.62시간, 강도 약, 최대 $565.28): 사유 미분류(근거 확인)\n  > 20:44 05-Oct-2025 Loading suspended, awaiting cargo calculations\n",
+ "claim_input": {
+  "claim_id": "SYN-CLAIM-603",
+  "sof_id": "SYN-SOF-603",
+  "port": "KRUSN",
+  "port_tz": "Asia/Seoul",
+  "operation": "LOAD",
+  "cp_terms": {
+   "cp_form": "ASBATANKVOY 2025",
+   "laytime_terms": "SHINC, 비가역(선적·양하 따로)",
+   "laytime_load_h": 24.0,
+   "laytime_discharge_h": null,
+   "demurrage_rate_per_day": 22000.0,
+   "currency": "USD",
+   "nor_notice_h": 6,
+   "anchorage_to_berth_counts": false,
+   "berth_shift_counts": false,
+   "bad_weather_half": true,
+   "half_rate_events": "화재·폭발·폭풍·파업·직장폐쇄·용선자/공급자/선적인/수하인 설비 고장 → 요율 1/2 (8조)",
+   "laytime_end_rule": "HOSES_OFF",
+   "laycan_from": "2025-10-03 00:00",
+   "laycan_to": "2025-10-05 16:00"
+  },
+  "claim_lines": [
+   {
+    "line_no": 1,
+    "start": "2025-10-04T17:07:00+09:00",
+    "end": "2025-10-04T19:19:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Connecting hoses",
+    "hours": 2.2,
+    "hours_counted": 2.2
+   },
+   {
+    "line_no": 2,
+    "start": "2025-10-04T19:19:00+09:00",
+    "end": "2025-10-04T20:28:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Alongside",
+    "hours": 1.15,
+    "hours_counted": 1.15
+   },
+   {
+    "line_no": 3,
+    "start": "2025-10-04T20:28:00+09:00",
+    "end": "2025-10-04T23:45:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Loading",
+    "hours": 3.283333333333333,
+    "hours_counted": 3.283333333333333
+   },
+   {
+    "line_no": 4,
+    "start": "2025-10-04T23:45:00+09:00",
+    "end": "2025-10-05T00:30:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Stopped - slow rate requested by terminal",
+    "hours": 0.75,
+    "hours_counted": 0.75
+   },
+   {
+    "line_no": 5,
+    "start": "2025-10-05T00:30:00+09:00",
+    "end": "2025-10-05T05:34:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Loading",
+    "hours": 5.066666666666666,
+    "hours_counted": 5.066666666666666
+   },
+   {
+    "line_no": 6,
+    "start": "2025-10-05T05:34:00+09:00",
+    "end": "2025-10-05T06:50:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Disconnecting hoses",
+    "hours": 1.2666666666666666,
+    "hours_counted": 1.2666666666666666
+   },
+   {
+    "line_no": 7,
+    "start": "2025-10-05T06:50:00+09:00",
+    "end": "2025-10-05T08:20:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Alongside",
+    "hours": 1.5,
+    "hours_counted": 1.5
+   },
+   {
+    "line_no": 8,
+    "start": "2025-10-05T08:20:00+09:00",
+    "end": "2025-10-05T09:44:00+09:00",
+    "counted_ratio": 0.0,
+    "description": "Shifting to next berth (not to count)",
+    "hours": 1.4,
+    "hours_counted": 0.0
+   },
+   {
+    "line_no": 9,
+    "start": "2025-10-05T09:44:00+09:00",
+    "end": "2025-10-05T11:39:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Connecting hoses",
+    "hours": 1.9166666666666667,
+    "hours_counted": 1.9166666666666665
+   },
+   {
+    "line_no": 10,
+    "start": "2025-10-05T11:39:00+09:00",
+    "end": "2025-10-05T12:33:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Alongside",
+    "hours": 0.9,
+    "hours_counted": 0.9
+   },
+   {
+    "line_no": 11,
+    "start": "2025-10-05T12:33:00+09:00",
+    "end": "2025-10-05T16:41:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Loading",
+    "hours": 4.133333333333334,
+    "hours_counted": 4.133333333333334
+   },
+   {
+    "line_no": 12,
+    "start": "2025-10-05T16:41:00+09:00",
+    "end": "2025-10-05T17:21:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Stopped - shore tank change",
+    "hours": 0.6666666666666666,
+    "hours_counted": 0.6666666666666666
+   },
+   {
+    "line_no": 13,
+    "start": "2025-10-05T17:21:00+09:00",
+    "end": "2025-10-05T18:31:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Loading",
+    "hours": 1.1666666666666667,
+    "hours_counted": 1.1666666666666667
+   },
+   {
+    "line_no": 14,
+    "start": "2025-10-05T18:31:00+09:00",
+    "end": "2025-10-05T20:44:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Loading",
+    "hours": 2.216666666666667,
+    "hours_counted": 2.216666666666667
+   },
+   {
+    "line_no": 15,
+    "start": "2025-10-05T20:44:00+09:00",
+    "end": "2025-10-05T21:21:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Stopped - awaiting cargo calculations",
+    "hours": 0.6166666666666667,
+    "hours_counted": 0.6166666666666667
+   },
+   {
+    "line_no": 16,
+    "start": "2025-10-05T21:21:00+09:00",
+    "end": "2025-10-05T23:47:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Loading",
+    "hours": 2.433333333333333,
+    "hours_counted": 2.4333333333333336
+   },
+   {
+    "line_no": 17,
+    "start": "2025-10-05T23:47:00+09:00",
+    "end": "2025-10-06T00:59:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Disconnecting hoses",
+    "hours": 1.2,
+    "hours_counted": 1.2
+   }
+  ],
+  "claim_totals": {
+   "laytime_start": "2025-10-04T17:07:00+09:00",
+   "laytime_end": "2025-10-06T00:59:00+09:00",
+   "rate_per_day_cents": 2200000,
+   "amount_cents": 592778,
+   "used_h": 30.4667,
+   "allowance_h": 24.0,
+   "over_h": 6.4667,
+   "billed_h": 6.4667
+  }
+ },
+ "synthetic": true,
+ "vessel": "SYN CORAL STAR",
+ "owner": "SYN Boreal Maritime Co.",
+ "sof_ref": "SYN-SOF-603",
+ "cp_terms": {
+  "cp_form": "ASBATANKVOY 2025",
+  "laytime_terms": "SHINC, 비가역(선적·양하 따로)",
+  "laytime_load_h": 24.0,
+  "laytime_discharge_h": null,
+  "demurrage_rate_per_day": 22000.0,
+  "currency": "USD",
+  "nor_notice_h": 6,
+  "anchorage_to_berth_counts": false,
+  "berth_shift_counts": false,
+  "bad_weather_half": true,
+  "half_rate_events": "화재·폭발·폭풍·파업·직장폐쇄·용선자/공급자/선적인/수하인 설비 고장 → 요율 1/2 (8조)",
+  "laytime_end_rule": "HOSES_OFF",
+  "laycan_from": "2025-10-03 00:00",
+  "laycan_to": "2025-10-05 16:00"
+ },
+ "scenarios": {
+  "|": {
+   "amount_cents": 592778,
+   "undisputed_cents": 536250,
+   "exposure_cents": 0,
+   "recalculated_cents": 592778,
+   "claimed_cents": 592778,
+   "used_h": 30.47,
+   "over_h": 6.47,
+   "laytime_expiry": "2025-10-05T18:31:00+09:00",
+   "choices": {
+    "concede": [],
+    "claim_nego": []
+   },
+   "per_item": [
+    {
+     "key": "#8",
+     "amount_impact_cents_alone": 56528
+    }
+   ],
+   "notes": [
+    "per_item은 하나씩 따로 센 값 — 합하지 않는다"
+   ]
+  },
+  "|#8": {
+   "amount_cents": 536250,
+   "undisputed_cents": 536250,
+   "exposure_cents": 0,
+   "recalculated_cents": 592778,
+   "claimed_cents": 592778,
+   "used_h": 29.85,
+   "over_h": 5.85,
+   "laytime_expiry": "2025-10-05T18:31:00+09:00",
+   "choices": {
+    "concede": [],
+    "claim_nego": [
+     "#8"
+    ]
+   },
+   "per_item": [
+    {
+     "key": "#8",
+     "amount_impact_cents_alone": 56528
+    }
+   ],
+   "notes": [
+    "per_item은 하나씩 따로 센 값 — 합하지 않는다"
+   ]
+  }
+ },
+ "items_real": [],
+ "received_at": "2025-10-12T10:12:00+09:00",
+ "documents": [
+  {
+   "kind": "invoice",
+   "name": "SYN-CLAIM-603.pdf",
+   "at": "2025-10-12T10:12:00+09:00",
+   "by": "선주 메일"
+  },
+  {
+   "kind": "sof",
+   "name": "SYN-SOF-603.pdf",
+   "at": "2025-10-12T10:12:00+09:00",
+   "by": "항만 대리점"
+  }
+ ]
+}

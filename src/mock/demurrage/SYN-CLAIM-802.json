@@ -1,0 +1,353 @@
+{
+ "claim_id": "SYN-CLAIM-802",
+ "extract": {
+  "claim_id": "SYN-CLAIM-802",
+  "source": "rule",
+  "llm_tried": false,
+  "llm": null,
+  "port": "SARTA",
+  "port_source": "sof",
+  "port_tz": "Asia/Riyadh",
+  "claim_lines": [
+   {
+    "line_no": 1,
+    "start": "2025-10-22T03:21:00+09:00",
+    "end": "2025-10-22T07:28:00+09:00",
+    "description": "At anchorage - berth occupied",
+    "counted_ratio": 1.0,
+    "hours": 4.12,
+    "hours_counted": 4.12,
+    "quote": "1 21.10.25 2121 22.10.25 0128 At anchorage - berth occupied 4.12 100 4.12 4.12",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 2,
+    "start": "2025-10-22T07:28:00+09:00",
+    "end": "2025-10-22T13:13:00+09:00",
+    "description": "At anchorage - berth occupied",
+    "counted_ratio": 1.0,
+    "hours": 5.75,
+    "hours_counted": 5.75,
+    "quote": "2 22.10.25 0128 22.10.25 0713 At anchorage - berth occupied 5.75 100 5.75 9.87",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 3,
+    "start": "2025-10-22T13:13:00+09:00",
+    "end": "2025-10-22T14:47:00+09:00",
+    "description": "Shifting from anchorage to berth",
+    "counted_ratio": 0.0,
+    "hours": 1.57,
+    "hours_counted": 0.0,
+    "quote": "3 22.10.25 0713 22.10.25 0847 Shifting from anchorage to berth 1.57 0 0.00 9.87",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 4,
+    "start": "2025-10-22T14:47:00+09:00",
+    "end": "2025-10-22T17:37:00+09:00",
+    "description": "Connecting hoses",
+    "counted_ratio": 1.0,
+    "hours": 2.83,
+    "hours_counted": 2.83,
+    "quote": "4 22.10.25 0847 22.10.25 1137 Connecting hoses 2.83 100 2.83 12.70",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 5,
+    "start": "2025-10-22T17:37:00+09:00",
+    "end": "2025-10-22T18:18:00+09:00",
+    "description": "Alongside",
+    "counted_ratio": 1.0,
+    "hours": 0.68,
+    "hours_counted": 0.68,
+    "quote": "5 22.10.25 1137 22.10.25 1218 Alongside 0.68 100 0.68 13.38",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 6,
+    "start": "2025-10-22T18:18:00+09:00",
+    "end": "2025-10-22T22:33:00+09:00",
+    "description": "Loading",
+    "counted_ratio": 1.0,
+    "hours": 4.25,
+    "hours_counted": 4.25,
+    "quote": "6 22.10.25 1218 22.10.25 1633 Loading 4.25 100 4.25 17.63",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 7,
+    "start": "2025-10-22T22:33:00+09:00",
+    "end": "2025-10-23T00:53:00+09:00",
+    "description": "Stopped - high back pressure",
+    "counted_ratio": 1.0,
+    "hours": 2.33,
+    "hours_counted": 2.33,
+    "quote": "7 22.10.25 1633 22.10.25 1853 Stopped - high back pressure 2.33 100 2.33 19.97",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 8,
+    "start": "2025-10-23T00:53:00+09:00",
+    "end": "2025-10-23T04:15:00+09:00",
+    "description": "Loading",
+    "counted_ratio": 1.0,
+    "hours": 3.37,
+    "hours_counted": 3.37,
+    "quote": "8 22.10.25 1853 22.10.25 2215 Loading 3.37 100 3.37 23.33",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 9,
+    "start": "2025-10-23T04:15:00+09:00",
+    "end": "2025-10-23T07:34:00+09:00",
+    "description": "Stopped - strong winds",
+    "counted_ratio": 1.0,
+    "hours": 3.32,
+    "hours_counted": 3.32,
+    "quote": "9 22.10.25 2215 23.10.25 0134 Stopped - strong winds 3.32 100 3.32 26.65",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 10,
+    "start": "2025-10-23T07:34:00+09:00",
+    "end": "2025-10-23T15:02:00+09:00",
+    "description": "Loading",
+    "counted_ratio": 1.0,
+    "hours": 7.47,
+    "hours_counted": 7.47,
+    "quote": "10 23.10.25 0134 23.10.25 0902 Loading 7.47 100 7.47 34.12",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 11,
+    "start": "2025-10-23T15:02:00+09:00",
+    "end": "2025-10-23T22:38:00+09:00",
+    "description": "Loading",
+    "counted_ratio": 1.0,
+    "hours": 7.6,
+    "hours_counted": 7.6,
+    "quote": "11 23.10.25 0902 23.10.25 1638 Loading 7.60 100 7.60 41.72",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 12,
+    "start": "2025-10-23T22:38:00+09:00",
+    "end": "2025-10-23T23:51:00+09:00",
+    "description": "Disconnecting hoses",
+    "counted_ratio": 1.0,
+    "hours": 1.22,
+    "hours_counted": 1.22,
+    "quote": "12 23.10.25 1638 23.10.25 1751 Disconnecting hoses 1.22 100 1.22 42.93",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 13,
+    "start": "2025-10-23T23:51:00+09:00",
+    "end": "2025-10-24T00:43:00+09:00",
+    "description": "Awaiting cargo documents",
+    "counted_ratio": 1.0,
+    "hours": 0.87,
+    "hours_counted": 0.87,
+    "quote": "13 23.10.25 1751 23.10.25 1843 Awaiting cargo documents 0.87 100 0.87 43.80",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   }
+  ],
+  "claim_totals": {
+   "laytime_start": "2025-10-22T03:21:00+09:00",
+   "laytime_end": "2025-10-24T00:43:00+09:00",
+   "used_h": 43.8,
+   "allowance_h": 30.0,
+   "over_h": 13.8,
+   "billed_h": 13.8,
+   "rate_per_day_cents": 4350000,
+   "amount_cents": 2501250,
+   "amount_quote": {
+    "quote": "Demurrage: 0d 13h 48m @ USD 43,500.00 per day pro rata = USD 25,012.50",
+    "page": 2
+   },
+   "arith_mismatch": false,
+   "evidence": {
+    "rate_per_day_cents": {
+     "quote": "Rate of demurrage: USD 43,500.00 per day pro rata",
+     "page": 2
+    },
+    "allowance_h": {
+     "quote": "Laytime allowed for loading: 30 running hours",
+     "page": 2
+    },
+    "used_h": {
+     "quote": "Total laytime used: 1d 19h 48m Laytime allowed: 1d 06h 00m",
+     "page": 2
+    },
+    "over_h": {
+     "quote": "Time on demurrage: 0d 13h 48m",
+     "page": 2
+    },
+    "billed_h": {
+     "quote": "Demurrage: 0d 13h 48m @ USD 43,500.00 per day pro rata = USD 25,012.50",
+     "page": 2
+    },
+    "amount_cents": {
+     "quote": "Demurrage: 0d 13h 48m @ USD 43,500.00 per day pro rata = USD 25,012.50",
+     "page": 2
+    },
+    "laytime_start": {
+     "quote": "1 21.10.25 2121 22.10.25 0128 At anchorage - berth occupied 4.12 100 4.12 4.12",
+     "page": 2
+    },
+    "laytime_end": {
+     "quote": "13 23.10.25 1751 23.10.25 1843 Awaiting cargo documents 0.87 100 0.87 43.80",
+     "page": 2
+    }
+   }
+  },
+  "checks": {
+   "lines_ok": true,
+   "continuity_ok": true,
+   "required_ok": true,
+   "totals_ok": true
+  },
+  "rule_checks": {
+   "lines_ok": true,
+   "continuity_ok": true,
+   "required_ok": true,
+   "totals_ok": true
+  },
+  "review": [],
+  "form": {
+   "id": "F0004",
+   "score": 1.0,
+   "candidates": [
+    [
+     "F0004",
+     1.0
+    ],
+    [
+     "F0001",
+     0.16
+    ],
+    [
+     "F0002",
+     0.16
+    ]
+   ],
+   "memory_used": []
+  }
+ },
+ "reconcile": {
+  "claim_id": "SYN-CLAIM-802",
+  "status": "ERROR",
+  "error": "PipelineBlocked",
+  "pipeline": {
+   "blockers": [
+    "SOF not found"
+   ],
+   "warnings": [],
+   "extract_review": [],
+   "source": "rule"
+  }
+ },
+ "pipeline": {
+  "blockers": [
+   "SOF not found"
+  ],
+  "warnings": [],
+  "extract_review": [],
+  "source": "rule"
+ },
+ "opinion": {
+  "claim_id": "SYN-CLAIM-802",
+  "status": "ERROR",
+  "port": null,
+  "operation": null,
+  "error": "PipelineBlocked",
+  "issues": [],
+  "needs_human": [
+   "자동 검토에 실패해 처음부터 사람이 검토해야 합니다.",
+   "자동 대조 불가: SOF not found"
+  ],
+  "nego_points": [],
+  "under_claims": []
+ },
+ "opinion_md": "# 체선료 청구 검토 의견서 초안: SYN-CLAIM-802\n\n> **내부 검토용 초안입니다.** 법률 자문이 아닙니다. 지급 승인이 아닙니다. 최종 결정은 담당자가 합니다.\n\n- 항구·작업: 미상 / 미상\n\n## 1. 결론 요약\n\n자동 검토에 실패했습니다(PipelineBlocked). 이 청구는 처음부터 사람이 검토해야 합니다.\n\n- 자동 대조 불가: SOF not found\n",
+ "claim_input": null,
+ "synthetic": true,
+ "vessel": "SYN BLUE HERON",
+ "owner": "SYN Meridian Tankers Inc.",
+ "sof_ref": "SYN-SOF-802",
+ "cp_terms": {
+  "cp_form": "ASBATANKVOY 2025",
+  "laytime_terms": "SHINC, 비가역(선적·양하 따로)",
+  "laytime_load_h": 30.0,
+  "laytime_discharge_h": null,
+  "demurrage_rate_per_day": 43500.0,
+  "currency": "USD",
+  "nor_notice_h": 6,
+  "anchorage_to_berth_counts": false,
+  "berth_shift_counts": true,
+  "bad_weather_half": true,
+  "half_rate_events": "화재·폭발·폭풍·파업·직장폐쇄·용선자/공급자/선적인/수하인 설비 고장 → 요율 1/2 (8조)",
+  "laytime_end_rule": "HOSES_OFF",
+  "load_laydays_from": "2025-10-20 00:00",
+  "load_laydays_to": "2025-10-22 16:00"
+ },
+ "scenarios": {
+  "|": {
+   "amount_cents": null,
+   "undisputed_cents": null,
+   "exposure_cents": null,
+   "recalculated_cents": null,
+   "claimed_cents": null,
+   "used_h": null,
+   "over_h": null,
+   "laytime_expiry": null,
+   "choices": {},
+   "per_item": [],
+   "notes": [
+    "대조 결과 없음: SOF not found"
+   ]
+  }
+ },
+ "items_real": [
+  {
+   "kind": "blocker",
+   "reason": "SOF not found"
+  }
+ ],
+ "received_at": "2025-10-31T10:12:00+09:00",
+ "documents": [
+  {
+   "kind": "invoice",
+   "name": "SYN-CLAIM-802.pdf",
+   "at": "2025-10-31T10:12:00+09:00",
+   "by": "선주 메일"
+  }
+ ]
+}

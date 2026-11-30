@@ -1,0 +1,1014 @@
+{
+ "claim_id": "SYN-CLAIM-614",
+ "extract": {
+  "claim_id": "SYN-CLAIM-614",
+  "source": "rule",
+  "llm_tried": false,
+  "llm": null,
+  "port": "KRUSN",
+  "port_source": "sof",
+  "port_tz": "Asia/Seoul",
+  "claim_lines": [
+   {
+    "line_no": 1,
+    "start": "2025-10-18T12:05:00+09:00",
+    "end": "2025-10-18T12:57:00+09:00",
+    "description": "Awaiting berth (NOR tendered)",
+    "counted_ratio": 1.0,
+    "hours": 0.87,
+    "hours_counted": 0.87,
+    "quote": "1 18.10.25 1205 18.10.25 1257 Awaiting berth (NOR tendered) 0.87 100 0.87 0.87",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 2,
+    "start": "2025-10-18T12:57:00+09:00",
+    "end": "2025-10-18T18:17:00+09:00",
+    "description": "At anchorage - awaiting berth",
+    "counted_ratio": 1.0,
+    "hours": 5.33,
+    "hours_counted": 5.33,
+    "quote": "2 18.10.25 1257 18.10.25 1817 At anchorage - awaiting berth 5.33 100 5.33 6.20",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 3,
+    "start": "2025-10-18T18:17:00+09:00",
+    "end": "2025-10-19T14:12:00+09:00",
+    "description": "At anchorage - awaiting berth",
+    "counted_ratio": 1.0,
+    "hours": 19.92,
+    "hours_counted": 19.92,
+    "quote": "3 18.10.25 1817 19.10.25 1412 At anchorage - awaiting berth 19.92 100 19.92 26.12",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 4,
+    "start": "2025-10-19T14:12:00+09:00",
+    "end": "2025-10-19T16:18:00+09:00",
+    "description": "Shifting from anchorage to berth",
+    "counted_ratio": 0.0,
+    "hours": 2.1,
+    "hours_counted": 0.0,
+    "quote": "4 19.10.25 1412 19.10.25 1618 Shifting from anchorage to berth 2.10 0 0.00 26.12",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 5,
+    "start": "2025-10-19T16:18:00+09:00",
+    "end": "2025-10-19T18:25:00+09:00",
+    "description": "Connecting hoses",
+    "counted_ratio": 1.0,
+    "hours": 2.12,
+    "hours_counted": 2.12,
+    "quote": "5 19.10.25 1618 19.10.25 1825 Connecting hoses 2.12 100 2.12 28.23",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 6,
+    "start": "2025-10-19T18:25:00+09:00",
+    "end": "2025-10-19T19:13:00+09:00",
+    "description": "Alongside",
+    "counted_ratio": 1.0,
+    "hours": 0.8,
+    "hours_counted": 0.8,
+    "quote": "6 19.10.25 1825 19.10.25 1913 Alongside 0.80 100 0.80 29.03",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 7,
+    "start": "2025-10-19T19:13:00+09:00",
+    "end": "2025-10-20T00:30:00+09:00",
+    "description": "Discharging",
+    "counted_ratio": 1.0,
+    "hours": 5.28,
+    "hours_counted": 5.28,
+    "quote": "7 19.10.25 1913 20.10.25 0030 Discharging 5.28 100 5.28 34.32",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 8,
+    "start": "2025-10-20T00:30:00+09:00",
+    "end": "2025-10-20T01:47:00+09:00",
+    "description": "Stopped - shore tank change",
+    "counted_ratio": 1.0,
+    "hours": 1.28,
+    "hours_counted": 1.28,
+    "quote": "8 20.10.25 0030 20.10.25 0147 Stopped - shore tank change 1.28 100 1.28 35.60",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 9,
+    "start": "2025-10-20T01:47:00+09:00",
+    "end": "2025-10-20T02:23:00+09:00",
+    "description": "Discharging",
+    "counted_ratio": 1.0,
+    "hours": 0.6,
+    "hours_counted": 0.6,
+    "quote": "9 20.10.25 0147 20.10.25 0223 Discharging 0.60 100 0.60 36.20",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 10,
+    "start": "2025-10-20T02:23:00+09:00",
+    "end": "2025-10-20T13:21:00+09:00",
+    "description": "Discharging",
+    "counted_ratio": 1.0,
+    "hours": 10.97,
+    "hours_counted": 10.97,
+    "quote": "10 20.10.25 0223 20.10.25 1321 Discharging 10.97 100 10.97 47.17",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 11,
+    "start": "2025-10-20T13:21:00+09:00",
+    "end": "2025-10-20T14:09:00+09:00",
+    "description": "Stopped - rain",
+    "counted_ratio": 1.0,
+    "hours": 0.8,
+    "hours_counted": 0.8,
+    "quote": "11 20.10.25 1321 20.10.25 1409 Stopped - rain 0.80 100 0.80 47.97",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 12,
+    "start": "2025-10-20T14:09:00+09:00",
+    "end": "2025-10-21T01:45:00+09:00",
+    "description": "Discharging",
+    "counted_ratio": 1.0,
+    "hours": 11.6,
+    "hours_counted": 11.6,
+    "quote": "12 20.10.25 1409 21.10.25 0145 Discharging 11.60 100 11.60 59.57",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   },
+   {
+    "line_no": 13,
+    "start": "2025-10-21T01:45:00+09:00",
+    "end": "2025-10-21T03:09:00+09:00",
+    "description": "Disconnecting hoses",
+    "counted_ratio": 1.0,
+    "hours": 1.4,
+    "hours_counted": 1.4,
+    "quote": "13 21.10.25 0145 21.10.25 0309 Disconnecting hoses 1.40 100 1.40 60.97",
+    "arith_mismatch": false,
+    "review": [],
+    "page": 2
+   }
+  ],
+  "claim_totals": {
+   "laytime_start": "2025-10-18T12:05:00+09:00",
+   "laytime_end": "2025-10-21T03:09:00+09:00",
+   "used_h": 60.9667,
+   "allowance_h": 30.0,
+   "over_h": 30.9667,
+   "billed_h": 30.9667,
+   "rate_per_day_cents": 4850000,
+   "amount_cents": 6257847,
+   "amount_quote": {
+    "quote": "Demurrage: 1d 06h 58m @ USD 48,500.00 per day pro rata = USD 62,578.47",
+    "page": 2
+   },
+   "arith_mismatch": false,
+   "evidence": {
+    "rate_per_day_cents": {
+     "quote": "Rate of demurrage: USD 48,500.00 per day pro rata",
+     "page": 2
+    },
+    "allowance_h": {
+     "quote": "Laytime allowed for discharging: 30 running hours",
+     "page": 2
+    },
+    "used_h": {
+     "quote": "Total laytime used: 2d 12h 58m Laytime allowed: 1d 06h 00m",
+     "page": 2
+    },
+    "over_h": {
+     "quote": "Time on demurrage: 1d 06h 58m",
+     "page": 2
+    },
+    "billed_h": {
+     "quote": "Demurrage: 1d 06h 58m @ USD 48,500.00 per day pro rata = USD 62,578.47",
+     "page": 2
+    },
+    "amount_cents": {
+     "quote": "Demurrage: 1d 06h 58m @ USD 48,500.00 per day pro rata = USD 62,578.47",
+     "page": 2
+    },
+    "laytime_start": {
+     "quote": "1 18.10.25 1205 18.10.25 1257 Awaiting berth (NOR tendered) 0.87 100 0.87 0.87",
+     "page": 2
+    },
+    "laytime_end": {
+     "quote": "13 21.10.25 0145 21.10.25 0309 Disconnecting hoses 1.40 100 1.40 60.97",
+     "page": 2
+    }
+   }
+  },
+  "checks": {
+   "lines_ok": true,
+   "continuity_ok": true,
+   "required_ok": true,
+   "totals_ok": true
+  },
+  "rule_checks": {
+   "lines_ok": true,
+   "continuity_ok": true,
+   "required_ok": true,
+   "totals_ok": true
+  },
+  "review": [
+   "ocr"
+  ],
+  "form": {
+   "id": "F0003",
+   "score": 0.66,
+   "candidates": [
+    [
+     "F0003",
+     0.66
+    ],
+    [
+     "F0004",
+     0.42
+    ],
+    [
+     "F0002",
+     0.16
+    ]
+   ],
+   "memory_used": []
+  }
+ },
+ "reconcile": {
+  "claim_id": "SYN-CLAIM-614",
+  "status": "NEEDS_REVIEW",
+  "claimed": {
+   "laytime_start": "2025-10-18T12:05:00+09:00",
+   "laytime_end": "2025-10-21T03:09:00+09:00",
+   "used_h": 60.97,
+   "over_h": 30.97,
+   "rate_per_day_cents": 4850000,
+   "amount_cents": 6257847
+  },
+  "recalculated": {
+   "laytime_start": "2025-10-18T18:17:00+09:00",
+   "start_basis": "NOR + 6시간",
+   "laytime_end": "2025-10-21T03:09:00+09:00",
+   "laytime_expiry": "2025-10-20T02:23:00+09:00",
+   "used_h": 54.77,
+   "over_h": 24.77,
+   "rate_per_day_cents": 4400000,
+   "amount_cents": 4540556
+  },
+  "total_diff_cents": 1717291,
+  "findings": [
+   {
+    "type": "START_BEFORE_NOR",
+    "line_nos": [
+     1,
+     2
+    ],
+    "hours_diff": 6.2,
+    "amount_impact_cents": 1252916,
+    "claimed": {
+     "laytime_start": "2025-10-18T12:05:00+09:00"
+    },
+    "correct": {
+     "laytime_start": "2025-10-18T18:17:00+09:00"
+    },
+    "slices": [
+     {
+      "start": "2025-10-18T12:05:00+09:00",
+      "end": "2025-10-18T12:57:00+09:00",
+      "claim_ratio": 1.0,
+      "correct_ratio": 0.0
+     },
+     {
+      "start": "2025-10-18T12:57:00+09:00",
+      "end": "2025-10-18T18:17:00+09:00",
+      "claim_ratio": 1.0,
+      "correct_ratio": 0.0
+     }
+    ],
+    "alternatives": [],
+    "depends_on": null,
+    "combined_impact_cents": null
+   },
+   {
+    "type": "RATE_ERROR",
+    "line_nos": [],
+    "hours_diff": 0.0,
+    "amount_impact_cents": 580625,
+    "claimed": {
+     "rate_per_day_cents": 4850000
+    },
+    "correct": {
+     "rate_per_day_cents": 4400000
+    },
+    "slices": [],
+    "alternatives": [],
+    "depends_on": null,
+    "combined_impact_cents": null
+   }
+  ],
+  "no_impact": [],
+  "unexplained": [],
+  "under_claims": [],
+  "breakdown": {
+   "explained_cents": 1833541,
+   "overlap_cents": -116250,
+   "unexplained_cents": 0
+  },
+  "nego_points": [
+   {
+    "doc_id": null,
+    "seq": 0,
+    "kind": "WAITING",
+    "start": "2025-10-18T12:57:00+09:00",
+    "end": "2025-10-19T14:12:00+09:00",
+    "hours": 25.25,
+    "hours_in_laytime": 19.92,
+    "reason": "awaiting berth",
+    "basis": "6조 NOR 뒤 선석 지연 — 2025판에는 이 예외 없음(법률회사 해설, 원문 미확인). 1977판도 reachable on arrival 조항이 살아 있으면 대부분 적용 안 됨",
+    "in_default": "산입",
+    "strength": "약",
+    "quote": "Anchored: 18.10.2025 1257 hrs",
+    "reduce_cents": 3651389
+   },
+   {
+    "doc_id": null,
+    "seq": 1,
+    "kind": "SHIFTING",
+    "start": "2025-10-19T14:12:00+09:00",
+    "end": "2025-10-19T16:18:00+09:00",
+    "hours": 2.1,
+    "hours_in_laytime": 2.1,
+    "reason": null,
+    "basis": "7조 정박지→선석 이동",
+    "in_default": "이미 뺌",
+    "strength": "강",
+    "quote": "Anchor aweigh: 19.10.2025 1412 hrs",
+    "reduce_cents": 0
+   }
+  ],
+  "pipeline": {
+   "blockers": [],
+   "warnings": [],
+   "extract_review": [
+    "ocr"
+   ],
+   "source": "rule"
+  }
+ },
+ "pipeline": {
+  "blockers": [],
+  "warnings": [],
+  "extract_review": [
+   "ocr"
+  ],
+  "source": "rule"
+ },
+ "opinion": {
+  "claim_id": "SYN-CLAIM-614",
+  "status": "NEEDS_REVIEW",
+  "port": "KRUSN",
+  "operation": "DISCHARGE",
+  "claimed": {
+   "laytime_start": "2025-10-18T12:05:00+09:00",
+   "laytime_end": "2025-10-21T03:09:00+09:00",
+   "used_h": 60.97,
+   "over_h": 30.97,
+   "rate_per_day_cents": 4850000,
+   "amount_cents": 6257847
+  },
+  "recalculated": {
+   "laytime_start": "2025-10-18T18:17:00+09:00",
+   "start_basis": "NOR + 6시간",
+   "laytime_end": "2025-10-21T03:09:00+09:00",
+   "laytime_expiry": "2025-10-20T02:23:00+09:00",
+   "used_h": 54.77,
+   "over_h": 24.77,
+   "rate_per_day_cents": 4400000,
+   "amount_cents": 4540556
+  },
+  "total_diff_cents": 1717291,
+  "breakdown": {
+   "explained_cents": 1833541,
+   "overlap_cents": -116250,
+   "unexplained_cents": 0
+  },
+  "issues": [
+   {
+    "type": "START_BEFORE_NOR",
+    "line_nos": [
+     1,
+     2
+    ],
+    "hours_diff": 6.2,
+    "amount_impact_cents": 1252916,
+    "claimed": {
+     "laytime_start": "2025-10-18T12:05:00+09:00"
+    },
+    "correct": {
+     "laytime_start": "2025-10-18T18:17:00+09:00"
+    },
+    "slices": [
+     {
+      "start": "2025-10-18T12:05:00+09:00",
+      "end": "2025-10-18T12:57:00+09:00",
+      "claim_ratio": 1.0,
+      "correct_ratio": 0.0
+     },
+     {
+      "start": "2025-10-18T12:57:00+09:00",
+      "end": "2025-10-18T18:17:00+09:00",
+      "claim_ratio": 1.0,
+      "correct_ratio": 0.0
+     }
+    ],
+    "alternatives": [],
+    "depends_on": null,
+    "combined_impact_cents": null,
+    "title": "NOR 전 도착·투묘 시각부터 기산",
+    "strength": "강",
+    "basis_clause": "ASBATANKVOY 6조: NOR 수령 6시간 뒤 또는 접안 완료 중 먼저 기산하며, 도착·투묘만으로는 기산하지 않음",
+    "edition_note": null,
+    "sof_quotes": [
+     "Vessel arrived on roads: 18.10.2025 1205 hrs",
+     "NOR tendered: 18.10.2025 1217 hrs",
+     "Anchored: 18.10.2025 1257 hrs"
+    ],
+    "caveats": [
+     "6조의 6시간은 NOR 수령부터 셉니다. 재계산은 SOF의 NOR 제출 시각을 쓰므로, 수령 시각이 다르면 기산과 금액이 달라질 수 있습니다."
+    ]
+   },
+   {
+    "type": "RATE_ERROR",
+    "line_nos": [],
+    "hours_diff": 0.0,
+    "amount_impact_cents": 580625,
+    "claimed": {
+     "rate_per_day_cents": 4850000
+    },
+    "correct": {
+     "rate_per_day_cents": 4400000
+    },
+    "slices": [],
+    "alternatives": [],
+    "depends_on": null,
+    "combined_impact_cents": null,
+    "title": "계약보다 높은 체선료 요율",
+    "strength": "강",
+    "basis_clause": "CP Part I 체선료 요율",
+    "edition_note": null,
+    "sof_quotes": [],
+    "caveats": []
+   }
+  ],
+  "no_impact": [],
+  "needs_human": [
+   "추출 확인 필요: ocr"
+  ],
+  "nego_points": [
+   {
+    "kind": "WAITING",
+    "start": "2025-10-18T12:57:00+09:00",
+    "end": "2025-10-19T14:12:00+09:00",
+    "hours_in_laytime": 19.92,
+    "reason": "awaiting berth",
+    "basis": "6조 NOR 뒤 선석 지연 — 2025판에는 이 예외 없음(법률회사 해설, 원문 미확인). 1977판도 reachable on arrival 조항이 살아 있으면 대부분 적용 안 됨",
+    "in_default": "산입",
+    "strength": "약",
+    "reduce_cents": 3651389,
+    "quote": "Anchored: 18.10.2025 1257 hrs"
+   }
+  ],
+  "under_claims": []
+ },
+ "opinion_md": "# 체선료 청구 검토 의견서 초안: SYN-CLAIM-614\n\n> **내부 검토용 초안입니다.** 법률 자문이 아닙니다. 지급 승인이 아닙니다. 최종 결정은 담당자가 합니다.\n\n- 항구·작업: KRUSN / DISCHARGE\n\n> 근거 문구는 공개 ASBATANKVOY 1977판(SCI 개정본) 기준입니다. 실제 계약의 판본과 Rider가 우선합니다.\n\n## 1. 결론 요약\n\n쟁점 2개를 찾았고 **사람 확인이 필요합니다.** 3장을 확인하기 전에는 재계산 금액을 역제안 금액으로 쓰지 마세요.\n\n| 항목 | 선주 청구 | 재계산 |\n|---|---|---|\n| 기산 | 2025-10-18 12:05 KST | 2025-10-18 18:17 KST |\n| 끝 | 2025-10-21 03:09 KST | 2025-10-21 03:09 KST |\n| 사용 시간 | 60.97시간 | 54.77시간 |\n| 체선 시간 | 30.97시간 | 24.77시간 |\n| 일 요율 | $48,500.00 | $44,000.00 |\n| 체선료 | $62,578.47 | $45,405.56 |\n\n**총 차이: $17,172.91**\n\n## 2. 쟁점\n\n오류별 금액은 그 오류 하나만 고쳤을 때 줄어드는 금액입니다. 오류끼리 겹치면 합계가 총 차이와 다를 수 있습니다.\n\n- 오류별 금액 합 $18,335.41 / 겹침 -$1,162.50 / 설명 안 된 차이 $0.00\n\n### 쟁점 1. NOR 전 도착·투묘 시각부터 기산 (강도: 강)\n\n- 대상: 줄 1, 2\n- 선주 계산: 기산 2025-10-18 12:05 KST\n- 바른 계산: 기산 2025-10-18 18:17 KST\n- 금액 영향: **$12,529.16** (시간 차이 6.20시간)\n- 근거: ASBATANKVOY 6조: NOR 수령 6시간 뒤 또는 접안 완료 중 먼저 기산하며, 도착·투묘만으로는 기산하지 않음\n- 유의: 6조의 6시간은 NOR 수령부터 셉니다. 재계산은 SOF의 NOR 제출 시각을 쓰므로, 수령 시각이 다르면 기산과 금액이 달라질 수 있습니다.\n- SOF 원문:\n  > Vessel arrived on roads: 18.10.2025 1205 hrs\n  > NOR tendered: 18.10.2025 1217 hrs\n  > Anchored: 18.10.2025 1257 hrs\n\n### 쟁점 2. 계약보다 높은 체선료 요율 (강도: 강)\n\n- 대상: 특정 줄 없음\n- 선주 계산: 일 요율 $48,500.00\n- 바른 계산: 일 요율 $44,000.00\n- 금액 영향: **$5,806.25** (시간 차이 0.00시간)\n- 근거: CP Part I 체선료 요율\n\n## 3. 사람이 확인할 것\n\n- 추출 확인 필요: ocr\n\n## 4. 협상 포인트 (청구 오류는 아니지만 다툴 수 있는 구간)\n\n구간끼리 겹칠 수 있어 금액을 더할 수 없습니다.\n\n- WAITING 구간 2025-10-18 12:57 KST~2025-10-19 14:12 KST (정박시간 안 19.92시간, 강도 약, 최대 $36,513.89): 6조 NOR 뒤 선석 지연 — 2025판에는 이 예외 없음(법률회사 해설, 원문 미확인). 1977판도 reachable on arrival 조항이 살아 있으면 대부분 적용 안 됨\n  > Anchored: 18.10.2025 1257 hrs\n",
+ "claim_input": {
+  "claim_id": "SYN-CLAIM-614",
+  "sof_id": "SYN-SOF-614",
+  "port": "KRUSN",
+  "port_tz": "Asia/Seoul",
+  "operation": "DISCHARGE",
+  "cp_terms": {
+   "cp_form": "ASBATANKVOY 2025",
+   "laytime_terms": "SHINC, 비가역(선적·양하 따로)",
+   "laytime_load_h": null,
+   "laytime_discharge_h": 30.0,
+   "demurrage_rate_per_day": 44000.0,
+   "currency": "USD",
+   "nor_notice_h": 6,
+   "anchorage_to_berth_counts": false,
+   "berth_shift_counts": true,
+   "bad_weather_half": true,
+   "half_rate_events": "화재·폭발·폭풍·파업·직장폐쇄·용선자/공급자/선적인/수하인 설비 고장 → 요율 1/2 (8조)",
+   "laytime_end_rule": "HOSES_OFF",
+   "laycan_from": "2025-10-17 00:00",
+   "laycan_to": "2025-10-19 16:00"
+  },
+  "claim_lines": [
+   {
+    "line_no": 1,
+    "start": "2025-10-18T12:05:00+09:00",
+    "end": "2025-10-18T12:57:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Awaiting berth (NOR tendered)",
+    "hours": 0.87,
+    "hours_counted": 0.87
+   },
+   {
+    "line_no": 2,
+    "start": "2025-10-18T12:57:00+09:00",
+    "end": "2025-10-18T18:17:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "At anchorage - awaiting berth",
+    "hours": 5.33,
+    "hours_counted": 5.33
+   },
+   {
+    "line_no": 3,
+    "start": "2025-10-18T18:17:00+09:00",
+    "end": "2025-10-19T14:12:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "At anchorage - awaiting berth",
+    "hours": 19.92,
+    "hours_counted": 19.92
+   },
+   {
+    "line_no": 4,
+    "start": "2025-10-19T14:12:00+09:00",
+    "end": "2025-10-19T16:18:00+09:00",
+    "counted_ratio": 0.0,
+    "description": "Shifting from anchorage to berth",
+    "hours": 2.1,
+    "hours_counted": 0.0
+   },
+   {
+    "line_no": 5,
+    "start": "2025-10-19T16:18:00+09:00",
+    "end": "2025-10-19T18:25:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Connecting hoses",
+    "hours": 2.12,
+    "hours_counted": 2.12
+   },
+   {
+    "line_no": 6,
+    "start": "2025-10-19T18:25:00+09:00",
+    "end": "2025-10-19T19:13:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Alongside",
+    "hours": 0.8,
+    "hours_counted": 0.8
+   },
+   {
+    "line_no": 7,
+    "start": "2025-10-19T19:13:00+09:00",
+    "end": "2025-10-20T00:30:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Discharging",
+    "hours": 5.28,
+    "hours_counted": 5.28
+   },
+   {
+    "line_no": 8,
+    "start": "2025-10-20T00:30:00+09:00",
+    "end": "2025-10-20T01:47:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Stopped - shore tank change",
+    "hours": 1.28,
+    "hours_counted": 1.28
+   },
+   {
+    "line_no": 9,
+    "start": "2025-10-20T01:47:00+09:00",
+    "end": "2025-10-20T02:23:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Discharging",
+    "hours": 0.6,
+    "hours_counted": 0.6
+   },
+   {
+    "line_no": 10,
+    "start": "2025-10-20T02:23:00+09:00",
+    "end": "2025-10-20T13:21:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Discharging",
+    "hours": 10.97,
+    "hours_counted": 10.97
+   },
+   {
+    "line_no": 11,
+    "start": "2025-10-20T13:21:00+09:00",
+    "end": "2025-10-20T14:09:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Stopped - rain",
+    "hours": 0.8,
+    "hours_counted": 0.8
+   },
+   {
+    "line_no": 12,
+    "start": "2025-10-20T14:09:00+09:00",
+    "end": "2025-10-21T01:45:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Discharging",
+    "hours": 11.6,
+    "hours_counted": 11.6
+   },
+   {
+    "line_no": 13,
+    "start": "2025-10-21T01:45:00+09:00",
+    "end": "2025-10-21T03:09:00+09:00",
+    "counted_ratio": 1.0,
+    "description": "Disconnecting hoses",
+    "hours": 1.4,
+    "hours_counted": 1.4
+   }
+  ],
+  "claim_totals": {
+   "laytime_start": "2025-10-18T12:05:00+09:00",
+   "laytime_end": "2025-10-21T03:09:00+09:00",
+   "rate_per_day_cents": 4850000,
+   "amount_cents": 6257847,
+   "used_h": 60.9667,
+   "allowance_h": 30.0,
+   "over_h": 30.9667,
+   "billed_h": 30.9667
+  }
+ },
+ "synthetic": true,
+ "vessel": "SYN NEPTUNE",
+ "owner": null,
+ "sof_ref": "SYN-SOF-614",
+ "cp_terms": {
+  "cp_form": "ASBATANKVOY 2025",
+  "laytime_terms": "SHINC, 비가역(선적·양하 따로)",
+  "laytime_load_h": null,
+  "laytime_discharge_h": 30.0,
+  "demurrage_rate_per_day": 44000.0,
+  "currency": "USD",
+  "nor_notice_h": 6,
+  "anchorage_to_berth_counts": false,
+  "berth_shift_counts": true,
+  "bad_weather_half": true,
+  "half_rate_events": "화재·폭발·폭풍·파업·직장폐쇄·용선자/공급자/선적인/수하인 설비 고장 → 요율 1/2 (8조)",
+  "laytime_end_rule": "HOSES_OFF",
+  "laycan_from": "2025-10-17 00:00",
+  "laycan_to": "2025-10-19 16:00"
+ },
+ "scenarios": {
+  "|": {
+   "amount_cents": 4540556,
+   "undisputed_cents": 889167,
+   "exposure_cents": 0,
+   "recalculated_cents": 4540556,
+   "claimed_cents": 6257847,
+   "used_h": 54.77,
+   "over_h": 24.77,
+   "laytime_expiry": "2025-10-20T02:23:00+09:00",
+   "choices": {
+    "concede": [],
+    "claim_nego": []
+   },
+   "per_item": [
+    {
+     "key": "START_BEFORE_NOR",
+     "amount_impact_cents_alone": 1136666
+    },
+    {
+     "key": "RATE_ERROR",
+     "amount_impact_cents_alone": 464375
+    },
+    {
+     "key": "#0",
+     "amount_impact_cents_alone": 3651389
+    }
+   ],
+   "notes": [
+    "per_item은 하나씩 따로 센 값 — 합하지 않는다"
+   ]
+  },
+  "|#0": {
+   "amount_cents": 889167,
+   "undisputed_cents": 889167,
+   "exposure_cents": 0,
+   "recalculated_cents": 4540556,
+   "claimed_cents": 6257847,
+   "used_h": 34.85,
+   "over_h": 4.85,
+   "laytime_expiry": "2025-10-20T22:18:00+09:00",
+   "choices": {
+    "concede": [],
+    "claim_nego": [
+     "#0"
+    ]
+   },
+   "per_item": [
+    {
+     "key": "START_BEFORE_NOR",
+     "amount_impact_cents_alone": 1136666
+    },
+    {
+     "key": "RATE_ERROR",
+     "amount_impact_cents_alone": 464375
+    },
+    {
+     "key": "#0",
+     "amount_impact_cents_alone": 3651389
+    }
+   ],
+   "notes": [
+    "per_item은 하나씩 따로 센 값 — 합하지 않는다"
+   ]
+  },
+  "RATE_ERROR|": {
+   "amount_cents": 5004931,
+   "undisputed_cents": 889167,
+   "exposure_cents": 0,
+   "recalculated_cents": 4540556,
+   "claimed_cents": 6257847,
+   "used_h": 54.77,
+   "over_h": 24.77,
+   "laytime_expiry": "2025-10-20T02:23:00+09:00",
+   "choices": {
+    "concede": [
+     "RATE_ERROR"
+    ],
+    "claim_nego": []
+   },
+   "per_item": [
+    {
+     "key": "START_BEFORE_NOR",
+     "amount_impact_cents_alone": 1136666
+    },
+    {
+     "key": "RATE_ERROR",
+     "amount_impact_cents_alone": 464375
+    },
+    {
+     "key": "#0",
+     "amount_impact_cents_alone": 3651389
+    }
+   ],
+   "notes": [
+    "per_item은 하나씩 따로 센 값 — 합하지 않는다"
+   ]
+  },
+  "RATE_ERROR|#0": {
+   "amount_cents": 980104,
+   "undisputed_cents": 889167,
+   "exposure_cents": 0,
+   "recalculated_cents": 4540556,
+   "claimed_cents": 6257847,
+   "used_h": 34.85,
+   "over_h": 4.85,
+   "laytime_expiry": "2025-10-20T22:18:00+09:00",
+   "choices": {
+    "concede": [
+     "RATE_ERROR"
+    ],
+    "claim_nego": [
+     "#0"
+    ]
+   },
+   "per_item": [
+    {
+     "key": "START_BEFORE_NOR",
+     "amount_impact_cents_alone": 1136666
+    },
+    {
+     "key": "RATE_ERROR",
+     "amount_impact_cents_alone": 464375
+    },
+    {
+     "key": "#0",
+     "amount_impact_cents_alone": 3651389
+    }
+   ],
+   "notes": [
+    "per_item은 하나씩 따로 센 값 — 합하지 않는다"
+   ]
+  },
+  "START_BEFORE_NOR|": {
+   "amount_cents": 5677222,
+   "undisputed_cents": 889167,
+   "exposure_cents": 0,
+   "recalculated_cents": 4540556,
+   "claimed_cents": 6257847,
+   "used_h": 60.97,
+   "over_h": 30.97,
+   "laytime_expiry": "2025-10-19T20:11:00+09:00",
+   "choices": {
+    "concede": [
+     "START_BEFORE_NOR"
+    ],
+    "claim_nego": []
+   },
+   "per_item": [
+    {
+     "key": "START_BEFORE_NOR",
+     "amount_impact_cents_alone": 1136666
+    },
+    {
+     "key": "RATE_ERROR",
+     "amount_impact_cents_alone": 464375
+    },
+    {
+     "key": "#0",
+     "amount_impact_cents_alone": 3651389
+    }
+   ],
+   "notes": [
+    "per_item은 하나씩 따로 센 값 — 합하지 않는다"
+   ]
+  },
+  "START_BEFORE_NOR|#0": {
+   "amount_cents": 1048056,
+   "undisputed_cents": 889167,
+   "exposure_cents": 0,
+   "recalculated_cents": 4540556,
+   "claimed_cents": 6257847,
+   "used_h": 35.72,
+   "over_h": 5.72,
+   "laytime_expiry": "2025-10-20T21:26:00+09:00",
+   "choices": {
+    "concede": [
+     "START_BEFORE_NOR"
+    ],
+    "claim_nego": [
+     "#0"
+    ]
+   },
+   "per_item": [
+    {
+     "key": "START_BEFORE_NOR",
+     "amount_impact_cents_alone": 1136666
+    },
+    {
+     "key": "RATE_ERROR",
+     "amount_impact_cents_alone": 464375
+    },
+    {
+     "key": "#0",
+     "amount_impact_cents_alone": 3651389
+    }
+   ],
+   "notes": [
+    "per_item은 하나씩 따로 센 값 — 합하지 않는다"
+   ]
+  },
+  "RATE_ERROR,START_BEFORE_NOR|": {
+   "amount_cents": 6257847,
+   "undisputed_cents": 889167,
+   "exposure_cents": 0,
+   "recalculated_cents": 4540556,
+   "claimed_cents": 6257847,
+   "used_h": 60.97,
+   "over_h": 30.97,
+   "laytime_expiry": "2025-10-19T20:11:00+09:00",
+   "choices": {
+    "concede": [
+     "RATE_ERROR",
+     "START_BEFORE_NOR"
+    ],
+    "claim_nego": []
+   },
+   "per_item": [
+    {
+     "key": "START_BEFORE_NOR",
+     "amount_impact_cents_alone": 1136666
+    },
+    {
+     "key": "RATE_ERROR",
+     "amount_impact_cents_alone": 464375
+    },
+    {
+     "key": "#0",
+     "amount_impact_cents_alone": 3651389
+    }
+   ],
+   "notes": [
+    "per_item은 하나씩 따로 센 값 — 합하지 않는다"
+   ]
+  },
+  "RATE_ERROR,START_BEFORE_NOR|#0": {
+   "amount_cents": 1155243,
+   "undisputed_cents": 889167,
+   "exposure_cents": 0,
+   "recalculated_cents": 4540556,
+   "claimed_cents": 6257847,
+   "used_h": 35.72,
+   "over_h": 5.72,
+   "laytime_expiry": "2025-10-20T21:26:00+09:00",
+   "choices": {
+    "concede": [
+     "RATE_ERROR",
+     "START_BEFORE_NOR"
+    ],
+    "claim_nego": [
+     "#0"
+    ]
+   },
+   "per_item": [
+    {
+     "key": "START_BEFORE_NOR",
+     "amount_impact_cents_alone": 1136666
+    },
+    {
+     "key": "RATE_ERROR",
+     "amount_impact_cents_alone": 464375
+    },
+    {
+     "key": "#0",
+     "amount_impact_cents_alone": 3651389
+    }
+   ],
+   "notes": [
+    "per_item은 하나씩 따로 센 값 — 합하지 않는다"
+   ]
+  }
+ },
+ "items_real": [
+  {
+   "kind": "extract",
+   "reason": "ocr"
+  },
+  {
+   "kind": "finding",
+   "reason": "START_BEFORE_NOR",
+   "amount_impact_cents": 1252916
+  },
+  {
+   "kind": "finding",
+   "reason": "RATE_ERROR",
+   "amount_impact_cents": 580625
+  }
+ ],
+ "received_at": "2025-10-26T10:12:00+09:00",
+ "documents": [
+  {
+   "kind": "invoice",
+   "name": "SYN-CLAIM-614.pdf",
+   "at": "2025-10-26T10:12:00+09:00",
+   "by": "선주 메일"
+  },
+  {
+   "kind": "sof",
+   "name": "SYN-SOF-614.pdf",
+   "at": "2025-10-26T10:12:00+09:00",
+   "by": "항만 대리점"
+  }
+ ],
+ "seed_edits": [
+  {
+   "op": "confirm",
+   "reason": "ocr",
+   "by": "지불 담당 E",
+   "at": "2025-10-28T11:20:00+09:00"
+  },
+  {
+   "op": "set_line",
+   "id": "e2",
+   "field": "description",
+   "from": "At anchorage",
+   "to": "At anchorage - awaiting berth (checked)",
+   "reason": "SOF 대조",
+   "by": "지불 담당 E",
+   "at": "2025-10-28T11:24:00+09:00"
+  },
+  {
+   "op": "set_line",
+   "id": "e3",
+   "field": "counted_ratio",
+   "to": 0.7,
+   "by": "지불 담당 E",
+   "at": "2025-10-28T11:26:00+09:00"
+  }
+ ]
+}
