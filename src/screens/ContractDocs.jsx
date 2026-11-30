@@ -7,18 +7,12 @@ import { KIND, vesselOf } from '../lib/contract.js'
 import { Panel, Screen, Stats, St } from '../ui/kit.jsx'
 import './contract.css'
 
-// 예외 문서는 그 자리에서 정리한다: 지우기, 또는 지우고 다시 올리기(중복 등록은 지우기만)
-function Status({ r, view, onRetry }) {
+// 예외 문서는 그 자리에서 정리한다: 삭제, 또는 삭제하고 다시 올리기(중복 등록은 삭제만). 동작 버튼은 정상 문서와 같은 마지막 칸에
+function Status({ r, view }) {
   if (r.status === 'extracting') return <St tone="live">추출 중</St>
   if (r.status === 'error' || r.error) {
     return (
-      <span className="ct-err">
-        <St tone="bad">{ERROR[r.error]}</St>
-        <span className="ct-err-acts">
-          {r.error !== 'duplicate' && <Button size="small" variant="minimal" icon="refresh" text="다시 올리기" onClick={(e) => { e.stopPropagation(); onRetry(r) }} />}
-          <Button size="small" variant="minimal" icon="trash" text="지우기" onClick={(e) => { e.stopPropagation(); removeReg(r.no) }} />
-        </span>
-      </span>
+      <St tone="bad">{ERROR[r.error]}</St>
     )
   }
   const n = view ? leftFor(view, r.docId) : 0
@@ -51,7 +45,7 @@ export default function ContractDocs() {
           { label: '등록 문서', value: s.regs.length },
           { label: '추출 중', value: s.regs.filter((r) => r.status === 'extracting').length, tone: 'accent' },
           { label: '검토 필수 남음', value: views.reduce((n, v) => n + v.left.length, 0), sub: `${views.filter((v) => v.left.length).length}척`, tone: 'amber' },
-          { label: '예외', value: errCount, sub: '다시 넣거나 지우기', tone: 'red' },
+          { label: '예외', value: errCount, sub: '다시 올리거나 삭제', tone: 'red' },
         ]} />
         <div className="ct-reg">
           <Panel code="UPLOAD" title="파일 올리기" desc="C/P · 매매 확인서 · recap 파일 (PDF, 스캔 PDF, docx, eml, txt)" pad>
@@ -60,7 +54,7 @@ export default function ContractDocs() {
               onDrop={(e) => { e.preventDefault(); files(e.dataTransfer.files) }}>
               <input ref={fileRef} type="file" multiple accept=".pdf,.docx,.eml,.txt" className="ct-file" onChange={(e) => { files(e.target.files); e.target.value = '' }} />
               <Icon icon="cloud-upload" size={20} />
-              <span>파일을 끌어다 놓거나 눌러서 고르기</span>
+              <span>파일을 끌어다 놓거나 눌러서 선택</span>
               <span className="faint tiny">여러 개를 한 번에 올릴 수 있습니다</span>
             </label>
           </Panel>
@@ -68,7 +62,7 @@ export default function ContractDocs() {
             <TextArea inputRef={pasteRef} className="ct-paste" fill rows={5} value={text} onChange={(e) => setText(e.target.value)} aria-label="메일 본문"
               placeholder={'메일 제목과 본문을 그대로 붙여 넣습니다.\n예) Fixture recap - SYN BELLATRIX / Demurrage USD 42,100 PDPR ...'} />
             <div className="ct-paste-foot">
-              <span className="faint tiny">첫 줄을 문서 이름으로 씁니다</span>
+              <span className="faint tiny">첫 줄을 문서명으로 사용합니다</span>
               <Button intent="primary" icon="add" text="붙여 넣은 메일 등록" disabled={!text.trim()} onClick={paste} />
             </div>
           </Panel>
@@ -76,7 +70,7 @@ export default function ContractDocs() {
         <Panel code="DOCS" title="등록 문서" desc={`${s.regs.length}건, 최근 등록 순. 추출이 끝난 문서를 누르면 추출값 검토로 갑니다`}
           actions={<Checkbox className="ct-check" checked={onlyErr} disabled={!errCount && !onlyErr} onChange={(e) => setOnlyErr(e.currentTarget.checked)} label={`예외만 보기 (${errCount})`} />}>
           <table className="dt ct-docs">
-            <thead><tr><th>문서 번호</th><th>종류</th><th>연결된 선박</th><th>형태</th><th>등록</th><th>추출 상태</th><th aria-label="지우기" /></tr></thead>
+            <thead><tr><th>문서 번호</th><th>종류</th><th>연결된 선박</th><th>파일 형식</th><th>등록</th><th>추출 상태</th><th aria-label="동작" /></tr></thead>
             <tbody>
               {!regs.length && <tr><td colSpan={7} className="faint">{onlyErr ? '예외 문서가 없습니다.' : '등록된 문서가 없습니다.'}</td></tr>}
               {regs.map((r) => {
@@ -90,9 +84,11 @@ export default function ContractDocs() {
                     <td>{doc && vesselOf(doc) ? vesselOf(doc) : <span className="faint">—</span>}</td>
                     <td>{FORM[r.form]}</td>
                     <td><div className="num">{r.at.slice(5, 16)}</div><div className="faint tiny">{r.by}</div></td>
-                    <td><Status r={r} view={view} onRetry={retry} /></td>
+                    <td><Status r={r} view={view} /></td>
                     <td className="ct-del">
-                      {r.status === 'done' && !r.error && <Button size="small" variant="minimal" icon="trash" aria-label={`${r.docId ?? r.name} 지우기`} title="등록 지우기" onClick={(e) => { e.stopPropagation(); setDel(r) }} />}
+                      {(r.status === 'error' || r.error) && r.error !== 'duplicate' && <Button size="small" variant="minimal" icon="refresh" text="다시 올리기" onClick={(e) => { e.stopPropagation(); retry(r) }} />}
+                      {(r.status === 'error' || r.error) && <Button size="small" variant="minimal" icon="trash" text="삭제" aria-label={`${r.docId ?? r.name} 삭제`} onClick={(e) => { e.stopPropagation(); removeReg(r.no) }} />}
+                      {r.status === 'done' && !r.error && <Button size="small" variant="minimal" icon="trash" text="삭제" aria-label={`${r.docId ?? r.name} 삭제`} title="등록 삭제" onClick={(e) => { e.stopPropagation(); setDel(r) }} />}
                     </td>
                   </tr>
                 )
@@ -101,9 +97,9 @@ export default function ContractDocs() {
           </table>
         </Panel>
       </div>
-      <Alert isOpen={!!del} intent="danger" icon="trash" confirmButtonText="지우기" cancelButtonText="취소" canEscapeKeyCancel canOutsideClickCancel
+      <Alert isOpen={!!del} intent="danger" icon="trash" confirmButtonText="삭제" cancelButtonText="취소" canEscapeKeyCancel canOutsideClickCancel
         onConfirm={() => { removeReg(del.no); setDel(null) }} onCancel={() => setDel(null)}>
-        {del && <p><span className="num">{del.docId}</span>({del.name})의 등록을 지웁니다. 이 문서에서 나온 값이 추출값 검토에서 빠지고, 이 선박의 검토 기록도 처음으로 돌아갑니다.</p>}
+        {del && <p><span className="num">{del.docId}</span>({del.name})의 등록을 삭제합니다. 이 문서에서 나온 값이 추출값 검토에서 빠지고, 이 선박의 검토 기록도 처음으로 돌아갑니다.</p>}
       </Alert>
     </Screen>
   )

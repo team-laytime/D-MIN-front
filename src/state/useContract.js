@@ -31,7 +31,8 @@ const SEED = [
   ['SYN-SC-304', 'pdf', 'SYN-SC-304.pdf', '11-07 09:06'],
   ['SYN-CP-307', 'pdf', 'SYN-CP-307.pdf', '11-07 09:12'],
   ['SYN-SC-306', 'pdf', 'SYN-SC-306.pdf', '11-07 09:13'],
-  ['SYN-CP-315', 'scan', 'SYN-CP-315.pdf', '11-08 09:20'], // OCR로 선박명을 못 읽음 → 선박명 판독 실패
+  ['SYN-CP-315', 'scan', 'SYN-CP-315.pdf', '11-08 09:20'], // 스캔 C/P(SYN PROCYON): 체선료율을 두 OCR 엔진이 다르게 읽음 → 「두 엔진 값 다름」
+  [null, 'scan', 'scan_0602.pdf', '11-08 09:22', 'vessel'], // 선박명 판독 실패 예시(315가 선박명을 읽게 되어 옮김)
   [null, 'eml', 'Fwd_ 선적 일정 문의.eml', '11-08 09:24', 'kind'],
   [null, 'scan', 'scan_0413.pdf', '11-08 09:25', 'empty'],
   [null, 'pdf', 'SYN-CP-301.pdf', '11-08 09:31', 'duplicate'],
@@ -105,8 +106,8 @@ export function review(dealKey, field, by, value, from) {
   set({ reviews: { ...state.reviews, [`${dealKey}:${field}`]: { by, at: clock().slice(0, 16), ...(value !== undefined ? { value } : {}), ...(from ? { from } : {}) } } })
 }
 /**
- * 양식이 틀림: 이 문서를 새 양식으로('new') 또는 다른 양식(F3 등)으로. 파서 기록 꼴 {doc, field: '_form', action: 'set', new: 'new' | 'F3'}(파서는 이 둘만 받음).
- * 양식 기억은 다음 추출 때 edits.jsonl로 다시 만들어진다 — 화면 값은 그때 바뀐다. 되돌리기도 기록 한 줄(처음 맞춘 양식 · 못 맞췄으면 'new'를 다시 고름).
+ * 양식이 틀림: 이 문서를 새 양식으로('new') 또는 다른 양식(F3 등)으로. 파서 기록 꼴 {doc, field: '_form', action: 'set', new: 'new' | 'F3' | 'auto'}.
+ * 양식 기억은 다음 추출 때 edits.jsonl로 다시 만들어진다 — 화면 값은 그때 바뀐다. 되돌리기는 'auto'(고른 양식을 지우고 지문으로 다시 맞춤, D-MIN-contract #21).
  */
 export function chooseForm(docId, choice, by) {
   set({ forms: { ...state.forms, [docId]: { choice, by, at: clock().slice(0, 16) } } })

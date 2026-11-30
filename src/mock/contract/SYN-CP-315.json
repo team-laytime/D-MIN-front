@@ -15,21 +15,58 @@
     "reviewed_by": null,
     "boxes": [
      [
-      0.3591,
-      0.0792,
-      0.5647,
-      0.1044
+      0.3569,
+      0.0781,
+      0.704,
+      0.1032
      ]
     ],
-    "ocr_conf": 0.854,
+    "ocr_conf": 0.916,
     "unread": false
    },
-   "checks": []
+   "checks": [
+    {
+     "name": "two_engines",
+     "ok": true,
+     "detail": null
+    }
+   ]
   },
   "vessel_name": {
-   "value": null,
-   "evidence": null,
-   "checks": []
+   "value": "SYN PROCYON",
+   "evidence": {
+    "doc_id": "SYN-CP-315",
+    "page": 1,
+    "section": "part1",
+    "quote": "between SYN Salalah Coast Product Carriers Ltd. (Registered Owner), as owner of the MT SYN PROCYON, and Hanbit Refining Co., Ltd. (SYNTHETIC), as charterer",
+    "confidence": 0.63,
+    "method": "rule",
+    "ocr": true,
+    "reviewed_by": null,
+    "boxes": [
+     [
+      0.1107,
+      0.1256,
+      0.9398,
+      0.1688
+     ],
+     [
+      0.6301,
+      0.1301,
+      0.903,
+      0.1556
+     ]
+    ],
+    "ocr_conf": 0.072,
+    "unread": false
+   },
+   "checks": [
+    {
+     "name": "two_engines",
+     "ok": null,
+     "detail": "tesseract: 값 없음"
+    }
+   ]
   },
   "imo": {
    "value": "1007110",
@@ -37,25 +74,30 @@
     "doc_id": "SYN-CP-315",
     "page": 1,
     "section": "part1",
-    "quote": "IMO ee: 1007110",
+    "quote": "IMO no.: 1007110",
     "confidence": 0.63,
     "method": "rule",
     "ocr": true,
     "reviewed_by": null,
     "boxes": [
      [
-      0.1056,
-      0.216,
+      0.1284,
+      0.2172,
       0.2506,
-      0.2339
+      0.2336
      ]
     ],
-    "ocr_conf": 0.632,
+    "ocr_conf": 0.469,
     "unread": false
    },
    "checks": [
     {
      "name": "imo_check_digit",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "two_engines",
      "ok": true,
      "detail": null
     }
@@ -67,20 +109,13 @@
     "doc_id": "SYN-CP-315",
     "page": 1,
     "section": "part1",
-    "quote": "Sameer deadweight 46.900 mnecerx tows",
-    "confidence": 0.504,
+    "quote": "Summer deadweight: 46,900 metric tons",
+    "confidence": 0.63,
     "method": "rule",
     "ocr": true,
     "reviewed_by": null,
-    "boxes": [
-     [
-      0.1312,
-      0.2887,
-      0.399,
-      0.3137
-     ]
-    ],
-    "ocr_conf": 0.727,
+    "boxes": null,
+    "ocr_conf": null,
     "unread": false
    },
    "checks": [
@@ -88,18 +123,85 @@
      "name": "range",
      "ok": true,
      "detail": null
+    },
+    {
+     "name": "two_engines",
+     "ok": null,
+     "detail": "tesseract: 값 없음"
     }
    ]
   },
   "owner": {
-   "value": null,
-   "evidence": null,
-   "checks": []
+   "value": "SYN Salalah Coast Product Carriers Ltd.",
+   "evidence": {
+    "doc_id": "SYN-CP-315",
+    "page": 1,
+    "section": "part1",
+    "quote": "between SYN Salalah Coast Product Carriers Ltd. (Registered Owner), as owner of the MT SYN PROCYON, and Hanbit Refining Co., Ltd. (SYNTHETIC), as charterer",
+    "confidence": 0.63,
+    "method": "rule",
+    "ocr": true,
+    "reviewed_by": null,
+    "boxes": [
+     [
+      0.1107,
+      0.1256,
+      0.9398,
+      0.1688
+     ],
+     [
+      0.6301,
+      0.1301,
+      0.903,
+      0.1556
+     ]
+    ],
+    "ocr_conf": 0.072,
+    "unread": false
+   },
+   "checks": [
+    {
+     "name": "two_engines",
+     "ok": null,
+     "detail": "tesseract: 값 없음"
+    }
+   ]
   },
   "charterer": {
-   "value": null,
-   "evidence": null,
-   "checks": []
+   "value": "Hanbit Refining Co., Ltd. (SYNTHETIC)",
+   "evidence": {
+    "doc_id": "SYN-CP-315",
+    "page": 1,
+    "section": "part1",
+    "quote": "between SYN Salalah Coast Product Carriers Ltd. (Registered Owner), as owner of the MT SYN PROCYON, and Hanbit Refining Co., Ltd. (SYNTHETIC), as charterer",
+    "confidence": 0.63,
+    "method": "rule",
+    "ocr": true,
+    "reviewed_by": null,
+    "boxes": [
+     [
+      0.1107,
+      0.1256,
+      0.9398,
+      0.1688
+     ],
+     [
+      0.6301,
+      0.1301,
+      0.903,
+      0.1556
+     ]
+    ],
+    "ocr_conf": 0.072,
+    "unread": false
+   },
+   "checks": [
+    {
+     "name": "two_engines",
+     "ok": null,
+     "detail": "tesseract: 값 없음"
+    }
+   ]
   },
   "laycan_from": {
    "value": null,
@@ -112,98 +214,183 @@
    "checks": []
   },
   "load_laydays_from": {
-   "value": null,
+   "value": "2025-11-17T00:00:00",
    "evidence": {
     "doc_id": "SYN-CP-315",
     "page": 1,
     "section": "part1",
-    "quote": "Commencing: 1$.11. 2025",
-    "confidence": 0.35,
+    "quote": "Commencing: 17.11.2025",
+    "confidence": 0.63,
     "method": "rule",
     "ocr": true,
     "reviewed_by": null,
-    "boxes": [
-     [
-      0.1045,
-      0.4701,
-      0.2792,
-      0.4902
-     ]
-    ],
+    "boxes": null,
     "ocr_conf": null,
-    "unread": true
+    "unread": false
    },
-   "checks": []
+   "checks": [
+    {
+     "name": "date_order",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "two_engines",
+     "ok": null,
+     "detail": "tesseract: 값 없음"
+    }
+   ]
   },
   "load_laydays_to": {
-   "value": null,
-   "evidence": null,
-   "checks": []
+   "value": "2025-11-19T16:00:00",
+   "evidence": {
+    "doc_id": "SYN-CP-315",
+    "page": 1,
+    "section": "part1",
+    "quote": "Cancelling: 19.11.2025",
+    "confidence": 0.63,
+    "method": "rule",
+    "ocr": true,
+    "reviewed_by": null,
+    "boxes": null,
+    "ocr_conf": null,
+    "unread": false
+   },
+   "checks": [
+    {
+     "name": "date_order",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "two_engines",
+     "ok": null,
+     "detail": "tesseract: 값 없음"
+    }
+   ]
   },
   "load_ports": {
-   "value": null,
-   "evidence": null,
-   "checks": []
+   "value": "OMDQM",
+   "evidence": {
+    "doc_id": "SYN-CP-315",
+    "page": 1,
+    "section": "part1",
+    "quote": "Load port(s), in Charterer's option: 1 SB Duqm, Sultanate of Oman",
+    "confidence": 0.63,
+    "method": "rule",
+    "ocr": true,
+    "reviewed_by": null,
+    "boxes": null,
+    "ocr_conf": null,
+    "unread": false
+   },
+   "checks": [
+    {
+     "name": "two_engines",
+     "ok": null,
+     "detail": "tesseract: 값 없음"
+    }
+   ]
   },
   "discharge_ports": {
-   "value": null,
-   "evidence": null,
-   "checks": []
+   "value": "KRUSN",
+   "evidence": {
+    "doc_id": "SYN-CP-315",
+    "page": 1,
+    "section": "part1",
+    "quote": "Discharge port(s), in Charterer's option: 1 SB Ulsan, Korea",
+    "confidence": 0.63,
+    "method": "rule",
+    "ocr": true,
+    "reviewed_by": null,
+    "boxes": [
+     [
+      0.5014,
+      0.564,
+      0.9052,
+      0.5941
+     ]
+    ],
+    "ocr_conf": 0.092,
+    "unread": false
+   },
+   "checks": [
+    {
+     "name": "two_engines",
+     "ok": null,
+     "detail": "tesseract: 값 없음"
+    }
+   ]
   },
   "cargo": {
-   "value": null,
-   "evidence": null,
-   "checks": []
+   "value": "UCO",
+   "evidence": {
+    "doc_id": "SYN-CP-315",
+    "page": 1,
+    "section": "part1",
+    "quote": "(ii) Description: Unconverted Oil",
+    "confidence": 0.63,
+    "method": "rule",
+    "ocr": true,
+    "reviewed_by": null,
+    "boxes": null,
+    "ocr_conf": null,
+    "unread": false
+   },
+   "checks": [
+    {
+     "name": "two_engines",
+     "ok": null,
+     "detail": "tesseract: 값 없음"
+    }
+   ]
   },
   "cp_qty_t": {
-   "value": null,
-   "evidence": null,
-   "checks": []
+   "value": 34000.0,
+   "evidence": {
+    "doc_id": "SYN-CP-315",
+    "page": 1,
+    "section": "part1",
+    "quote": "(i) Quantity: 34,000 MT",
+    "confidence": 0.63,
+    "method": "rule",
+    "ocr": true,
+    "reviewed_by": null,
+    "boxes": null,
+    "ocr_conf": null,
+    "unread": false
+   },
+   "checks": [
+    {
+     "name": "qty_vs_dwt",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "range",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "two_engines",
+     "ok": null,
+     "detail": "tesseract: 값 없음"
+    }
+   ]
   },
   "laytime_total_h": {
-   "value": null,
+   "value": 60.0,
    "evidence": {
     "doc_id": "SYN-CP-315",
     "page": 1,
     "section": "part1",
-    "quote": "Total laytime @ remeing hours 60",
-    "confidence": 0.35,
+    "quote": "Total laytime in running hours: 60",
+    "confidence": 0.63,
     "method": "rule",
     "ocr": true,
     "reviewed_by": null,
-    "boxes": [
-     [
-      0.086,
-      0.7578,
-      0.3207,
-      0.7815
-     ]
-    ],
+    "boxes": null,
     "ocr_conf": null,
-    "unread": true
-   },
-   "checks": []
-  },
-  "demurrage_rate_per_day": {
-   "value": 21390.0,
-   "evidence": {
-    "doc_id": "SYN-CP-315",
-    "page": 1,
-    "section": "part1",
-    "quote": "Demerrage per day: 21 390 USD POFR",
-    "confidence": 0.504,
-    "method": "rule",
-    "ocr": true,
-    "reviewed_by": null,
-    "boxes": [
-     [
-      0.4878,
-      0.7748,
-      0.7549,
-      0.7964
-     ]
-    ],
-    "ocr_conf": 0.687,
     "unread": false
    },
    "checks": [
@@ -211,6 +398,46 @@
      "name": "range",
      "ok": true,
      "detail": null
+    },
+    {
+     "name": "two_engines",
+     "ok": null,
+     "detail": "tesseract: 값 없음"
+    }
+   ]
+  },
+  "demurrage_rate_per_day": {
+   "value": 21350.0,
+   "evidence": {
+    "doc_id": "SYN-CP-315",
+    "page": 1,
+    "section": "part1",
+    "quote": "Demurrage per day: 21,350 USD PDPR",
+    "confidence": 0.63,
+    "method": "rule",
+    "ocr": true,
+    "reviewed_by": null,
+    "boxes": [
+     [
+      0.5713,
+      0.776,
+      0.7549,
+      0.7964
+     ]
+    ],
+    "ocr_conf": 0.654,
+    "unread": false
+   },
+   "checks": [
+    {
+     "name": "range",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "two_engines",
+     "ok": false,
+     "detail": "tesseract: 21390.0"
     }
    ]
   },
@@ -260,17 +487,17 @@
     "doc_id": "SYN-CP-315",
     "page": 3,
     "section": "rider",
-    "quote": "Laytine and demurrage are suspended while the Vessel shifts between berths, and resume when the 1s all fast at the new berth.",
+    "quote": "Laytime and demurrage are suspended while the Vessel shifts between berths, and resume when she is all fast at the new berth.",
     "confidence": 0.56,
     "method": "rule",
     "ocr": true,
     "reviewed_by": null,
     "boxes": [
      [
-      0.3334,
+      0.4086,
       0.6094,
       0.9207,
-      0.6445
+      0.6435
      ],
      [
       0.0949,
@@ -282,7 +509,13 @@
     "ocr_conf": 0.53,
     "unread": false
    },
-   "checks": []
+   "checks": [
+    {
+     "name": "two_engines",
+     "ok": null,
+     "detail": "tesseract: 값 없음"
+    }
+   ]
   },
   "half_rate_events": {
    "value": "PORT_CONGESTION",
@@ -290,17 +523,17 @@
     "doc_id": "SYN-CP-315",
     "page": 5,
     "section": "rider",
-    "quote": "Claume 26 - Quewe at Termnal: Owners agree that hours on demurrage attributable to congestion of the port are to be mvoiced at half the Part demurrage rate",
+    "quote": "Owners agree that hours on demurrage attributable to congestion of the port are to be invoiced at half the Part I demurrage rate",
     "confidence": 0.56,
     "method": "rule",
     "ocr": true,
     "reviewed_by": null,
     "boxes": [
      [
-      0.099,
-      0.2147,
-      0.9295,
-      0.2548
+      0.3467,
+      0.2218,
+      0.929,
+      0.2551
      ],
      [
       0.0984,
@@ -309,10 +542,16 @@
       0.2593
      ]
     ],
-    "ocr_conf": 0.893,
+    "ocr_conf": 0.186,
     "unread": false
    },
-   "checks": []
+   "checks": [
+    {
+     "name": "two_engines",
+     "ok": true,
+     "detail": null
+    }
+   ]
   },
   "no_demurrage_events": {
    "value": null,
@@ -340,77 +579,83 @@
     "doc_id": "SYN-CP-315",
     "page": 1,
     "section": "part1",
-    "quote": "Demerrage per day: 21 390 USD POFR",
-    "confidence": 0.504,
+    "quote": "Demurrage per day: 21,350 USD PDPR",
+    "confidence": 0.63,
     "method": "rule",
     "ocr": true,
     "reviewed_by": null,
     "boxes": [
      [
-      0.4878,
-      0.7748,
+      0.5713,
+      0.776,
       0.7549,
       0.7964
      ]
     ],
-    "ocr_conf": 0.687,
+    "ocr_conf": 0.654,
     "unread": false
    },
-   "checks": []
+   "checks": [
+    {
+     "name": "two_engines",
+     "ok": true,
+     "detail": null
+    }
+   ]
   }
  },
  "review": [
   {
    "field": "vessel_name",
-   "reason": "필수 칸 없음"
-  },
-  {
-   "field": "charterer",
-   "reason": "필수 칸 없음"
-  },
-  {
-   "field": "load_ports",
-   "reason": "필수 칸 없음"
-  },
-  {
-   "field": "discharge_ports",
-   "reason": "필수 칸 없음"
-  },
-  {
-   "field": "cargo",
-   "reason": "필수 칸 없음"
-  },
-  {
-   "field": "cp_qty_t",
-   "reason": "필수 칸 없음"
-  },
-  {
-   "field": "laytime_total_h",
-   "reason": "OCR 못 읽음"
-  },
-  {
-   "field": "load_laydays_from",
-   "reason": "OCR 못 읽음"
-  },
-  {
-   "field": "load_laydays_to",
-   "reason": "필수 칸 없음"
-  },
-  {
-   "field": "cp_form",
-   "reason": "확신도 낮음(OCR 값, 0.63): 다른 엔진·recap·선박 표의 확인 없음"
+   "reason": "확신도 낮음(OCR 값, 0.63): 다른 엔진·recap·선박 표의 확인 없음(tesseract: 값 없음)"
   },
   {
    "field": "imo",
-   "reason": "확신도 낮음(OCR 값, 0.63): 다른 엔진·recap·선박 표의 확인 없음"
+   "reason": "OCR 신뢰도 낮음(0.47)"
   },
   {
    "field": "dwt",
-   "reason": "확신도 낮음(OCR 값, 0.50): 다른 엔진·recap·선박 표의 확인 없음"
+   "reason": "확신도 낮음(OCR 값, 0.63): 다른 엔진·recap·선박 표의 확인 없음(tesseract: 값 없음)"
+  },
+  {
+   "field": "owner",
+   "reason": "확신도 낮음(OCR 값, 0.63): 다른 엔진·recap·선박 표의 확인 없음(tesseract: 값 없음)"
+  },
+  {
+   "field": "charterer",
+   "reason": "확신도 낮음(OCR 값, 0.63): 다른 엔진·recap·선박 표의 확인 없음(tesseract: 값 없음)"
+  },
+  {
+   "field": "load_laydays_from",
+   "reason": "확신도 낮음(OCR 값, 0.63): 다른 엔진·recap·선박 표의 확인 없음(tesseract: 값 없음)"
+  },
+  {
+   "field": "load_laydays_to",
+   "reason": "확신도 낮음(OCR 값, 0.63): 다른 엔진·recap·선박 표의 확인 없음(tesseract: 값 없음)"
+  },
+  {
+   "field": "load_ports",
+   "reason": "확신도 낮음(OCR 값, 0.63): 다른 엔진·recap·선박 표의 확인 없음(tesseract: 값 없음)"
+  },
+  {
+   "field": "discharge_ports",
+   "reason": "확신도 낮음(OCR 값, 0.63): 다른 엔진·recap·선박 표의 확인 없음(tesseract: 값 없음)"
+  },
+  {
+   "field": "cargo",
+   "reason": "확신도 낮음(OCR 값, 0.63): 다른 엔진·recap·선박 표의 확인 없음(tesseract: 값 없음)"
+  },
+  {
+   "field": "cp_qty_t",
+   "reason": "확신도 낮음(OCR 값, 0.63): 다른 엔진·recap·선박 표의 확인 없음(tesseract: 값 없음)"
+  },
+  {
+   "field": "laytime_total_h",
+   "reason": "스캔본 계산 값(OCR, 0.63): 원본 쪽과 대조"
   },
   {
    "field": "demurrage_rate_per_day",
-   "reason": "스캔본 계산 값(OCR, 0.50): 원본 쪽과 대조"
+   "reason": "검사 실패(tesseract: 21390.0)"
   },
   {
    "field": "berth_shift_counts",
@@ -419,10 +664,6 @@
   {
    "field": "half_rate_events",
    "reason": "스캔본 계산 값(OCR, 0.56): 원본 쪽과 대조"
-  },
-  {
-   "field": "currency",
-   "reason": "확신도 낮음(OCR 값, 0.50): 다른 엔진·recap·선박 표의 확인 없음"
   }
  ],
  "layout": {
@@ -430,6 +671,10 @@
   "sections": {
    "part1": [
     1,
+    2
+   ],
+   "box_m": [
+    2,
     2
    ],
    "rider": [
@@ -441,22 +686,22 @@
  "run": {
   "llm": "qwen3:8b",
   "llm_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
-  "vision": null,
-  "vision_digest": null,
-  "ocr_engine": "tesseract",
-  "second_engine": null,
+  "vision": "qwen2.5vl:7b",
+  "vision_digest": "5ced39dfa4bac325dc183dd1e4febaa1c46b3ea28bce48896c8e69c1e79611cc",
+  "ocr_engine": "vision",
+  "second_engine": "tesseract",
   "vessels": false
  },
  "ocr_pages": [
   {
    "page": 1,
-   "conf_mean": 0.605,
-   "low_words": 0.419
+   "conf_mean": 0.585,
+   "low_words": 0.472
   },
   {
    "page": 2,
-   "conf_mean": 0.669,
-   "low_words": 0.337
+   "conf_mean": 0.528,
+   "low_words": 0.553
   },
   {
    "page": 3,
@@ -465,13 +710,13 @@
   },
   {
    "page": 4,
-   "conf_mean": 0.854,
-   "low_words": 0.097
+   "conf_mean": 0.853,
+   "low_words": 0.099
   },
   {
    "page": 5,
-   "conf_mean": 0.853,
-   "low_words": 0.107
+   "conf_mean": 0.844,
+   "low_words": 0.111
   }
  ]
 }

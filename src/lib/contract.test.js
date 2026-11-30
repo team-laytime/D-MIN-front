@@ -223,3 +223,13 @@ test('양식 기억 목업(파서 실제 출력): F1 칸은 표시만, F2 칸(�
   assert.deepEqual(ids, ['F1', 'F2'])
   assert.equal(formOf(load('SYN-CP-301')), null)   // 처음부터 등록된 문서는 양식 기억 전 추출
 })
+
+test('두 엔진 값 다름: 파서 교차 검사(two_engines ok false)는 검토 필수, 못 읽음(null)은 표시 안 함', () => {
+  // SYN-CP-315(파서 최신 출력): 체선료율을 비전 OCR은 21,350(원본과 같음), tesseract는 21,390으로 읽음
+  const rows = dealRows([load('SYN-CP-315')], dealOf('SYN-CP-315'))
+  const rate = row(rows, 'demurrage_rate_per_day')
+  assert.deepEqual([rate.value, rate.status, rate.reason], [21350, 'review', 'engines'])
+  assert.match(rate.note, /다른 엔진 tesseract: USD 21,390/)
+  // 두 번째 엔진이 값을 못 읽은 칸(ok null)은 OCR 판독 이유 그대로
+  assert.equal(row(rows, 'vessel_name').reason, 'ocr')
+})

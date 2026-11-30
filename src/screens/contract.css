@@ -24,7 +24,7 @@
 .ct-vessel.on { background: var(--accent-wash); color: var(--fg); box-shadow: inset 2px 0 0 var(--accent); }
 .ct-vessel-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; margin-right: auto; }
 .ct-vessel-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ct-check-at { margin-top: 2px; color: var(--amber); }
+.ct-check-at { margin-top: 2px; color: var(--amber); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ct-left { min-width: 22px; color: var(--amber); font-weight: 600; text-align: right; }
 .ct-check { margin: 0; }
 /* 칩은 팀 공통이 모노 글꼴이지만, 이 화면 칩은 한글이라 본문 글꼴로(DESIGN.md: 모노에 한글 금지) */
@@ -102,5 +102,13 @@
 }
 /* 맞춘 양식(양식 기억): 문서마다 한 줄 */
 .ct-forms { list-style: none; margin: 0; padding: 6px 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
-.ct-forms li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 26px; }
+.ct-forms li { display: grid; grid-template-columns: 170px minmax(0, 1fr) 240px; align-items: center; gap: 10px; min-height: 30px; }
+.ct-form-info { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-forms li > .bp6-button { justify-self: start; }
 .ct-form-doc { min-width: 150px; font-size: 12px; }
+/* 좁은 화면: 표만 옆으로 넘겨 「추출 · 검토 상태」 열이 잘리지 않게 */
+.ct-scroll { overflow-x: auto; }
+.ct-scroll > .ct-terms { min-width: 760px; }
+/* 상태 칩 폭을 맞춰 상태 열이 울퉁불퉁하지 않게 */
+.ct-rv .chip { min-width: 96px; justify-content: center; text-align: center; }
+.ct-del { white-space: nowrap; text-align: right; }

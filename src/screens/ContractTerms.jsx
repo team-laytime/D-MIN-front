@@ -34,8 +34,11 @@ const riderRange = (c) => { if (c.range) return span(c.range); const n = pageCou
 const checkHint = (c) => (c?.section === 'rider' && c.page ? `${c.boxM ? `Box M(${span(c.boxM)})과 ` : ''}특약 ${riderRange(c)}에 이 조항을 바꾸는 문장이 없는지 확인합니다.` : null)
 
 // 출처와 확인할 곳이 다른 행(임시 값 · 양식 기본값): 실제로 볼 문서
+// 한 줄에 들어가게 짧게(종류는 문서 번호로 알 수 있어 뺀다). 전체 문구는 checkTitle(마우스를 올리면)
+const checkText = (c) => `${c.doc_id}${c.scan ? ' 스캔' : ''}${c.boxM ? ` · Box M ${span(c.boxM)}` : ''}${c.section === 'rider' && c.page ? ` · 특약 ${riderRange(c)}` : ''}`
+const checkTitle = (c) => `확인할 곳: ${KIND[c.kind]} ${checkText(c)}`
 function CheckLabel({ c }) {
-  return <>{KIND[c.kind]} <span className="num">{c.doc_id}</span>{c.scan ? ' 스캔' : ''}{c.boxM ? ` · Box M ${span(c.boxM)}` : ''}{c.section === 'rider' && c.page ? ` · 특약 ${riderRange(c)}` : ''}</>
+  return <span className="num">{checkText(c)}</span>
 }
 
 function Quote({ text, value, scan }) {
@@ -378,18 +381,20 @@ function DocViewer({ doc, page, field, hint, rows, left, rvOf, cur, onGoto, onCl
 function FormLine({ doc, chosen, ids, by }) {
   const f = formOf(doc)
   const pickedLabel = (c) => (c === 'new' ? '새 양식' : `양식 ${c}`)
-  // 파서 _form은 'new' · 'F<번호>'만 받는다: 되돌리기는 처음 맞춘 양식(못 맞췄으면 'new')을 다시 고르는 기록이다
-  const auto = f?.id ?? 'new'
-  const changed = chosen && chosen.choice !== auto
+  // 되돌리기 = 파서 _form 'auto'(사람이 고른 양식을 지우고 지문으로 다시 맞춤, D-MIN-contract #21)
+  const changed = chosen && chosen.choice !== 'auto' && chosen.choice !== (f?.id ?? 'new')
   return (
     <li>
       <span className="ct-form-doc">{KIND[doc.kind]} <span className="num">{doc.doc_id}</span></span>
-      {f ? <span><St tone="ok">양식 {f.id}</St> <span className="faint tiny">확인 문서 <span className="num">{f.checked_docs}</span>건 · {similarityText(f.similarity)}{f.fields ? <> · 양식 기억으로 채운 칸 <span className="num">{f.fields}</span></> : ''}</span></span>
-        : <span><St tone="idle">새 양식</St> <span className="faint tiny">처음 보는 모양</span></span>}
+      <span className="ct-form-info">
+        {changed
+          ? <span className="tiny"><span className="c-blue">{pickedLabel(chosen.choice)}(으)로 고침</span> <span className="faint">· {chosen.by} · <span className="num">{chosen.at.slice(11)}</span> · 다음 추출부터 반영</span></span>
+          : f ? <><St tone="ok">양식 {f.id}</St> <span className="faint tiny">확인 문서 <span className="num">{f.checked_docs}</span>건 · {similarityText(f.similarity)}{f.fields ? <> · 양식 기억으로 채운 칸 <span className="num">{f.fields}</span></> : ''}</span></>
+            : <><St tone="idle">새 양식</St> <span className="faint tiny">처음 보는 모양</span></>}
+      </span>
       {changed
-        ? <span className="tiny"><span className="c-blue">{pickedLabel(chosen.choice)}(으)로 고침</span> <span className="faint">· {chosen.by} · <span className="num">{chosen.at.slice(11)}</span> · 다음 추출부터 반영</span>
-          <Button size="small" variant="minimal" text="되돌리기" onClick={() => chooseForm(doc.doc_id, auto, by)} /></span>
-        : <HTMLSelect size="small" value="" aria-label={`${doc.doc_id} 양식이 틀림`} onChange={(e) => e.target.value && chooseForm(doc.doc_id, e.target.value, by)}
+        ? <Button size="small" variant="minimal" icon="undo" text="되돌리기" onClick={() => chooseForm(doc.doc_id, 'auto', by)} />
+        : <HTMLSelect size="small" fill value="" aria-label={`${doc.doc_id} 양식이 틀림`} onChange={(e) => e.target.value && chooseForm(doc.doc_id, e.target.value, by)}
             options={[{ value: '', label: '양식이 틀림…' }, ...(f ? [{ value: 'new', label: '새 양식으로(다른 양식과 묶지 않음)' }] : []),
               ...ids.filter((id) => id !== f?.id).map((id) => ({ value: id, label: `다른 양식 ${id}로` }))]}
             disabled={!f && !ids.length} title={!f && !ids.length ? '고를 수 있는 다른 양식이 아직 없습니다' : undefined} />}
@@ -446,7 +451,7 @@ export default function ContractTerms() {
   const viewerDoc = viewer && view.docs.find((d) => d.doc_id === viewer.docId)
 
   return (
-    <Screen tab="terms" title="추출값 검토" desc="검토 필수는 OCR 판독 값 · 스캔본의 양식 기본값, AI 판독, 문서 간 불일치, 아직 확인이 덜 된 양식 기억 값입니다. 나머지는 원문만 볼 수 있습니다.">
+    <Screen tab="terms" title="추출값 검토" desc="선박별로 계약 값을 원본과 대조해 확정합니다. 검토 필수인 이유는 각 행의 표시를 보세요.">
       <div className="ct-grid">
         <Panel code="VESSELS" title="선박" desc={`${views.length}척`}>
           <ul className="ct-vessels">
@@ -459,7 +464,7 @@ export default function ContractTerms() {
                   </span>
                   {v.left.length > 0
                     ? <span className="ct-left num" aria-label={`검토 필수 ${v.left.length}건`}>{v.left.length}</span>
-                    : v.recapOnly ? <St tone="warn" className="tiny">C/P 없음</St> : <St tone="ok" className="tiny">끝</St>}
+                    : v.recapOnly ? <St tone="warn" className="tiny">C/P 없음</St> : <St tone="ok" className="tiny">검토 완료</St>}
                 </button>
               </li>
             ))}
@@ -489,6 +494,7 @@ export default function ContractTerms() {
               값은 recap 기준입니다. 서명된 C/P를 넣으면 문서끼리 다시 맞춰 봅니다.
             </Callout>
           )}
+          <div className="ct-scroll">
           <table className="dt ct-terms">
             <thead><tr><th>항목</th><th>적용값</th><th>출처</th><th>추출 · 검토 상태</th></tr></thead>
             {GROUPS.map((g, gi) => {
@@ -510,7 +516,7 @@ export default function ContractTerms() {
                           <td className={rv && 'value' in rv ? 'c-blue' : r.status === 'default' ? 'muted' : ''}><Val text={shown} /></td>
                           <td className="faint small">
                             {r.src ? <SrcLabel s={r.src} /> : '—'}{r.srcTag && ` (${r.srcTag})`}
-                            {r.check && r.status === 'review' && !rv && <div className="ct-check-at">확인할 곳: <CheckLabel c={r.check} /></div>}
+                            {r.check && r.status === 'review' && !rv && <div className="ct-check-at" title={checkTitle(r.check)}>확인: <CheckLabel c={r.check} /></div>}
                           </td>
                           <td><StatusCell row={r} rv={rv} /></td>
                         </tr>
@@ -528,6 +534,7 @@ export default function ContractTerms() {
               )
             })}
           </table>
+          </div>
         </Panel>
       </div>
       {viewerDoc && <DocViewer key={`${viewer.docId}-${viewer.page}-${viewer.field}`} doc={viewerDoc} page={viewer.page} field={viewer.field} hint={viewer.hint}

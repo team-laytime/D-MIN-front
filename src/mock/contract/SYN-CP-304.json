@@ -24,7 +24,13 @@
     "ocr_conf": 0.932,
     "unread": false
    },
-   "checks": []
+   "checks": [
+    {
+     "name": "two_engines",
+     "ok": true,
+     "detail": null
+    }
+   ]
   },
   "vessel_name": {
    "value": "SYN VEGA",
@@ -39,22 +45,28 @@
     "reviewed_by": null,
     "boxes": [
      [
-      0.5318,
+      0.5322,
       0.1221,
-      0.8913,
+      0.8909,
       0.1358
      ],
      [
       0.0768,
       0.1394,
       0.7665,
-      0.1583
+      0.1581
      ]
     ],
-    "ocr_conf": 0.412,
+    "ocr_conf": 0.274,
     "unread": false
    },
-   "checks": []
+   "checks": [
+    {
+     "name": "two_engines",
+     "ok": true,
+     "detail": null
+    }
+   ]
   },
   "imo": {
    "value": "1007017",
@@ -62,31 +74,36 @@
     "doc_id": "SYN-CP-304",
     "page": 1,
     "section": "part1",
-    "quote": "IMO no: 1007017",
+    "quote": "IMO no.: 1007017",
     "confidence": 0.63,
     "method": "rule",
     "ocr": true,
     "reviewed_by": null,
     "boxes": [
      [
-      0.1372,
-      0.2507,
-      0.2181,
-      0.2607
+      0.4537,
+      0.2463,
+      0.5069,
+      0.2554
      ],
      [
-      0.4396,
-      0.2397,
-      0.5172,
-      0.2555
+      0.1568,
+      0.2507,
+      0.2182,
+      0.2596
      ]
     ],
-    "ocr_conf": 0.009,
+    "ocr_conf": 0.967,
     "unread": false
    },
    "checks": [
     {
      "name": "imo_check_digit",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "two_engines",
      "ok": true,
      "detail": null
     }
@@ -105,24 +122,29 @@
     "reviewed_by": null,
     "boxes": [
      [
-      0.1669,
-      0.3475,
-      0.311,
-      0.3646
+      0.4564,
+      0.3484,
+      0.5811,
+      0.3617
      ],
      [
-      0.4563,
-      0.3414,
-      0.5816,
-      0.363
+      0.167,
+      0.3526,
+      0.3113,
+      0.3646
      ]
     ],
-    "ocr_conf": 0.489,
+    "ocr_conf": 0.868,
     "unread": false
    },
    "checks": [
     {
      "name": "range",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "two_engines",
      "ok": true,
      "detail": null
     }
@@ -141,22 +163,28 @@
     "reviewed_by": null,
     "boxes": [
      [
-      0.5318,
+      0.5322,
       0.1221,
-      0.8913,
+      0.8909,
       0.1358
      ],
      [
       0.0768,
       0.1394,
       0.7665,
-      0.1583
+      0.1581
      ]
     ],
-    "ocr_conf": 0.412,
+    "ocr_conf": 0.274,
     "unread": false
    },
-   "checks": []
+   "checks": [
+    {
+     "name": "two_engines",
+     "ok": true,
+     "detail": null
+    }
+   ]
   },
   "charterer": {
    "value": "Hanbit Refining Co., Ltd. (SYNTHETIC)",
@@ -171,22 +199,28 @@
     "reviewed_by": null,
     "boxes": [
      [
-      0.5318,
+      0.5322,
       0.1221,
-      0.8913,
+      0.8909,
       0.1358
      ],
      [
       0.0768,
       0.1394,
       0.7665,
-      0.1583
+      0.1581
      ]
     ],
-    "ocr_conf": 0.412,
+    "ocr_conf": 0.274,
     "unread": false
    },
-   "checks": []
+   "checks": [
+    {
+     "name": "two_engines",
+     "ok": true,
+     "detail": null
+    }
+   ]
   },
   "laycan_from": {
    "value": null,
@@ -211,24 +245,29 @@
     "reviewed_by": null,
     "boxes": [
      [
-      0.1364,
-      0.6386,
-      0.2627,
-      0.6581
-     ],
-     [
-      0.4624,
-      0.6356,
+      0.4626,
+      0.6419,
       0.5361,
       0.6514
+     ],
+     [
+      0.1668,
+      0.6456,
+      0.261,
+      0.6577
      ]
     ],
-    "ocr_conf": 0.675,
+    "ocr_conf": 0.963,
     "unread": false
    },
    "checks": [
     {
      "name": "date_order",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "two_engines",
      "ok": true,
      "detail": null
     }
@@ -247,19 +286,19 @@
     "reviewed_by": null,
     "boxes": [
      [
-      0.1771,
-      0.6591,
-      0.2481,
-      0.68
+      0.4628,
+      0.663,
+      0.5367,
+      0.6728
      ],
      [
-      0.4617,
-      0.662,
-      0.5364,
-      0.6761
+      0.1716,
+      0.6669,
+      0.2484,
+      0.6788
      ]
     ],
-    "ocr_conf": 0.957,
+    "ocr_conf": 0.961,
     "unread": false
    },
    "checks": [
@@ -267,13 +306,49 @@
      "name": "date_order",
      "ok": true,
      "detail": null
+    },
+    {
+     "name": "two_engines",
+     "ok": true,
+     "detail": null
     }
    ]
   },
   "load_ports": {
-   "value": null,
-   "evidence": null,
-   "checks": []
+   "value": "MYLBU",
+   "evidence": {
+    "doc_id": "SYN-CP-304",
+    "page": 1,
+    "section": "part1",
+    "quote": "Load port(s), in Charterer's option: 1 SB Labuan Crude Oil Terminal, Labuan, Malaysia",
+    "confidence": 0.63,
+    "method": "rule",
+    "ocr": true,
+    "reviewed_by": null,
+    "boxes": [
+     [
+      0.4669,
+      0.7425,
+      0.8,
+      0.7554
+     ],
+     [
+      0.1508,
+      0.748,
+      0.3918,
+      0.7615
+     ]
+    ],
+    "ocr_conf": 0.734,
+    "unread": false
+   },
+   "checks": [
+    {
+     "name": "two_engines",
+     "ok": true,
+     "detail": null
+    }
+   ]
   },
   "discharge_ports": {
    "value": "KRUSN",
@@ -288,22 +363,28 @@
     "reviewed_by": null,
     "boxes": [
      [
-      0.1523,
-      0.7815,
-      0.4257,
-      0.8038
+      0.478,
+      0.7871,
+      0.5856,
+      0.7973
      ],
      [
-      0.481,
-      0.7793,
-      0.5867,
-      0.8006
+      0.1519,
+      0.7895,
+      0.426,
+      0.8038
      ]
     ],
-    "ocr_conf": 0.4,
+    "ocr_conf": 0.469,
     "unread": false
    },
-   "checks": []
+   "checks": [
+    {
+     "name": "two_engines",
+     "ok": true,
+     "detail": null
+    }
+   ]
   },
   "cargo": {
    "value": "CRUDE",
@@ -318,27 +399,74 @@
     "reviewed_by": null,
     "boxes": [
      [
-      0.1534,
-      0.8461,
-      0.2595,
-      0.8666
-     ],
-     [
       0.4672,
       0.8498,
-      0.53,
+      0.5304,
       0.8592
+     ],
+     [
+      0.1532,
+      0.8534,
+      0.2595,
+      0.8656
+     ]
+    ],
+    "ocr_conf": 0.776,
+    "unread": false
+   },
+   "checks": [
+    {
+     "name": "two_engines",
+     "ok": true,
+     "detail": null
+    }
+   ]
+  },
+  "cp_qty_t": {
+   "value": 135000.0,
+   "evidence": {
+    "doc_id": "SYN-CP-304",
+    "page": 1,
+    "section": "part1",
+    "quote": "(i) Quantity: 135,000 MT",
+    "confidence": 0.63,
+    "method": "rule",
+    "ocr": true,
+    "reviewed_by": null,
+    "boxes": [
+     [
+      0.4695,
+      0.8279,
+      0.5484,
+      0.8417
+     ],
+     [
+      0.153,
+      0.8331,
+      0.2365,
+      0.8448
      ]
     ],
     "ocr_conf": 0.961,
     "unread": false
    },
-   "checks": []
-  },
-  "cp_qty_t": {
-   "value": null,
-   "evidence": null,
-   "checks": []
+   "checks": [
+    {
+     "name": "qty_vs_dwt",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "range",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "two_engines",
+     "ok": true,
+     "detail": null
+    }
+   ]
   },
   "laytime_total_h": {
    "value": 72.0,
@@ -346,31 +474,36 @@
     "doc_id": "SYN-CP-304",
     "page": 2,
     "section": "part1",
-    "quote": "Total laytime in in running hours: 72",
+    "quote": "Total laytime in running hours: 72",
     "confidence": 0.63,
     "method": "rule",
     "ocr": true,
     "reviewed_by": null,
     "boxes": [
      [
-      0.152,
-      0.1586,
-      0.3686,
-      0.185
+      0.4481,
+      0.165,
+      0.4636,
+      0.1738
      ],
      [
-      0.4373,
-      0.1627,
-      0.4636,
-      0.1739
+      0.1522,
+      0.1665,
+      0.3665,
+      0.1799
      ]
     ],
-    "ocr_conf": 0.0,
+    "ocr_conf": 0.94,
     "unread": false
    },
    "checks": [
     {
      "name": "range",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "two_engines",
      "ok": true,
      "detail": null
     }
@@ -382,31 +515,36 @@
     "doc_id": "SYN-CP-304",
     "page": 2,
     "section": "part1",
-    "quote": "Demurrage pe per r day: USD 46,300 PDPR",
-    "confidence": 0.504,
+    "quote": "Demurrage per day: USD 46,300 PDPR",
+    "confidence": 0.63,
     "method": "rule",
     "ocr": true,
     "reviewed_by": null,
     "boxes": [
      [
-      0.1376,
-      0.2233,
-      0.2858,
-      0.2477
+      0.4503,
+      0.2257,
+      0.5729,
+      0.2364
      ],
      [
-      0.4503,
-      0.2253,
-      0.5729,
-      0.2388
+      0.136,
+      0.2303,
+      0.2729,
+      0.2432
      ]
     ],
-    "ocr_conf": 0.912,
+    "ocr_conf": 0.914,
     "unread": false
    },
    "checks": [
     {
      "name": "range",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "name": "two_engines",
      "ok": true,
      "detail": null
     }
@@ -486,7 +624,13 @@
     "ocr_conf": 0.784,
     "unread": false
    },
-   "checks": []
+   "checks": [
+    {
+     "name": "two_engines",
+     "ok": true,
+     "detail": null
+    }
+   ]
   },
   "half_rate_events": {
    "value": null,
@@ -519,79 +663,53 @@
     "doc_id": "SYN-CP-304",
     "page": 2,
     "section": "part1",
-    "quote": "Demurrage pe per r day: USD 46,300 PDPR",
-    "confidence": 0.504,
+    "quote": "Demurrage per day: USD 46,300 PDPR",
+    "confidence": 0.63,
     "method": "rule",
     "ocr": true,
     "reviewed_by": null,
     "boxes": [
      [
-      0.1376,
-      0.2233,
-      0.2858,
-      0.2477
+      0.4503,
+      0.2257,
+      0.5729,
+      0.2364
      ],
      [
-      0.4503,
-      0.2253,
-      0.5729,
-      0.2388
+      0.136,
+      0.2303,
+      0.2729,
+      0.2432
      ]
     ],
-    "ocr_conf": 0.912,
+    "ocr_conf": 0.914,
     "unread": false
    },
-   "checks": []
+   "checks": [
+    {
+     "name": "two_engines",
+     "ok": true,
+     "detail": null
+    }
+   ]
   }
  },
  "review": [
   {
-   "field": "load_ports",
-   "reason": "필수 칸 없음"
-  },
-  {
-   "field": "cp_qty_t",
-   "reason": "필수 칸 없음"
-  },
-  {
-   "field": "cp_form",
-   "reason": "확신도 낮음(OCR 값, 0.63): 다른 엔진·recap·선박 표의 확인 없음"
-  },
-  {
    "field": "vessel_name",
-   "reason": "확신도 낮음(OCR 값, 0.63): 다른 엔진·recap·선박 표의 확인 없음"
-  },
-  {
-   "field": "imo",
-   "reason": "확신도 낮음(OCR 값, 0.63): 다른 엔진·recap·선박 표의 확인 없음"
-  },
-  {
-   "field": "dwt",
-   "reason": "확신도 낮음(OCR 값, 0.63): 다른 엔진·recap·선박 표의 확인 없음"
+   "reason": "OCR 신뢰도 낮음(0.27)"
   },
   {
    "field": "owner",
-   "reason": "확신도 낮음(OCR 값, 0.63): 다른 엔진·recap·선박 표의 확인 없음"
+   "reason": "OCR 신뢰도 낮음(0.27)"
   },
   {
    "field": "charterer",
-   "reason": "확신도 낮음(OCR 값, 0.63): 다른 엔진·recap·선박 표의 확인 없음"
-  },
-  {
-   "field": "load_laydays_from",
-   "reason": "확신도 낮음(OCR 값, 0.63): 다른 엔진·recap·선박 표의 확인 없음"
-  },
-  {
-   "field": "load_laydays_to",
-   "reason": "확신도 낮음(OCR 값, 0.63): 다른 엔진·recap·선박 표의 확인 없음"
+   "reason": "OCR 신뢰도 낮음(0.27)"
   },
   {
    "field": "discharge_ports",
-   "reason": "확신도 낮음(OCR 값, 0.63): 다른 엔진·recap·선박 표의 확인 없음"
-  },
-  {
-   "field": "cargo",
-   "reason": "확신도 낮음(OCR 값, 0.63): 다른 엔진·recap·선박 표의 확인 없음"
+   "reason": "OCR 신뢰도 낮음(0.47)"
   },
   {
    "field": "laytime_total_h",
@@ -599,15 +717,11 @@
   },
   {
    "field": "demurrage_rate_per_day",
-   "reason": "스캔본 계산 값(OCR, 0.50): 원본 쪽과 대조"
+   "reason": "스캔본 계산 값(OCR, 0.63): 원본 쪽과 대조"
   },
   {
    "field": "berth_shift_counts",
    "reason": "스캔본 계산 값(OCR, 0.56): 원본 쪽과 대조"
-  },
-  {
-   "field": "currency",
-   "reason": "확신도 낮음(OCR 값, 0.50): 다른 엔진·recap·선박 표의 확인 없음"
   }
  ],
  "layout": {
@@ -630,22 +744,22 @@
  "run": {
   "llm": "qwen3:8b",
   "llm_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
-  "vision": null,
-  "vision_digest": null,
-  "ocr_engine": "tesseract",
-  "second_engine": null,
+  "vision": "qwen2.5vl:7b",
+  "vision_digest": "5ced39dfa4bac325dc183dd1e4febaa1c46b3ea28bce48896c8e69c1e79611cc",
+  "ocr_engine": "vision",
+  "second_engine": "tesseract",
   "vessels": false
  },
  "ocr_pages": [
   {
    "page": 1,
-   "conf_mean": 0.761,
-   "low_words": 0.255
+   "conf_mean": 0.781,
+   "low_words": 0.217
   },
   {
    "page": 2,
-   "conf_mean": 0.689,
-   "low_words": 0.347
+   "conf_mean": 0.607,
+   "low_words": 0.484
   },
   {
    "page": 3,
@@ -660,7 +774,7 @@
   {
    "page": 5,
    "conf_mean": 0.954,
-   "low_words": 0.01
+   "low_words": 0.012
   }
  ]
 }
