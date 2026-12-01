@@ -5,6 +5,14 @@ let baseMs = Date.UTC(2025, 10, 9, 0, 0) // 2025-11-09 09:00 KST (불러오기 �
 
 /** 기준 시각 T. iso = '2025-11-09T00:00:00Z' 같은 UTC 문자열 */
 export function setTimeBase(iso) { baseMs = Date.parse(iso) }
+
+/** 서버에서 한 실행의 시각을 기준으로 모델을 동기 변환한다. */
+export function withTimeBase(start, convert) {
+  const savedBase = baseMs
+  baseMs = Date.parse(start)
+  try { return convert() }
+  finally { baseMs = savedBase }
+}
 export const baseIso = () => new Date(baseMs).toISOString().replace('.000Z', 'Z')
 
 /** UTC 문자열 → T부터 몇 분 */

@@ -176,7 +176,7 @@ export const activePlan = () => {
 /** 스케줄러 확정. 이후 입력이 바뀌어도 이용자는 확정 당시 일정을 본다(스냅숏). */
 // 11-24 실데이터: 스냅숏에 선박, 부두, 체선료(센트)까지 복사해 둔다. 확정 뒤 계획 조건을 고쳐도 이 값은 바뀌지 않는다.
 export function fixPlan({ cand, scen, version, reason, uncheckedRisks, requestId, candidates, risks, alternativeSlot, reference, recheck,
-  skippedChanges = [], appliedChanges = [], checkedRisks = [] }) {
+  agentEvidence = null, skippedChanges = [], appliedChanges = [], checkedRisks = [] }) {
   if (ws.roleId !== 'scheduler') throw new Error('스케줄러만 확정할 수 있습니다.')
   if (!requestId || !candidates.includes(cand)) throw new Error('확정 후보의 계산 버전을 찾지 못했습니다.')
   const scope = decisionScope(scen, version, cand, candidates)
@@ -186,6 +186,9 @@ export function fixPlan({ cand, scen, version, reason, uncheckedRisks, requestId
     return repeated
   }
   if (reference && reference.scope !== scope) throw new Error('참고 사례를 현재 후보에서 다시 선택해야 합니다.')
+  if (agentEvidence && (agentEvidence.slot !== cand.id || agentEvidence.asOf !== scen.request.start)) {
+    throw new Error('에이전트 근거가 현재 후보와 다릅니다.')
+  }
   const at = nowText()
   const who = role().name
   const number = ws.plans.length + 1
@@ -197,6 +200,7 @@ export function fixPlan({ cand, scen, version, reason, uncheckedRisks, requestId
     planningDays: scen.request.params?.horizon?.days ?? scen.days ?? null,
     blocks: scen.blocks ?? [], fixes: scen.fixes ?? [],
     candidates: candidates.map((c) => snapshotCandidate(c, risks[c.id])), reference: reference ?? null,
+    agentEvidence,
   })
   const plan = {
     ...planSnapshot({ cand, scen, version, reason }), no: number, at, who, decision,

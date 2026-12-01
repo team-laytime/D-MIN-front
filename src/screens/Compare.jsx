@@ -32,6 +32,23 @@ export const shortBerth = (b, id) => (!b ? id : /^\d+$/.test(b.code) ? `${b.code
 const TOP = 4
 const EMPTY_DECISION = { reason: '', recheck: '', alternativeSlot: '', reference: null }
 
+function AgentEvidence({ evidence }) {
+  const { slot, calculatedSlot, preset, presetReason, solverStatus, proven, engineVersion,
+    expectedDemurrageCents, riskState, riskCounts, notes } = evidence
+  return <Callout title={`후보 ${slot} 산출 근거`} intent="none" icon="info-sign">
+    <p className="small">
+      {calculatedSlot !== slot && `실제 산출 ${calculatedSlot}안 · `}
+      {preset} · 예상 체선료 {money(expectedDemurrageCents)} · {solverStatus}
+      {proven ? ' (최적 증명)' : ' (최적 미증명)'}{engineVersion && ` · 엔진 ${engineVersion}`}
+    </p>
+    {presetReason && <p className="small">적용 기준: {presetReason}</p>}
+    <p className="small">{riskState === 'done' && riskCounts
+      ? `리스크 모델: 높음 ${riskCounts.HIGH ?? 0}건 · 중간 ${riskCounts.MEDIUM ?? 0}건 · 낮음 ${riskCounts.LOW ?? 0}건`
+      : '리스크 평가를 확인하지 못했습니다.'}</p>
+    {notes.length > 0 && <ul className="sc-candidate-status">{notes.map((note, i) => <li key={i}>{note}</li>)}</ul>}
+  </Callout>
+}
+
 function DecisionHistory({ scenarioId }) {
   const revision = useWorkspace()
   const reviews = useMemo(() => {
@@ -197,6 +214,7 @@ export default function Compare() {
               {plan.decision?.alternativeSlot && <p className="small">경합안 {plan.decision.alternativeSlot}</p>}
               {plan.decision?.reference && <p className="small">참고 사례 {plan.decision.reference.asOf.slice(0, 10)} {plan.decision.reference.title}</p>}
               {plan.decision?.recheck && <p className="small">재검토 조건 {plan.decision.recheck}</p>}
+              {isScheduler && plan.decision?.agentEvidence && <AgentEvidence evidence={plan.decision.agentEvidence} />}
             </section>
             <section className="fix-sec">
               <h4>조건 변경 요청</h4>
@@ -219,7 +237,7 @@ export default function Compare() {
 
   if (!all.length) {
     const availability = result.availability
-    const context = availability && solverDiagnosticContext(scen, availability)
+    const context = availability?.length > 0 ? solverDiagnosticContext(scen, availability) : null
     return (
       <Screen tab="compare" title="후보 비교·확정" bodyClass="plan-stack"
         actions={isScheduler && <>
@@ -237,7 +255,7 @@ export default function Compare() {
               </li>
             ))}</ul>}
           </Callout>
-        {!result.running && isScheduler && context && <SimilarCases context={context} />}
+        {!result.running && isScheduler && context && <SimilarCases context={context} review={result.review} />}
       </Screen>
     )
   }
@@ -277,6 +295,7 @@ export default function Compare() {
   const pendingCells = pend.map(([id]) => <td key={id} className="muted">—</td>)
   const riskWait = focusRisk.state === 'running'
   const context = comparisonContext(scen, focusSim, all, currentRisks)
+  const evidence = blocked ? null : result.review?.bySlot?.[focusSim.id]?.evidence
   const reference = currentDraft.reference && (!currentDraft.reference.currentRiskId ||
     riskOf(currentDraft.reference.currentRiskSlot).data?.risks?.some((r) => r.id === currentDraft.reference.currentRiskId)) ? currentDraft.reference : null
   const fix = (force) => {
@@ -287,7 +306,8 @@ export default function Compare() {
       if ((uncheckedRisks.length || mails.length) && !force) { setAsking(true); return }
       fixPlan({ cand: focusSim, scen, version, reason: currentDraft.reason.trim() || '(사유 미입력)',
         uncheckedRisks, checkedRisks, appliedChanges, skippedChanges, requestId: attempt.current.id, candidates: all, risks: currentRisks,
-        alternativeSlot: currentDraft.alternativeSlot, reference, recheck: currentDraft.recheck.trim() })
+        alternativeSlot: currentDraft.alternativeSlot, reference, recheck: currentDraft.recheck.trim(),
+        agentEvidence: evidence ? { ...evidence, runId: result.review.runId } : null })
       setAsking(false); setDraft(null); setShowCands(false)
     } catch (error) { setDecisionError(`확정 기록을 저장하지 못했습니다. ${error.message}`) }
   }
@@ -339,7 +359,7 @@ export default function Compare() {
         </Callout>
       ))}
       {incomplete && !result.running && isScheduler && result.availability?.some(c => !c.available)
-        && <SimilarCases context={solverDiagnosticContext(scen, result.availability)} />}
+        && <SimilarCases context={solverDiagnosticContext(scen, result.availability)} review={result.review} />}
 
       {/* 11-26 위: 후보 비교 표와 조건 변경 요청을 나란히(요청은 표 높이에 맞추고 넘치면 스크롤, 없으면 표가 꽉 차게). 이 안으로 확정은 맨 아래 */}
       <div className="stack">
@@ -386,7 +406,8 @@ export default function Compare() {
 
           <DemList title={`${focusSim.label} 체선 발생 선박`} focusVid={focus.vid} onPick={toGantt}
             items={demOf(focusSim).sort((a, b) => b.dem.cents - a.dem.cents).map((p) => ({ vid: p.vid, name: vname(p.vid), berth: shortBerth(bById[p.bid], p.bid), etb: p.etb, cents: p.dem.cents, min: p.dem.excessMin }))} />
-          {isScheduler && !incomplete && <SimilarCases key={scope} context={context} reference={reference} blocked={blocked}
+          {isScheduler && evidence && <AgentEvidence evidence={evidence} />}
+          {isScheduler && !incomplete && <SimilarCases key={scope} context={context} reference={reference} blocked={blocked} review={result.review}
             onReference={(record) => updateDraft({ reference: record ? { ...record, scope } : null })} />}
 
           <Panel code="PLAN-DECIDE" title="이 안으로 확정" data-tour="decide" pad actions={<SegmentedControl size="small" intent="primary" value={focusSim.id} options={all.map((s) => ({ value: s.id, label: s.id }))} onValueChange={pick} />}>

@@ -39,6 +39,7 @@ export async function watchOptimization(id, signal, update) {
 
 export function optimizationStep(run) {
   const label = { load_snapshot: '계획 입력 고정 중', prepare_rates: '하역 속도 전처리 중', submit_plan: '엔진 계산 접수 중',
-    get_plan_job: '최적화 계산 중', evaluate_risks: '리스크 평가 중', cancel_plan_job: '엔진 작업 취소 중' }[run?.step]
+    get_plan_job: '최적화 계산 중', evaluate_risks: '리스크 평가 중',
+    review_candidates: '산출 근거와 유사 과거 사례 확인 중', cancel_plan_job: '엔진 작업 취소 중' }[run?.step]
   return `${run?.slot ? `후보 ${run.slot} · ` : ''}${label ?? '최적화 준비 중'}`
 }

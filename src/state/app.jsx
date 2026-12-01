@@ -88,7 +88,7 @@ export function AppProvider({ children }) {
         if (!changed && c.running === running && c.progress === progress) return c
         const next = changed ? calculationState(results, v, null) : c
         return { ...next, running, progress, at: running ? null : nowText().slice(0, 16),
-          pending: running ? 3 - results.length : 0,
+          pending: running ? 3 - results.length : 0, review: run.review ? { ...run.review, runId: id } : null,
           error: run.error ?? (run.status === 'cancelled' ? '최적화를 취소했습니다.' : null) }
       })
       if (!running) {
@@ -232,6 +232,7 @@ export function AppProvider({ children }) {
     stale: !!scen && calc.version !== version, // 계획 조건이 후보 계산 뒤에 바뀜
     running: calc.running, pending: calc.pending ?? 0, calcError: calc.error, calcAt: calc.at,
     availability: calc.version === version ? calc.availability : null,
+    review: calc.version === version ? calc.review : null,
     // 11-25 엔진 baseline은 "다른 스케줄러가 미리 세워 둔 기존 계획"으로 가정한다(사용자 결정).
     //   지금은 계획 조건의 탱크 재고 흐름에만 쓰고(scen.tanks[].base), 후보안과 비교하는 화면에는 아직 넣지 않았다.
     baseline: null,

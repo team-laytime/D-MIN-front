@@ -6,6 +6,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { z } from 'zod'
 import { BASE_PRESET, C_PRESET, chooseB } from '../src/lib/presets.js'
+import { reviewCandidates } from './optimization-precedents.js'
 
 const services = {
   engine: ['ENGINE_URL', 8000, 'BERTH_API_TOKEN'],
@@ -38,14 +39,12 @@ async function api(service, path, method, body, signal, key) {
 
 async function prepare(root, file, request, signal) {
   const source = JSON.parse(await readFile(join(root, 'public', 'data', `${file}.json`), { signal }))
-  const p = source.past_shipments
-  if (!p) {
-    // 날짜별 구형 데이터는 이미 전처리한 속도만 갖고 있다. 기준 시각이 바뀌면 재사용할 수 없다.
-    if (Date.parse(source.request?.start) !== Date.parse(request.start) || !request.vessels.some(v => v.rate_t_per_h)) {
-      throw Error('이 데이터셋에 과거 하역 실적이 없습니다. 1년치 데이터셋을 다시 생성하십시오.')
-    }
-    return null
+  const reviewInput = { request, meta: source.meta, days: request.params?.horizon?.days ?? source.days ?? 3 }
+  if (!source.past_shipments && (Date.parse(source.request?.start) !== Date.parse(request.start) || !request.vessels.some(v => v.rate_t_per_h))) {
+    throw Error('이 데이터셋에 과거 하역 실적이 없습니다. 1년치 데이터셋을 다시 생성하십시오.')
   }
+  const p = source.past_shipments
+  if (!p) return { rates: null, reviewInput }
   const iso = (s) => `${s.replace(' ', 'T')}:00+09:00`
   const past = p.qty.map((qty, i) => ({ vessel_code: p.vessel_code[i], material_code: p.material_code[i], berth: p.berth[i],
     work_start: iso(p.work_start[i]), work_end: iso(p.work_end[i]), qty }))
@@ -57,7 +56,7 @@ async function prepare(root, file, request, signal) {
     const perBerth = data.vessels[i].rate_t_per_h
     v.rate_t_per_h = Object.keys(perBerth ?? {}).length ? perBerth : null
   }
-  return data.vessels
+  return { rates: data.vessels, reviewInput }
 }
 
 function requestFor(base, preset) {
@@ -72,14 +71,14 @@ async function execute(run, input, root) {
   const server = new McpServer({ name: 'dmin-optimization-tools', version: '1.0.0' })
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   const presets = { A: BASE_PRESET, C: C_PRESET }
-  let snapshot, rates, job, candidate
+  let snapshot, rates, reviewInput, job, candidate
   const reply = (structuredContent) => ({ content: [], structuredContent })
   server.registerTool('load_snapshot', { description: '이번 실행의 계획 입력을 고정합니다.' }, async () => {
     snapshot = input.request
     return reply({ start: snapshot.start })
   })
   server.registerTool('prepare_rates', { description: '고정한 입력으로 배·부두별 하역 속도를 준비합니다.' }, async () => {
-    rates = await prepare(root, input.file, snapshot, signal)
+    ;({ rates, reviewInput } = await prepare(root, input.file, snapshot, signal))
     return reply({ reused: rates === null })
   })
   server.registerTool('submit_plan', { description: '후보 하나를 엔진에 비동기로 접수합니다.', inputSchema: { slot: z.enum(['A', 'B', 'C']) } }, async ({ slot }) => {
@@ -105,6 +104,16 @@ async function execute(run, input, root) {
     const { data } = await api('risk', '/risks', 'POST', { plan_request: candidate.request, plan_response: candidate.response, rates }, signal)
     candidate.risk = { state: 'done', data, error: null }
     return reply({ counts: data.counts })
+  })
+  server.registerTool('review_candidates', { description: '이번 후보의 산출 근거와 유사 과거 모의 사례를 연결합니다.' }, async () => {
+    let index
+    try {
+      const data = JSON.parse(await readFile(join(root, 'public', 'data', 'precedent-index.json'), { signal }))
+      if ([1, 2].includes(data.formatVersion) && Array.isArray(data.cases)) index = data
+    } catch {
+      signal.throwIfAborted()
+    }
+    return reply(reviewCandidates(index, reviewInput, run.results))
   })
   server.registerTool('cancel_plan_job', { description: '긴 계산을 엔진에서 취소합니다.' }, async () => {
     await api('engine', `/plan-jobs/${encodeURIComponent(job.data.job_id)}`, 'DELETE')
@@ -164,6 +173,7 @@ async function execute(run, input, root) {
       }
       run.results.push(candidate)
     }
+    run.review = await call('review_candidates')
     run.status = 'done'
   } catch (e) {
     endpointError = e
@@ -238,9 +248,9 @@ export function optimizationAgent() {
       return json(res, 202, { id })
     }
     if (req.method !== 'GET') return json(res, 405, { error: '지원하지 않는 메서드입니다.' })
-    const { status, step, slot, error, finishedAt, results } = run
+    const { status, step, slot, error, finishedAt, results, review } = run
     const from = Math.max(0, Number(url.searchParams.get('from')) || 0)
-    return json(res, 200, { id, status, step, slot, error, finishedAt, results: results.slice(from) })
+    return json(res, 200, { id, status, step, slot, error, finishedAt, review, results: results.slice(from) })
   }
   return { name: 'dmin-optimization-agent', configureServer: install, configurePreviewServer: install }
 }

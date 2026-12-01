@@ -26,7 +26,8 @@ test('confirmation saves the version, all candidates and risk evidence once, eve
   const candidates = [a, b, c]
   const evidence = { id: 'WORK_GAP-1', evidence: { ships: 4 } }
   const reference = { scope: decisionScope(scen, 1, a, candidates), caseId: '2025-05-23-ulsan-72h', sourceEvidence: { riskId: 'WORK_GAP-2' } }
-  const request = { requestId: 'request-1', cand: a, candidates, scen, version: 1, reference, reason: '교대 간격을 비교',
+  const agentEvidence = { runId: 'run-1', asOf: scen.request.start, slot: 'A', calculatedSlot: 'B', notes: ['B의 배치를 사용했습니다.'] }
+  const request = { requestId: 'request-1', cand: a, candidates, scen, version: 1, reference, agentEvidence, reason: '교대 간격을 비교',
     appliedChanges: ['추가 선석 지정'], skippedChanges: ['우선 접안 요청'],
     checkedRisks: ['교대 간격'], uncheckedRisks: ['탱크 재고'], risks: { A: { state: 'done', data: { risks: [evidence] } }, B: { state: 'error' } }, alternativeSlot: 'C', recheck: '출하 마감이 확정될 때' }
   const preview = planSnapshot(request)
@@ -49,6 +50,9 @@ test('confirmation saves the version, all candidates and risk evidence once, eve
   assert.equal(saved.decision.candidates[1].riskState, 'error')
   assert.equal(saved.decision.alternativeSlot, 'C')
   assert.equal(saved.decision.reference.sourceEvidence.riskId, 'WORK_GAP-2')
+  assert.deepEqual(decisionsFor(storage, scen.id)[0].agentEvidence, agentEvidence)
+  assert.equal(saved.decision.reason, '교대 간격을 비교')
+  assert.throws(() => fixPlan({ ...request, requestId: 'wrong-evidence', agentEvidence: { ...agentEvidence, slot: 'B' } }), /에이전트 근거/)
   evidence.evidence.ships = 9
   assert.equal(saved.decision.candidates[0].risks[0].evidence.ships, 4)
   assert.throws(() => fixPlan({ ...request, requestId: 'wrong-version', version: 2 }), /참고 사례/)

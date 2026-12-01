@@ -50,13 +50,25 @@ export function PrecedentCandidates({ candidates, selectedSlot, selectedLabel = 
   </div>
 }
 
-export default function SimilarCases({ context, reference, onReference, blocked }) {
+export default function SimilarCases({ context, reference, onReference, blocked, review }) {
+  const reviewedContext = review ? { ...context, situation: review.situation } : context
+  const reviewed = context.diagnosisOnly ? review?.diagnostic : review?.bySlot?.[context.selectedSlot]
   const selectId = useId()
   const [resource, setResource] = useState({ status: 'loading', index: null })
   const [choice, setChoice] = useState('')
   const [diagnosis, setDiagnosis] = useState(false)
   const [confirmedOption, setConfirmedOption] = useState(null)
+  const option = reviewedContext.options.find((entry) => entry.id === choice)
+  const whole = option === undefined
+  const intent = diagnosis ? 'diagnosis' : option?.intent
+  const confirmation = option ? precedentConfirmation(reviewedContext, option, intent)
+    : onReference && !reviewedContext.diagnosisOnly ? '현재 조치의 적용 조건과 변경 권한을 확인했습니다' : null
+  const confirmationKey = option?.id ?? 'situation'
+  const confirmed = confirmation != null && confirmedOption === confirmationKey
+  const runSearch = whole ? reviewed?.search : null
+  const loadIndex = !blocked && !runSearch && resource.index === null
   useEffect(() => {
+    if (!loadIndex) return
     const controller = new AbortController()
     fetch(`${import.meta.env.BASE_URL}data/precedent-index.json`, { signal: controller.signal })
       .then(async (response) => {
@@ -67,26 +79,21 @@ export default function SimilarCases({ context, reference, onReference, blocked 
       })
       .catch(() => { if (!controller.signal.aborted) setResource({ status: 'unavailable', index: null }) })
     return () => controller.abort()
-  }, [])
+  }, [loadIndex])
 
-  const option = context.options.find((entry) => entry.id === choice)
-  const whole = !option
-  const intent = diagnosis ? 'diagnosis' : option?.intent
-  const confirmation = whole ? (onReference && !context.diagnosisOnly
-    ? '현재 대체 선석·순서 변경 권한과 고정·출하 조건 확인' : null) : precedentConfirmation(context, option, intent)
-  const confirmationKey = whole ? 'situation' : option.id
-  const confirmed = Boolean(confirmation && confirmedOption === confirmationKey)
-  const currentChecks = !blocked && option ? checksForConstraint(option.constraint) : []
-  const query = whole ? situationQuery(context, confirmed) : precedentQuery(context, option, intent, confirmed)
-  const result = !blocked && resource.index ? searchPrecedents(resource.index, query) : null
+  const currentChecks = blocked ? [] : whole ? reviewed?.checks ?? reviewed?.evidence?.checks ?? [] : checksForConstraint(option.constraint)
+  const query = whole ? situationQuery(reviewedContext, confirmed) : precedentQuery(reviewedContext, option, intent, confirmed)
+  const result = blocked ? null : runSearch ?? (resource.index ? searchPrecedents(resource.index, query) : null)
+  const matches = result?.matches ?? []
+  const unavailable = result?.status === 'unavailable' || (!result && resource.status === 'unavailable')
   const message = blocked ? '후보를 다시 계산한 뒤 사례를 비교할 수 있습니다.'
-    : resource.status === 'loading' ? '사례를 불러오는 중입니다.'
-      : resource.status === 'unavailable' ? '이 환경에서 사례 데이터가 준비되지 않았습니다.'
-        : EMPTY_TEXT[result?.status]
+    : unavailable ? '이 환경에서 사례 데이터가 준비되지 않았습니다.'
+      : result ? EMPTY_TEXT[result.status] : '사례를 불러오는 중입니다.'
 
   return (
     <Panel code="PRECEDENT" title="유사 과거 사례" pad className="sc">
       <p className="sc-sub">비슷한 상황을 찾고 당시 후보와 선택을 비교합니다. 실적 기반 AI 모의 판단이며 현장 선택·정산 결과는 아닙니다.</p>
+      {!blocked && runSearch?.status === 'matched' && <p className="sc-footnote">이번 최적화의 고정 입력으로 찾은 사례입니다.</p>}
       {!blocked && <div className="sc-now">
         <label className="sc-label" htmlFor={selectId}>찾을 상황</label>
         <div className="bp6-html-select"><select id={selectId} value={option?.id ?? ''} onChange={(event) => {
@@ -106,13 +113,14 @@ export default function SimilarCases({ context, reference, onReference, blocked 
       </div>}
       {currentChecks.length > 0 && <p className="sc-current-checks"><b>이번 확인</b> {currentChecks.join(' ')}</p>}
       {message && <p className="sc-message" role="status">{message}</p>}
-      {result?.matches.length > 0 && (
+      {matches.length > 0 && (
         <ul className="sc-list">
-          {result.matches.map((card) => {
+          {matches.map((card) => {
             const attached = reference?.caseId === card.caseId
             const actionChecks = card.currentChecks.filter((check) => !currentChecks.includes(check))
             const selected = candidateCosts(card.candidates).find((row) => row.slot === card.selected?.slot)
-            const allowed = whole ? card.referenceAllowed : true
+            const allowed = !whole || (!query.diagnosisOnly && card.intent === 'selection'
+              && card.requires.every((capability) => query.capabilities[capability] === true))
             return (
               <li className="sc-case" key={card.caseId}>
                 <b className="sc-title"><span className="num">{card.asOf.slice(0, 10)}</span> {card.title}</b>
@@ -138,7 +146,7 @@ export default function SimilarCases({ context, reference, onReference, blocked 
                     caseId: card.caseId, caseGroupId: card.caseGroupId, title: card.title, asOf: card.asOf, provenance: card.provenance,
                     historicalSelection: card.selected ?? null, sourceEvidence: card.evidence,
                     historicalCandidates: card.candidates ?? [], currentCandidates: candidateCosts(context.candidates),
-                    historicalSituation: card.situation ?? null, currentSituation: context.situation,
+                    historicalSituation: card.situation ?? null, currentSituation: reviewedContext.situation,
                     tradeoff: card.tradeoff, decision: card.decision, comparisonConstraint: option?.constraint ?? null,
                     retrieval: whole ? 'situation' : 'constraint', capabilities: query.capabilities,
                     currentRiskId: option?.risk?.id ?? null, currentRiskSlot: option?.risk ? option.id.split(':')[0] : null,
