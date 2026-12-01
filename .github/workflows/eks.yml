@@ -1,0 +1,44 @@
+# main 변경 시 D-MIN-infra front.yml에 프론트 이미지 빌드와 배포를 요청한다.
+# 공개 저장소이므로 ubuntu-latest에서는 API 요청만 수행하고, 이미지는 D-MIN-infra front.yml이 만든다.
+name: eks
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: { group: "eks-${{ github.ref }}", cancel-in-progress: false }
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.repository == 'team-laytime/D-MIN-front'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: 배포 앱 토큰 생성
+        id: app-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ secrets.DEPLOY_APP_ID }}
+          private-key: ${{ secrets.DEPLOY_APP_PRIVATE_KEY }}
+          owner: team-laytime
+          repositories: D-MIN-infra
+          permission-actions: write
+
+      - name: 프론트 이미지 빌드 및 배포 요청
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          FRONT_REF: ${{ github.sha }}
+        run: |
+          gh workflow run front.yml -R team-laytime/D-MIN-infra --ref main -f front_ref="$FRONT_REF"
+          {
+            echo "| 서비스 | 태그 | 요청 |"
+            echo "| --- | --- | --- |"
+            echo "| D-MIN-front | $FRONT_REF | 이미지 빌드 및 배포 |"
+            echo ""
+            echo "D-MIN-infra 실행 기록: https://github.com/team-laytime/D-MIN-infra/actions/workflows/front.yml"
+          } >> "$GITHUB_STEP_SUMMARY"
