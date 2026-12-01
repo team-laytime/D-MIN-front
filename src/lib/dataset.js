@@ -1,13 +1,11 @@
 // 실데이터셋 → 화면 모델 (11-24: 목 데이터를 모두 걷어내고 데이터 팀 묶음 + 팀 엔진 결과로 시작)
 //  - 데이터셋 파일: public/data/<id>.json  (tools/real-data/build_dataset.py가 만든다, 비공개라 저장소에 없음)
-//  - request = 팀 엔진 PlanRequest 그대로. 11-26부터 계산 결과(results)는 넣지 않는다: 처음 열 때 initialResults가
-//    A → (A로 고른) B · C를 엔진으로 계산하고 브라우저 저장소에 남긴다(lib/cache.js). 다음부터는 저장된 결과로 바로 뜬다.
-//  - 계획 조건을 고치면 request를 고쳐 엔진 API(/engine/plan-jobs 작업 접수 · 조회 · 취소, vite가 127.0.0.1:8000으로 넘김)에 다시 보낸다.
+//  - request = 팀 엔진 PlanRequest. 후보는 「최적화」 버튼으로 실행하고, 구형 파일에 저장된 후보는 열 때만 표시한다.
 import { toIso, toMin } from './time.js'
 import { cacheGet, cacheSet, hashText, versionOf } from './cache.js'
 import { BERTH_GEO } from './seaRoutes.js'
 import { seedIncidents } from './incidents.js'
-import { BASE_PRESET, C_PRESET, chooseB, tankMargin } from './presets.js'
+import { BASE_PRESET, C_PRESET, tankMargin } from './presets.js'
 
 export async function loadIndex() {
   const r = await fetch(`${import.meta.env.BASE_URL}data/index.json`)
@@ -15,21 +13,17 @@ export async function loadIndex() {
   return r.json()
 }
 /**
- * 데이터셋 열기. id = '<파일>@<기준 시각 YYYY-MM-DD HH:MM>' (11-26 1년치 파일 하나 + 화면에서 고른 기준 시각).
- *   1년치 파일에는 하역 속도가 없다: 고른 시각 T 전에 끝난 과거 실적으로 팀 전처리 API(POST /prep/rates)가 계산한다
- *   (엔진 요청을 만들던 berth_prep request와 같은 함수 rate_rows). 받은 값은 브라우저 저장소에 남긴다.
- *   '@'가 없으면 예전처럼 날짜별 파일을 그대로 연다.
+ * 데이터셋 열기. id = '<파일>@<기준 시각 YYYY-MM-DD HH:MM>' 또는 날짜별 구형 파일.
+ * 1년치 입력의 하역 속도는 최적화 에이전트가 버튼 클릭 뒤 계산한다.
  */
-export async function loadDataset(id, signal) {
+export async function loadDataset(id) {
   const [file, start] = id.split('@')
   const base = await loadFile(file)
   if (!start) return { ...base, vesselRef: await loadVesselRef() }
   const startIso = kstIso(start)
-  const rates = await ratesFor(base, startIso, signal)
-  const vessels = base.request.vessels.map((v, i) => ({ ...v, rate_t_per_h: rates[i] }))
   return {
     id, label: `${start} 현재, ${base.days * 24}시간 계획`, bundle: base.bundle, start, days: base.days, source: base.source,
-    meta: base.meta, request: { ...base.request, start: startIso, vessels }, built_at: base.built_at, vesselRef: await loadVesselRef(),
+    meta: base.meta, request: { ...base.request, start: startIso }, built_at: base.built_at, vesselRef: await loadVesselRef(),
   }
 }
 
@@ -44,28 +38,6 @@ function loadFile(file) {
     return r.json()
   }).catch((e) => { delete files[file]; throw e })
   return files[file]
-}
-
-// 기준 시각별 하역 속도 (전처리 지문 + 파일 + 기준 시각을 키로 저장). 반환: 선박 순서대로 {부두: t/h} | null
-const prepVersion = () => versionOf('rates', '/prep/health', (b) => b?.model?.version)
-async function ratesFor(base, startIso, signal) {
-  const ver = await prepVersion()
-  const key = ver && `rates:${ver}:${hashText(`${base.bundle}|${base.built_at}|${startIso}`)}`
-  const hit = key && await cacheGet(key)
-  if (hit) return hit
-  const p = base.past_shipments
-  const past = p.qty.map((q, i) => ({ vessel_code: p.vessel_code[i], material_code: p.material_code[i], berth: p.berth[i],
-    work_start: `${p.work_start[i].replace(' ', 'T')}:00+09:00`, work_end: `${p.work_end[i].replace(' ', 'T')}:00+09:00`, qty: q }))
-  const vessels = base.request.vessels.map((v) => ({ call_sign: v.call_sign, entry_year: v.entry_year, voyage: v.voyage, stay_seq: v.stay_seq,
-    vessel_code: v.vessel_code, material_code: v.material_code, qty: v.qty }))
-  const r = await fetch('/prep/rates', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ start: startIso, vessels, past_shipments: past }), signal })
-    .catch((e) => { if (e.name === 'AbortError') throw e; return null })
-  if (!r) throw new Error('전처리 서버(127.0.0.1:8001)에 연결되지 않았습니다. 엔진 저장소에서 `PREP_API_HOST=127.0.0.1 .venv/bin/python -m berth_prep serve`로 띄우십시오.')
-  const body = await r.json().catch(() => null)
-  if (!r.ok) throw new Error(`하역 속도를 계산하지 못했습니다: ${body?.detail ?? body?.title ?? r.status}`)
-  const out = body.vessels.map((v) => (Object.keys(v.rate_t_per_h ?? {}).length ? v.rate_t_per_h : null))
-  if (key) cacheSet(key, out)
-  return out
 }
 
 // 11-25 호출부호별 선박명, 제원표 (D-MIN-dataset data/reference → tools/real-data/build_vessel_ref.py → public/data/vessel-ref.json).
@@ -130,13 +102,12 @@ export const vesselIdOf = (v) => `${v.call_sign}-${v.entry_year}-${v.voyage}-${v
  * 11-26 엔진 결과 없이 요청만으로 만든다(처음 열 때 후보 계산을 기다리지 않고 운영 현황을 띄움).
  *   계획 대상 = 기준 시각 T에 아직 접안 전이고 ETA < T + 기간이며 하역 속도가 있는 배 (엔진 규칙과 같음, 11-09 데이터셋 91척 일치)
  *   기존 계획(existing) = 그 배들의 실제 접안 기록 (다른 스케줄러가 세워 둔 계획으로 가정)
- *   탱크 재고 · 엔진 규칙 값처럼 엔진만 아는 것은 engineFacts로, 후보 A가 나오면 채운다.
  */
-export function buildScen(ds, first = ds.results?.[0]?.response ?? null) {
+export function buildScen(ds) {
   const req = ds.request
   const T = toMin(req.start), days = ds.days ?? 3
   const planIds = new Set(req.vessels.filter((v) => (!v.berthed || toMin(v.berthed) >= T) && toMin(v.eta) < T + days * 1440
-    && Object.keys(v.rate_t_per_h ?? {}).length).map(vesselIdOf))
+    && (v.rate_t_per_h === undefined || Object.keys(v.rate_t_per_h ?? {}).length)).map(vesselIdOf))
   const prods = req.master.products
   const piers = {}
   const berths = req.master.berths.map((b) => {
@@ -193,6 +164,7 @@ export function buildScen(ds, first = ds.results?.[0]?.response ?? null) {
     // 11-25 계획 대상이 아닌 배(기준 시각에 작업 중인 배 등)도 리스크 문구에 나온다. 호출부호 → 선박명
     nameByCall: Object.fromEntries(Object.entries(refs).map(([cs, r]) => [cs, r.nameKo ?? r.nameEn]).filter(([, n]) => n)),
     meta: ds.meta, berths, vessels, wind, occupied,
+    ratesReady: req.vessels.some(v => v.rate_t_per_h !== undefined),
     existing: {
       id: 'existing', label: '기존 계획', preset: null, tanks: [],
       placements: existing.map((p) => ({ vid: p.vessel_id, bid: p.berth, eta: toMin(p.eta), etb: toMin(p.etb), etu: toMin(p.etu), dem: { cents: 0 } })).sort((a, b) => a.etb - b.etb),
@@ -202,7 +174,7 @@ export function buildScen(ds, first = ds.results?.[0]?.response ?? null) {
     window: { start: t0, end: t0 + days * 1440 },
     tanks: tankFlows(req, t0, t0 + days * 1440),
     nightPilot: NIGHT_PILOT_DEFAULT, windDefault: null, shiftDefault: null,
-    ...engineFacts(ds, first),
+    presets: ds.results?.map(r => r.preset) ?? [BASE_PRESET, BASE_PRESET, C_PRESET],
     // 스케줄러가 고치는 값: 선박 ETA(vessels[].eta), 부두 사용 불가(blocks), 고정 선박(fixes), 엔진 파라미터(params)
     blocks: (req.blocks ?? []).map((block, i) => ({
       ...block, id: `input-block-${i}`, start: toMin(block.start), end: toMin(block.end), source: '계획 입력',
@@ -215,19 +187,6 @@ export function buildScen(ds, first = ds.results?.[0]?.response ?? null) {
     //   11-26 기존 계획(실제 접안 기록)으로 만든다 → 엔진 결과와 상관없이 늘 같은 메일
     incidents: seedIncidents({ vessels, berths, window: { start: t0, end: t0 + days * 1440 } }, existing, existing),
     request: req,
-  }
-}
-
-/**
- * 엔진만 아는 계획 입력: 탱크(1/1부터 실적으로 이어 센 T 재고, 기존 계획대로의 재고 흐름) · 야간 도선 · 풍속 기준 · 계획 구간 끝 · 후보 프리셋.
- * first(후보 A 응답)가 없으면 비워 두고, A가 나오면 이것만 다시 채운다(계획 조건 버전은 그대로 — 스케줄러가 고치는 값이 아님).
- */
-export function engineFacts(ds, first) {
-  // 11-26 계획 조건은 후보 A(엔진 결과)에 기대지 않는다(사용자 결정). 탱크 · 규칙 기본값 · 기간은 buildScen이 데이터로 정하고,
-  //   여기서는 후보 칸 이름(B 자리)만 A가 나온 뒤에 채운다.
-  return {
-    presets: ds.results?.map((r) => r.preset) ?? [BASE_PRESET, BASE_PRESET, C_PRESET], // B 자리는 A가 나온 뒤 고른다
-    engineReady: Boolean(first),
   }
 }
 
@@ -325,10 +284,11 @@ const samePlan = (a, b) => a.placements.length === b.placements.length
 export function rankSims(results) {
   const missing = results.find((r) => !r.response?.plan)
   if (missing) throw new Error(`${missing.preset?.label ?? '상황형 후보'}: 이 조건으로 계획을 찾지 못했습니다 (${missing.response?.status ?? '미실행'})`)
-  const sims = results.map((r, i) => ({ ...toSim(r.response, r.preset, String.fromCharCode(65 + i)), req: r.request ?? null, resp: r.response }))
-  const [a, b] = sims
+  const sims = results.map((r, i) => ({ ...toSim(r.response, r.preset, r.slot ?? String.fromCharCode(65 + i)),
+    req: r.request ?? null, resp: r.response, risk: r.risk }))
+  const a = sims.find(s => s.id === 'A'), b = sims.find(s => s.id === 'B')
   if (a && b && a.total === b.total && tankMargin(b) > tankMargin(a) + 0.05) {
-    const merged = { ...toSim(b.resp, a.preset, 'A'), req: b.req, resp: b.resp }
+    const merged = { ...toSim(b.resp, a.preset, 'A'), req: b.req, resp: b.resp, risk: b.risk }
     merged.notes = [...merged.notes, `체선료가 같은 후보 B(${b.preset.label}) 계획이 탱크가 더 안전해 그 계획을 씀`]
     sims[0] = merged
     sims[1] = { ...b, notes: [...b.notes, '후보 A와 체선료 · 계획이 같음 (A가 이 계획을 씀)'], sameAsA: true }
@@ -341,7 +301,7 @@ export function rankSims(results) {
 
 export function candidateAvailability(results) {
   return results.map(({ response, request, reason }, i) => ({
-    slot: String.fromCharCode(65 + i),
+    slot: results[i].slot ?? String.fromCharCode(65 + i),
     available: Boolean(response?.plan),
     status: response?.status ?? null,
     timeLimit: request?.params?.solver?.time_limit_s ?? null,
@@ -459,7 +419,7 @@ export async function solveOne(scen, preset, signal) {
   return { preset, request, response: await solveCached(request, signal) }
 }
 
-/** 엔진 API로 다시 계산 (후보 프리셋마다 한 번, 동시에) */
+/** 메일 「단독 반영 시」 미리 계산. 최적화 버튼은 MCP 에이전트를 사용한다. */
 export async function recalc(scen, signal, presets = scen.presets) {
   const health = await fetch('/engine/health', { signal }).catch((e) => { if (e.name === 'AbortError') throw e; return null })
   if (!health?.ok) throw new Error(NO_ENGINE)
@@ -477,36 +437,15 @@ export async function recalc(scen, signal, presets = scen.presets) {
       }
     }
   }
-  return Promise.all(presets.map(async (preset) => {
+  const results = []
+  for (const preset of presets) {
     const out = await solve(preset, false)
-    return out.response.plan ? out : solve(preset, true)
-  }))
+    results.push(out.response.plan ? out : await solve(preset, true))
+  }
+  return results
 }
 
 const sleep = (ms, signal) => new Promise((resolve, reject) => {
   const t = setTimeout(resolve, ms)
   signal?.addEventListener('abort', () => { clearTimeout(t); reject(new DOMException('aborted', 'AbortError')) }, { once: true })
 })
-
-/**
- * 11-26 처음 열 때 후보 A · B · C (데이터셋에 결과가 없을 때). B는 A 계획의 탱크 · 예보 풍속으로 고르므로 A를 먼저 푼다.
- * 요청은 「다시 계산」과 같은 규칙(buildRequest)으로 만들어, 조건을 안 바꾸고 다시 계산하면 저장된 결과가 그대로 쓰인다.
- * A가 미산출이면 B는 생략하고 A와 독립적인 C의 결과를 확인한다.
- * 반환 순서는 항상 A · B · C다. 응답이 없는 B는 생략 이유를 담는다.
- */
-export async function initialResults(scen, onStep, signal, onA) {
-  onStep?.('A')
-  const [a] = await recalc(scen, signal, [BASE_PRESET])
-  if (signal?.aborted) throw new DOMException('aborted', 'AbortError')
-  if (!a.response.plan) {
-    onStep?.('C')
-    const [c] = await recalc(scen, signal, [C_PRESET])
-    return [a, { reason: 'depends_on_a' }, c]
-  }
-  onA?.(a)
-  const scenA = { ...scen, ...engineFacts(scen, a.response) }
-  const b = chooseB(scenA, rankSims([a])[0])
-  onStep?.('BC')
-  const [rb, rc] = await recalc(scenA, signal, [b, C_PRESET])
-  return [a, rb, rc]
-}

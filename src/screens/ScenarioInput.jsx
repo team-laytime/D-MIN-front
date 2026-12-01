@@ -18,7 +18,7 @@ const WIND_LIMIT = 14 // m/s, 3~8부두와 부이의 하역 중단 기준(팀 �
 const berthsText = (b, byId) => (b.berths ? b.berths.map((id) => byId[id]?.code ?? id).join(', ') : '전 부두')
 
 export default function ScenarioInput() {
-  const { scenInput: scen, editScen, version, result, recalc, go, pendingIncs, decideMails, current } = useApp()
+  const { scenInput: scen, editScen, version, result, recalc, cancelRun, go, pendingIncs, decideMails, current } = useApp()
   // 11-26 받은 메일 조건 변경 체크(반영할 것). 상단 「후보 비교」를 누를 때 한꺼번에 결정한다
   const [mailPick, setMailPick] = useState({})
   const [query, setQuery] = useState('')
@@ -58,7 +58,7 @@ export default function ScenarioInput() {
   const errors = []
   for (const v of scen.vessels) {
     if (v.eta == null) errors.push(`${v.name}: ETA가 비어 있습니다`)
-    if (!v.compat.length) errors.push(`${v.name}: 갈 수 있는 부두가 없습니다`)
+    if (scen.ratesReady && !v.compat.length) errors.push(`${v.name}: 갈 수 있는 부두가 없습니다`)
   }
   scen.blocks.forEach((b, i) => {
     if (!(b.end > b.start)) errors.push(`사용 불가 ${i + 1}번(${berthsText(b, berthById)}): 종료가 시작보다 늦어야 합니다`)
@@ -144,13 +144,12 @@ export default function ScenarioInput() {
   const wind = scen.wind.filter((w) => w.t >= scen.window.start && w.t <= scen.window.end)
   const maxWind = wind.reduce((m, w) => (w.ms > (m?.ms ?? -1) ? w : m), null)
 
-  const canRecalc = result.stale && !result.running && errors.length === 0
+  const canOptimize = errors.length === 0
   const best = result.candidates[0]
   // 계약 칸 중 데이터에 비어 있으면 화면 모델이 기본값으로 채우는 것(NOR 뒤 개시, 기상 공제)은 원본 요청에서 본다
   const rawById = Object.fromEntries((scen.request?.vessels ?? []).map((x) => [vesselIdOf(x), x]))
   const rawOf = (v) => rawById[v.id]
-  // 11-26 기준 시각을 새로 열 때의 첫 후보 계산(result.boot)은 뒤에서 도는 것이라 여기서는 계산 중이라고 알리지 않는다
-  const running = result.running && !result.boot
+  const running = result.running
   const calcState = running ? 'run' : result.calcError ? 'bad' : result.stale ? 'warn' : 'ok'
 
   return (
@@ -160,8 +159,9 @@ export default function ScenarioInput() {
       step={1}
       bodyClass="plan-input plan-stack"
       actions={<>
-        <Button intent={result.stale ? 'warning' : 'none'} icon={running ? <Spinner size={14} /> : 'refresh'} disabled={!canRecalc} onClick={() => recalc()}>
-          {running ? '계산 중, 약 1분' : '다시 계산'}
+        <Button intent={result.stale ? 'warning' : 'none'} icon={running ? 'stop' : 'refresh'} disabled={!running && !canOptimize}
+          onClick={running ? cancelRun : recalc}>
+          {running ? '최적화 취소' : '최적화'}
         </Button>
         <Button intent="primary" endIcon="arrow-right" disabled={!result.candidates.length && !pendingIncs.length}
           title={pendingIncs.length ? '체크한 메일은 반영, 나머지는 반영 안 함으로 정하고 후보 비교로 갑니다' : undefined}
@@ -170,13 +170,10 @@ export default function ScenarioInput() {
     >
 
       {calcState !== 'ok' && <div className={`pi-calc ${calcState}`} data-tour="recalc">
-        {calcState === 'run' ? <><Spinner size={14} /><b>계산 중, 약 1분</b><span className="muted">후보 {scen.presets.length}개를 동시에 계산합니다.</span></>
-          : calcState === 'bad' ? <><Icon icon="error" size={14} /><b>다시 계산하지 못했습니다</b><span>{result.calcError}</span></>
-            : calcState === 'warn' ? <><Icon icon="warning-sign" size={14} /><b>계획 조건이 바뀌었습니다</b><span>현재 후보는 바뀌기 전 조건으로 계산한 것입니다. 「다시 계산」을 눌러야 반영됩니다.</span></>
+        {calcState === 'run' ? <><Spinner size={14} /><b role="status">{result.progress}</b><span className="muted">후보를 A → B → C 순서로 계산합니다.</span></>
+          : calcState === 'bad' ? <><Icon icon="error" size={14} /><b>최적화가 완료되지 않았습니다</b><span>{result.calcError}</span></>
+            : calcState === 'warn' ? <><Icon icon="warning-sign" size={14} /><b>계획 조건이 바뀌었습니다</b><span>현재 후보는 바뀌기 전 조건으로 계산했습니다. 「최적화」를 눌러 반영하십시오.</span></>
               : null}
-        {(calcState === 'warn' || calcState === 'bad') && (
-          <Button size="small" intent="warning" icon="refresh" disabled={!canRecalc} onClick={() => recalc()}>다시 계산</Button>
-        )}
       </div>}
 
       <MailChanges scen={scen} pick={mailPick} setPick={setMailPick} />

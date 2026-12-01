@@ -13,13 +13,13 @@ const WIND_NAME = { '#1~2·GAS': '1~2부두·가스부두', '#3~7': '3~8부두·
 // 11-26 탱크는 기준 시각부터 72시간 안만 본다 (풍속 · 화면 · 리스크 모델 tank_horizon_h와 같은 구간). 그 뒤 재고는 이번 계획에 없는 배가 정한다
 export const TANK_HORIZON_H = 72
 /** 엔진 탱크 곡선에서 판정 구간(분 단위 end까지)의 재고만 */
-export const levelsUntil = (t, end) => (end == null ? (t.levels_t ?? []) : (t.levels_t ?? []).filter((_, i) => toMin(t.start) + i * t.step_min <= end))
+export const levelsUntil = (t, end, toMinutes = toMin) => (end == null ? (t.levels_t ?? []) : (t.levels_t ?? []).filter((_, i) => toMinutes(t.start) + i * t.step_min <= end))
 const horizonEnd = (sim) => (sim?.req?.start ? toMin(sim.req.start) + TANK_HORIZON_H * 60 : null)
 
-export function tankGrade(sim, end = horizonEnd(sim)) {
+export function tankGrade(sim, end = horizonEnd(sim), toMinutes = toMin) {
   let best = { g: 0, d: null }
   for (const t of sim?.tanks ?? []) {
-    for (const lv of levelsUntil(t, end)) {
+    for (const lv of levelsUntil(t, end, toMinutes)) {
       const pct = (lv / t.capacity_t) * 100
       const gap = Math.round(Math.min(pct - TANK_LIMIT[0], TANK_LIMIT[1] - pct) * 10) / 10
       const g = TANK_BANDS.find(([, w]) => gap < w)?.[0] ?? 0
@@ -47,8 +47,9 @@ const B_TANK = { id: 'tank', label: '안전재고 강화', desc: '탱크 안전 
 const B_HALF = { id: 'buffer_half', label: '도착 · 작업 지연 대비 절반', desc: '배별 작업 여유를 절반만 둠 (도착 여유는 그대로)', params: { shifting: { vessel_buffer: true, work_buffer_scale: 0.5 } } }
 
 /** A 계획(simA)과 지금 계획 조건으로 B를 고른다. why = 고른 이유 한 줄 */
-export function chooseB(scen, simA) {
-  const t = tankGrade(simA, scen.window.end), w = windGrade(scen)
+export function chooseB(scen, simA, toMinutes = toMin) {
+  const end = Math.min(scen.window.end, scen.window.start + TANK_HORIZON_H * 60)
+  const t = tankGrade(simA, end, toMinutes), w = windGrade(scen)
   const grades = { tank: t.g, wind: w.g }
   if (!t.g && !w.g) return { ...B_HALF, why: `탱크 · 풍속 리스크 없음 (${t.text} · ${w.text})`, grades }
   if (t.g >= w.g) return { ...B_TANK, why: `탱크 ${GRADE[t.g]}: ${t.text}${w.g ? ` (풍속 ${GRADE[w.g]})` : ''}`, grades }

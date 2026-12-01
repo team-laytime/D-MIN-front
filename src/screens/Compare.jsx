@@ -76,7 +76,7 @@ function CountMoney({ cents }) {
 }
 
 export default function Compare() {
-  const { scen, result, all, recalc, focusId, setFocusId, openVessel, version, current, isScheduler, checks, setCheck, risks, scenarioId,
+  const { scen, result, all, recalc, cancelRun, focusId, setFocusId, openVessel, version, current, isScheduler, checks, setCheck, risks, scenarioId,
     whatIf, whatIfKey, pendingIncs, mailDecision, decideMails, undoMailDecision } = useApp()
   useWorkspace() // 확정, 취소, 보낸 메일이 바로 보이게 구독
   const [draft, setDraft] = useState(null)
@@ -106,8 +106,14 @@ export default function Compare() {
   if (!scen || result.loading) {
     return <Screen tab="compare" title="후보 비교·확정"><div className="cmp-none"><Spinner size={20} /> {result.error ?? '데이터셋을 불러오는 중입니다'}</div></Screen>
   }
-  if (!all.length && (result.boot || result.running)) { // 처음 계산 중이거나, 처음 계산을 버리고 다시 계산 중(아직 A 없음)
-    return <Screen tab="compare" title="후보 비교·확정"><CompareLoading /></Screen>
+  const optimize = isScheduler && <Button icon={result.running ? 'stop' : 'refresh'} onClick={result.running ? cancelRun : recalc}>
+    {result.running ? '최적화 취소' : '최적화'}
+  </Button>
+  if (!all.length && result.running) {
+    return <Screen tab="compare" title="후보 비교·확정" actions={optimize}>
+      <Callout intent="primary" icon={<Spinner size={16} />}><span role="status">{result.progress}</span></Callout>
+      <CompareLoading />
+    </Screen>
   }
   const scenarioKey = scen.id ?? scen.name
   const vById = Object.fromEntries(scen.vessels.map((v) => [v.id, v]))
@@ -218,20 +224,19 @@ export default function Compare() {
       <Screen tab="compare" title="후보 비교·확정" bodyClass="plan-stack"
         actions={isScheduler && <>
           {fixedNow && plan && <Button icon="comparison" onClick={() => setShowCands(false)}>확정 일정 보기</Button>}
-          <Button icon="refresh" disabled={result.running} onClick={recalc}>다시 계산</Button>
+          {optimize}
         </>}>
-        {result.running ? <Callout intent="primary" icon={<Spinner size={16} />}>후보를 다시 계산하고 있습니다.</Callout>
-          : <Callout intent={availability ? 'warning' : 'danger'} title={availability ? '후보 비교를 진행할 수 없습니다' : '후보가 없습니다'}>
-            {result.error ?? result.calcError ?? '계산 결과가 비어 있습니다.'}
-            {availability && <ul className="sc-candidate-status">{availability.map((candidate) => (
+        <Callout intent={availability?.length ? 'warning' : 'none'} title={availability?.length ? '후보 비교를 진행할 수 없습니다' : '계산한 후보가 없습니다'}>
+            {result.error ?? result.calcError ?? (availability?.length ? '계산한 계획이 없습니다.' : '「최적화」를 눌러 후보 계산을 시작하십시오.')}
+            {availability?.length > 0 && <ul className="sc-candidate-status">{availability.map((candidate) => (
               <li key={candidate.slot}><b>후보 {candidate.slot}</b>{' '}
                 {candidate.available ? '산출'
                   : candidate.reason === 'depends_on_a' ? '미실행 (후보 A에 의존)'
-                    : `미산출 (${candidate.status ?? '상태 미확인'})`}
+                    : candidate.reason ?? `미산출 (${candidate.status ?? '상태 미확인'})`}
                 {Number.isFinite(candidate.timeLimit) && ` · 계산 한도 ${candidate.timeLimit}초`}
               </li>
             ))}</ul>}
-          </Callout>}
+          </Callout>
         {!result.running && isScheduler && context && <SimilarCases context={context} />}
       </Screen>
     )
@@ -266,7 +271,6 @@ export default function Compare() {
   const checkTotal = toCheck.length
   const checkedN = toCheck.filter((r) => checks[checkKey(r.id)]).length
   const blocked = result.stale || result.running
-  // 11-26 처음 열 때 A만 먼저 보이고 B · C는 뒤에서 계산 중 (그동안 확정 · 조건 변경 결정은 기다린다)
   const waitBC = result.pending > 0
   const incomplete = all.length < CANDIDATE_LABELS.length
   const pend = CANDIDATE_LABELS.slice(CANDIDATE_LABELS.length - result.pending)
@@ -321,17 +325,21 @@ export default function Compare() {
   const demOf = (sim) => sim.placements.filter((p) => p.dem.cents > 0)
 
   return (
-    <Screen tab="compare" title="후보 비교·확정" bodyClass="plan-stack">
-
+    <Screen tab="compare" title="후보 비교·확정" bodyClass="plan-stack" actions={optimize}>
+      {result.running && <Callout intent="primary" icon={<Spinner size={16} />}><span role="status">{result.progress}</span></Callout>}
       {result.stale && (
-        <Callout className="cmp-stale" intent="warning" icon="refresh" title="계획 조건이 바뀌었습니다. 다시 계산해야 후보가 맞습니다">
-          <p className="small">현재 보이는 후보는 바뀌기 전 조건으로 계산한 값입니다{scen.fixes.length ? `. 고정한 배 ${scen.fixes.length}척은 다시 계산할 때 그대로 둡니다` : ''}. 다시 계산하기 전에는 확정할 수 없습니다.</p>
-          <div className="risk-buttons">
-            <Button intent="warning" icon="refresh" disabled={!isScheduler || result.running} onClick={recalc}>다시 계산</Button>
-          </div>
+        <Callout className="cmp-stale" intent="warning" icon="refresh" title="계획 조건이 바뀌었습니다">
+          <p className="small">현재 후보는 바뀌기 전 조건으로 계산했습니다. 「최적화」를 눌러 다시 계산하기 전에는 확정할 수 없습니다.</p>
         </Callout>
       )}
-      {result.calcError && <Callout intent="danger" icon="error" title="다시 계산하지 못했습니다">{result.calcError}</Callout>}
+      {result.calcError && <Callout intent="danger" icon="error" title="최적화가 완료되지 않았습니다">{result.calcError}</Callout>}
+      {result.availability?.filter(c => !c.available).map(c => (
+        <Callout key={c.slot} intent="warning" title={`후보 ${c.slot} 미산출`}>
+          {c.reason === 'depends_on_a' ? '후보 A에서 계획을 찾지 못해 실행하지 않았습니다.' : c.reason ?? c.status ?? '실행되지 않았습니다.'}
+        </Callout>
+      ))}
+      {incomplete && !result.running && isScheduler && result.availability?.some(c => !c.available)
+        && <SimilarCases context={solverDiagnosticContext(scen, result.availability)} />}
 
       {/* 11-26 위: 후보 비교 표와 조건 변경 요청을 나란히(요청은 표 높이에 맞추고 넘치면 스크롤, 없으면 표가 꽉 차게). 이 안으로 확정은 맨 아래 */}
       <div className="stack">
@@ -351,6 +359,12 @@ export default function Compare() {
                   <tr><th>최저안 대비</th>{cols.map((sim) => td(sim, sim.total === minTotal ? '가장 낮음' : `+${money(sim.total - minTotal)} (${pctText(sim.total, minTotal)})`, `num ${dim} ${sim.total === minTotal ? 'c-green' : 'muted'}`))}{pendingCells}</tr>
                   <tr><th>체선 발생</th>{cols.map((sim) => { const d = demOf(sim); return td(sim, <>{d.length}척 <span className="muted small">· {hm(d.reduce((s, p) => s + p.dem.excessMin, 0))}</span></>, `num ${dim}`) })}{pendingCells}</tr>
                   <tr><th>고정한 배</th>{cols.map((sim) => td(sim, `${sim.placements.filter((p) => p.fixed).length}척`, `num ${dim}`))}{pendingCells}</tr>
+                  <tr><th>탱크 위반</th>{cols.map(sim => td(sim, sim.tankViolation.length
+                    ? <span className="c-red" title={sim.tankViolation.map(t => `${t.tank}: 부족 ${t.short_t}t / 초과 ${t.over_t}t`).join(' · ')}>{sim.tankViolation.length}개 탱크</span>
+                    : '없음'))}{pendingCells}</tr>
+                  <tr><th>마감 부족량</th>{cols.map(sim => td(sim, sim.requirements.length
+                    ? `${sim.requirements.reduce((sum, r) => sum + (r.short_t ?? 0), 0).toLocaleString('ko-KR')}t`
+                    : '조건 없음'))}{pendingCells}</tr>
                   <tr className="cmp-risk-row"><th>리스크</th>{cols.map((sim) => td(sim, riskCell(sim)))}{pendingCells}</tr>
                 </tbody>
               </table>
@@ -557,7 +571,7 @@ function CompareLoading() {
             <colgroup><col className="cmp-c-label" />{CANDIDATE_LABELS.map(([id]) => <col key={id} />)}</colgroup>
             <thead><tr><th />{CANDIDATE_LABELS.map(([id, sub]) => <th key={id}><span className="cmp-col">{id}<span className="cmp-col-sub">{sub}</span></span><CandidateStatus>계산 중</CandidateStatus></th>)}</tr></thead>
             <tbody>
-              {['총 예상 체선료', '최저안 대비', '체선 발생', '고정한 배', '리스크'].map((row) => (
+              {['총 예상 체선료', '최저안 대비', '체선 발생', '고정한 배', '탱크 위반', '마감 부족량', '리스크'].map((row) => (
                 <tr key={row}><th>{row}</th>{CANDIDATE_LABELS.map(([id]) => <td key={id} className="muted">—</td>)}</tr>
               ))}
             </tbody>

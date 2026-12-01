@@ -21,11 +21,10 @@ bun install && bun run dev   # http://localhost:5175
     --bundle ../optimizer_data_2025/optimizer_2025-01-01_tank --id real-2025
   ```
 
-  - 1년 묶음 하나로 `public/data/real-2025.json`을 만든다(선박 · 생산계획 · 탱크 · 기상 · 배별 여유 · 과거 하역 실적, 계산 결과는 넣지 않음). 기준 시각은 화면 상단에서 고르고(시연 바로가기 03-03 강풍 · 10-03 탱크 · 11-09, 선석 겹침 구간이 걸리는 시각은 고를 수 없음), 화면이 그 시각의 하역 속도를 팀 전처리 API로 받아 엔진 요청을 만든다. 후보 A · B · C와 메일별 「단독 반영 시」는 화면이 처음 열 때 엔진으로 계산하고(A가 끝나면 A부터 보임) 브라우저 저장소(IndexedDB)에 남겨, 다음부터는 바로 뜬다. 「시연 초기화」는 이 저장 결과도 지워 처음부터 다시 계산한다. 자세한 것은 [docs/frontend-guide.md](docs/frontend-guide.md).
+  - 1년 묶음으로 `public/data/real-2025.json`을 만듭니다(선박·탱크·기상·배별 여유·과거 하역 실적). 화면에서 기준 시각을 고르고 「최적화」를 누르면 실행합니다. 날짜별 구형 파일에 저장된 후보는 바로 표시합니다.
   - **비공개 데이터라 `public/data/`는 저장소에 올리지 않는다**(.gitignore). 그래서 GitHub Pages 배포본에는 데이터가 없다.
-- 다시 계산: 계획 조건(ETA, 부두 사용 불가, 선박 고정, 엔진 조절값)을 고치면 「다시 계산」이 엔진 API(`/plan-jobs` 작업 방식)로 보낸다. 날짜를 바꾸거나 다시 계산하면 앞 계산은 엔진에서도 취소한다. 개발 서버가 `/engine`을 `127.0.0.1:8000`(엔진 저장소에서 `BERTH_API_HOST=127.0.0.1 BERTH_API_WORKERS=3 .venv/bin/python -m berth_sim.api`)으로 넘긴다. 다른 주소는 `ENGINE_URL`.
-- 하역 속도: 개발 서버가 `/prep`을 팀 전처리 API `127.0.0.1:8001`(엔진 저장소에서 `PREP_API_HOST=127.0.0.1 PREP_API_PORT=8001 PREP_API_MAX_BODY_MB=100 .venv/bin/python -m berth_prep serve`)로 넘긴다. 다른 주소는 `PREP_URL`.
-- 리스크: 개발 서버가 `/risk`를 팀 리스크 모델 `127.0.0.1:8002`(엔진 저장소에서 `.venv/bin/python -m uvicorn berth_risk.api:app --host 127.0.0.1 --port 8002 --workers 3`)로 넘긴다. 다른 주소는 `RISK_URL`.
+- **최적화:** 텍스트 입력 없이 「최적화」 버튼으로 실행합니다. `scripts/optimization-agent.js`의 MCP 클라이언트가 같은 서버의 MCP 도구를 호출합니다. 입력 고정 → 전처리 1회 → 후보 A·B·C 순서로 비동기 계산 접수·조회 및 리스크 평가입니다. B는 새로 계산한 A로 결정합니다. 계산은 2워커를 사용하며, 엔진은 `BERTH_API_WORKERS=1`로 띄웁니다. `ENGINE_URL`·`PREP_URL`·`RISK_URL` 기본값은 각각 `http://127.0.0.1:8000`·`:8001`·`:8002`입니다.
+- 실행은 Vite `dev`·`preview` 서버의 메모리에 저장합니다. 같은 탭을 새로고침하면 실행을 다시 조회합니다. 서버를 재시작하면 이전 실행은 복원하지 않습니다. 정적 GitHub Pages에는 실행 서버가 없습니다. 자세한 내용은 [프론트 가이드](docs/frontend-guide.md)를 참고하십시오.
 - 금액은 데이터 팀 가상 계약 기준이라 안끼리 비교하는 값이다. 부두 하역팀 연락처도 가상이다.
 - 원본의 실시간 AIS 모드(로컬 demo 서버 필요)는 옮기지 않았다.
 - `main`에 푸시하면 GitHub Actions가 Pages로 배포한다.

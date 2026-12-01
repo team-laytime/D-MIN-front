@@ -12,11 +12,12 @@
 | 서버 | 명령 (엔진 저장소에서) | 주소 | 화면이 부르는 경로 |
 |---|---|---|---|
 | 프론트 | `bun run dev` (이 저장소) | localhost:5175 | |
-| 엔진 API | `BERTH_API_HOST=127.0.0.1 BERTH_API_WORKERS=3 .venv/bin/python -m berth_sim.api` | 127.0.0.1:8000 | `/engine` |
-| 전처리 API (하역 속도) | `PREP_API_HOST=127.0.0.1 PREP_API_PORT=8001 PREP_API_MAX_BODY_MB=100 .venv/bin/python -m berth_prep serve` | 127.0.0.1:8001 | `/prep` |
+| 엔진 API | `BERTH_API_HOST=127.0.0.1 BERTH_API_WORKERS=1 .venv/bin/python -m berth_sim.api` | 127.0.0.1:8000 | `/engine` |
+| 전처리 API (하역 속도) | `PREP_API_HOST=127.0.0.1 PREP_API_PORT=8001 PREP_API_MAX_BODY_MB=100 .venv/bin/python -m berth_prep serve` | 127.0.0.1:8001 | 에이전트에서 호출 |
 | 리스크 모델 API | `.venv/bin/python -m uvicorn berth_risk.api:app --host 127.0.0.1 --port 8002 --workers 3` | 127.0.0.1:8002 | `/risk` |
 
-리스크 모델은 작업자 3개로 띄운다(후보 3개 동시 약 5초, 1개면 약 36초). 요청에 1년치 선박이 들어가 6MB가 넘기 때문이다.
+최적화 버튼은 Vite 서버의 `/optimization-runs/{run_id}`를 호출합니다. MCP 도구는 사내 데이터를 다루므로 같은 서버의 에이전트 런타임에만 연결합니다. API 인증을 쓰는 환경에서는 해당 서버에 `BERTH_API_TOKEN`, `PREP_API_TOKEN`, `RISK_API_TOKEN`을 설정합니다.
+이 서버는 시연용입니다. 외부 공개에 필요한 사용자 인증·권한 검사는 제공하지 않으므로 사내 데이터가 있는 환경에서는 내부에서만 실행하십시오.
 
 ### 데이터셋 만들기 (11-26 바뀜: 계산 결과를 넣지 않음)
 
@@ -35,10 +36,13 @@ cd ../D-MIN-optimization && .venv/bin/python -c "import importlib.util,sys; s=im
 ../D-MIN-optimization/.venv/bin/python tools/real-data/build_vessel_ref.py ../D-MIN-dataset
 ```
 
-후보 A · B · C와 메일별 「단독 반영 시」는 화면이 처음 열 때 엔진 API로 계산한다(A → A로 고른 B · C, 2~3분, 엔진이 다른 계산 중이면 더).
-결과는 브라우저 저장소(IndexedDB, `src/lib/cache.js`)에 엔진 지문 + 요청 내용을 키로 남아, 같은 브라우저에서는 다음부터 바로 뜬다.
-엔진 코드 · 파라미터 기본값이나 리스크 규칙이 바뀌면 지문이 달라져 저절로 다시 계산한다. 계산하는 동안에도 운영 현황 · 계획 조건은 기존 계획(실제 접안 기록)으로 바로 열린다.
-데모 전에는 쓸 브라우저에서 한 번 열어 두면 된다. (`tools/real-data/build_whatif.mjs`는 지웠다)
+화면을 열어도 최적화는 실행하지 않습니다. 스케줄러가 「최적화」를 누르면 에이전트가 아래 MCP 도구를 차례로 호출합니다.
+
+1. `load_snapshot` → `prepare_rates`: 기준 시각과 계획 입력을 고정합니다. 과거 실적이 있는 1년치 데이터는 전처리를 한 번 실행합니다. 과거 실적이 없는 날짜별 구형 데이터는 그 시각에 생성된 하역 속도를 재사용합니다.
+2. 후보 A → B → C: 후보마다 `submit_plan` → `get_plan_job`(엔진의 `Retry-After` 간격) → `evaluate_risks` 순으로 실행합니다. A에 계획이 없으면 B는 건너뛰고 C를 시도합니다. 필요한 버퍼가 없거나 리스크 평가가 실패하면 후보 상태에 사유를 표시합니다.
+3. 완료된 후보부터 화면에 표시합니다. 실행 중 같은 버튼은 취소로 바뀝니다(`cancel_plan_job`). 작업 상태와 결과는 서버 메모리에 남기므로 같은 탭을 새로고침해도 이어서 조회할 수 있습니다. 다만 서버 재시작, 완료 한 시간 경과, 최근 실행 8건 초과 시에는 이전 결과를 다시 조회할 수 없습니다. 후보 확정은 사람이 합니다.
+
+메일별 「단독 반영 시」 미리 계산은 후보 A·B·C가 나온 뒤에 시작하며, 별도로 브라우저 저장소(IndexedDB)에 보관합니다.
 
 ## 2. 바뀐 것
 
@@ -67,7 +71,7 @@ cd ../D-MIN-optimization && .venv/bin/python -c "import importlib.util,sys; s=im
 - 후보마다 팀 리스크 모델(`berth_risk`, `POST /risks`)에 엔진 요청 · 응답을 그대로 보내 받는다. 화면에서 리스크를 세지 않는다.
 - **탱크 리스크 기준을 팀 엔진 저장소에서 바꿨다**(D-MIN-optimization `ef1d026`): 계획의 안전 범위가 아니라 고정 마지노선 20/80%까지 거리 1·4·7%p(11-26 저녁 2 · 3.5 · 5%p로 바꿈, `7e18afe`). API 기준값 `tank_limit_min_pct · tank_limit_max_pct · tank_high_pct · tank_medium_pct · tank_low_pct`.
 - 배별 여유를 요청에 넣었으므로 작업 간격 리스크의 필요 여유도 데이터 팀 값이다(A의 작업 간격 높음 리스크가 전보다 많다).
-- 같은 요청의 리스크 결과는 브라우저 세션에 저장한다.
+- 이 에이전트의 리스크 응답은 계획과 같이 실행에 저장합니다. 구형 데이터셋의 저장된 계획과 메일별 미리 계산은 기존 브라우저 캐시 경로를 사용합니다.
 
 ### 후보 비교 · 확정 화면
 
