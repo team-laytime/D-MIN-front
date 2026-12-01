@@ -10,6 +10,8 @@ import { NOW, fmt, fmtDur, money, toMin } from '../lib/time.js'
 import { spanOf, stateAt } from '../lib/plan.js'
 import { SEV, KIND, checkRisks, riskLabel, riskShip, sortRisks } from '../lib/risk.js'
 import { activePlan, cancelPlan, fixPlan, logActivity, useWorkspace, ws } from '../lib/workspace.js'
+import { comparisonContext, solverDiagnosticContext } from '../lib/precedentComparison.js'
+import { decisionScope, decisionsFor, newDecisionId } from '../lib/precedentDecision.js'
 import { changeText } from '../lib/incidents.js'
 import SimilarCases from './SimilarCases.jsx'
 import { useApp } from '../state/app.jsx'
@@ -28,6 +30,24 @@ const pctText = (a, b) => {
 /** 선석 짧은 이름: '1-1', 'B2'는 그대로, 선석이 하나뿐인 부두('7')는 '7부두' */
 export const shortBerth = (b, id) => (!b ? id : /^\d+$/.test(b.code) ? `${b.code}부두` : b.code)
 const TOP = 4
+const EMPTY_DECISION = { reason: '', recheck: '', alternativeSlot: '', reference: null }
+
+function DecisionHistory({ scenarioId }) {
+  const revision = useWorkspace()
+  const reviews = useMemo(() => {
+    try { return decisionsFor(globalThis.localStorage, scenarioId) } catch { return [] }
+  }, [scenarioId, revision]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!reviews.length) return null
+  return <details className="sc-history">
+    <summary>이 브라우저의 판단 기록 {reviews.length}건</summary>
+    <ul>{reviews.map((record) => <li key={record.id}>
+      <b>{record.at} / v{record.planNo} / 후보 {record.selectedSlot}{record.cancelled && ' / 확정 취소'}</b>
+      <p>{record.reason}</p>
+      {record.reference && <p>참고 사례 {record.reference.asOf.slice(0, 10)} {record.reference.title}</p>}
+    </li>)}</ul>
+  </details>
+}
+
 const CANDIDATE_LABELS = [['후보 A', '기본'], ['후보 B', '상황형'], ['후보 C', '도착 · 작업 지연 대비']]
 
 function CandidateStatus({ children }) {
@@ -59,7 +79,9 @@ export default function Compare() {
   const { scen, result, all, recalc, focusId, setFocusId, openVessel, version, current, isScheduler, checks, setCheck, risks, scenarioId,
     whatIf, whatIfKey, pendingIncs, mailDecision, decideMails, undoMailDecision } = useApp()
   useWorkspace() // 확정, 취소, 보낸 메일이 바로 보이게 구독
-  const [reason, setReason] = useState('')
+  const [draft, setDraft] = useState(null)
+  const [decisionError, setDecisionError] = useState('')
+  const attempt = useRef(null)
   const [asking, setAsking] = useState(false)
   const [showCands, setShowCands] = useState(false)
   const [monFilter, setMonFilter] = useState('all')
@@ -87,12 +109,7 @@ export default function Compare() {
   if (!all.length && (result.boot || result.running)) { // 처음 계산 중이거나, 처음 계산을 버리고 다시 계산 중(아직 A 없음)
     return <Screen tab="compare" title="후보 비교·확정"><CompareLoading /></Screen>
   }
-  if (!all.length) {
-    return <Screen tab="compare" title="후보 비교·확정"><Callout intent="danger" title="후보가 없습니다">{result.error ?? result.calcError ?? '계산 결과가 비어 있습니다.'}</Callout></Screen>
-  }
-
-  const best = all[0]
-  const focusSim = all.find((s) => s.id === focusId) ?? best
+  const scenarioKey = scen.id ?? scen.name
   const vById = Object.fromEntries(scen.vessels.map((v) => [v.id, v]))
   const bById = Object.fromEntries(scen.berths.map((b) => [b.id, b]))
   const vname = (vid) => vById[vid]?.name ?? scen.nameByCall?.[vid.split('-')[0]] ?? vid.split('-')[0]
@@ -133,7 +150,7 @@ export default function Compare() {
     const fixApplied = plan.appliedChanges ?? null // 전에 확정한 기록에는 없음 → 그 칸은 「기록 없음」
     const fixChecked = plan.checkedRisks ?? null
     return (
-      <Screen tab="compare" title="접안 계획 확정됨" bodyClass="plan-stack cmp-fixed" actions={<Button icon="comparison" onClick={() => setShowCands(true)}>후보 비교 다시 보기</Button>}>
+      <Screen tab="compare" title="접안 계획 확정됨" bodyClass="plan-stack cmp-fixed" actions={<Button icon="comparison" onClick={() => { attempt.current = null; setDecisionError(''); setShowCands(true) }}>후보 비교 다시 보기</Button>}>
         <div className="cmp-banner">
           <div className="cmp-banner-mark">확정</div>
           <div>
@@ -163,11 +180,17 @@ export default function Compare() {
               </table>
             </div>
           </Panel>
-          <Panel code="FIX-NOTE" title="판단 근거" pad actions={<Button size="small" icon="undo" disabled={!isScheduler} onClick={() => cancelPlan('스케줄러 확정 취소')}>확정 취소</Button>}>
+          <Panel code="FIX-NOTE" title="판단 근거" pad actions={<Button size="small" icon="undo" disabled={!isScheduler} onClick={() => {
+            try { cancelPlan('스케줄러 확정 취소'); attempt.current = null; setDecisionError('') }
+            catch (error) { setDecisionError(`취소 기록을 저장하지 못했습니다. ${error.message}`) }
+          }}>확정 취소</Button>}>
             {/* 11-26 작업자 판단 근거 → 조건(반영 / 반영 안 함) → 리스크(확인 / 확인 안 함) */}
             <section className="fix-sec">
               <h4>작업자 판단 근거</h4>
               <p className="fix-reason">{plan.reason}</p>
+              {plan.decision?.alternativeSlot && <p className="small">경합안 {plan.decision.alternativeSlot}</p>}
+              {plan.decision?.reference && <p className="small">참고 사례 {plan.decision.reference.asOf.slice(0, 10)} {plan.decision.reference.title}</p>}
+              {plan.decision?.recheck && <p className="small">재검토 조건 {plan.decision.recheck}</p>}
             </section>
             <section className="fix-sec">
               <h4>조건 변경 요청</h4>
@@ -179,6 +202,8 @@ export default function Compare() {
               <FixList title="확인함" items={fixChecked} tone="ok" empty="확인한 리스크 없음" />
               <FixList title="확인하지 않음" items={fixRisks} tone="warn" empty="확인하지 않은 리스크 없음" />
             </section>
+            {decisionError && <p className="small c-red" role="alert">{decisionError}</p>}
+            {isScheduler && <DecisionHistory scenarioId={scenarioKey} />}
           </Panel>
           <DemList title="체선 발생 선박" items={[...pdem].sort((a, b) => b.dem - a.dem).map((p) => ({ vid: p.vid, name: p.name, berth: p.berth, etb: p.etb, cents: p.dem }))} focusVid={focus.vid} onPick={toGantt} />
         </div>
@@ -186,12 +211,46 @@ export default function Compare() {
     )
   }
 
+  if (!all.length) {
+    const availability = result.availability
+    const context = availability && solverDiagnosticContext(scen, availability)
+    return (
+      <Screen tab="compare" title="후보 비교·확정" bodyClass="plan-stack"
+        actions={isScheduler && <>
+          {fixedNow && plan && <Button icon="comparison" onClick={() => setShowCands(false)}>확정 일정 보기</Button>}
+          <Button icon="refresh" disabled={result.running} onClick={recalc}>다시 계산</Button>
+        </>}>
+        {result.running ? <Callout intent="primary" icon={<Spinner size={16} />}>후보를 다시 계산하고 있습니다.</Callout>
+          : <Callout intent={availability ? 'warning' : 'danger'} title={availability ? '후보 비교를 진행할 수 없습니다' : '후보가 없습니다'}>
+            {result.error ?? result.calcError ?? '계산 결과가 비어 있습니다.'}
+            {availability && <ul className="sc-candidate-status">{availability.map((candidate) => (
+              <li key={candidate.slot}><b>후보 {candidate.slot}</b>{' '}
+                {candidate.available ? '산출'
+                  : candidate.reason === 'depends_on_a' ? '미실행 (후보 A에 의존)'
+                    : `미산출 (${candidate.status ?? '상태 미확인'})`}
+                {Number.isFinite(candidate.timeLimit) && ` · 계산 한도 ${candidate.timeLimit}초`}
+              </li>
+            ))}</ul>}
+          </Callout>}
+        {!result.running && isScheduler && context && <SimilarCases context={context} />}
+      </Screen>
+    )
+  }
+
+  const best = all[0]
+  const focusSim = all.find((s) => s.id === focusId) ?? best
+  const scope = decisionScope(scen, version, focusSim, all)
+  const currentDraft = draft?.scope === scope ? draft : EMPTY_DECISION
+  const updateDraft = (patch) => setDraft((previous) => ({ ...(previous?.scope === scope ? previous : EMPTY_DECISION), ...patch, scope }))
+
   // ── 확정 전: 후보 3개 비교 + 배치 그림 + 바뀐 선박 + 확정 ──────────────────
   // 반영 여부를 정하지 않은 조건 변경 메일과 그 「반영하면?」 미리 계산(app.jsx가 백그라운드에서 돌림)
   const mails = pendingIncs.map((inc) => ({ inc, e: whatIf[whatIfKey(inc.id)] }))
   const showReq = Boolean(mailDecision) || mails.length > 0
   const cols = all
-  const riskOf = (id) => risks[id] ?? { state: 'running' }
+  const currentRisks = Object.fromEntries(all.map((candidate) => [candidate.id,
+    risks[candidate.id]?.subject === candidate ? risks[candidate.id] : { state: 'running' }]))
+  const riskOf = (id) => currentRisks[id] ?? { state: 'running' }
   const focusRisk = riskOf(focusSim.id)
   const toCheck = checkRisks(focusRisk.data)
   const checkKey = (k) => `${version}:${focusSim.id}:${k}`
@@ -204,22 +263,31 @@ export default function Compare() {
   const incStatus = (inc) => ws.inbox[`inc:${scenarioId}:${inc.id}`]?.status
   const appliedChanges = scen.incidents.filter((i) => i.change && incStatus(i) === 'applied').map(incText)
   const skippedChanges = [...scen.incidents.filter((i) => i.change && incStatus(i) === 'dismissed'), ...mails.map(({ inc }) => inc)].map(incText)
-  const unchecked = [...uncheckedRisks, ...mails.map(({ inc }) => incText(inc))]
   const checkTotal = toCheck.length
   const checkedN = toCheck.filter((r) => checks[checkKey(r.id)]).length
   const blocked = result.stale || result.running
   // 11-26 처음 열 때 A만 먼저 보이고 B · C는 뒤에서 계산 중 (그동안 확정 · 조건 변경 결정은 기다린다)
   const waitBC = result.pending > 0
+  const incomplete = all.length < CANDIDATE_LABELS.length
   const pend = CANDIDATE_LABELS.slice(CANDIDATE_LABELS.length - result.pending)
   const pendingCells = pend.map(([id]) => <td key={id} className="muted">—</td>)
   const riskWait = focusRisk.state === 'running'
+  const context = comparisonContext(scen, focusSim, all, currentRisks)
+  const reference = currentDraft.reference && (!currentDraft.reference.currentRiskId ||
+    riskOf(currentDraft.reference.currentRiskSlot).data?.risks?.some((r) => r.id === currentDraft.reference.currentRiskId)) ? currentDraft.reference : null
   const fix = (force) => {
-    if (blocked || waitBC || riskWait) return
-    if (unchecked.length && !force) { setAsking(true); return }
-    fixPlan({ cand: focusSim, scen, version, reason: reason.trim() || '(사유 미입력)', uncheckedRisks, checkedRisks, appliedChanges, skippedChanges })
-    setAsking(false); setReason(''); setShowCands(false)
+    if (!isScheduler || blocked || incomplete || riskWait || (force && attempt.current?.scope !== scope)) return
+    setDecisionError('')
+    try {
+      if (attempt.current?.scope !== scope) attempt.current = { scope, id: newDecisionId() }
+      if ((uncheckedRisks.length || mails.length) && !force) { setAsking(true); return }
+      fixPlan({ cand: focusSim, scen, version, reason: currentDraft.reason.trim() || '(사유 미입력)',
+        uncheckedRisks, checkedRisks, appliedChanges, skippedChanges, requestId: attempt.current.id, candidates: all, risks: currentRisks,
+        alternativeSlot: currentDraft.alternativeSlot, reference, recheck: currentDraft.recheck.trim() })
+      setAsking(false); setDraft(null); setShowCands(false)
+    } catch (error) { setDecisionError(`확정 기록을 저장하지 못했습니다. ${error.message}`) }
   }
-  const pick = (id) => { setAsking(false); setFocusId(id) }
+  const pick = (id) => { setAsking(false); setDecisionError(''); setFocusId(id) }
   const pickRisk = (simId, r) => { pick(simId); toGantt(riskShip(r), r, simId) }
 
 
@@ -304,7 +372,8 @@ export default function Compare() {
 
           <DemList title={`${focusSim.label} 체선 발생 선박`} focusVid={focus.vid} onPick={toGantt}
             items={demOf(focusSim).sort((a, b) => b.dem.cents - a.dem.cents).map((p) => ({ vid: p.vid, name: vname(p.vid), berth: shortBerth(bById[p.bid], p.bid), etb: p.etb, cents: p.dem.cents, min: p.dem.excessMin }))} />
-          <SimilarCases scen={scen} all={all} risks={risks} pendingIncs={pendingIncs} />
+          {isScheduler && !incomplete && <SimilarCases key={scope} context={context} reference={reference} blocked={blocked}
+            onReference={(record) => updateDraft({ reference: record ? { ...record, scope } : null })} />}
 
           <Panel code="PLAN-DECIDE" title="이 안으로 확정" data-tour="decide" pad actions={<SegmentedControl size="small" intent="primary" value={focusSim.id} options={all.map((s) => ({ value: s.id, label: s.id }))} onValueChange={pick} />}>
             <div className="risk-decision stack">
@@ -334,15 +403,31 @@ export default function Compare() {
               </div>
               <div className="risk-reason-field">
                 <label htmlFor="risk-reason">판단 근거</label>
-                <TextArea id="risk-reason" fill rows={3} value={reason} disabled={!isScheduler} onChange={(e) => setReason(e.currentTarget.value)} placeholder="예: 체선료가 가장 낮고, 작업 간격이 빠듯한 7부두는 하역팀과 미리 조율" />
+                <TextArea id="risk-reason" fill rows={3} value={currentDraft.reason} disabled={!isScheduler} onChange={(e) => updateDraft({ reason: e.currentTarget.value })} placeholder="어떤 조건과 비용 차이로 이 안을 골랐나요?" />
               </div>
+              <div className="risk-reason-field">
+                <label htmlFor="competing-candidate">경합한 후보</label>
+                <div className="bp6-html-select"><select id="competing-candidate" value={currentDraft.alternativeSlot}
+                  disabled={!isScheduler} onChange={(e) => updateDraft({ alternativeSlot: e.currentTarget.value })}>
+                  <option value="">선택 안 함</option>
+                  {all.filter((s) => s.id !== focusSim.id).map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+                </select></div>
+              </div>
+              <div className="risk-reason-field">
+                <label htmlFor="decision-recheck">재검토 조건</label>
+                <TextArea id="decision-recheck" fill rows={2} value={currentDraft.recheck} disabled={!isScheduler}
+                  onChange={(e) => updateDraft({ recheck: e.currentTarget.value })} placeholder="어떤 조건이 바뀌면 다시 비교하나요?" />
+              </div>
+              {reference && <p className="small">참고 사례 {reference.asOf.slice(0, 10)} {reference.title}</p>}
+              {decisionError && <p className="small c-red" role="alert">{decisionError}</p>}
               {result.stale && !result.running && <p className="small c-amber">계획 조건이 바뀌어 다시 계산한 뒤에 확정할 수 있습니다.</p>}
-              {asking ? (
+              {asking && attempt.current?.scope === scope ? (
                 <Callout className="risk-confirmation" intent="warning" icon="warning-sign">
                   <p className="small"><b>{[uncheckedRisks.length && `확인하지 않은 리스크 ${uncheckedRisks.length}건`, mails.length && `결정하지 않은 조건 변경 요청 ${mails.length}건`].filter(Boolean).join(' · ')}</b>이 확정 기록에 함께 남습니다.{mails.length > 0 && ' 결정하지 않은 요청은 반영하지 않은 것으로 남고 이 계획에 들어가지 않습니다.'}</p>
                   <div className="risk-buttons"><Button size="small" onClick={() => setAsking(false)}>돌아가기</Button><Button size="small" intent="warning" onClick={() => fix(true)}>그래도 확정</Button></div>
                 </Callout>
-              ) : <Button intent="primary" icon="endorsed" fill disabled={!isScheduler || blocked || waitBC || riskWait} onClick={() => fix(false)}>{focusSim.label}로 확정</Button>}
+              ) : <Button intent="primary" icon="endorsed" fill disabled={!isScheduler || blocked || incomplete || riskWait} onClick={() => fix(false)}>{focusSim.label}로 확정</Button>}
+              {isScheduler && <DecisionHistory scenarioId={scenarioKey} />}
             </div>
           </Panel>
           {fixedNow && <Button icon="arrow-left" onClick={() => setShowCands(false)}>확정 화면으로</Button>}
