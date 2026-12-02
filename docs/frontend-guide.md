@@ -16,7 +16,7 @@
 | 전처리 API (하역 속도) | `PREP_API_HOST=127.0.0.1 PREP_API_PORT=8001 PREP_API_MAX_BODY_MB=100 .venv/bin/python -m berth_prep serve` | 127.0.0.1:8001 | 에이전트에서 호출 |
 | 리스크 모델 API | `.venv/bin/python -m uvicorn berth_risk.api:app --host 127.0.0.1 --port 8002 --workers 3` | 127.0.0.1:8002 | `/risk` |
 
-최적화 버튼은 Vite 서버의 `/optimization-runs/{run_id}`를 호출합니다. MCP 도구는 사내 데이터를 다루므로 같은 서버의 에이전트 런타임에만 연결합니다. API 인증을 쓰는 환경에서는 해당 서버에 `BERTH_API_TOKEN`, `PREP_API_TOKEN`, `RISK_API_TOKEN`을 설정합니다.
+최적화 버튼은 Vite 서버의 `/optimization-runs/{run_id}`를 호출합니다. MCP 도구는 사내 데이터를 다루므로 같은 서버의 에이전트 런타임에만 연결합니다. API 인증을 쓰는 환경에서는 해당 서버에 `BERTH_API_TOKEN`, `PREP_API_TOKEN`, `RISK_API_TOKEN`을 설정합니다. 이 값과 `OPENAI_API_KEY`, `ENGINE_URL`·`PREP_URL`·`RISK_URL`은 저장소 루트의 `.env.local`(`.env.example` 참고)에 넣을 수 있습니다. 셸에 이미 있는 값이 우선하고, 빈 값은 기본값을 씁니다. 이름에 `VITE_`를 붙이면 브라우저 번들에 들어가므로 붙이지 않습니다.
 엔진과 리스크 서버는 같은 `D-MIN-optimization` 리비전에서 실행하십시오. 리스크 서버가 엔진 응답의 파라미터를 해석할 수 없으면 리스크 평가는 실패합니다.
 이 서버는 시연용입니다. 외부 공개에 필요한 사용자 인증·권한 검사는 제공하지 않으므로 사내 데이터가 있는 환경에서는 내부에서만 실행하십시오.
 

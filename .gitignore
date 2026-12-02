@@ -2,5 +2,10 @@ node_modules
 dist
 .DS_Store
 
+# 서버 비밀값(API 키·토큰). 예시는 .env.example에 둔다
+.env
+.env.local
+.env.*.local
+
 # 비공개 실데이터(데이터 팀 묶음에서 만든 화면용 파일)는 올리지 않는다
 public/data/
