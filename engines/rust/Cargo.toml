@@ -1,0 +1,24 @@
+[package]
+name = "dmin-rust-engine"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.90"
+publish = false
+
+[dependencies]
+chrono = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+prost = "0.14"
+libloading = "0.8"
+sha2 = "0.10"
+rust_decimal = "1"
+tiny_http = "0.12"
+jsonschema = { version = "0.38", default-features = false }
+
+[build-dependencies]
+prost-build = "0.14"
+protoc-bin-vendored = "3"
+
+[profile.release]
+overflow-checks = true
