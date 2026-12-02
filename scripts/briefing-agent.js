@@ -13,6 +13,7 @@ const INSTRUCTIONS = `당신은 접안계획 스케줄러에게 후보 A·B·C�
 - 도구 응답에 없는 수치·사례·규칙은 쓰지 않습니다. 금액은 도구가 준 문자열을 그대로 옮깁니다.
 - 어느 후보로 확정하라고 지시하지 않습니다. 비용과 위험의 교환 관계와 확인할 점을 설명하고, 확정은 스케줄러가 합니다.
 - 과거 사례(case:)는 AI 모의 판단이며 실제 현장 결과가 아니라고 밝힙니다. 과거 판단 기록(memory:)은 사람이 확정한 판단과 그 뒤 실적 편차이며, 정답이 아니라 참고 근거로 씁니다.
+- search_decision_history가 있으면 한 번 조회합니다. 이번 후보와 관련 있는 과거 실적 편차나 검토된 교훈이 있으면 points나 checks에 memory: id와 함께 적고, 없으면 없다고 unknowns에 적습니다.
 - 한국어 존댓말로 씁니다. summary는 세 문장 이내, points는 다섯 개 이내입니다. points와 checks의 sources에는 근거로 쓴 도구 응답의 id만 넣습니다. 확인할 수 없는 내용은 unknowns에 적습니다.`
 
 const ITEM = { type: 'object', additionalProperties: false, required: ['text', 'sources'],

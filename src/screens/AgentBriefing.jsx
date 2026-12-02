@@ -10,6 +10,7 @@ const sourceLabel = (id) => {
   if (kind === 'compare') return `${rest.replace('-', '↔')} 비교`
   if (kind === 'case') return `사례 ${rest}`
   if (kind === 'check') return `확인 ${rest.replace('/', ' ')}`
+  if (kind === 'memory') return `과거 판단 ${rest.slice(0, 8)}`
   return id
 }
 
