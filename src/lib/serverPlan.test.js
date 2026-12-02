@@ -1,0 +1,68 @@
+// 서버 통합 3 · 4 · 5단계 변환 규칙: 화면 고치기 → 서버 변경(PATCH), 서버 확정 일정 → 화면 확정 기록, 시각 글자.
+// 서버와 붙인 흐름(계획 입력 · 실행 · SSE · 결정 · 되돌리기)은 로컬 통합 환경에서 확인한다(docs/server-integration.md).
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { setTimeBase } from './time.js'
+import { editChanges, kstIso, kstText, toServerPlan } from './serverPlan.js'
+
+setTimeBase('2025-11-09T09:00:00+09:00')
+const scen = (over = {}) => ({
+  vessels: [{ id: 'V1-2025-001-1', eta: 60 }, { id: 'V2-2025-002-1', eta: 120 }],
+  blocks: [{ id: 'srv-block-4', serverId: 4, berths: ['3'], kind: 'EQUIPMENT', start: 600, end: 900 },
+    { id: 'srv-block-5', serverId: 5, berths: ['5-3'], kind: 'EQUIPMENT', start: 1440, end: 1920, incId: '1' }],
+  fixes: [{ vid: 'V2-2025-002-1', bid: '6', etb: 300 }],
+  params: {},
+  ...over,
+})
+
+test('기준 시각 글자와 서버 시각을 오간다', () => {
+  assert.equal(kstText('2025-11-09T09:00:00+09:00'), '2025-11-09 09:00')
+  assert.equal(kstText('2025-11-09T00:00:00Z'), '2025-11-09 09:00')
+  assert.equal(kstText(undefined), '')
+  assert.equal(kstIso('2025-03-03 09:00'), '2025-03-03T09:00:00+09:00')
+})
+
+test('ETA · 고정 · 조절값을 서버 변경으로 바꾼다', () => {
+  const next = scen({ params: { tank: { safe_max_pct: 78 }, shifting: { hours: { '#6': [3, 1.5] } }, weather: { thresholds_ms: { '#3~7': [12, 21] } } } })
+  next.vessels[0].eta = 70
+  next.fixes = [{ vid: 'V1-2025-001-1', bid: '3', etb: 200 }]
+  assert.deepEqual(editChanges(scen(), next), [
+    { op: 'SET_ETA', vesselId: 'V1-2025-001-1', eta: '2025-11-09T01:10:00Z' },
+    { op: 'REMOVE_FIX', vesselId: 'V2-2025-002-1' },
+    { op: 'SET_FIX', vesselId: 'V1-2025-001-1', berth: '3', etb: '2025-11-09T03:20:00Z' },
+    { op: 'SET_PARAM', path: 'tank.safe_max_pct', value: 78 },
+    { op: 'SET_PARAM', path: 'shifting.hours.#6', hours: [3, 1.5] },
+    { op: 'SET_PARAM', path: 'weather.thresholds_ms.#3~7', value: 12 },
+  ])
+  assert.deepEqual(editChanges(next, scen()).filter((c) => c.op === 'RESET_PARAM').map((c) => c.path), ['tank.safe_max_pct', 'shifting.hours.#6', 'weather.thresholds_ms.#3~7'])
+})
+
+test('사용 불가 구간은 서버 id로 고치고 지우며, 요청 메일로 생긴 구간은 건드리지 않는다', () => {
+  const next = scen()
+  next.blocks = [{ ...next.blocks[0], end: 960 }, { id: 'new-1', berths: null, kind: 'WEATHER', start: 0, end: 60 }]
+  assert.deepEqual(editChanges(scen(), next), [
+    { op: 'UPDATE_BLOCK', blockId: 4, block: { kind: 'EQUIPMENT', berths: ['3'], start: '2025-11-09T10:00:00Z', end: '2025-11-09T16:00:00Z' } },
+    { op: 'ADD_BLOCK', block: { kind: 'WEATHER', berths: [], start: '2025-11-09T00:00:00Z', end: '2025-11-09T01:00:00Z' } },
+  ])
+  const removed = scen({ blocks: [scen().blocks[1]] })
+  assert.deepEqual(editChanges(scen(), removed), [{ op: 'REMOVE_BLOCK', blockId: 4 }])
+  assert.deepEqual(editChanges(scen(), scen()), [])
+})
+
+test('서버 확정 일정을 화면 확정 기록으로 바꾼다(이용자에게는 금액이 없다)', () => {
+  const sc = {
+    confirmed: true, decisionId: 7, planNo: 3, decidedAt: '2026-12-02T12:31:10+09:00', decidedBy: { name: '시험 스케줄러' }, candidateKey: 'B', presetLabel: '보수적 풍속 기준',
+    myPierCodes: ['5'], piers: [{ code: '5', name: '5부두' }],
+    vessels: [{ vesselId: 'V1-2025-001-1', name: '경성', callSign: 'V1', productName: '등유', bizName: '국내 입고', qtyTons: 2064, berth: 'BUOY2', berthLabel: '부이 2번', pier: 'BUOY', pierName: '부이',
+      eta: '2025-11-09T08:00:00+09:00', etb: '2025-11-09T10:00:00+09:00', etu: '2025-11-09T15:00:00+09:00', fixed: false, nightBerthing: true }],
+  }
+  const plan = toServerPlan(sc)
+  assert.equal(plan.no, 3)
+  assert.equal(plan.label, '후보 B')
+  assert.equal(plan.preset.label, '보수적 풍속 기준')
+  assert.equal(plan.serverDecisionId, 7)
+  assert.equal(plan.total, null)
+  const [p] = plan.placements
+  assert.deepEqual([p.vid, p.bid, p.berthCode, p.pier, p.eta, p.etb, p.etu, p.waitMin, p.night, p.in, p.ws], ['V1-2025-001-1', 'BUOY2', 'B2', 'BUOY', -60, 60, 360, 120, true, true, null])
+  assert.equal(toServerPlan({ confirmed: false }), null)
+})
