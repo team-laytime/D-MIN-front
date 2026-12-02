@@ -5,8 +5,14 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { z } from 'zod'
+import { buildScen } from '../src/lib/dataset.js'
+import { situationFromScenario } from '../src/lib/precedentSituation.js'
 import { BASE_PRESET, C_PRESET } from '../src/lib/presets.js'
+import { withTimeBase } from '../src/lib/time.js'
 import { briefCandidates } from './briefing-agent.js'
+import { memoryDir, memoryRoute, searchMemory } from './decision-memory.js'
+import { buildFeedback } from './feedback-agent.js'
+import { json, readBody } from './http.js'
 import { reviewCandidates } from './optimization-precedents.js'
 import { selectBStrategy } from './strategy-agent.js'
 
@@ -16,7 +22,6 @@ const services = {
   risk: ['RISK_URL', 8002, 'RISK_API_TOKEN'],
 }
 const activeJob = (job) => job?.status === 'QUEUED' || job?.status === 'RUNNING'
-const bodyLimit = 32 * 1024 * 1024
 const ttl = 60 * 60 * 1000
 const inputSchema = z.object({ file: z.string().regex(/^[\w-]+$/), request: z.looseObject({
   start: z.iso.datetime({ offset: true }), vessels: z.array(z.record(z.string(), z.unknown())),
@@ -75,6 +80,15 @@ async function execute(run, input, root) {
   const presets = { A: BASE_PRESET, C: C_PRESET }
   let snapshot, rates, reviewInput, job, candidate
   const reply = (structuredContent) => ({ content: [], structuredContent })
+  // 검토가 끝난 과거 판단 기록 검색. 이번 입력의 상황으로 비교하고 현재 기준 시각 이후에 확인된 실적은 쓰지 않는다.
+  let situation
+  const history = () => {
+    situation ??= withTimeBase(snapshot.start, () => {
+      const scen = buildScen(reviewInput)
+      return situationFromScenario(scen, scen.meta?.weatherForecastAtDecision)
+    })
+    return searchMemory(memoryDir(root), { situation, asOf: snapshot.start })
+  }
   server.registerTool('load_snapshot', { description: '이번 실행의 계획 입력을 고정합니다.' }, async () => {
     snapshot = input.request
     return reply({ start: snapshot.start })
@@ -108,7 +122,7 @@ async function execute(run, input, root) {
     return reply({ counts: data.counts })
   })
   server.registerTool('select_b_strategy', { description: 'Strategy Agent가 후보 A 결과를 조회해 B 전략을 고릅니다. 실패하면 규칙으로 돌아갑니다.' }, async () => {
-    presets.B = await selectBStrategy({ snapshot, responseA: candidate.response, riskA: candidate.risk, signal })
+    presets.B = await selectBStrategy({ snapshot, responseA: candidate.response, riskA: candidate.risk, signal, history })
     return reply({ strategy: presets.B.selection.strategy, source: presets.B.selection.source })
   })
   server.registerTool('review_candidates', { description: '이번 후보의 산출 근거와 유사 과거 모의 사례를 연결합니다.' }, async () => {
@@ -122,7 +136,7 @@ async function execute(run, input, root) {
     return reply(reviewCandidates(index, reviewInput, run.results))
   })
   server.registerTool('brief_candidates', { description: 'Review Agent가 계산된 후보와 근거·사례로 스케줄러용 브리핑을 씁니다.' }, async () =>
-    reply(await briefCandidates({ results: run.results, review: run.review, asOf: snapshot.start, signal })))
+    reply(await briefCandidates({ results: run.results, review: run.review, asOf: snapshot.start, signal, history })))
   server.registerTool('cancel_plan_job', { description: '긴 계산을 엔진에서 취소합니다.' }, async () => {
     await api('engine', `/plan-jobs/${encodeURIComponent(job.data.job_id)}`, 'DELETE')
     return reply({ cancelled: true })
@@ -196,28 +210,20 @@ async function execute(run, input, root) {
   }
 }
 
-function json(res, status, body) {
-  res.statusCode = status
-  res.setHeader('Content-Type', 'application/json; charset=utf-8')
-  res.setHeader('Cache-Control', 'no-store')
-  res.end(JSON.stringify(body))
-}
-
-async function readBody(req) {
-  const chunks = []
-  let size = 0
-  for await (const b of req.iterator({ destroyOnReturn: false })) {
-    size += b.length
-    if (size > bodyLimit) { req.resume(); throw Error('최적화 요청이 32MB를 넘습니다.') }
-    chunks.push(b)
-  }
-  return JSON.parse(Buffer.concat(chunks, size).toString('utf8'))
+/** 과거 재생: 판단 기록의 데이터셋 파일에 든 실제 접안 기록과 관측 기상을 실적으로 쓴다. */
+async function feedbackFor(root, record, signal) {
+  const file = record.scenarioId.split('@')[0]
+  if (!/^[\w-]+$/.test(file)) throw Object.assign(Error('데이터셋 이름이 올바르지 않습니다.'), { status: 400 })
+  const source = JSON.parse(await readFile(join(root, 'public', 'data', `${file}.json`), { signal }))
+  const vesselRef = await readFile(join(root, 'public', 'data', 'vessel-ref.json'), { signal }).then(JSON.parse, () => ({}))
+  return buildFeedback({ record, request: source.request, vesselRef, signal })
 }
 
 export function optimizationAgent() {
   const runs = new Map()
   const install = ({ middlewares, config }) => {
     middlewares.use('/optimization-runs', route(config.root))
+    middlewares.use('/decision-records', memoryRoute(config.root, (record, signal) => feedbackFor(config.root, record, signal)))
   }
   const route = (root) => async (req, res) => {
     const url = new URL(req.url, 'http://localhost')

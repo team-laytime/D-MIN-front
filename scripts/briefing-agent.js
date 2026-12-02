@@ -2,7 +2,7 @@
 // 후보를 확정하거나 계산을 바꾸지 않는다. 출처 ID와 금액은 도구가 돌려준 값과 대조해 표시한다.
 import { money } from '../src/lib/time.js'
 import { llmAvailable, runAgent } from './llm.js'
-import { riskFacts } from './strategy-agent.js'
+import { historyTool, riskFacts } from './strategy-agent.js'
 
 const round = (value) => Math.round(value * 10) / 10
 const AMOUNT = /-?\$[\d,]+\.\d{2}/g
@@ -12,7 +12,7 @@ const INSTRUCTIONS = `당신은 접안계획 스케줄러에게 후보 A·B·C�
 - 도구로 후보 목록, 리스크, 후보 간 배치 차이, 유사 과거 사례, 확인 항목을 필요한 만큼 조회한 뒤 브리핑을 씁니다.
 - 도구 응답에 없는 수치·사례·규칙은 쓰지 않습니다. 금액은 도구가 준 문자열을 그대로 옮깁니다.
 - 어느 후보로 확정하라고 지시하지 않습니다. 비용과 위험의 교환 관계와 확인할 점을 설명하고, 확정은 스케줄러가 합니다.
-- 과거 사례는 AI 모의 판단이며 실제 현장 결과가 아니라고 밝힙니다.
+- 과거 사례(case:)는 AI 모의 판단이며 실제 현장 결과가 아니라고 밝힙니다. 과거 판단 기록(memory:)은 사람이 확정한 판단과 그 뒤 실적 편차이며, 정답이 아니라 참고 근거로 씁니다.
 - 한국어 존댓말로 씁니다. summary는 세 문장 이내, points는 다섯 개 이내입니다. points와 checks의 sources에는 근거로 쓴 도구 응답의 id만 넣습니다. 확인할 수 없는 내용은 unknowns에 적습니다.`
 
 const ITEM = { type: 'object', additionalProperties: false, required: ['text', 'sources'],
@@ -37,7 +37,7 @@ function caseFacts(search) {
 }
 
 /** 후보 브리핑. 반환 status: done | unavailable | error */
-export async function briefCandidates({ results, review, asOf, signal, agent = runAgent, available = llmAvailable() }) {
+export async function briefCandidates({ results, review, asOf, signal, history = null, agent = runAgent, available = llmAvailable() }) {
   if (!available) return { status: 'unavailable', reason: 'OPENAI_API_KEY가 없어 브리핑을 만들지 않았습니다.' }
   const hourOf = (ts) => (ts ? round((Date.parse(ts) - Date.parse(asOf)) / 36e5) : null)
   const bySlot = review.bySlot ?? {}
@@ -117,6 +117,7 @@ export async function briefCandidates({ results, review, asOf, signal, agent = r
       run: ({ slot }) => (review.diagnostic?.checks ?? bySlot[slot]?.evidence.checks ?? [])
         .map((text, i) => ({ id: note(`check:${slot}/${i + 1}`), text })),
     },
+    ...historyTool(history, (records) => records.map(r => note(r.id))),
   }
   const verify = ({ text, sources }) => {
     const kept = sources.filter(id => seen.has(id))

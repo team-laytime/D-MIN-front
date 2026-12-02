@@ -4,6 +4,7 @@
 // Vue 원본의 reactive 대신 작은 외부 저장소로 두고, React는 useWorkspace()로 구독한다.
 import { useSyncExternalStore } from 'react'
 import { decisionScope, saveCancellation, saveDecision, snapshotCandidate } from './precedentDecision.js'
+import { situationFromScenario } from './precedentSituation.js'
 
 export const PASSWORD = '1234'
 // 11-25 시스템 관리자 시연 계정: 로그인하면 관리자 화면(?view=admin)으로 간다. 비밀번호는 다른 시연 계정과 같다.
@@ -201,6 +202,8 @@ export function fixPlan({ cand, scen, version, reason, uncheckedRisks, requestId
     blocks: scen.blocks ?? [], fixes: scen.fixes ?? [],
     candidates: candidates.map((c) => snapshotCandidate(c, risks[c.id])), reference: reference ?? null,
     agentEvidence,
+    // 판단 당시 운영 상황(비용·선택 제외). 과거 판단 검색에서 현재 상황과 비교한다.
+    situation: situationFromScenario(scen, scen.meta?.weatherForecastAtDecision),
   })
   const plan = {
     ...planSnapshot({ cand, scen, version, reason }), no: number, at, who, decision,

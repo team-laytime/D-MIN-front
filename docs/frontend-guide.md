@@ -51,6 +51,11 @@ flowchart TD
     C --> RV[review_candidates: 산출 근거 · 유사 사례]
     RV --> BR[brief_candidates: Review Agent]
     BR --> U[비교 화면 · 스케줄러 확정]
+    U -->|POST /decision-records| M[(판단 기록)]
+    M -->|실적과 비교| FB[편차 계산 → Feedback Agent]
+    FB -->|스케줄러 검토 완료| M
+    M -.->|search_decision_history| SB
+    M -.->|search_decision_history| BR
 ```
 
 1. `load_snapshot` → `prepare_rates`: 기준 시각과 계획 입력을 고정합니다. 과거 실적이 있는 1년치 데이터는 전처리를 한 번 실행합니다. 과거 실적이 없는 날짜별 구형 데이터는 그 시각에 생성된 하역 속도를 재사용합니다.
@@ -63,6 +68,7 @@ flowchart TD
 4. `brief_candidates`(Review Agent): LLM이 조회 도구(후보 목록, 후보별 리스크, 두 후보 배치 비교, 유사 사례, 확인 항목)로 확인한 내용으로 요약, 비교 포인트, 확정 전 확인할 점을 씁니다. 서버는 출처 ID와 금액을 도구 응답과 대조해 맞지 않으면 「확인 필요」로 표시합니다. 실패해도 최적화 결과는 그대로 남습니다.
    - LLM에 보내는 값은 등급, 재고율, 풍속, 시점, 금액, 건수 같은 요약 지표입니다. 선박명·호출부호·선박 ID, 리스크 문구, 계약 요율은 보내지 않습니다. 요청은 OpenAI Responses API에 `store: false`로 보냅니다. 모델은 `OPENAI_MODEL`(기본 `gpt-6.2-sol`)입니다.
 5. 완료된 후보부터 화면에 표시합니다. 실행 중 같은 버튼은 취소로 바뀝니다(`cancel_plan_job`). 작업 상태와 결과는 서버 메모리에 남기므로 같은 탭을 새로고침해도 이어서 조회할 수 있습니다. 다만 서버 재시작, 완료 한 시간 경과, 최근 실행 8건 초과 시에는 이전 결과를 다시 조회할 수 없습니다. 후보 확정은 사람이 합니다.
+6. 확정하면 판단 기록을 `/decision-records`에 저장합니다. 확정 화면의 「계획 대비 실적 · 피드백」에서 「실적과 비교」를 누르면 선박별 편차를 계산하고 Feedback Agent가 원인을 확인된 사실·추정·미확인으로 나눕니다. 스케줄러가 「검토 완료」로 저장한 피드백만, 실적 확인 시각 이후 기준 시각의 최적화부터 Strategy·Review Agent가 `search_decision_history`로 참고합니다. 지금 실적은 데이터셋의 실제 접안 기록(과거 재생)이며, 당시 실제 운영 결과이므로 이 확정안을 따른 결과가 아닙니다. 저장 형식과 백엔드 이전은 [판단 기록 저장소 API](decision-memory-api.md)에 있습니다.
 
 메일별 「단독 반영 시」 미리 계산은 후보 A·B·C가 나온 뒤에 시작하며, 별도로 브라우저 저장소(IndexedDB)에 보관합니다.
 

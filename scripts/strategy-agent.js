@@ -34,9 +34,19 @@ export function riskFacts(slot, risk, hourOf) {
   }
 }
 
+/** 과거 판단 기록 검색 도구. history가 없으면 도구를 넣지 않는다. remember는 돌려준 기록 ID를 근거 목록에 남긴다. */
+export function historyTool(history, remember) {
+  if (!history) return {}
+  return { search_decision_history: {
+    description: '사람이 확정한 과거 판단과 그 뒤 실적 편차, 검토된 교훈. 현재와 상황이 비슷하고 현재 기준 시각 이전에 실적까지 확인된 기록만 돌려줍니다.',
+    run: async () => { const result = await history(); remember(result.records); return result },
+  } }
+}
+
 const INSTRUCTIONS = `당신은 원유·석유제품 부두의 접안계획 후보 B안의 전략을 고르는 담당입니다.
 - 후보 A(기본 파라미터)는 이미 계산됐습니다. 도구로 A의 탱크 재고, 풍속 예보, 리스크와 요약을 확인하고 B 전략 하나를 고릅니다.
 - SAFE_INVENTORY: 탱크 안전 범위를 20~80%에서 25~75%로 좁힙니다. CONSERVATIVE_WIND: 하역 중단 풍속을 예보 오차 2σ만큼 낮춥니다. HALF_BUFFER: 배별 작업 여유를 절반만 둡니다(배별 버퍼 정보가 있어야 함).
+- search_decision_history가 있으면 사람이 확정한 과거 판단과 그 뒤 실적 편차를 볼 수 있습니다. 정답이 아니라 참고 근거이며, 상황 차이를 함께 따집니다.
 - B는 A와 다른 위험을 줄이는 대안입니다. 체선료 최소화는 엔진이 합니다. 규칙 기본안과 다르게 고를 때는 도구에서 확인한 구체적 근거가 있어야 합니다.
 - evidence_ids에는 도구 응답에 나온 id(또는 rule:baseline)만 넣습니다. reason은 한국어 존댓말 두 문장 이내로, 도구에서 확인한 수치만 쓰고 전략은 ID 대신 이름(안전재고 강화, 보수적 풍속 기준, 도착·작업 지연 대비 절반)으로 부릅니다.`
 
@@ -49,7 +59,7 @@ const SCHEMA = {
 }
 
 /** B 프리셋을 고른다. 반환값은 엔진 요청에 쓰는 프리셋이며 selection에 선택 경위를 남긴다. */
-export async function selectBStrategy({ snapshot, responseA, riskA, signal, agent = runAgent, available = llmAvailable() }) {
+export async function selectBStrategy({ snapshot, responseA, riskA, signal, history = null, agent = runAgent, available = llmAvailable() }) {
   const startMs = Date.parse(snapshot.start)
   const toMinutes = (ts) => Math.round((Date.parse(ts) - startMs) / 60000)
   const hourOf = (ts) => (ts ? round(toMinutes(ts) / 60) : null)
@@ -119,6 +129,7 @@ export async function selectBStrategy({ snapshot, responseA, riskA, signal, agen
         }
       },
     },
+    ...historyTool(history, record),
   }
   const task = `규칙 기본안(id rule:baseline): ${rule}. 탱크 등급 ${grades.tank}/3 (${tank.text}), 풍속 등급 ${grades.wind}/3 (${windGrade.text}).
 배별 버퍼 정보: ${buffers ? '있음' : '없음 — HALF_BUFFER를 고를 수 없음'}.

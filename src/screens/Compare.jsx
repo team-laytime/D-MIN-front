@@ -9,13 +9,15 @@ import { Button, Callout, Checkbox, Dialog, SegmentedControl, Spinner, TextArea 
 import { NOW, fmt, fmtDur, money, toMin } from '../lib/time.js'
 import { spanOf, stateAt } from '../lib/plan.js'
 import { SEV, KIND, checkRisks, riskLabel, riskShip, sortRisks } from '../lib/risk.js'
-import { activePlan, cancelPlan, fixPlan, logActivity, useWorkspace, ws } from '../lib/workspace.js'
+import { activePlan, cancelPlan, fixPlan, logActivity, role, useWorkspace, ws } from '../lib/workspace.js'
+import { saveDecisionRecord } from '../lib/decisionMemory.js'
 import { comparisonContext, solverDiagnosticContext } from '../lib/precedentComparison.js'
 import { B_STRATEGY_LABEL } from '../lib/presets.js'
 import { decisionScope, decisionsFor, newDecisionId } from '../lib/precedentDecision.js'
 import { changeText } from '../lib/incidents.js'
 import SimilarCases from './SimilarCases.jsx'
 import AgentBriefing from './AgentBriefing.jsx'
+import PlanFeedback from './PlanFeedback.jsx'
 import { useApp } from '../state/app.jsx'
 import { Panel, Screen, St } from '../ui/kit.jsx'
 import PlanGantt, { demCentsOf, hm } from './PlanGantt.jsx'
@@ -240,6 +242,7 @@ export default function Compare() {
             {decisionError && <p className="small c-red" role="alert">{decisionError}</p>}
             {isScheduler && <DecisionHistory scenarioId={scenarioKey} />}
           </Panel>
+          {isScheduler && plan.decision && <PlanFeedback decision={plan.decision} vname={vname} isScheduler={isScheduler} who={role().name} />}
           <DemList title="체선 발생 선박" items={[...pdem].sort((a, b) => b.dem - a.dem).map((p) => ({ vid: p.vid, name: p.name, berth: p.berth, etb: p.etb, cents: p.dem }))} focusVid={focus.vid} onPick={toGantt} />
         </div>
       </Screen>
@@ -316,10 +319,12 @@ export default function Compare() {
     try {
       if (attempt.current?.scope !== scope) attempt.current = { scope, id: newDecisionId() }
       if ((uncheckedRisks.length || mails.length) && !force) { setAsking(true); return }
-      fixPlan({ cand: focusSim, scen, version, reason: currentDraft.reason.trim() || '(사유 미입력)',
+      const saved = fixPlan({ cand: focusSim, scen, version, reason: currentDraft.reason.trim() || '(사유 미입력)',
         uncheckedRisks, checkedRisks, appliedChanges, skippedChanges, requestId: attempt.current.id, candidates: all, risks: currentRisks,
         alternativeSlot: currentDraft.alternativeSlot, reference, recheck: currentDraft.recheck.trim(),
         agentEvidence: evidence ? { ...evidence, runId: result.review.runId } : null })
+      // 서버 저장 실패는 확정을 막지 않는다. 확정 화면의 「계획 대비 실적」이 다시 보낸다.
+      if (saved?.decision) void saveDecisionRecord(saved.decision).catch(() => {})
       setAsking(false); setDraft(null); setShowCands(false)
     } catch (error) { setDecisionError(`확정 기록을 저장하지 못했습니다. ${error.message}`) }
   }
