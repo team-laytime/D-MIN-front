@@ -1,3 +1,4 @@
+# 테스트(test 잡)가 통과해야 빌드, 배포한다.
 # main 변경 시 D-MIN-infra front.yml에 프론트 이미지 빌드와 배포를 요청한다.
 # 공개 저장소이므로 ubuntu-latest에서는 API 요청만 수행하고, 이미지는 D-MIN-infra front.yml이 만든다.
 name: eks
@@ -13,7 +14,19 @@ permissions:
 concurrency: { group: "eks-${{ github.ref }}", cancel-in-progress: false }
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: node --test src/lib/*.test.js
+      - run: bun run build
+
   deploy:
+    needs: test
     if: github.ref == 'refs/heads/main' && github.repository == 'team-laytime/D-MIN-front'
     runs-on: ubuntu-latest
     timeout-minutes: 5
