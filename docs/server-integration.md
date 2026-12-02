@@ -131,7 +131,7 @@ cd D-MIN-front && npm run dev                                     # http://local
 ### 9단계. 정리 · 배포 — 인프라 팀(EKS · macserver)
 인계 문서: D-MIN-infra `docs/server-integration-handoff.md`(D-MIN-infra#37)
 - [x] vite `/engine` · `/prep` · `/risk` 프록시 삭제(4단계)
-- [x] README 실행법을 서버 기준으로, 옛 도구 · 문서 삭제(`docs/frontend-guide.md` · `backend-guide.md` · `demurrage-review-api.md` · `contract-parser-handoff.md` · `demurrage-payer-memo.md`, `build_dataset.py` · `build_vessel_ref.py`)
+- [x] README 실행법을 서버 기준으로, 옛 도구 · 문서 삭제(`docs/frontend-guide.md` · `backend-guide.md` · `demurrage-review-api.md` · `contract-parser-handoff.md` · `demurrage-payer-memo.md`, `tools/perf`, `build_dataset.py` · `build_vessel_ref.py`)
 - [ ] 머지 순서대로 서버 · 엔진 · 화면 이미지 배포(EKS · macserver)
 - [ ] D-MIN-infra `front/default.conf.template`의 `/engine/` · `/prep/` · `/risk/`와 `DMIN_ENGINE_TOKEN` 삭제, 엔진 smoke 정리(이슈 #14)
 - [ ] 클라우드 DB에 기준정보(ConfigMap, D-MIN-server#161) · 1년 묶음(`POST /api/datasets/import`) 넣기
