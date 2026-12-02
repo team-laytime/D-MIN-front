@@ -6,6 +6,7 @@ import { useInbox } from '../state/useInbox.js'
 import { useApp } from '../state/app.jsx'
 import { activePlan } from '../lib/workspace.js'
 import { Panel, St } from '../ui/kit.jsx'
+import { HomeSkeleton } from '../ui/Skeleton.jsx'
 import { berthStatus as berthStatusOf, isNight as isNightAt, spanOf, stateAt } from '../lib/plan.js'
 import { MAP_CONTEXT, anchorageFor } from '../lib/vesselState.js'
 import { arriveRoute, seaRoute } from '../lib/seaRoutes.js'
@@ -55,6 +56,7 @@ function shipIcon({ name, phase, cog, selected, ticking, extra = '', next = 0 })
 
 export default function Home() {
   const { scen, result } = useApp()
+  if (!scen && !result.error) return <HomeSkeleton />
   if (!scen) {
     return (
       <div className="home-console">

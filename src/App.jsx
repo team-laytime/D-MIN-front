@@ -1,6 +1,8 @@
 import { Callout } from '@blueprintjs/core'
 import { useApp } from './state/app.jsx'
 import { Shell } from './ui/Shell.jsx'
+import { Screen } from './ui/kit.jsx'
+import { HomeSkeleton, StackSkeleton } from './ui/Skeleton.jsx'
 import Login from './screens/Login.jsx'
 import Admin from './screens/Admin.jsx'
 import Home from './screens/Home.jsx'
@@ -32,7 +34,12 @@ export default function App() {
   // 확정 일정 · 계약 문서 · 체선료 청구 화면은 데이터셋 없이 열린다.
   const opensWithoutDataset = ['ops', 'docs', 'terms', 'claims', 'claim', 'board'].includes(tab)
   if (result.loading && !opensWithoutDataset) {
-    screen = <div className="screen-body" />
+    // 12-02 처음 불러오는 몇 초 동안 빈 화면 대신 그 화면 배치대로 자리 표시
+    screen = {
+      home: <HomeSkeleton />,
+      input: <Screen tab="input" title="계획 조건" step={1} bodyClass="plan-input plan-stack"><StackSkeleton panels={[['선박', 12, 7]]} /></Screen>,
+      compare: <Screen tab="compare" title="후보 비교·확정"><StackSkeleton panels={[['후보 비교', 5, 4], ['배치 결과', 'gantt', 8]]} /></Screen>,
+    }[tab] ?? <div className="screen-body"><StackSkeleton panels={[['', 10, 5]]} /></div>
   } else if (NEEDS_RESULT.includes(tab) && result.error) {
     screen = <div className="screen-body"><Callout intent="danger" icon="error" title="데이터를 불러오지 못함">{result.error}</Callout></div>
   } else {

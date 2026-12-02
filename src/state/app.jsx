@@ -5,7 +5,7 @@
 //   - 후보 · 리스크 · 리스크 확인 · 단독 반영 미리 계산 · 조건 변경 결정 · 되돌리기는 서버 값을 쓴다.
 //   - 데이터는 스케줄러 로그인 뒤에만 읽는다(서버 계획 API는 스케줄러 전용).
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { DONE, addServerNote, cancelRun, editChanges, loadAlerts, loadConfirmedSchedule, loadHistory, loadNotes, recordMail, removeServerNote, setAlertRead, loadTanks, loadRunResult, loadServerIndex, latestRun, loadServerScen, loadWhatIfs, openPlanInput, saveEdits, setRiskCheck, submitRun, toServerPlan, watchRun } from '../lib/serverPlan.js'
+import { DONE, addServerNote, cancelRun, editChanges, loadAlerts, loadConfirmedSchedule, loadHistory, loadNotes, recordMail, removeServerNote, setAlertRead, loadTanks, loadRunResult, loadRates, withRates, loadServerIndex, latestRun, loadServerScen, loadWhatIfs, openPlanInput, saveEdits, setRiskCheck, submitRun, toServerPlan, watchRun } from '../lib/serverPlan.js'
 import { post } from '../lib/api.js'
 import { applyChange } from '../lib/incidents.js'
 import { diffScen } from '../lib/scenDiff.js'
@@ -60,6 +60,21 @@ export function AppProvider({ children }) {
   const bootRef = useRef(null)
   const runCtlRef = useRef(null) // 지금 지켜보는 실행(SSE)의 AbortController
 
+  /** 처음 계산한 입력이면 하역 속도(갈 수 있는 부두)를 서버에서 받아 넣는다. 실행의 RATES 단계가 끝나면 바로(1~2초) 있다.
+   *  고치는 중인 칸은 두고 하역 속도만 넣는다 */
+  const ratesLoadingRef = useRef(false)
+  const fillRates = useCallback(async (signal) => {
+    const s = scenRef.current.scen
+    if (!s || s.ratesReady || !s.server || ratesLoadingRef.current) return
+    ratesLoadingRef.current = true
+    try {
+      const ratesBy = await loadRates(s.server.planInputId, signal).catch(() => null)
+      if (signal?.aborted || !ratesBy || scenRef.current.scen?.server?.planInputId !== s.server.planInputId) return
+      if (savedRef.current) savedRef.current = withRates(savedRef.current, ratesBy)
+      replaceScen({ scen: withRates(scenRef.current.scen, ratesBy), version: scenRef.current.version })
+    } finally { ratesLoadingRef.current = false }
+  }, [replaceScen])
+
   /** 끝난 실행을 화면 후보 · 리스크 · 확인 표시로 */
   const applyRun = useCallback(async (runId, v, signal) => {
     const s = scenRef.current.scen
@@ -70,8 +85,10 @@ export function AppProvider({ children }) {
     setRisks(res.risks)
     setChecks(Object.fromEntries(Object.entries(res.checks).map(([k, on]) => [`${v}:${k}`, on])))
     // 후보 칸 이름(B 자리)은 서버가 고른 안
+    await fillRates(signal)
+    if (signal?.aborted) return
     if (res.sims.length) replaceScen({ scen: { ...scenRef.current.scen, presets: res.sims.map((x) => x.preset), engineReady: true }, version: scenRef.current.version })
-  }, [replaceScen])
+  }, [replaceScen, fillRates])
 
   /** 실행을 끝까지 지켜본다(SSE). 진행에 따라 A만 먼저 보이지는 않고(서버는 끝난 실행의 후보를 준다), 진행 표시만 바꾼다 */
   const followRun = useCallback(async (runId, v) => {
@@ -79,7 +96,11 @@ export function AppProvider({ children }) {
     const ctl = new AbortController(); runCtlRef.current = ctl
     setCalc((c) => ({ ...c, running: true, error: null, availability: null, runId }))
     try {
-      const run = await watchRun(runId, (r) => { const step = bootStep(r); setBoot(step ? { step, since: Date.now() } : null) }, ctl.signal)
+      const run = await watchRun(runId, (r) => {
+        const step = bootStep(r); setBoot(step ? { step, since: Date.now() } : null)
+        // 하역 속도가 나오자마자(RATES 끝) 갈 수 있는 부두를 채운다. 후보는 실행이 끝날 때
+        if ((r?.steps ?? []).some((x) => x.name === 'RATES' && x.status === 'SUCCEEDED')) fillRates(ctl.signal)
+      }, ctl.signal)
       setBoot(null)
       if (ctl.signal.aborted) return
       if (run.status === 'FAILED' || run.status === 'CANCELLED') {
@@ -93,7 +114,7 @@ export function AppProvider({ children }) {
       if (ctl.signal.aborted || e.name === 'AbortError') return
       setCalc((c) => ({ ...c, running: false, pending: 0, error: `후보를 계산하지 못했습니다: ${e.message}` }))
     } finally { if (runCtlRef.current === ctl) runCtlRef.current = null }
-  }, [applyRun])
+  }, [applyRun, fillRates])
 
   const open = useCallback(async (id) => {
     // 앞 기준 시각에서 고친 계획 조건을 먼저 보낸다

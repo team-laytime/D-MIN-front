@@ -2,7 +2,8 @@
 //  - 고칠 수 있는 값: 선박 ETA, 부두 사용 불가 구간(blocks), 엔진 조절값(params)
 //  - 계약 값(허용 시간, 일 체선료)은 잠금. 체선료는 화면에서 계산하지 않고 「다시 계산」으로 팀 엔진에 보낸다.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Button, Callout, Checkbox, Dialog, DialogBody, Icon, InputGroup, NonIdealState, Spinner } from '@blueprintjs/core'
+import { Alert, Button, Callout, Checkbox, Dialog, DialogBody, Icon, InputGroup, Spinner } from '@blueprintjs/core'
+import { StackSkeleton } from '../ui/Skeleton.jsx'
 import { BLOCK_KINDS, PARAM_FIELDS, SHIFT_DEFAULT, SHIFT_LABEL, SHIFT_MAX_H, TANK_RULE, WIND_GROUPS, getIn, shiftGroup } from '../lib/scenDiff.js'
 import { fmt, fmtFull, fromInput, toInput, toMin } from '../lib/time.js'
 import { useApp } from '../state/app.jsx'
@@ -49,7 +50,7 @@ export default function ScenarioInput() {
       <Screen tab="input" title="계획 조건" step={1} bodyClass="plan-input plan-stack">
         {result.error && !result.loading
           ? <Callout intent="danger" icon="error" title="데이터셋을 불러오지 못했습니다">{result.error}</Callout>
-          : <NonIdealState icon={<Spinner size={24} />} title="데이터셋을 불러오는 중입니다" />}
+          : <StackSkeleton panels={[['선박', 12, 7]]} />}
       </Screen>
     )
   }
@@ -58,7 +59,8 @@ export default function ScenarioInput() {
   const errors = []
   for (const v of scen.vessels) {
     if (v.eta == null) errors.push(`${v.name}: ETA가 비어 있습니다`)
-    if (!v.compat.length) errors.push(`${v.name}: 갈 수 있는 부두가 없습니다`)
+    // 첫 계산 전에는 서버에 하역 속도가 아직 없다(계산이 끝나면 채워짐)
+    if (scen.ratesReady !== false && !v.compat.length) errors.push(`${v.name}: 갈 수 있는 부두가 없습니다`)
   }
   scen.blocks.forEach((b, i) => {
     if (!(b.end > b.start)) errors.push(`사용 불가 ${i + 1}번(${berthsText(b, berthById)}): 종료가 시작보다 늦어야 합니다`)

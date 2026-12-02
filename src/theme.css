@@ -226,3 +226,16 @@ input, textarea, select, button { font-family: inherit; }
 .bp6-control, .bp6-form-helper-text, .bp6-dialog-body, .bp6-heading { font-size: calc(14px * var(--fs)); }
 .bp6-button.bp6-large, .bp6-large .bp6-button, .bp6-input.bp6-large { font-size: calc(16px * var(--fs)); }
 .bp6-button.bp6-small, .bp6-small .bp6-button, .bp6-tag.bp6-minimal { font-size: calc(12px * var(--fs)); }
+
+/* 12-02 처음 불러오는 동안의 자리 표시(src/ui/Skeleton.jsx). 색 · 깜박임은 Blueprint 스켈레톤 */
+.skel { border-radius: 3px; }
+.skel-fill { position: absolute; inset: 0; height: auto !important; border-radius: 0; }
+.skel-table { padding: 4px 12px 8px; }
+.skel-trow { display: grid; gap: 16px; align-items: center; border-bottom: 1px solid var(--line); }
+.skel-trow.head { height: 30px; }
+.skel-gantt { display: flex; flex-direction: column; gap: 9px; padding: 8px 12px; }
+.skel-lane { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 8px; height: 22px; }
+.skel-lane-track { display: flex; align-items: center; min-width: 0; }
+.skel-card { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-1); }
+.skel-card-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none !important; } }
