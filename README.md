@@ -3,7 +3,8 @@
 [D-MIN-prototype](https://github.com/team-laytime/D-MIN-prototype)(Vue)의 화면 흐름과 계산을 그대로 두고, React + [Blueprint](https://blueprintjs.com/)(Palantir 공식 UI 툴킷)로 다시 만든 버릴 코드다(11-26부터 라이트 모드만 씀, 다크는 주소에 `?theme=dark`). Palantir Gotham 같은 운영 콘솔 느낌이 이 프로젝트에 맞는지 확인하는 용도다.
 
 - 데모: https://team-laytime.github.io/D-MIN-prototype-palantir/
-- 계정: 처음 화면에서 로그인한다(비밀번호 `1234`). 스케줄러(`scheduler`)는 일정을 짜고 확정하고, 이용자(`user`)는 확정된 일정만 본다.
+- 계정: 12-02부터 서버(D-MIN-server) 로그인이다. 관리자가 승인한 계정의 사번으로 들어오고, 역할(스케줄러 · 이용자 · 체선료 지불 · 계약 · 관리자)에 따라 메뉴가 나뉜다.
+- **서버 통합 진행 상황 · 단계별 체크리스트: [docs/server-integration.md](docs/server-integration.md)**
 - 디자인 규칙: [DESIGN.md](DESIGN.md)
 
 ```bash
