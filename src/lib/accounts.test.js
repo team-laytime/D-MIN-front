@@ -1,123 +1,72 @@
+// 12-02 관리자 계정 저장소가 서버로 바뀌어, 규칙 검사(체크 없이 승인 불가 · 역할에 맞는 팀 · 다른 창에서 바뀜)는
+// 서버 테스트(D-MIN-server identity)가 맡는다. 여기서는 서버 응답 → 화면 모양, 화면 처리 → 서버 요청만 본다.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ACCOUNT_KEY, accountTime, changeAccount, getAccounts, refreshAccounts, SCHEDULER_TEAM, TEAMS } from './accounts.js'
+import { ROLE_LABELS, accountTime, requestFor, toView } from './accounts.js'
 
-const values = new Map()
-globalThis.localStorage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) }
-const reset = () => values.delete(ACCOUNT_KEY)
+const request = (over = {}) => ({ id: 7, name: '김민수', employeeNo: 'SK10248', email: 'minsu@example.com', requestedRole: 'VIEWER', team: '3부두 하역 1팀', status: 'PENDING', identityChecked: false, managerApproved: false, createdAt: '2026-12-02T09:00:00+09:00', ...over })
+const account = (over = {}) => ({ id: 3, name: '박서연', employeeNo: 'SK10315', email: 'seoyeon@example.com', role: 'SCHEDULER', team: '물류운영팀 선박 스케줄', status: 'ACTIVE', managerApproved: true, approvedAt: '2026-12-01T08:05:00+09:00', lastLoginAt: null, ...over })
 
-test('검토와 팀장 승인 없이는 스케줄러 신청을 승인하지 않는다', () => {
-  reset()
-  assert.throws(() => changeAccount('SK10315', 'approve'), /확인/)
-  changeAccount('SK10315', 'check', { identityChecked: true })
-  assert.throws(() => changeAccount('SK10315', 'approve'), /팀장/)
-  changeAccount('SK10315', 'check', { managerApproved: true })
-  const account = changeAccount('SK10315', 'approve', { notify: true })
-  assert.equal(account.status, 'active')
-  assert.equal(getAccounts().history[0].notifyRequested, true)
-  assert.throws(() => changeAccount('SK10315', 'approve'), /이미 처리/)
-  assert.equal(getAccounts().history.length, 1)
+test('신청과 계정을 사번을 id로 한 화면 목록으로 합친다', () => {
+  const { accounts } = toView({ requests: [request()], accounts: [account()] })
+  const pending = accounts.find((a) => a.id === 'SK10248')
+  assert.equal(pending.status, 'pending')
+  assert.equal(pending.role, 'user')
+  assert.equal(pending.kind, 'request')
+  assert.equal(pending.requestedAt, '2026-12-02T09:00:00+09:00')
+  const active = accounts.find((a) => a.id === 'SK10315')
+  assert.equal(active.status, 'active')
+  assert.equal(active.role, 'scheduler')
+  assert.equal(active.kind, 'account')
+  assert.equal(active.identityChecked, true)
 })
 
-test('이용자 승인, 비활성화, 재활성화를 저장하고 이력을 남긴다', () => {
-  reset()
-  changeAccount('SK10248', 'check', { identityChecked: true })
-  changeAccount('SK10248', 'approve')
-  assert.equal(changeAccount('SK10248', 'toggle').status, 'inactive')
-  assert.equal(changeAccount('SK10248', 'toggle').status, 'active')
-  assert.deepEqual(getAccounts().history.map(h => h.action), ['계정 활성화', '계정 비활성화', '계정 승인'])
-  assert.equal(JSON.parse(values.get(ACCOUNT_KEY)).accounts.find(a => a.id === 'SK10248').status, 'active')
+test('같은 사번은 계정이 신청보다, 최근 신청이 옛 신청보다 앞선다', () => {
+  const { accounts } = toView({
+    requests: [request({ id: 1, status: 'REJECTED', reason: '사번 확인 불가', createdAt: '2026-11-30T09:00:00+09:00' }), request({ id: 2 }), request({ id: 3, employeeNo: 'SK10315' })],
+    accounts: [account()],
+  })
+  assert.equal(accounts.filter((a) => a.id === 'SK10248').length, 1)
+  assert.equal(accounts.find((a) => a.id === 'SK10248').serverId, 2)
+  assert.equal(accounts.find((a) => a.id === 'SK10315').kind, 'account')
 })
 
-test('반려 사유를 검증하며 이미 처리된 신청은 다시 반려하지 않는다', () => {
-  reset()
-  assert.throws(() => changeAccount('SK10162', 'reject', { reason: ' ' }), /반려 사유/)
-  assert.throws(() => changeAccount('SK10162', 'reject', { reason: '가'.repeat(301) }), /반려 사유/)
-  const account = changeAccount('SK10162', 'reject', { reason: '사번 확인 불가' })
-  assert.equal(account.reason, '사번 확인 불가')
-  assert.equal(account.status, 'rejected')
-  assert.throws(() => changeAccount('SK10162', 'approve'), /이미 처리/)
+test('승인된 신청은 계정으로만 보이고 반려 사유는 남는다', () => {
+  const { accounts } = toView({ requests: [request({ status: 'APPROVED' }), request({ id: 9, employeeNo: 'SK10162', status: 'REJECTED', reason: '팀장 승인 미확인' })] })
+  assert.equal(accounts.some((a) => a.id === 'SK10248'), false)
+  assert.equal(accounts.find((a) => a.id === 'SK10162').reason, '팀장 승인 미확인')
 })
 
-test('권한 변경은 승인된 계정에만 허용하고 소속과 팀장 승인을 검증한다', () => {
-  reset()
-  assert.throws(() => changeAccount('SK10248', 'role', { role: 'user', team: TEAMS[0] }), /승인된 계정/)
-  assert.throws(() => changeAccount('user', 'role', { role: 'admin', team: TEAMS[0] }), /역할과 소속/)
-  assert.throws(() => changeAccount('user', 'role', { role: 'scheduler', team: SCHEDULER_TEAM }), /팀장 승인/)
-  const account = changeAccount('user', 'role', { role: 'scheduler', team: SCHEDULER_TEAM, managerApproved: true })
-  assert.equal(account.role, 'scheduler')
-  assert.equal(getAccounts().history[0].detail, `선박 스케줄러, ${SCHEDULER_TEAM}`)
+test('처리 이력은 화면 문구 · 처리자 · 안내 요청으로 바꾼다', () => {
+  const { history } = toView({ events: [{ id: 5, name: '김민수', employeeNo: 'SK10248', action: 'DEACTIVATE', detail: null, actorName: '관리자', at: '2026-12-02T10:00:00+09:00', notifyRequested: false }] })
+  assert.deepEqual(history[0], { id: '5', accountId: 'SK10248', name: '김민수', action: '계정 비활성화', at: '2026-12-02T10:00:00+09:00', who: '관리자', detail: '', notifyRequested: false })
 })
 
-test('잘못된 저장 내용은 원본을 보존하고 변경을 차단한다', () => {
-  values.set(ACCOUNT_KEY, '{invalid')
-  refreshAccounts()
-  assert.equal(getAccounts().accounts.length, 0)
-  assert.match(getAccounts().storageIssue, /원본은 보존/)
-  assert.throws(() => changeAccount('SK10248', 'check', { identityChecked: true }), /덮어쓰지/)
-  assert.equal(values.get(ACCOUNT_KEY), '{invalid')
+test('신청 처리는 확인 체크 · 승인 · 반려 요청이 된다', () => {
+  const [pending] = toView({ requests: [request()] }).accounts
+  assert.deepEqual(requestFor(pending, 'check', { identityChecked: true }), { method: 'PATCH', path: '/admin/signup-requests/7/review', body: { identityChecked: true } })
+  assert.deepEqual(requestFor(pending, 'approve', { notify: true }).body, { decision: 'APPROVE', notify: true, expectedStatus: 'PENDING' })
+  assert.deepEqual(requestFor(pending, 'reject', { reason: ' 사번 확인 불가 ' }).body, { decision: 'REJECT', reason: '사번 확인 불가', notify: false, expectedStatus: 'PENDING' })
+  assert.throws(() => requestFor(pending, 'toggle'), /승인된 계정/)
+})
+
+test('계정 처리는 권한 변경 · 상태 변경 요청이 되고, 화면이 본 값을 expected로 보낸다', () => {
+  const [active] = toView({ accounts: [account({ role: 'VIEWER', team: '3부두 하역 1팀', managerApproved: false })] }).accounts
+  const role = requestFor(active, 'role', { role: 'scheduler', team: '물류운영팀 선박 스케줄', managerApproved: true, expected: { status: 'active', role: 'user', team: '3부두 하역 1팀' } })
+  assert.deepEqual(role, { method: 'PATCH', path: '/admin/accounts/3', body: { role: 'SCHEDULER', team: '물류운영팀 선박 스케줄', managerApproved: true, expected: { role: 'VIEWER', status: 'ACTIVE', team: '3부두 하역 1팀' } } })
+  assert.equal(requestFor(active, 'role', { role: 'user', team: '5부두 하역 1팀', managerApproved: true }).body.managerApproved, false)
+  assert.deepEqual(requestFor(active, 'toggle', { expected: { status: 'active' } }), { method: 'PUT', path: '/admin/accounts/3/status', body: { status: 'INACTIVE', expectedStatus: 'ACTIVE' } })
+  assert.throws(() => requestFor(active, 'approve'), /이미 처리/)
+  assert.throws(() => requestFor(undefined, 'toggle'), /찾을 수 없/)
+})
+
+test('체선료 지불 · 계약 담당은 이름은 보이되 화면 선택지에는 나오지 않는다', () => {
+  assert.equal(ROLE_LABELS.payer, '체선료 지불 담당')
+  assert.equal(ROLE_LABELS.contract, '계약 문서 담당')
+  assert.deepEqual(Object.keys(ROLE_LABELS), ['user', 'scheduler'])
+  assert.equal(toView({ accounts: [account({ role: 'PAYER' })] }).accounts[0].role, 'payer')
+})
+
+test('잘못된 시각은 대시로 보인다', () => {
   assert.equal(accountTime('invalid date'), '—')
-})
-
-test('저장 실패는 성공으로 처리하지 않고 기존 상태를 보존한다', () => {
-  reset()
-  changeAccount('SK10248', 'check', { identityChecked: true })
-  const previous = getAccounts()
-  const write = globalThis.localStorage.setItem
-  globalThis.localStorage.setItem = () => { throw new Error('quota') }
-  assert.throws(() => changeAccount('SK10248', 'approve'), /저장 공간/)
-  globalThis.localStorage.setItem = write
-  assert.equal(getAccounts().accounts.find(a => a.id === 'SK10248').status, 'pending')
-  assert.deepEqual(getAccounts().history, previous.history)
-})
-
-test('다른 창에서 바뀐 계정을 이전 상태의 확인창으로 다시 토글하지 않는다', () => {
-  reset()
-  changeAccount('user', 'toggle')
-  assert.throws(() => changeAccount('user', 'toggle', { expected: { status: 'active' } }), /다른 창/)
-  assert.equal(getAccounts().accounts.find(a => a.id === 'user').status, 'inactive')
-  assert.equal(getAccounts().history.length, 1)
-})
-
-test('감사 이력은 처리에 해당하는 사유와 안내 요청만 저장한다', () => {
-  reset()
-  changeAccount('SK10248', 'check', { identityChecked: true })
-  changeAccount('SK10248', 'approve', { reason: '반려 사유가 유입되면 안 됨', notify: true })
-  assert.equal(getAccounts().history[0].detail, '')
-  assert.equal(getAccounts().history[0].notifyRequested, true)
-  changeAccount('SK10248', 'toggle', { reason: '잘못된 반려 사유', notify: true })
-  assert.equal(getAccounts().history[0].detail, '')
-  assert.equal(getAccounts().history[0].notifyRequested, false)
-  changeAccount('SK10248', 'role', { role: 'user', team: TEAMS[1], notify: true })
-  assert.equal(getAccounts().history[0].detail, `일정 이용자, ${TEAMS[1]}`)
-  assert.equal(getAccounts().history[0].notifyRequested, false)
-  changeAccount('SK10315', 'reject', { reason: '팀장 승인 미확인', notify: false })
-  assert.equal(getAccounts().history[0].detail, '팀장 승인 미확인')
-  assert.equal(getAccounts().history[0].notifyRequested, false)
-})
-
-test('선택지 밖의 역할과 문자열 확인 값으로 권한을 우회하지 않는다', () => {
-  reset()
-  assert.throws(() => changeAccount('user', 'role', { role: 'constructor', team: TEAMS[0] }), /역할과 소속/)
-  assert.throws(() => changeAccount('SK10248', 'check', { identityChecked: 'false' }), /체크 상태/)
-  assert.equal(getAccounts().accounts.find(a => a.id === 'SK10248').identityChecked, false)
-  assert.throws(() => changeAccount('user', 'role', { role: 'scheduler', team: SCHEDULER_TEAM, managerApproved: 'false' }), /팀장 승인/)
-})
-
-test('정상 JSON 안의 손상된 검토값·표시 필드·중복 계정을 차단하고 원본을 보존한다', () => {
-  reset(); refreshAccounts()
-  const base = structuredClone(getAccounts())
-  const mutations = [
-    data => { data.accounts.find(a => a.id === 'SK10315').identityChecked = 'false'; data.accounts.find(a => a.id === 'SK10315').managerApproved = 'false' },
-    data => { data.accounts[0].reason = { text: 'object' } },
-    data => { data.history = [{ id: 'qa', accountId: 'SK10248', name: '김민수', action: '계정 승인', who: '시스템 관리자', at: new Date().toISOString(), detail: { invalid: true } }] },
-    data => { data.accounts.push({ ...data.accounts[0] }) },
-  ]
-  for (const mutate of mutations) {
-    const data = structuredClone(base); mutate(data)
-    const raw = JSON.stringify(data); values.set(ACCOUNT_KEY, raw); refreshAccounts()
-    assert.match(getAccounts().storageIssue, /원본은 보존/)
-    assert.throws(() => changeAccount('SK10315', 'approve'), /덮어쓰지/)
-    assert.equal(values.get(ACCOUNT_KEY), raw)
-  }
 })

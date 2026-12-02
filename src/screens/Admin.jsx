@@ -77,10 +77,11 @@ export default function Admin({ onLogout }) {
     setInspectorOpen(false); setView(next); setStatus(next === 'accounts' ? 'all' : 'pending'); setSelectedId(null)
     setQuery(''); setRoleFilter(''); setTeamFilter(''); setError(''); setMessage('')
   }
-  function update(id, action, options) {
+  // 12-02 처리는 서버(lib/accounts.js → /api/admin/**)에 보내고 다시 불러온다. 거절 문구는 서버가 준다
+  async function update(id, action, options) {
     setError('')
     try {
-      const account = changeAccount(id, action, options)
+      const account = await changeAccount(id, action, options)
       if (action !== 'check') {
         finishAfterAction.current = true; setModalOpen(false)
         setMessage(`${account.name}, ${action === 'approve' ? '승인했습니다.' : action === 'reject' ? '반려했습니다.' : action === 'role' ? '권한을 변경했습니다.' : `${STATUS[account.status]} 상태로 변경했습니다.`}`)
