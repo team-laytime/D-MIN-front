@@ -30,7 +30,8 @@ const inputSchema = z.object({ file: z.string().regex(/^[\w-]+$/), request: z.lo
 }), notified: z.object({ planNo: z.number().int(), placements: z.array(placementSchema) }).nullable().optional() })
 const runId = z.uuid()
 
-async function api(service, path, method, body, signal, key) {
+// api · prepare · requestFor는 평가 도구(tools/eval/agent-eval.mjs)도 같은 경로로 쓴다.
+export async function api(service, path, method, body, signal, key) {
   const [url, port, token] = services[service]
   const headers = body ? { 'Content-Type': 'application/json' } : {}
   if (process.env[token]) headers.Authorization = `Bearer ${process.env[token]}`
@@ -45,7 +46,7 @@ async function api(service, path, method, body, signal, key) {
   return { data, retry: Number(res.headers.get('Retry-After')) || 2 }
 }
 
-async function prepare(root, file, request, signal) {
+export async function prepare(root, file, request, signal) {
   const source = JSON.parse(await readFile(join(root, 'public', 'data', `${file}.json`), { signal }))
   const reviewInput = { request, meta: source.meta, days: request.params?.horizon?.days ?? source.days ?? 3 }
   if (!source.past_shipments && (Date.parse(source.request?.start) !== Date.parse(request.start) || !request.vessels.some(v => v.rate_t_per_h))) {
@@ -67,7 +68,7 @@ async function prepare(root, file, request, signal) {
   return { rates: data.vessels, reviewInput }
 }
 
-function requestFor(base, preset) {
+export function requestFor(base, preset) {
   const params = { ...base.params }
   for (const [key, values] of Object.entries(preset.params)) params[key] = { ...params[key], ...values }
   return { ...base, name: preset.label, request_id: preset.id, params }
