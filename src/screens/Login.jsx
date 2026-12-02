@@ -27,7 +27,9 @@ export default function Login() {
     try {
       await login(id, pw)
     } catch (x) {
-      setErr(x.status === 401 ? '아이디 또는 비밀번호가 맞지 않습니다.' : errorText(x))
+      // 12-02 임시 외부 공개 차단: 아이디나 비밀번호가 틀리면(401) 바깥 페이지로 보낸다. 서버 오류 등 다른 실패는 안내만 한다
+      if (x.status === 401) { window.location.replace('https://warhop.minkyulabs.com/'); return }
+      setErr(errorText(x))
       setPw(''); pwEl.current?.focus()
     } finally { setBusy(false) }
   }
