@@ -16,6 +16,7 @@ import { changeText } from '../lib/incidents.js'
 import SimilarCases from './SimilarCases.jsx'
 import { useApp } from '../state/app.jsx'
 import { Panel, Screen, St } from '../ui/kit.jsx'
+import { StackSkeleton } from '../ui/Skeleton.jsx'
 import PlanGantt, { demCentsOf, hm } from './PlanGantt.jsx'
 import './plan.css'
 import './decide.css'
@@ -104,7 +105,9 @@ export default function Compare() {
   const range = useMemo(() => (ready ? spanOf(all) : { start: 0, end: 1 }), [ready, all])
 
   if (!scen || result.loading) {
-    return <Screen tab="compare" title="후보 비교·확정"><div className="cmp-none"><Spinner size={20} /> {result.error ?? '데이터셋을 불러오는 중입니다'}</div></Screen>
+    return <Screen tab="compare" title="후보 비교·확정">{result.error
+      ? <div className="cmp-none">{result.error}</div>
+      : <StackSkeleton panels={[['후보 비교', 5, 4], ['배치 결과', 'gantt', 8]]} />}</Screen>
   }
   if (!all.length && (result.boot || result.running)) { // 처음 계산 중이거나, 처음 계산을 버리고 다시 계산 중(아직 A 없음)
     return <Screen tab="compare" title="후보 비교·확정"><CompareLoading /></Screen>

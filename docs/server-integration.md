@@ -134,7 +134,7 @@ cd D-MIN-front && npm run dev                                     # http://local
 - [x] README 실행법을 서버 기준으로, 옛 도구 · 문서 삭제(`docs/frontend-guide.md` · `backend-guide.md` · `demurrage-review-api.md` · `contract-parser-handoff.md` · `demurrage-payer-memo.md`, `tools/perf`, `build_dataset.py` · `build_vessel_ref.py`)
 - [ ] 머지 순서대로 서버 · 엔진 · 화면 이미지 배포(EKS · macserver)
 - [ ] D-MIN-infra `front/default.conf.template`의 `/engine/` · `/prep/` · `/risk/`와 `DMIN_ENGINE_TOKEN` 삭제, 엔진 smoke 정리(이슈 #14)
-- [ ] 클라우드 DB에 기준정보 · 1년 묶음 넣기(기준정보 로더가 local 전용이라 서버 팀과 방법 결정)
+- [ ] 클라우드 DB에 기준정보(ConfigMap, D-MIN-server#161) · 1년 묶음(`POST /api/datasets/import`) 넣기
 - [x] GitHub Pages 배포 삭제(`/api`가 없어 쓸 수 없음). 배포는 EKS 하나
 
 ## 막힌 것 · 다른 팀에 필요한 것
@@ -142,7 +142,7 @@ cd D-MIN-front && npm run dev                                     # http://local
 | 무엇 | 왜 막혔나 | 맡을 곳 |
 |---|---|---|
 | ~~서버 CI~~ | 로컬 테스트로 대신하기로 해 `ci.yml` 삭제(D-MIN-server#160). macserver 자동 배포도 빠져 인프라 팀이 다시 정함 | — |
-| 클라우드 DB 데이터 | 스키마는 Flyway가 올림. 기준정보 로더가 `@Profile("local")`이라 클라우드에서 기준정보를 넣을 수 없고, 그래서 묶음 적재도 422 | infra(서버 팀과, D-MIN-infra#37) |
+| 클라우드 DB 데이터 | 스키마는 Flyway가 올림. 기준정보 로더를 클라우드에서도 돌게 고침(D-MIN-server#161, 손으로 만든 ConfigMap 파일). 묶음 zip은 2.6MB라 Ingress 기본 업로드 한도(1MB)에 걸릴 수 있음 | infra(D-MIN-infra#37) |
 | 체선료 · 계약 화면 | 서버가 부르는 청구 래퍼(D-MIN-claim#6) · 계약 래퍼(D-MIN-contract#23) HTTP 서버가 없음. 시연용 청구 · 계약 데이터를 넣는 코드도 없음 | claim · contract · server |
 | 유사 사례 「전체 상황 비교」 | 이 저장소 #12(12-02)의 상황 비교 검색이 서버에 없음(서버는 조건 하나씩 비교만) | agent |
 | 에이전트 보고서 | D-MIN-agent가 뼈대뿐. 그동안 서버 규칙 보고서(`AGENT_DISABLED`) | agent(6단계) |
@@ -187,5 +187,6 @@ cd D-MIN-front && npm run dev                                     # http://local
 | D-MIN-front | #21 | 메일함 · 통보 메일(서버 미리보기) · 메모 · 변경 이력, 서버 조회로 임시 방편 걷어냄, 옛 도구 · 문서 정리(5 · 9단계, #20 위) | 머지 |
 | D-MIN-server | #159 | 최근 실행 · 팀 목록 · Laycan 구분 · 한국어 검증 문구(ADR 0037) | 머지 |
 | D-MIN-front | #22 | #19 · #20 · #21이 앞 PR 브랜치로 머지돼 main에 빠진 것 + 정리(문서 · Pages) | 리뷰 대기 |
+| D-MIN-server | #161 | 기준정보 로더를 local 프로필 밖에서도(클라우드 DB 적재) | 리뷰 대기 |
 | D-MIN-server | #160 | 꺼 둔 CI 워크플로 삭제 | 리뷰 대기 |
 | D-MIN-infra | #37 | 인프라 팀 인계(front 정리 · 이미지 순서 · 클라우드 DB 데이터 넣기) | 리뷰 대기 |

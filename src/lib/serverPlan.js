@@ -167,6 +167,8 @@ export async function loadServerScen(pi, { scenarioId, datasetLabel, signal } = 
     nightPilot: { grt_always: np.grtAlways, grt_min: np.grtMin, draft_min: num(np.draftMin), grt_pob_2h: np.grtPob2h, pob_before_sunset_small_h: num(np.pobBeforeSunsetSmallH), pob_before_sunset_large_h: num(np.pobBeforeSunsetLargeH), night_start: np.nightStart, release: np.release },
     windDefault: null, shiftDefault: null,
     presets: [BASE_PRESET, BASE_PRESET, C_PRESET], engineReady: false,
+    // 하역 속도(갈 수 있는 부두)는 서버가 이 입력의 첫 실행 RATES 단계에서 받는다. 실행 전에는 비어 있다(INPUT-06)
+    ratesReady: vessels.some((v) => v.compat.length > 0),
     blocks: (payload.blocks ?? []).map((b) => ({
       id: `srv-block-${b.id}`, serverId: b.id, berths: b.berths?.length ? b.berths : null, kind: b.kind, start: toMin(b.start), end: toMin(b.end),
       incId: b.incidentId != null ? String(b.incidentId) : undefined, source: b.incidentId != null ? '조건 변경 요청' : '계획 입력',
@@ -183,6 +185,23 @@ export async function loadServerScen(pi, { scenarioId, datasetLabel, signal } = 
     },
     server: { planInputId: pi.id, version: payload.version ?? pi.version, datasetId: pi.datasetId },
   }
+}
+
+/** 하역 속도만 다시 받는다(첫 실행이 끝난 뒤). {vesselId: {berth: t/h}} */
+export async function loadRates(planInputId, signal) {
+  const payload = await get(`/plan-inputs/${planInputId}/payload`, { signal })
+  return Object.fromEntries(payload.vessels.map((v) => [v.vesselId, Object.fromEntries(Object.entries(v.ratesTonsPerHour ?? {}).map(([b, r]) => [b, Number(r)]))]))
+}
+
+/** 시나리오에 하역 속도를 넣는다(배 rates · compat, 엔진 요청 모양 rate_t_per_h). 다른 칸은 그대로 */
+export function withRates(scen, ratesBy) {
+  if (!scen) return scen
+  const vessels = scen.vessels.map((v) => (ratesBy[v.id] ? { ...v, rates: ratesBy[v.id], compat: Object.keys(ratesBy[v.id]) } : v))
+  const raw = scen.request.vessels.map((r) => {
+    const id = [r.call_sign, r.entry_year, r.voyage, r.stay_seq].join('-')
+    return ratesBy[id] ? { ...r, rate_t_per_h: ratesBy[id] } : r
+  })
+  return { ...scen, vessels, ratesReady: vessels.some((v) => v.compat.length > 0), request: { ...scen.request, vessels: raw } }
 }
 
 /** 탱크 재고 흐름만 다시 받는다(확정 · 취소 뒤 서버가 기준을 확정 계획으로 바꿈). 화면 버전은 그대로 */
