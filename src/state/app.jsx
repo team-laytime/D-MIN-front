@@ -9,7 +9,9 @@ import { setTimeBase } from '../lib/time.js'
 import { applyChange } from '../lib/incidents.js'
 import { chooseB, presetsFor } from '../lib/presets.js'
 import { diffScen } from '../lib/scenDiff.js'
-import { ROLES, activePlan, canUse, groupOf, logActivity, nowText, recordChange, resetWorkspace, restoreAlertStatus, setAlertStatus, setRole, useWorkspace, ws } from '../lib/workspace.js'
+import { ROLES, activePlan, canUse, groupOf, logActivity, nowText, recordChange, resetWorkspace, restoreAlertStatus, role as currentRole, setAccount, setAlertStatus, useWorkspace, ws } from '../lib/workspace.js'
+import { setUnauthorizedHandler } from '../lib/api.js'
+import { fetchMe, signIn, signOut } from '../lib/auth.js'
 import { TOUR as TOUR_ALL } from '../tour.js'
 import { resetContract } from './useContract.js'
 import { resetDemurrage } from './useDemurrage.js'
@@ -273,8 +275,24 @@ export function AppProvider({ children }) {
   const closeDrawer = useCallback(() => setDrawer(null), [])
   const drawerSim = drawer && (drawer.simId === 'existing' ? scen?.existing : all.find((s) => s.id === drawer.simId) ?? all[0] ?? scen?.existing) // 운영 현황의 기존 계획
 
-  const role = ws.roleId ? ROLES[ws.roleId] : null
+  const role = ws.roleId ? currentRole() : null
   const isScheduler = ws.roleId === 'scheduler'
+
+  // 12-02 로그인 상태는 서버 세션이다. 처음 열 때 GET /api/auth/me로 이어 받고(새로고침해도 로그인 유지),
+  //   어느 요청이든 401(세션 만료 · 비활성화 · 역할 변경)이면 로그인 화면으로 보낸다.
+  const [auth, setAuth] = useState({ ready: false, notice: null })
+  useEffect(() => {
+    let alive = true
+    fetchMe()
+      .then((account) => { if (!alive) return; if (account) { setAccount(account); setTab(ROLES[account.roleId].home ?? 'home') } setAuth({ ready: true, notice: null }) })
+      .catch((e) => { if (alive) setAuth({ ready: true, notice: `서버에 연결하지 못했습니다: ${e.message}` }) })
+    setUnauthorizedHandler(() => {
+      if (!ws.roleId) return
+      setAccount(null); setDrawer(null); setTourIdx(null)
+      setAuth({ ready: true, notice: '로그인이 끝났습니다. 다시 로그인해 주세요.' })
+    })
+    return () => { alive = false; setUnauthorizedHandler(null) }
+  }, [])
 
   // 권한 밖 화면을 가리키면 그 계정의 첫 화면으로 보낸다.
   const go = useCallback((target) => {
@@ -370,8 +388,19 @@ export function AppProvider({ children }) {
   }), [tourIdx, showTourStep])
 
   const [resetKey, setResetKey] = useState(0)
-  const login = useCallback((id) => { setRole(id); setTab(ROLES[id].home) }, [])
-  const logout = useCallback(() => { setRole(null); setDrawer(null); setTourIdx(null) }, [])
+  // 서버 로그인. 실패하면 ApiError를 던진다(화면이 문구를 보인다). 서버에 없는 역할이면 세션을 닫고 알린다.
+  const login = useCallback(async (loginId, password) => {
+    const account = await signIn(loginId, password)
+    if (!account) { await signOut(); throw new Error('이 계정의 역할로 쓸 수 있는 화면이 없습니다. 관리자에게 문의해 주세요.') }
+    setAccount(account)
+    setAuth({ ready: true, notice: null })
+    setTab(ROLES[account.roleId].home ?? 'home')
+  }, [])
+  const logout = useCallback(async () => {
+    await signOut()
+    setAccount(null); setDrawer(null); setTourIdx(null)
+    setAuth({ ready: true, notice: null })
+  }, [])
   // 시연 초기화: 확정 기록·리스크 확인·입력을 처음 값으로 되돌리고 운영 현황으로 돌아간다.
   const resetDemo = useCallback(() => {
     // 11-26 진행 중인 계산(다시 계산 · 처음 계산 · 미리 계산)을 모두 버리고 엔진 작업도 취소, 후보도 비운 뒤 같은 기준 시각을 새로 연다
@@ -399,7 +428,7 @@ export function AppProvider({ children }) {
   }, [open])
 
   const value = {
-    wsRev, role, isScheduler, login, logout, resetDemo, resetKey,
+    wsRev, role, isScheduler, auth, login, logout, resetDemo, resetKey,
     datasets, dataset, scenarioId, setScenarioId, scen, scenInput: scen, editScen, version, result, all, recalc,
     tab, go, focusId, setFocusId,
     drawer, drawerSim, openVessel, closeDrawer,

@@ -1,29 +1,35 @@
-// 시연용 로그인. 실제 인증이 아니라 화면에 적힌 시연 계정과 맞는지만 본다. 로그인한 계정이 곧 역할이다.
+// 12-02 서버 로그인(POST /api/auth/login, 세션 쿠키). 승인된 계정은 사번으로, 첫 관리자는 admin으로 들어온다.
+//   계정의 역할(서버)이 곧 화면 역할이다(lib/auth.js ROLE_OF). 관리자는 관리자 화면으로 간다.
 import { useEffect, useRef, useState } from 'react'
 import { Button, Callout, FormGroup, Icon, InputGroup } from '@blueprintjs/core'
-import { ADMIN_LOGIN_ID, PASSWORD, ROLES } from '../lib/workspace.js'
+import { errorText } from '../lib/api.js'
+import { SIGNUP_LABELS, submitSignup } from '../lib/auth.js'
+import { SCHEDULER_TEAM, TEAMS } from '../lib/accounts.js'
 import { useApp } from '../state/app.jsx'
 import { suspendFontZoom } from '../state/theme.js'
 import './login.css'
 
 export default function Login() {
-  const { login } = useApp()
+  const { login, auth } = useApp()
+  // 세션이 끝나 로그인 화면으로 왔으면 그 안내를 기존 오류 자리에 보인다(화면 모양은 그대로)
   useEffect(() => suspendFontZoom(), [])
   // 11-20 피드백: 역할을 고르는 카드를 없앴다. 들어온 아이디가 곧 역할이다.
   const [id, setId] = useState('')
   const [pw, setPw] = useState('')
-  const [err, setErr] = useState('')
+  const [err, setErr] = useState(auth.notice ?? '')
   const pwEl = useRef(null)
   const [mode, setMode] = useState('login') // 'login' | 'signup' | 'sent'
-  const submit = (e) => {
+  const [busy, setBusy] = useState(false)
+  const submit = async (e) => {
     e.preventDefault()
-    // 시스템 관리자는 업무 화면이 아니라 관리자 화면(?view=admin)으로 보낸다
-    if (id.trim() === ADMIN_LOGIN_ID && pw === PASSWORD) {
-      const url = new URL(window.location.href); url.searchParams.set('view', 'admin'); window.location.assign(url); return
-    }
-    const r = Object.values(ROLES).find((x) => x.loginId === id.trim())
-    if (r && pw === PASSWORD) login(r.id)
-    else setErr('아이디 또는 비밀번호가 맞지 않습니다.')
+    if (busy) return
+    setBusy(true); setErr('')
+    try {
+      await login(id, pw)
+    } catch (x) {
+      setErr(x.status === 401 ? '아이디 또는 비밀번호가 맞지 않습니다.' : errorText(x))
+      setPw(''); pwEl.current?.focus()
+    } finally { setBusy(false) }
   }
 
   return (
@@ -61,9 +67,15 @@ export default function Login() {
   )
 }
 
-/** 11-23 피드백: 회원가입. 사내 시스템이라 바로 쓰는 계정이 아니라 신청 → 관리자 승인 방식으로 둔다(시연: 저장하지 않음). */
+/** 11-23 피드백: 회원가입. 사내 시스템이라 바로 쓰는 계정이 아니라 신청 → 관리자 승인 방식이다.
+ *  12-02 서버에 신청한다(POST /api/auth/signup-requests). 승인되면 사번이 로그인 아이디가 된다. */
 function Signup({ sent, onSent, onBack }) {
   const [role, setRole] = useState('user')
+  const [form, setForm] = useState({ name: '', employeeNo: '', email: '', team: TEAMS[0], password: '', confirm: '' })
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
+  const pickRole = (r) => { setRole(r); setForm((f) => ({ ...f, team: r === 'scheduler' ? SCHEDULER_TEAM : TEAMS[0] })) }
   if (sent) {
     return (
       <div className="login-card login-main panel">
@@ -75,20 +87,32 @@ function Signup({ sent, onSent, onBack }) {
       </div>
     )
   }
+  const submit = async (e) => {
+    e.preventDefault()
+    if (busy) return
+    if (form.password !== form.confirm) { setErr('비밀번호 확인이 맞지 않습니다.'); return }
+    setBusy(true); setErr('')
+    try {
+      await submitSignup({ ...form, role })
+      onSent()
+    } catch (x) {
+      setErr(errorText(x, SIGNUP_LABELS))
+    } finally { setBusy(false) }
+  }
   const req = <span className="login-req">*</span>
   return (
-    <form className="login-card login-main panel" onSubmit={(e) => { e.preventDefault(); onSent() }}>
+    <form className="login-card login-main panel" onSubmit={submit}>
       <header className="panel-head"><h2 className="panel-title">회원가입 (계정 신청)</h2></header>
       <div className="panel-body pad login-signup-form">
         <div className="login-2col">
-          <FormGroup label="이름" labelInfo={req}><InputGroup required placeholder="홍길동" /></FormGroup>
-          <FormGroup label="사번" labelInfo={req}><InputGroup required placeholder="SK00000" /></FormGroup>
+          <FormGroup label="이름" labelInfo={req}><InputGroup required placeholder="홍길동" value={form.name} onChange={set('name')} maxLength={50} /></FormGroup>
+          <FormGroup label="사번" labelInfo={req}><InputGroup required placeholder="SK00000" value={form.employeeNo} onChange={set('employeeNo')} maxLength={20} /></FormGroup>
         </div>
-        <FormGroup label="회사 메일" labelInfo={req}><InputGroup required type="email" placeholder="name@example.com" /></FormGroup>
+        <FormGroup label="회사 메일" labelInfo={req}><InputGroup required type="email" placeholder="name@example.com" value={form.email} onChange={set('email')} /></FormGroup>
         <FormGroup label="요청 역할" labelInfo={req}>
           <div className="login-role" role="radiogroup" aria-label="요청 역할">
             {[{ value: 'scheduler', label: '선박 스케줄러', icon: 'timeline-events' }, { value: 'user', label: '일정 이용자', icon: 'calendar' }].map((o) => (
-              <button key={o.value} type="button" role="radio" aria-checked={role === o.value} className={role === o.value ? 'on' : ''} onClick={() => setRole(o.value)}>
+              <button key={o.value} type="button" role="radio" aria-checked={role === o.value} className={role === o.value ? 'on' : ''} onClick={() => pickRole(o.value)}>
                 <Icon icon={o.icon} size={16} />
                 <span>{o.label}</span>
               </button>
@@ -97,16 +121,17 @@ function Signup({ sent, onSent, onBack }) {
         </FormGroup>
         <FormGroup label={role === 'user' ? '담당 부두 · 팀' : '소속 팀'} labelInfo={req}>
           <div className="login-select">
-            <select key={role} required>
-              {(role === 'user' ? ['3부두 하역 1팀', '5부두 하역 1팀', '6부두 하역 2팀', '선박 대리점'] : ['물류운영팀 선박 스케줄']).map((t) => <option key={t}>{t}</option>)}
+            <select key={role} required value={form.team} onChange={set('team')}>
+              {(role === 'user' ? TEAMS : [SCHEDULER_TEAM]).map((t) => <option key={t}>{t}</option>)}
             </select>
             <Icon icon="chevron-down" size={16} />
           </div>
         </FormGroup>
         <div className="login-2col">
-          <FormGroup label="비밀번호" labelInfo={req}><InputGroup required type="password" /></FormGroup>
-          <FormGroup label="비밀번호 확인" labelInfo={req}><InputGroup required type="password" /></FormGroup>
+          <FormGroup label="비밀번호" labelInfo={req}><InputGroup required type="password" value={form.password} onChange={set('password')} autoComplete="new-password" /></FormGroup>
+          <FormGroup label="비밀번호 확인" labelInfo={req}><InputGroup required type="password" value={form.confirm} onChange={set('confirm')} autoComplete="new-password" /></FormGroup>
         </div>
+        {err && <Callout intent="danger" icon="error" compact className="login-err">{err}</Callout>}
         <div className="login-2col login-actions">
           <Button size="large" icon="arrow-left" text="로그인으로" onClick={onBack} />
           <Button size="large" type="submit" intent="primary" text="신청하기" endIcon="send-message" />
