@@ -59,7 +59,7 @@ cd D-MIN-front && npm run dev                                     # http://local
 - [x] 목업 계정(아이디 = 역할, 비밀번호 1234)과 로그인 없이 열리던 `?view=admin` 삭제
 - [x] 빌드 · 단위 테스트 53개 통과
 - [ ] 브라우저에서 역할마다 로그인해 첫 화면 · 메뉴 확인(스케줄러 · 이용자 · 관리자, 지불 · 계약은 권한 변경 뒤)
-- [ ] PR
+- [x] PR(D-MIN-front#18)
 
 ### 3단계. 기준 시각 · 계획 조건 · 운영 현황
 서버: INPUT-01 · 02 · 03 · 06 · 07 · 08 · 09 · 12 · 13 · 14, OPS-01, BERTH-01
@@ -116,7 +116,6 @@ cd D-MIN-front && npm run dev                                     # http://local
 
 | 무엇 | 왜 막혔나 | 맡을 곳 |
 |---|---|---|
-| D-MIN-server#155 머지 | 이 수정 전 서버는 실제 엔진과 실행이 실패한다(지금 배포본 포함) | server |
 | 서버 CI | `CI` 워크플로가 수동으로 꺼져 있어 PR 검사가 돌지 않는다 | server |
 | 클라우드 DB 데이터 | 스키마는 Flyway가 올림. 기준정보 로더가 `@Profile("local")`이라 클라우드에서 기준정보를 넣을 수 없고, 그래서 묶음 적재도 422 | server |
 | 체선료 · 계약 화면 | 서버가 부르는 청구 래퍼(D-MIN-claim#6) · 계약 래퍼(D-MIN-contract#23) HTTP 서버가 없음. 시연용 청구 · 계약 데이터를 넣는 코드도 없음 | claim · contract · server |
@@ -146,9 +145,9 @@ cd D-MIN-front && npm run dev                                     # http://local
 
 | 저장소 | PR | 내용 | 상태 |
 |---|---|---|---|
-| D-MIN-server | #155 | 엔진 요청에 계획 기간 `horizon.days` | 리뷰 대기 |
-| D-MIN-optimization | #11 | 계획 기간 기본 3일 · `make_tank_plan` 이관 안내 | 리뷰 대기 |
-| D-MIN-dataset | #2 | 재고 보정(`tank_plan`) 이관 | 리뷰 대기 |
-| D-MIN-front | #15 | `/api` 프록시 · 기준정보 생성 스크립트 | 리뷰 대기 |
+| D-MIN-server | #155 | 엔진 요청에 계획 기간 `horizon.days` | 머지 |
+| D-MIN-optimization | #11 | 계획 기간 기본 3일 · `make_tank_plan` 이관 안내 | 머지 |
+| D-MIN-dataset | #2 | 재고 보정(`tank_plan`) 이관 | 머지 |
+| D-MIN-front | #15 | `/api` 프록시 · 기준정보 생성 스크립트 | 머지 |
 | D-MIN-infra | #34 | 로컬 개발 전용 통합 환경 | 리뷰 대기 |
-| D-MIN-front | (2단계) | 서버 로그인 · 공통 호출 · 이 문서 | 올릴 예정 |
+| D-MIN-front | #18 | 서버 로그인 · 공통 호출 · 이 문서(2단계) | 리뷰 대기 |
