@@ -69,7 +69,7 @@ cd D-MIN-front && npm run dev                                     # http://local
 - [x] 탱크 재고 흐름 · 야간 도선 · 풍속 · 기준 시각에 접안 중인 배는 서버 값(확정 뒤에는 서버가 확정 계획 기준으로 바꿔 줌)
 - [x] 데이터는 스케줄러로 로그인한 뒤에만 읽음(서버 계획 API는 스케줄러 전용)
 - [x] 지운 것: `public/data/*.json` 읽기, 하역 속도 직접 계산(`/prep`), `buildScen` · `tankFlows`, `dataset.js`는 이름 · 분류 도우미만
-- [x] 변경 이력(선박 카드 · 메일함): 서버 `GET /plan-inputs/{id}/history`로 채움(열 때 · 저장한 뒤 · 결정 뒤). 다른 스케줄러가 고친 것도 보임(5단계 PR)
+- [x] 변경 이력(선박 카드 · 메일함): 서버 `GET /plan-inputs/{id}/history`로 채움(열 때 · 저장한 뒤 · 결정 뒤). 다른 스케줄러가 고친 것도 보임(D-MIN-front#21)
 - [ ] 운영 현황은 계획 조건(scen)으로 그림 — 서버 `GET /ops/snapshot`(확정안 기준)으로 바꿀지 결정
 - [ ] 선석 이름 · 좌표는 서버 값으로 받지만 `seaRoutes.js`(바다 경로) · `teams.js`(가상 하역팀)는 남음
 - [ ] `tools/real-data/build_dataset.py` · `build_vessel_ref.py` 삭제(팀 확인 뒤)
@@ -87,7 +87,7 @@ cd D-MIN-front && npm run dev                                     # http://local
 - [ ] 에이전트 보고서(AGENT-01) 화면 연결 — 지금 화면 보고서는 예전대로 화면 규칙
 - [ ] 03-03 · 10-03 B 선택이 화면 기록(강풍 · 탱크)과 같은지
 
-### 5단계. 확정 · 조건 변경 요청 · 확정 일정 · 메일함 · 통보 메일 · 메모 — 일부(D-MIN-front#20)
+### 5단계. 확정 · 조건 변경 요청 · 확정 일정 · 메일함 · 통보 메일 · 메모 — 거의 끝남(D-MIN-front#20 · #21)
 서버: DECISION-01, INCIDENT-01 · 04 · 05, SCHEDULE-01 · ALERT · MAIL · NOTE
 - [x] 확정 · 취소: 화면 기록은 그대로 두고 서버 `POST /runs/{id}/decisions`(SELECT · CANCEL)에도 남김. 서버 확정 번호를 씀, 서버가 거절하면 화면 기록을 되돌리고 오류 문구. 확정 뒤 탱크 재고 흐름만 서버에서 다시 받음
 - [x] 적용 중인 확정: 로그인하면 `GET /schedule/confirmed`를 화면 확정 기록으로 받아 둠 → 다른 브라우저 · 새로고침 뒤에도, 이용자(VIEWER)도 같은 확정을 봄
@@ -176,3 +176,5 @@ cd D-MIN-front && npm run dev                                     # http://local
 | D-MIN-front | #19 | 관리자 화면을 서버로(8단계, #18 위) | 리뷰 대기 |
 | D-MIN-server | #158 | 계정 · 로그인 · 관리자 도메인 가이드 | 리뷰 대기 |
 | D-MIN-front | #20 | 계획 조건 · 후보 · 리스크 · 확정 · 조건 변경 결정을 서버로(3 · 4 · 5단계, #19 위) | 리뷰 대기 |
+| D-MIN-front | #21 | 메일함 · 통보 메일 기록 · 메모 · 변경 이력, 서버 조회로 임시 방편 걷어냄(5단계, #20 위) | 리뷰 대기 |
+| D-MIN-server | #159 | 최근 실행 · 팀 목록 · Laycan 구분 · 한국어 검증 문구(ADR 0037) | 리뷰 대기 |
