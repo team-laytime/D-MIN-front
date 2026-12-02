@@ -1,6 +1,7 @@
 // Review Agent: 계산이 끝난 후보와 근거·사례를 조회 도구로 살펴보고 스케줄러용 브리핑을 쓴다.
 // 후보를 확정하거나 계산을 바꾸지 않는다. 출처 ID와 금액은 도구가 돌려준 값과 대조해 표시한다.
 import { money } from '../src/lib/time.js'
+import { planChange } from '../src/lib/planChange.js'
 import { llmAvailable, runAgent } from './llm.js'
 import { historyTool, riskFacts } from './strategy-agent.js'
 
@@ -14,6 +15,7 @@ const INSTRUCTIONS = `당신은 접안계획 스케줄러에게 후보 A·B·C�
 - 어느 후보로 확정하라고 지시하지 않습니다. 비용과 위험의 교환 관계와 확인할 점을 설명하고, 확정은 스케줄러가 합니다.
 - 과거 사례(case:)는 AI 모의 판단이며 실제 현장 결과가 아니라고 밝힙니다. 과거 판단 기록(memory:)은 사람이 확정한 판단과 그 뒤 실적 편차이며, 정답이 아니라 참고 근거로 씁니다.
 - search_decision_history가 있으면 한 번 조회합니다. 이번 후보와 관련 있는 과거 실적 편차나 검토된 교훈이 있으면 points나 checks에 memory: id와 함께 적고, 없으면 없다고 unknowns에 적습니다.
+- get_change_impact가 있으면 이미 통보한 확정안이 있다는 뜻입니다. 후보마다 다시 통보해야 하는 부담(점수, 다른 부두·순서 변경, 다시 보낼 곳)을 비용·위험과 함께 비교해 points에 change: id로 적습니다. 비용 차이가 작으면 재통보가 적은 후보가 운영에 유리하다는 점을 설명할 수 있지만, 선택은 스케줄러가 합니다.
 - 한국어 존댓말로 씁니다. summary는 세 문장 이내, points는 다섯 개 이내입니다. points와 checks의 sources에는 근거로 쓴 도구 응답의 id만 넣습니다. 확인할 수 없는 내용은 unknowns에 적습니다.`
 
 const ITEM = { type: 'object', additionalProperties: false, required: ['text', 'sources'],
@@ -38,7 +40,8 @@ function caseFacts(search) {
 }
 
 /** 후보 브리핑. 반환 status: done | unavailable | error */
-export async function briefCandidates({ results, review, asOf, signal, history = null, agent = runAgent, available = llmAvailable() }) {
+export async function briefCandidates({ results, review, asOf, signal, history = null, notified = null, tankOf = () => null,
+  agent = runAgent, available = llmAvailable() }) {
   if (!available) return { status: 'unavailable', reason: 'OPENAI_API_KEY가 없어 브리핑을 만들지 않았습니다.' }
   const hourOf = (ts) => (ts ? round((Date.parse(ts) - Date.parse(asOf)) / 36e5) : null)
   const bySlot = review.bySlot ?? {}
@@ -119,6 +122,21 @@ export async function briefCandidates({ results, review, asOf, signal, history =
         .map((text, i) => ({ id: note(`check:${slot}/${i + 1}`), text })),
     },
     ...historyTool(history, (records) => records.map(r => note(r.id))),
+    ...(notified ? { get_change_impact: {
+      description: `이미 통보한 확정 v${notified.planNo} 대비 각 후보의 변경 영향: 바뀐 배 수, 종류(다른 부두·같은 부두 다른 선석·순서·2시간 이상/1~2시간 이동·추가·제외), 24시간 안 여부, 가중치 합(점수), 다시 보낼 곳, 체선료 차이. 같은 선석에서 1시간 안 이동은 변경으로 세지 않습니다.`,
+      run: () => slots.map(slot => {
+        const plan = source(slot)?.response?.plan
+        if (!plan) return { id: note(`change:${slot}`), slot, available: false }
+        const minutes = (ts) => Math.round((Date.parse(ts) - Date.parse(asOf)) / 6e4)
+        const change = planChange(notified.placements, plan.vessels.map(v => ({ vid: v.vessel_id, bid: v.berth, etb: minutes(v.etb), etu: minutes(v.etu), dem: v.demurrage_cents })), { tankOf })
+        return {
+          id: note(`change:${slot}`), slot, level: change.level, score: change.score, changed_vessels: change.changedVessels, counts: change.counts,
+          resend: change.resend.map(r => r.label), demurrage_diff: cash(signedMoney(change.demurrageDiffCents)),
+          top_changes: change.changes.slice(0, 5).map(c => ({ kinds: c.kinds, from_berth: c.from?.berth ?? null, to_berth: c.to?.berth ?? null,
+            shift_h: c.shiftMin == null ? null : round(c.shiftMin / 60), within_24h: c.inWindow, weight: c.weight })),
+        }
+      }),
+    } } : {}),
   }
   const verify = ({ text, sources }) => {
     const kept = sources.filter(id => seen.has(id))

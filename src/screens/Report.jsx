@@ -7,6 +7,7 @@ import { useApp } from '../state/app.jsx'
 import { downloadMarkdown, useReport } from '../state/useReport.js'
 import { logActivity } from '../lib/workspace.js'
 import { fmt, fmtDur, money } from '../lib/time.js'
+import { B_STRATEGY_LABEL } from '../lib/presets.js'
 import { Panel, Screen, St, riskTone } from '../ui/kit.jsx'
 import { TotalChart, VesselChart } from './ReportCharts.jsx'
 import './report.css'
@@ -174,6 +175,16 @@ export function ReportDoc({ m, onVessel }) {
         </>}
       </section>
 
+      {m.support && <section>
+        <h2>판단 지원 기록</h2>
+        <p className="small muted">AI가 계산 결과를 조회해 남긴 참고 기록입니다. 확정은 스케줄러가 했습니다.</p>
+        <ul className="rpt-guide small">
+          {m.support.selection && <li>B 전략: {m.support.selection.source === 'agent' ? 'Agent 선택' : '규칙 선택'} {B_STRATEGY_LABEL[m.support.selection.strategy]}
+            (규칙 기본안 {B_STRATEGY_LABEL[m.support.selection.rule]}). {m.support.selection.reason}{m.support.selection.fallback ? ` ${m.support.selection.fallback}` : ''}</li>}
+          {m.support.reference && <li>참고 사례: {m.support.reference.asOf} {m.support.reference.title} (AI 모의 판단)</li>}
+          {m.support.briefing && <li>AI 브리핑 요약 ({m.support.briefing.model}): {m.support.briefing.summary}</li>}
+        </ul>
+      </section>}
       <section className="rpt-basis small muted">
         <h2>계산 기준</h2>
         <p>후보 구성</p>

@@ -69,17 +69,19 @@ export async function buildFeedback({ record, request, vesselRef = {}, signal, a
       }),
     },
     get_deviation_summary: {
-      description: '계획 대비 실적 요약: 맞춘 척수, 선석 변경, 접안 시각 차이(평균·상위 10%), 2시간 이상 늦거나 이른 척수, 체류 시간 차이.',
+      description: '계획 대비 실적 요약: 맞춘 척수, 선석 변경, 접안 시각 차이(평균·상위 10%), 2시간 이상 늦거나 이른 척수, 체류 시간 차이. 2시간 이상 늦은 배 중 늦게 도착한 배(lateByArrival)와 도착 뒤 더 기다린 배(lateByWaiting) 수.',
       run: () => ({ id: note('deviation:summary'), caveat: deviations.caveat, ...deviations.summary,
-        etbMeanAbsH: hours(deviations.summary.etbMeanAbsMin), etbP90AbsH: hours(deviations.summary.etbP90AbsMin), stayMeanDiffH: hours(deviations.summary.stayMeanDiffMin) }),
+        etbMeanAbsH: hours(deviations.summary.etbMeanAbsMin), etbP90AbsH: hours(deviations.summary.etbP90AbsMin), stayMeanDiffH: hours(deviations.summary.stayMeanDiffMin),
+        arrivalMeanDiffH: hours(deviations.summary.arrivalMeanDiffMin), waitMeanDiffH: hours(deviations.summary.waitMeanDiffMin) }),
     },
     list_vessel_deviations: {
-      description: '선박별 편차(별칭): 계획·실제 선석, 접안·이안 시각 차이(시간, +는 늦음), 체류 시간 차이, 계획상 체선 시간, 기준 시각부터 계획 접안까지 시간.',
+      description: '선박별 편차(별칭): 계획·실제 선석, 접안·이안 시각 차이(시간, +는 늦음), 체류 시간 차이, 계획상 체선 시간, 기준 시각부터 계획 접안까지 시간. 접안 차이 = 도착 차이(NOR 제출 − 계획 ETA) + 대기 차이(실제 대기 − 계획 대기)이며 NOR이 없으면 null.',
       run: () => deviations.rows.map(r => ({
         id: note(`vessel:${r.alias}`), alias: r.alias, status: r.status, reason: r.reason ?? null,
         plan_berth: r.plan.berth, actual_berth: r.actual?.berth ?? null, berth_changed: r.berthChanged ?? null,
         plan_etb_h: hourOf(r.plan.etb), etb_diff_h: hours(r.etbDiffMin), etu_diff_h: hours(r.etuDiffMin),
-        stay_diff_h: hours(r.stayDiffMin), planned_demurrage_h: hours(r.plan.demurrageMin),
+        stay_diff_h: hours(r.stayDiffMin), arrival_diff_h: hours(r.arrivalDiffMin), wait_diff_h: hours(r.waitDiffMin),
+        planned_demurrage_h: hours(r.plan.demurrageMin),
       })),
     },
     get_decision_risks: {

@@ -14,9 +14,9 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: s
 const candidate = (id, berth, requestId) => ({
   id, label: `후보 ${id}`, total: 50, status: 'FEASIBLE', preset: { id: id === 'A' ? 'base' : requestId },
   req: { request_id: requestId }, resp: { plan: { waits: 0 }, params: { tank: { safe_max_pct: 75 } } },
-  placements: [{ vid: 's1', bid: berth, etb: 30, etu: 60, dem: { cents: 50 } }],
+  placements: [{ vid: 's1', bid: berth, etb: 30, etu: 60, dem: { cents: 50 } }], tankViolation: [], requirements: [], notes: [],
 })
-const scen = { id: 'sample', name: '날짜', request: { start: '2025-10-03T00:00:00Z' }, vessels: [], berths: [] }
+const scen = { id: 'sample', name: '날짜', request: { start: '2025-10-03T00:00:00Z' }, window: { start: 0, end: 4320 }, vessels: [], berths: [] }
 
 test('confirmation saves the version, all candidates and risk evidence once, even when retried', () => {
   resetWorkspace()
@@ -25,9 +25,12 @@ test('confirmation saves the version, all candidates and risk evidence once, eve
   const a = candidate('A', '1', 'wind'), b = candidate('B', '2', 'wind'), c = candidate('C', '3', 'vessel_buffer')
   const candidates = [a, b, c]
   const evidence = { id: 'WORK_GAP-1', evidence: { ships: 4 } }
-  const reference = { scope: decisionScope(scen, 1, a, candidates), caseId: '2025-05-23-ulsan-72h', sourceEvidence: { riskId: 'WORK_GAP-2' } }
-  const agentEvidence = { runId: 'run-1', asOf: scen.request.start, slot: 'A', calculatedSlot: 'B', notes: ['B의 배치를 사용했습니다.'] }
-  const request = { requestId: 'request-1', cand: a, candidates, scen, version: 1, reference, agentEvidence, reason: '교대 간격을 비교',
+  const reference = { scope: decisionScope(scen, 1, a, candidates), caseId: '2025-05-23-ulsan-72h', asOf: '2025-05-23T00:00:00Z', title: '연속 접안 사례',
+    sourceEvidence: { riskId: 'WORK_GAP-2' } }
+  const agentEvidence = { runId: 'run-1', asOf: scen.request.start, slot: 'A', calculatedSlot: 'B', notes: ['B의 배치를 사용했습니다.'],
+    selection: { source: 'agent', strategy: 'CONSERVATIVE_WIND', rule: { strategy: 'SAFE_INVENTORY', why: '탱크 1등급' }, agent: { reason: '풍속 여유가 작음' }, fallback: null } }
+  const agentBriefing = { status: 'done', summary: 'A가 가장 쌉니다.', model: 'test', points: [], checks: [], unknowns: [] }
+  const request = { requestId: 'request-1', cand: a, candidates, scen, version: 1, reference, agentEvidence, agentBriefing, reason: '교대 간격을 비교',
     appliedChanges: ['추가 선석 지정'], skippedChanges: ['우선 접안 요청'],
     checkedRisks: ['교대 간격'], uncheckedRisks: ['탱크 재고'], risks: { A: { state: 'done', data: { risks: [evidence] } }, B: { state: 'error' } }, alternativeSlot: 'C', recheck: '출하 마감이 확정될 때' }
   const preview = planSnapshot(request)
@@ -35,6 +38,11 @@ test('confirmation saves the version, all candidates and risk evidence once, eve
   assert.equal(ws.plans.length, 0)
   assert.equal(decisionsFor(storage, scen.id).length, 0)
   const saved = fixPlan(request)
+  // 보고서 첨부는 확정 당시 값으로 고정되고, 판단 지원 기록(B 전략 선택, 참고 사례, 브리핑 요약)을 담는다
+  assert.equal(saved.report.status, '확정 v1')
+  assert.equal(saved.report.support.selection.strategy, 'CONSERVATIVE_WIND')
+  assert.equal(saved.report.support.reference.title, '연속 접안 사례')
+  assert.equal(saved.decision.agentBriefing.summary, 'A가 가장 쌉니다.')
   for (const key of ['appliedChanges', 'skippedChanges', 'checkedRisks', 'uncheckedRisks']) {
     assert.deepEqual(saved[key], request[key])
     assert.deepEqual(saved.decision[key], request[key])

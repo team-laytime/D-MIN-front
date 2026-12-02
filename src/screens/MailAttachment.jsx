@@ -1,6 +1,6 @@
 // 메일 첨부 보기 (11-25): 확정 통보 메일 미리보기와 메일함(보낸메일, 받은메일)이 같은 창을 쓴다.
 //  - xlsx: 전체확정일정. 확정 스냅숏(plan)으로 시트를 만들고 「내려받기」는 실제 .xlsx 파일을 만든다.
-//  - report: 접안계획 보고서. 지금 후보 계산 결과(useReport)로 그린다.
+//  - report: 접안계획 보고서. 확정할 때 고정한 보고서(plan.report)를 그린다. 확정 전 미리보기만 지금 후보로 그린다.
 import { useMemo, useState } from 'react'
 import { Button, Dialog, DialogBody, Icon } from '@blueprintjs/core'
 import { useReport } from '../state/useReport.js'
@@ -45,7 +45,8 @@ export function AttachmentButtons({ files, onOpen }) {
 
 /** 첨부 보기 창. file이 없으면 닫혀 있다. plan = 그 메일의 확정 스냅숏 */
 export default function AttachmentDialog({ file, plan, onClose }) {
-  const { model } = useReport()
+  const live = useReport().model
+  const model = plan?.report ?? live
   return (
     <Dialog isOpen={!!file} onClose={onClose} title={file?.name} icon={file?.kind === 'report' ? 'document' : 'th'} className="ml-dialog wide">
       <DialogBody>

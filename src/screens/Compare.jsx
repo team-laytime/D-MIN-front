@@ -13,6 +13,7 @@ import { activePlan, cancelPlan, fixPlan, logActivity, role, useWorkspace, ws } 
 import { saveDecisionRecord } from '../lib/decisionMemory.js'
 import { comparisonContext, solverDiagnosticContext } from '../lib/precedentComparison.js'
 import { B_STRATEGY_LABEL } from '../lib/presets.js'
+import { CHANGE_LABEL, planChange } from '../lib/planChange.js'
 import { decisionScope, decisionsFor, newDecisionId } from '../lib/precedentDecision.js'
 import { changeText } from '../lib/incidents.js'
 import SimilarCases from './SimilarCases.jsx'
@@ -59,6 +60,28 @@ function AgentEvidence({ evidence }) {
       ? `리스크 모델: 높음 ${riskCounts.HIGH ?? 0}건 · 중간 ${riskCounts.MEDIUM ?? 0}건 · 낮음 ${riskCounts.LOW ?? 0}건`
       : '리스크 평가를 확인하지 못했습니다.'}</p>
     {notes.length > 0 && <ul className="sc-candidate-status">{notes.map((note, i) => <li key={i}>{note}</li>)}</ul>}
+  </Callout>
+}
+
+const LEVEL = { none: ['변경 없음', 'green'], low: ['영향 작음', 'blue'], high: ['재통보 필요', 'amber'] }
+function ChangeCell({ change }) {
+  const [text, tone] = LEVEL[change.level]
+  return <span className="small"><span className={`chip ${tone}`}>{text}</span>
+    {change.level !== 'none' && <> {change.changedVessels}척 · 점수 {change.score}<br /><span className="muted">재통보 {change.resend.length}곳</span></>}</span>
+}
+
+/** 이미 통보한 확정안 대비 바뀌는 배와 다시 보낼 곳. 가중치는 planChange.js */
+function ChangeDetail({ change, planNo, vname }) {
+  const kinds = Object.entries(change.counts).filter(([, n]) => n).map(([k, n]) => `${CHANGE_LABEL[k]} ${n}척`)
+  return <Callout intent={change.level === 'high' ? 'warning' : 'none'} icon="changes" title={`확정 v${planNo} 대비 ${LEVEL[change.level][0]}`}>
+    {change.level === 'none' ? <p className="small">통보한 일정과 같아 메일을 다시 보낼 필요가 없습니다.</p> : <>
+      <p className="small">바뀐 배 {change.changedVessels}척 ({kinds.join(', ')}) · 변경 점수 {change.score} · 체선료 {change.demurrageDiffCents >= 0 ? '+' : '−'}{money(Math.abs(change.demurrageDiffCents))}</p>
+      <p className="small">다시 보낼 곳: {change.resend.map((r) => r.label).join(', ')}</p>
+      <ul className="sc-candidate-status">{change.changes.slice(0, 5).map((c) => <li key={c.vid}>
+        {vname(c.vid)} · {c.kinds.map((k) => CHANGE_LABEL[k]).join(', ')}
+        {c.from && c.to && ` · ${c.from.berth} ${fmt(c.from.etb)} → ${c.to.berth} ${fmt(c.to.etb)}`}{c.inWindow && ' · 24시간 안'} · 가중치 {c.weight}
+      </li>)}</ul>
+    </>}
   </Callout>
 }
 
@@ -227,6 +250,7 @@ export default function Compare() {
               {plan.decision?.alternativeSlot && <p className="small">경합안 {plan.decision.alternativeSlot}</p>}
               {plan.decision?.reference && <p className="small">참고 사례 {plan.decision.reference.asOf.slice(0, 10)} {plan.decision.reference.title}</p>}
               {plan.decision?.recheck && <p className="small">재검토 조건 {plan.decision.recheck}</p>}
+              {plan.decision?.changeFromPrevious && <ChangeDetail change={plan.decision.changeFromPrevious} planNo={plan.decision.changeFromPrevious.planNo} vname={vname} />}
               {isScheduler && plan.decision?.agentEvidence && <AgentEvidence evidence={plan.decision.agentEvidence} />}
             </section>
             <section className="fix-sec">
@@ -313,6 +337,11 @@ export default function Compare() {
   const evidence = blocked ? null : result.review?.bySlot?.[focusSim.id]?.evidence
   const reference = currentDraft.reference && (!currentDraft.reference.currentRiskId ||
     riskOf(currentDraft.reference.currentRiskSlot).data?.risks?.some((r) => r.id === currentDraft.reference.currentRiskId)) ? currentDraft.reference : null
+  // 이미 통보한 확정안(같은 데이터·기준 시각)과 비교한 재통보 영향. 후보 비교 표와 확정 기록에 쓴다
+  const notified = plan && plan.decision?.asOf === scen.request.start && plan.decision?.scenarioId === scenarioKey ? plan : null
+  const changes = notified ? Object.fromEntries(all.map((sim) => [sim.id,
+    planChange(notified.placements, sim.placements, { tankOf: (vid) => vById[vid]?.tank ?? null })])) : {}
+  const focusChange = changes[focusSim.id] ?? null
   const fix = (force) => {
     if (!isScheduler || blocked || incomplete || riskWait || (force && attempt.current?.scope !== scope)) return
     setDecisionError('')
@@ -322,7 +351,9 @@ export default function Compare() {
       const saved = fixPlan({ cand: focusSim, scen, version, reason: currentDraft.reason.trim() || '(사유 미입력)',
         uncheckedRisks, checkedRisks, appliedChanges, skippedChanges, requestId: attempt.current.id, candidates: all, risks: currentRisks,
         alternativeSlot: currentDraft.alternativeSlot, reference, recheck: currentDraft.recheck.trim(),
-        agentEvidence: evidence ? { ...evidence, runId: result.review.runId } : null })
+        agentEvidence: evidence ? { ...evidence, runId: result.review.runId } : null, calcAt: result.calcAt,
+        changeFromPrevious: focusChange && { planNo: notified.no, ...focusChange },
+        agentBriefing: result.briefing?.status === 'done' ? { ...result.briefing, runId: result.review?.runId ?? null } : null })
       // 서버 저장 실패는 확정을 막지 않는다. 확정 화면의 「계획 대비 실적」이 다시 보낸다.
       if (saved?.decision) void saveDecisionRecord(saved.decision).catch(() => {})
       setAsking(false); setDraft(null); setShowCands(false)
@@ -403,6 +434,7 @@ export default function Compare() {
                     ? `${sim.requirements.reduce((sum, r) => sum + (r.short_t ?? 0), 0).toLocaleString('ko-KR')}t`
                     : '조건 없음'))}{pendingCells}</tr>
                   <tr className="cmp-risk-row"><th>리스크</th>{cols.map((sim) => td(sim, riskCell(sim)))}{pendingCells}</tr>
+                  {notified && <tr><th>확정 v{notified.no} 대비</th>{cols.map((sim) => td(sim, <ChangeCell change={changes[sim.id]} />))}{pendingCells}</tr>}
                 </tbody>
               </table>
             </Panel>
@@ -435,6 +467,7 @@ export default function Compare() {
                 <span className="risk-total num"><CountMoney cents={focusSim.total} /></span>
                 <span className="small muted">최저안 대비 <span className={`num ${focusSim.total === minTotal ? 'c-green' : ''}`}>{focusSim.total === minTotal ? '가장 낮음' : `+${money(focusSim.total - minTotal)}`}</span></span>
               </div>
+              {focusChange && <ChangeDetail change={focusChange} planNo={notified.no} vname={vname} />}
               <div className="cmp-checks" data-tour="risks">
                 <div className="cmp-checks-head">
                   <b>확인할 리스크</b>

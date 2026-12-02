@@ -16,8 +16,8 @@ async function api(url, init) {
   return body
 }
 
-export const submitOptimization = (id, file, request, signal) => api(endpoint(id), {
-  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ file, request }), signal,
+export const submitOptimization = (id, file, request, notified = null, signal) => api(endpoint(id), {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ file, request, notified }), signal,
 })
 export const cancelOptimization = (id) => api(endpoint(id), { method: 'DELETE' })
 

@@ -89,6 +89,10 @@ export default function Mail() {
   const out = shown ? outOf(group) : null
   const sentOf = (g) => (locked ? null : ws.sent.filter((s) => s.kind === 'notice' && s.planNo === plan.no && s.groupId === g.id).at(-1))
   const sentCount = groups.filter((g) => sentOf(g)).length
+  // 이전 확정안 대비 다시 보내야 하는 곳(확정할 때 계산해 판단 기록에 남긴 값)
+  const change = plan?.decision?.changeFromPrevious ?? null
+  const resendKeys = new Set(change?.resend.map((r) => r.key) ?? [])
+  const needsResend = (g) => resendKeys.has(g.tank ? `T:${g.tank}` : g.id)
   const editorKey = `${group.id}:${draft.tpl}:${resetNo}`
 
   const chooseTpl = (id) => { setDraft({ tpl: id, subject: TEMPLATES[id].subject, body: TEMPLATES[id].body }); setResetNo((n) => n + 1) }
@@ -120,6 +124,15 @@ export default function Mail() {
           <Button size="small" intent="primary" icon="comparison" onClick={() => go('compare')}>후보 비교·확정으로</Button>
         </div>
       )}
+      {change && (
+        <div className="ml-lockbar" role="status">
+          <Icon icon={change.level === 'none' ? 'tick' : 'refresh'} size={14} />
+          <div>
+            <b>확정 v{change.planNo} 대비 {change.level === 'none' ? '다시 보낼 곳이 없습니다' : `다시 보낼 곳 ${change.resend.length}곳`}</b>
+            {change.level !== 'none' && <span className="small"> · 바뀐 배 {change.changedVessels}척, 변경 점수 {change.score}. 목록에 「재통보」로 표시했습니다.</span>}
+          </div>
+        </div>
+      )}
       <div className="ml-grid3">
         {/* 받는 곳: 왼쪽 목록, 부서 종류마다 접고 펴는 드롭다운 */}
         <aside className="ml-card ml-side">
@@ -143,6 +156,7 @@ export default function Mail() {
                         <li key={g.id}>
                           <button type="button" className={g.id === group.id ? 'on' : ''} onClick={() => setGroupId(g.id)}>
                             <span className="ml-dd-name">{g.side ?? g.name}</span>
+                            {needsResend(g) && <span className="chip amber">재통보</span>}
                           </button>
                         </li>
                       ))}

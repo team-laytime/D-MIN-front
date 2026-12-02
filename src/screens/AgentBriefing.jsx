@@ -11,6 +11,7 @@ const sourceLabel = (id) => {
   if (kind === 'case') return `사례 ${rest}`
   if (kind === 'check') return `확인 ${rest.replace('/', ' ')}`
   if (kind === 'memory') return `과거 판단 ${rest.slice(0, 8)}`
+  if (kind === 'change') return `후보 ${rest} 재통보 영향`
   return id
 }
 

@@ -73,13 +73,16 @@ export default function PlanFeedback({ decision, vname, isScheduler, who }) {
         <p><b>맞춘 선박</b> {s.matched}/{s.planned}척{s.missing ? ` (실적 없음 ${s.missing}척)` : ''} · <b>선석 변경</b> {s.berthChanged}척 ·
           <b> 접안 시각 차이</b> 평균 {hours(s.etbMeanAbsMin).replace('+', '')}, 상위 10% {hours(s.etbP90AbsMin).replace('+', '')} ·
           <b> 2시간 이상</b> 늦음 {s.etbLate}척, 이름 {s.etbEarly}척 · <b>체류 시간</b> 평균 {hours(s.stayMeanDiffMin)}</p>
+        {s.split > 0 && <p className="small"><b>늦게 접안한 이유</b> 늦게 도착(NOR 기준) {s.lateByArrival}척, 도착 뒤 더 대기 {s.lateByWaiting}척
+          · 도착 차이 평균 {hours(s.arrivalMeanDiffMin)}, 대기 차이 평균 {hours(s.waitMeanDiffMin)} ({s.split}척 기준)</p>}
         {top.length > 0 && <div className="sc-table-scroll"><table className="dt sc-table">
           <caption>접안 시각 차이가 큰 선박</caption>
-          <thead><tr><th>별칭</th><th>선박</th><th>선석 (계획 → 실제)</th><th>접안</th><th>이안</th><th>체류</th></tr></thead>
+          <thead><tr><th>별칭</th><th>선박</th><th>선석 (계획 → 실제)</th><th>접안</th><th>도착</th><th>대기</th><th>이안</th><th>체류</th></tr></thead>
           <tbody>{top.map((r) => <tr key={r.vid}>
             <td>{r.alias}</td><td>{vname(r.vid)}</td>
             <td className={r.berthChanged ? 'c-amber' : ''}>{r.plan.berth} → {r.actual.berth}</td>
-            <td className="num">{hours(r.etbDiffMin)}</td><td className="num">{hours(r.etuDiffMin)}</td><td className="num">{hours(r.stayDiffMin)}</td>
+            <td className="num">{hours(r.etbDiffMin)}</td><td className="num">{hours(r.arrivalDiffMin)}</td><td className="num">{hours(r.waitDiffMin)}</td>
+            <td className="num">{hours(r.etuDiffMin)}</td><td className="num">{hours(r.stayDiffMin)}</td>
           </tr>)}</tbody>
         </table></div>}
         <Analysis analysis={feedback.analysis} />

@@ -4,6 +4,7 @@
 import { changedVs, risksOf } from './plan.js'
 import { fmt, fmtDur, fmtFull, money } from './time.js'
 import { reportPeriod } from './report.js'
+import { B_STRATEGY_LABEL as STRATEGY_NAME } from './presets.js'
 
 const HIT = (r) => r.state === '해당'
 const pct1 = (part, whole) => (whole ? ((part / whole) * 100).toFixed(1) : '0.0')
@@ -91,10 +92,20 @@ export function buildCandidateReport({ result, scen, selId, judgment, plan }) {
     .sort((a, b) => b.max - a.max).slice(0, 10)
   const perVessel = vids.map(({ vid }) => ({ vid, name: vname(vid), values: sources.map((s) => ({ id: s.id, cents: centsOf(s, vid) })) }))
 
+  // 판단 지원 기록: 확정 판단(decision)이 있으면 B 전략 선택 경위, 참고 사례, AI 브리핑 요약을 붙인다
+  const decision = plan?.decision ?? plan
+  const selection = decision?.agentEvidence?.selection
+  const support = decision && (selection || decision.reference || decision.agentBriefing) ? {
+    selection: selection ? { source: selection.source, strategy: selection.strategy, rule: selection.rule.strategy,
+      reason: selection.agent?.reason ?? selection.rule.why, fallback: selection.fallback } : null,
+    reference: decision.reference ? { asOf: decision.reference.asOf.slice(0, 10), title: decision.reference.title } : null,
+    briefing: decision.agentBriefing ? { summary: decision.agentBriefing.summary, model: decision.agentBriefing.model } : null,
+  } : null
+
   return {
     period: reportPeriod(sel),
-    status: plan ? `확정 v${plan.planNo}` : '검토 중',
-    confirmed: Boolean(plan),
+    status: plan ? `확정 v${plan.planNo ?? plan.no}` : '검토 중',
+    confirmed: Boolean(plan), support,
     sel: selItem, best: items[0], baseTotal: base?.total ?? null,
     judgment: (judgment ?? '').trim(),
     items, top, demCount, changed, changeSummary, common, differing, totals, series, perVessel,
@@ -127,6 +138,13 @@ export function candidateReportMarkdown(m) {
   if (m.differing.length) {
     L.push('', '### 후보마다 갈림')
     for (const d of m.differing) L.push(`- ${d.label}: ${d.per.map((p) => `${p.label} ${p.state}`).join(', ')}`)
+  }
+  if (m.support) {
+    const { selection, reference, briefing } = m.support
+    L.push('', '## 판단 지원 기록 (AI 참고, 확정은 스케줄러)')
+    if (selection) L.push(`- B 전략: ${selection.source === 'agent' ? 'Agent 선택' : '규칙 선택'} ${STRATEGY_NAME[selection.strategy]} (규칙 기본안 ${STRATEGY_NAME[selection.rule]}). ${selection.reason}${selection.fallback ? ` ${selection.fallback}` : ''}`)
+    if (reference) L.push(`- 참고 사례: ${reference.asOf} ${reference.title} (AI 모의 판단)`)
+    if (briefing) L.push(`- AI 브리핑 요약(${briefing.model}): ${briefing.summary}`)
   }
   L.push('', '## 계산 기준',
     `- 후보 구성: ${m.basis.presets.join(' / ')}`,

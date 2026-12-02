@@ -178,7 +178,11 @@ export function AppProvider({ children }) {
     try {
       saveOptimization({ id, scenarioId: scenarioIdRef.current, conditions: { blocks, fixes, params },
         etas: Object.fromEntries(s.vessels.map(ship => [ship.id, ship.eta])) })
-      await submitOptimization(id, scenarioIdRef.current.split('@')[0], request)
+      // 이미 통보한 확정안(같은 데이터·기준 시각)이 있으면 함께 보내 Review Agent가 재통보 부담을 비교하게 한다
+      const fixed = activePlan()
+      const notified = fixed?.decision?.asOf === s.request.start && fixed.decision.scenarioId === (s.id ?? s.name)
+        ? { planNo: fixed.no, placements: fixed.placements.map(({ vid, bid, etb, etu, dem }) => ({ vid, bid, etb, etu, dem })) } : null
+      await submitOptimization(id, scenarioIdRef.current.split('@')[0], request, notified)
       if (ctl.signal.aborted) { await cancelOptimization(id); return }
       await followRun(id, v, ctl)
     } catch (e) {

@@ -85,6 +85,8 @@ export async function searchMemory(dir, { situation, asOf, limit = 3 }) {
           etb_mean_abs_h: summary.etbMeanAbsMin == null ? null : Math.round(summary.etbMeanAbsMin / 6) / 10,
           etb_late_2h: summary.etbLate, stay_longer_2h: summary.stayLonger },
         lessons: (record.feedback.analysis?.lessons ?? []).filter(l => l.verified).map(l => l.text),
+        change_from_previous: record.changeFromPrevious ? { level: record.changeFromPrevious.level, score: record.changeFromPrevious.score,
+          changed_vessels: record.changeFromPrevious.changedVessels, resend: record.changeFromPrevious.resend.length } : null,
       }
     }),
   }

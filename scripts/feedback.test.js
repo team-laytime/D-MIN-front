@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { buildFeedback, maskText } from './feedback-agent.js'
-import { comparePlanToActual, vesselKey as keyOf } from './plan-actual.js'
+import { comparePlanToActual, percentile, vesselKey as keyOf } from './plan-actual.js'
 import { readRecord, saveRecord, searchMemory } from './decision-memory.js'
 
 const fixture = JSON.parse(readFileSync(new URL('../docs/fixtures/precedent-agent-synthetic.json', import.meta.url))).cases[0]
@@ -20,7 +20,7 @@ const decision = (overrides = {}) => ({
   selectedSlot: 'A', planningDays: 3, situation, recheck: '',
   reason: `${request.vessels[0].call_sign}와 ${keyOf(request.vessels[1])}의 접안 순서를 비교했습니다.`,
   candidates: [{ slot: 'A', displayPreset: 'base', appliedPreset: 'base', riskState: 'done', risks: a.risks.risks,
-    placements: a.response.plan.vessels.map(v => ({ vid: v.vessel_id, bid: v.berth, etb: minutes(v.etb), etu: minutes(v.etu), dem: { excessMin: v.demurrage_minutes } })) }],
+    placements: a.response.plan.vessels.map(v => ({ vid: v.vessel_id, bid: v.berth, eta: minutes(v.eta), etb: minutes(v.etb), etu: minutes(v.etu), dem: { excessMin: v.demurrage_minutes } })) }],
   ...overrides,
 })
 
@@ -39,6 +39,32 @@ test('plan-actual deviations match voyages, measure shifts and keep unmatched vo
   assert.equal(result.rows.find(r => r.vid === keyOf(vessels[1])).status, 'missing')
   assert.equal(result.summary.matched, plan.length - 1)
   assert.equal(result.observableBy, result.rows.filter(r => r.actual).map(r => r.actual.etu).sort().at(-1))
+})
+
+test('a late berthing splits exactly into arrival delay (NOR vs planned ETA) and extra waiting after arrival', () => {
+  const vessels = structuredClone(request.vessels)
+  const plan = Object.fromEntries(decision().candidates[0].placements.map(p => [p.vid, p]))
+  const at = (v, field, min) => { v[field] = new Date(Date.parse(asOf) + min * 6e4).toISOString() }
+  const [late, waited, ...onTime] = vessels
+  // late: NOR 3시간 늦고 도착 뒤 대기는 계획과 같음 / waited: 제때 왔지만 선석이 3시간 늦게 남 / 나머지는 계획대로
+  for (const [v, arrival, wait] of [[late, 180, 0], [waited, 0, 180], ...onTime.map(v => [v, 0, 0])]) {
+    const p = plan[keyOf(v)]
+    at(v, 'nor_tender', p.eta + arrival)
+    at(v, 'berthed', p.etb + arrival + wait)
+    at(v, 'unberthed', p.etu + arrival + wait)
+  }
+  const result = comparePlanToActual(decision(), vessels)
+  const row = (v) => result.rows.find(r => r.vid === keyOf(v))
+  assert.deepEqual([row(late).arrivalDiffMin, row(late).waitDiffMin, row(late).etbDiffMin], [180, 0, 180])
+  assert.deepEqual([row(waited).arrivalDiffMin, row(waited).waitDiffMin, row(waited).etbDiffMin], [0, 180, 180])
+  assert.equal(result.summary.lateByArrival, 1)
+  assert.equal(result.summary.lateByWaiting, 1)
+})
+
+test('the 90th percentile uses the nearest rank instead of always taking the maximum', () => {
+  assert.equal(percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0.9), 9)
+  assert.equal(percentile([5], 0.9), 5)
+  assert.equal(percentile([], 0.9), null)
 })
 
 test('feedback masks vessel identifiers, keeps deviations when the model fails and only trusts cited tool ids', async () => {

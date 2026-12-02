@@ -23,10 +23,11 @@ const services = {
 }
 const activeJob = (job) => job?.status === 'QUEUED' || job?.status === 'RUNNING'
 const ttl = 60 * 60 * 1000
+const placementSchema = z.looseObject({ vid: z.string(), bid: z.string(), etb: z.number(), etu: z.number() })
 const inputSchema = z.object({ file: z.string().regex(/^[\w-]+$/), request: z.looseObject({
   start: z.iso.datetime({ offset: true }), vessels: z.array(z.record(z.string(), z.unknown())),
   params: z.record(z.string(), z.unknown()).optional(),
-}) })
+}), notified: z.object({ planNo: z.number().int(), placements: z.array(placementSchema) }).nullable().optional() })
 const runId = z.uuid()
 
 async function api(service, path, method, body, signal, key) {
@@ -81,12 +82,10 @@ async function execute(run, input, root) {
   let snapshot, rates, reviewInput, job, candidate
   const reply = (structuredContent) => ({ content: [], structuredContent })
   // 검토가 끝난 과거 판단 기록 검색. 이번 입력의 상황으로 비교하고 현재 기준 시각 이후에 확인된 실적은 쓰지 않는다.
-  let situation
+  let scen, situation
+  const scenOf = () => (scen ??= withTimeBase(snapshot.start, () => buildScen(reviewInput)))
   const history = () => {
-    situation ??= withTimeBase(snapshot.start, () => {
-      const scen = buildScen(reviewInput)
-      return situationFromScenario(scen, scen.meta?.weatherForecastAtDecision)
-    })
+    situation ??= situationFromScenario(scenOf(), scenOf().meta?.weatherForecastAtDecision)
     return searchMemory(memoryDir(root), { situation, asOf: snapshot.start })
   }
   server.registerTool('load_snapshot', { description: '이번 실행의 계획 입력을 고정합니다.' }, async () => {
@@ -136,7 +135,8 @@ async function execute(run, input, root) {
     return reply(reviewCandidates(index, reviewInput, run.results))
   })
   server.registerTool('brief_candidates', { description: 'Review Agent가 계산된 후보와 근거·사례로 스케줄러용 브리핑을 씁니다.' }, async () =>
-    reply(await briefCandidates({ results: run.results, review: run.review, asOf: snapshot.start, signal, history })))
+    reply(await briefCandidates({ results: run.results, review: run.review, asOf: snapshot.start, signal, history,
+      notified: input.notified ?? null, tankOf: (vid) => scenOf().vessels.find(v => v.id === vid)?.tank ?? null })))
   server.registerTool('cancel_plan_job', { description: '긴 계산을 엔진에서 취소합니다.' }, async () => {
     await api('engine', `/plan-jobs/${encodeURIComponent(job.data.job_id)}`, 'DELETE')
     return reply({ cancelled: true })

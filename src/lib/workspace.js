@@ -5,6 +5,7 @@
 import { useSyncExternalStore } from 'react'
 import { decisionScope, saveCancellation, saveDecision, snapshotCandidate } from './precedentDecision.js'
 import { situationFromScenario } from './precedentSituation.js'
+import { buildCandidateReport } from './candidateReport.js'
 
 export const PASSWORD = '1234'
 // 11-25 시스템 관리자 시연 계정: 로그인하면 관리자 화면(?view=admin)으로 간다. 비밀번호는 다른 시연 계정과 같다.
@@ -177,7 +178,7 @@ export const activePlan = () => {
 /** 스케줄러 확정. 이후 입력이 바뀌어도 이용자는 확정 당시 일정을 본다(스냅숏). */
 // 11-24 실데이터: 스냅숏에 선박, 부두, 체선료(센트)까지 복사해 둔다. 확정 뒤 계획 조건을 고쳐도 이 값은 바뀌지 않는다.
 export function fixPlan({ cand, scen, version, reason, uncheckedRisks, requestId, candidates, risks, alternativeSlot, reference, recheck,
-  agentEvidence = null, skippedChanges = [], appliedChanges = [], checkedRisks = [] }) {
+  agentEvidence = null, agentBriefing = null, changeFromPrevious = null, calcAt = null, skippedChanges = [], appliedChanges = [], checkedRisks = [] }) {
   if (ws.roleId !== 'scheduler') throw new Error('스케줄러만 확정할 수 있습니다.')
   if (!requestId || !candidates.includes(cand)) throw new Error('확정 후보의 계산 버전을 찾지 못했습니다.')
   const scope = decisionScope(scen, version, cand, candidates)
@@ -202,11 +203,17 @@ export function fixPlan({ cand, scen, version, reason, uncheckedRisks, requestId
     blocks: scen.blocks ?? [], fixes: scen.fixes ?? [],
     candidates: candidates.map((c) => snapshotCandidate(c, risks[c.id])), reference: reference ?? null,
     agentEvidence,
+    // 확정 당시 화면에 보인 AI 브리핑(계산·확정에는 쓰지 않음). 사람의 판단 근거와 따로 남긴다.
+    agentBriefing,
+    // 이미 통보한 이전 확정안 대비 변경과 재통보 대상(planChange.js). 첫 확정이면 null
+    changeFromPrevious,
     // 판단 당시 운영 상황(비용·선택 제외). 과거 판단 검색에서 현재 상황과 비교한다.
     situation: situationFromScenario(scen, scen.meta?.weatherForecastAtDecision),
   })
   const plan = {
     ...planSnapshot({ cand, scen, version, reason }), no: number, at, who, decision,
+    // 보고서 첨부는 확정 당시 후보로 고정한다. 확정 뒤 다시 계산해도 바뀌지 않는다.
+    report: buildCandidateReport({ result: { candidates, baseline: null, calcAt }, scen, selId: cand.id, judgment: reason, plan: decision }),
     appliedChanges: [...appliedChanges], skippedChanges: [...skippedChanges],
     checkedRisks: [...checkedRisks], uncheckedRisks: [...uncheckedRisks],
   }
