@@ -102,7 +102,7 @@ cd D-MIN-front && npm run dev                                     # http://local
 - [ ] `src/state/useContract.js`에 서버 호출 층 만들기
 - [ ] **막힘**: 청구 · 계약 래퍼 HTTP 서버가 없음, 시연용 청구 · 계약 데이터 없음
 
-### 8단계. 관리자 — 끝남(D-MIN-front#?? · 서버 문서 D-MIN-server#158)
+### 8단계. 관리자 — 끝남(D-MIN-front#19 · 서버 문서 D-MIN-server#158)
 서버: AUTH-05~10. 서버 문서: D-MIN-server `docs/onboarding/domains-identity.md`
 - [x] `src/lib/accounts.js`를 서버로: 가입 신청(승인 대기 · 반려) + 계정(활성 · 비활성) + 처리 이력을 받아 화면 한 목록으로 합침(사번이 화면 id). 함수 이름 · 모양은 그대로라 `Admin.jsx`는 처리 함수가 응답을 기다리게만 바꿈(화면 그대로)
 - [x] 확인 체크 · 승인 · 반려 · 권한 변경 · 활성/비활성을 서버 API로. 규칙 검사(체크 없이 승인 불가 · 반려 사유 · 역할에 맞는 팀 · 다른 창에서 바뀜 409)는 서버가 하고 화면은 서버 문구를 보임
@@ -158,5 +158,5 @@ cd D-MIN-front && npm run dev                                     # http://local
 | D-MIN-front | #15 | `/api` 프록시 · 기준정보 생성 스크립트 | 머지 |
 | D-MIN-infra | #34 | 로컬 개발 전용 통합 환경 | 리뷰 대기 |
 | D-MIN-front | #18 | 서버 로그인 · 공통 호출 · 이 문서(2단계) | 리뷰 대기 |
-| D-MIN-front | #?? | 관리자 화면을 서버로(8단계, #18 위) | 리뷰 대기 |
+| D-MIN-front | #19 | 관리자 화면을 서버로(8단계, #18 위) | 리뷰 대기 |
 | D-MIN-server | #158 | 계정 · 로그인 · 관리자 도메인 가이드 | 리뷰 대기 |
