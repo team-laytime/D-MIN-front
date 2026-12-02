@@ -9,7 +9,7 @@ import { useApp } from '../state/app.jsx'
 import { useInbox } from '../state/useInbox.js'
 import { changeText } from '../lib/incidents.js'
 import { St } from '../ui/kit.jsx'
-import { tankFlows, vesselIdOf } from '../lib/dataset.js'
+import { vesselIdOf } from '../lib/dataset.js'
 import { activePlan } from '../lib/workspace.js'
 import { Screen } from '../ui/kit.jsx'
 import './plan.css'
@@ -27,12 +27,12 @@ export default function ScenarioInput() {
 
   // 11-26 탱크 재고 흐름: 확정 전에는 실제 기록(= 이전 확정 계획), 이 기준 시각에서 확정한 뒤에는 확정 계획의 작업 시각대로
   const confirmed = current ? activePlan() : null
-  const mine = confirmed && scen && confirmed.scenName === scen.name ? confirmed : null
+  // 12-02 서버가 이 입력의 탱크를 확정 계획 기준으로 줬으면(tanksBasis CONFIRMED) 그 확정이다
+  const mine = confirmed && scen && (confirmed.scenName === scen.name || (scen.tanksBasis?.basis === 'CONFIRMED' && scen.tanksBasis.planNo === confirmed.no)) ? confirmed : null
   const tanks = useMemo(() => {
     if (!scen) return []
-    if (!mine) return scen.tanks ?? []
-    const work = Object.fromEntries(mine.placements.filter((p) => p.ws != null && p.wf != null).map((p) => [p.vid, { ws: p.ws, wf: p.wf }]))
-    return tankFlows(scen.request, scen.window.start, scen.window.end, work)
+    // 12-02 탱크 재고 흐름은 서버가 준다: 확정 전에는 실제 기록, 이 입력의 확정이 적용 중이면 확정 계획 작업 시각(tanksBasis CONFIRMED)
+    return scen.tanks ?? []
   }, [scen, mine])
   const berthById = useMemo(() => Object.fromEntries((scen?.berths ?? []).map((b) => [b.id, b])), [scen?.berths])
   const vessels = useMemo(() => {
