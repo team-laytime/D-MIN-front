@@ -1,102 +1,142 @@
-// 관리자 프로토타입 전용 저장소. 서버 인증/메일 발송과 분리하며 기존 업무 저장소는 수정하지 않는다.
-export const ACCOUNT_KEY = 'dmin.admin.accounts.v1'
-export const ROLE_LABELS = { user: '일정 이용자', scheduler: '선박 스케줄러' }
+// 관리자 화면(Admin.jsx)의 계정 저장소. 12-02부터 서버(D-MIN-server identity, /api/admin/**)가 원본이다.
+//   화면은 그대로 두고 이 파일의 내보내는 이름 · 모양(getAccounts · subscribeAccounts · refreshAccounts · changeAccount)만 유지한다.
+//   - 목록: 가입 신청(승인 대기 · 반려) + 계정(활성 · 비활성) + 처리 이력을 모두 받아 화면 한 목록 모양으로 합친다(화면이 거르고 쪽을 나눈다).
+//   - 처리: 확인 체크 · 승인 · 반려 · 권한 변경 · 활성/비활성을 서버에 보내고 다시 불러온다. 규칙 검사(체크 없이 승인 불가,
+//     역할에 맞는 팀, 다른 창에서 바뀜 409)는 서버가 한다.
+//   서버 명세: D-MIN-server docs/onboarding/domains-identity.md, Swagger /v3/api-docs.
+import { ApiError, get, patch, post, put } from './api.js'
+
+// 화면 선택지(가입 신청 · 권한 변경 · 필터)에 나오는 역할은 둘이다. 체선료 지불 · 계약 담당은 이름만 보이도록
+// 열거되지 않는 칸으로 둔다(Object.entries에 안 나와 화면 선택지는 그대로).
+export const ROLE_LABELS = Object.defineProperties({ user: '일정 이용자', scheduler: '선박 스케줄러' }, {
+  payer: { value: '체선료 지불 담당', enumerable: false },
+  contract: { value: '계약 문서 담당', enumerable: false },
+})
+// 서버 설정 dmin.identity.teams와 같아야 한다(조회 API가 없음)
 export const TEAMS = ['3부두 하역 1팀', '5부두 하역 1팀', '6부두 하역 2팀', '선박 대리점']
 export const SCHEDULER_TEAM = '물류운영팀 선박 스케줄'
+
 const KST = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
 export const accountTime = (at) => Number.isFinite(new Date(at).getTime()) ? KST.format(new Date(at)).replace(',', '').replaceAll('-', '.') : '—'
-const stamp = (time) => new Date(`2026-11-25T${time}:00+09:00`).toISOString()
-// 11-25 가입 신청 시연: 오늘 기준 며칠 전(daysAgo)의 KST 시각. 오늘 들어온 요청과 쌓인 요청을 나눠 보이기 위해
-const kstDay = (daysAgo) => KST.format(new Date(Date.now() - daysAgo * 864e5)).slice(0, 10)
-const requestStamp = (daysAgo, time) => new Date(`${kstDay(daysAgo)}T${time}:00+09:00`).toISOString()
-const sample = [
-  ['김민수', 'SK10248', 'user', TEAMS[0], 'minsu.kim@sk.com'],
-  ['박서연', 'SK10315', 'scheduler', SCHEDULER_TEAM, 'seoyeon.park@sk.com'],
-  ['이준호', 'SK10162', 'user', TEAMS[1], 'junho.lee@sk.com'],
-  ['정하은', 'SK10407', 'user', TEAMS[2], 'haeun.jung@sk.com'],
-  ['최도윤', 'SK10286', 'user', TEAMS[3], 'doyun.choi@sk.com'],
-  ['오지우', 'SK10520', 'user', TEAMS[0], 'jiwoo.oh@sk.com'],
-]
-const fresh = () => ({
-  version: 1,
-  accounts: [
-    ...sample.map(([name, id, role, team, email], i) => ({ id, name, role, team, email, status: 'pending', requestedAt: requestStamp(i < 3 ? 0 : i - 2, `09:${String(42 - i * 6).padStart(2, '0')}`), managerApproved: false, identityChecked: false, demo: true })),
-    ...[
-      ['김현우', 'SK10104', 'user', TEAMS[0], 'hyunwoo.kim@sk.com', 'active'],
-      ['이수빈', 'SK10272', 'user', TEAMS[1], 'subin.lee@sk.com', 'active'],
-      ['강태준', 'SK10039', 'scheduler', SCHEDULER_TEAM, 'taejun.kang@sk.com', 'active'],
-      ['윤지현', 'SK10386', 'user', TEAMS[2], 'jihyun.yoon@sk.com', 'inactive'],
-    ].map(([name, id, role, team, email, status]) => ({ id, name, role, team, email, status, requestedAt: stamp('08:00'), approvedAt: stamp('08:05'), lastLoginAt: stamp('09:20'), identityChecked: true, managerApproved: role === 'scheduler', demo: true })),
-    { id: 'scheduler', name: '스케줄러 A', role: 'scheduler', team: SCHEDULER_TEAM, email: 'scheduler@example.com', status: 'active', requestedAt: stamp('08:00'), approvedAt: stamp('08:05'), managerApproved: true, identityChecked: true, demo: true },
-    { id: 'user', name: '이용자 B', role: 'user', team: TEAMS[0], email: 'sk3-ops@example.com', status: 'active', requestedAt: stamp('08:00'), approvedAt: stamp('08:05'), identityChecked: true, demo: true },
-  ],
-  history: [],
-})
-let snapshot
-const listeners = new Set()
-const storage = () => { try { return globalThis.localStorage } catch { return null } }
-const validDate = value => typeof value === 'string' && Number.isFinite(new Date(value).getTime())
-const unreadable = () => ({ version: 1, accounts: [], history: [], storageIssue: '저장된 계정 정보를 읽지 못했습니다. 원본은 보존했으며 새 데이터로 덮어쓰지 않습니다. 저장소를 확인한 뒤 다시 시도해 주세요.' })
-const optionalBoolean = value => value === undefined || typeof value === 'boolean'
-const optionalText = value => value === undefined || typeof value === 'string'
-const validAccount = a => a && typeof a.id === 'string' && a.id.length > 0 && typeof a.name === 'string' && typeof a.email === 'string' && typeof a.team === 'string' && Object.hasOwn(ROLE_LABELS, a.role) && ['pending', 'active', 'inactive', 'rejected'].includes(a.status) && validDate(a.requestedAt) && (!a.approvedAt || validDate(a.approvedAt)) && (!a.lastLoginAt || validDate(a.lastLoginAt)) && optionalBoolean(a.identityChecked) && optionalBoolean(a.managerApproved) && optionalText(a.reason)
-const validHistory = h => h && typeof h.id === 'string' && typeof h.accountId === 'string' && typeof h.name === 'string' && typeof h.action === 'string' && typeof h.who === 'string' && validDate(h.at) && optionalText(h.detail) && optionalBoolean(h.notifyRequested)
-function read() {
-  const store = storage()
-  if (!store) return { ...fresh(), storageIssue: '브라우저 저장소에 접근할 수 없습니다. 계정 변경을 저장할 수 없어 처리를 중단했습니다.' }
-  try {
-    const raw = store.getItem(ACCOUNT_KEY)
-    if (raw === null) return fresh()
-    const data = JSON.parse(raw)
-    const accountsValid = Array.isArray(data?.accounts) && data.accounts.every(validAccount) && new Set(data.accounts.map(a => a.id)).size === data.accounts.length
-    const historyValid = Array.isArray(data?.history) && data.history.every(validHistory)
-    return data?.version === 1 && accountsValid && historyValid ? data : unreadable()
-  } catch { return unreadable() }
+
+const ROLE_FROM_SERVER = { SCHEDULER: 'scheduler', VIEWER: 'user', PAYER: 'payer', CONTRACT: 'contract' }
+const ROLE_TO_SERVER = { scheduler: 'SCHEDULER', user: 'VIEWER', payer: 'PAYER', contract: 'CONTRACT' }
+const STATUS_TO_SERVER = { active: 'ACTIVE', inactive: 'INACTIVE' }
+const ACTION_LABELS = { APPROVE: '계정 승인', REJECT: '계정 신청 반려', ROLE_CHANGE: '권한 변경', ACTIVATE: '계정 활성화', DEACTIVATE: '계정 비활성화' }
+
+/**
+ * 서버 응답 → 화면 모양 {accounts, history}. 화면의 계정 id는 사번이다(목록에 사번으로 보임).
+ * 승인된 신청은 계정으로 보이므로 신청은 승인 대기 · 반려만 쓰고, 같은 사번이면 계정 → 최근 신청 순으로 하나만 남긴다.
+ */
+export function toView({ requests = [], accounts = [], events = [] }) {
+  const rows = new Map()
+  for (const a of accounts) {
+    rows.set(a.employeeNo, {
+      id: a.employeeNo, serverId: a.id, kind: 'account', name: a.name, email: a.email ?? '', team: a.team ?? '',
+      role: ROLE_FROM_SERVER[a.role] ?? a.role, status: a.status === 'ACTIVE' ? 'active' : 'inactive',
+      requestedAt: a.approvedAt, approvedAt: a.approvedAt, lastLoginAt: a.lastLoginAt ?? null,
+      identityChecked: true, managerApproved: Boolean(a.managerApproved),
+    })
+  }
+  const recent = [...requests].filter((r) => r.status !== 'APPROVED').sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt)))
+  for (const r of recent) {
+    if (rows.has(r.employeeNo)) continue
+    rows.set(r.employeeNo, {
+      id: r.employeeNo, serverId: r.id, kind: 'request', name: r.name, email: r.email ?? '', team: r.team ?? '',
+      role: ROLE_FROM_SERVER[r.requestedRole] ?? r.requestedRole, status: r.status === 'PENDING' ? 'pending' : 'rejected',
+      requestedAt: r.createdAt, approvedAt: null, lastLoginAt: null, reason: r.reason ?? undefined,
+      identityChecked: Boolean(r.identityChecked), managerApproved: Boolean(r.managerApproved),
+    })
+  }
+  const history = events.map((e) => ({
+    id: String(e.id), accountId: e.employeeNo, name: e.name, action: ACTION_LABELS[e.action] ?? e.action,
+    at: e.at, who: e.actorName ?? '시스템 관리자', detail: e.detail ?? '', notifyRequested: Boolean(e.notifyRequested),
+  }))
+  return { accounts: [...rows.values()], history }
 }
-export function getAccounts() { return snapshot ??= read() }
-export function refreshAccounts() { snapshot = read(); listeners.forEach(l => l()) }
-export function subscribeAccounts(listener) { listeners.add(listener); return () => listeners.delete(listener) }
-if (typeof window !== 'undefined') window.addEventListener('storage', (e) => {
-  if (e.key === ACCOUNT_KEY || e.key === null) { snapshot = read(); listeners.forEach(l => l()) }
-})
-function save(next) {
-  try { const store = storage(); if (!store) throw new Error('storage unavailable'); store.setItem(ACCOUNT_KEY, JSON.stringify(next)) } catch { throw new Error('저장 공간에 접근할 수 없습니다. 브라우저 설정을 확인해 주세요.') }
-  snapshot = next
-  listeners.forEach(l => l())
-}
-function latest() { if (storage()) snapshot = read(); return getAccounts() }
-export function changeAccount(id, action, options = {}) {
-  const data = latest()
-  if (data.storageIssue) throw new Error(data.storageIssue)
-  const account = data.accounts.find(a => a.id === id)
+
+/** 화면 처리 → 서버 요청 {method, path, body}. 화면이 고를 수 없는 처리 · 대상이면 Error. */
+export function requestFor(account, action, options = {}) {
   if (!account) throw new Error('계정을 찾을 수 없습니다.')
-  if (options.expected && Object.entries(options.expected).some(([key, value]) => account[key] !== value)) throw new Error('다른 창에서 계정 정보가 변경되었습니다. 내용을 다시 확인한 뒤 처리해 주세요.')
-  const at = new Date().toISOString()
-  let patch, label
-  if (action === 'check') {
-    if (['identityChecked', 'managerApproved'].some(key => options[key] !== undefined && typeof options[key] !== 'boolean')) throw new Error('확인 항목은 체크 상태로만 변경할 수 있습니다.')
-    if (account.status !== 'pending') throw new Error('대기 중인 신청만 검토할 수 있습니다.')
-    patch = { identityChecked: Boolean(options.identityChecked ?? account.identityChecked), managerApproved: Boolean(options.managerApproved ?? account.managerApproved) }
-  } else if (action === 'approve') {
-    if (account.status !== 'pending') throw new Error('이미 처리된 신청입니다.')
-    if (account.identityChecked !== true || (account.role === 'scheduler' && account.managerApproved !== true)) throw new Error('사번, 소속, 담당 부두와 팀장 승인을 확인해 주세요.')
-    patch = { status: 'active', approvedAt: at }; label = '계정 승인'
-  } else if (action === 'reject') {
-    if (account.status !== 'pending') throw new Error('이미 처리된 신청입니다.')
-    const reason = options.reason?.trim()
-    if (!reason || reason.length > 300) throw new Error('반려 사유를 1~300자로 입력해 주세요.')
-    patch = { status: 'rejected', reason }; label = '계정 신청 반려'
-  } else if (action === 'role') {
-    if (!['active', 'inactive'].includes(account.status)) throw new Error('승인된 계정만 권한을 변경할 수 있습니다.')
-    if (!Object.hasOwn(ROLE_LABELS, options.role) || !(options.role === 'scheduler' ? [SCHEDULER_TEAM] : TEAMS).includes(options.team)) throw new Error('역할과 소속 팀을 확인해 주세요.')
-    if (options.role === 'scheduler' && options.managerApproved !== true) throw new Error('스케줄러 권한은 팀장 승인이 필요합니다.')
-    patch = { role: options.role, team: options.team, managerApproved: options.role === 'scheduler' && options.managerApproved }; label = '권한 변경'
-  } else if (action === 'toggle') {
-    if (!['active', 'inactive'].includes(account.status)) throw new Error('승인된 계정만 상태를 변경할 수 있습니다.')
-    patch = { status: account.status === 'active' ? 'inactive' : 'active' }; label = patch.status === 'active' ? '계정 활성화' : '계정 비활성화'
-  } else throw new Error('지원하지 않는 계정 처리입니다.')
-  const updated = { ...account, ...patch }
-  const event = { id: crypto.randomUUID(), accountId: id, name: account.name, action: label, at, who: '시스템 관리자', detail: action === 'role' ? `${ROLE_LABELS[updated.role]}, ${updated.team}` : action === 'reject' ? patch.reason : '', notifyRequested: ['approve', 'reject'].includes(action) && options.notify === true, email: account.email }
-  save({ ...data, accounts: data.accounts.map(a => a.id === id ? updated : a), history: label ? [event, ...data.history] : data.history })
-  return updated
+  const expected = options.expected ?? {}
+  if (account.kind === 'request') {
+    const at = `/admin/signup-requests/${account.serverId}`
+    if (action === 'check') {
+      const body = {}
+      if (options.identityChecked !== undefined) body.identityChecked = options.identityChecked
+      if (options.managerApproved !== undefined) body.managerApproved = options.managerApproved
+      return { method: 'PATCH', path: `${at}/review`, body }
+    }
+    if (action === 'approve') return { method: 'POST', path: `${at}/decision`, body: { decision: 'APPROVE', notify: options.notify === true, expectedStatus: 'PENDING' } }
+    if (action === 'reject') return { method: 'POST', path: `${at}/decision`, body: { decision: 'REJECT', reason: options.reason?.trim() ?? '', notify: options.notify === true, expectedStatus: 'PENDING' } }
+    throw new Error(account.status === 'pending' ? '승인된 계정만 처리할 수 있습니다.' : '이미 처리된 신청입니다.')
+  }
+  const at = `/admin/accounts/${account.serverId}`
+  if (action === 'role') {
+    return { method: 'PATCH', path: at, body: {
+      role: ROLE_TO_SERVER[options.role] ?? options.role, team: options.team, managerApproved: options.role === 'scheduler' && options.managerApproved === true,
+      expected: { role: ROLE_TO_SERVER[expected.role ?? account.role], status: STATUS_TO_SERVER[expected.status ?? account.status], team: expected.team ?? account.team },
+    } }
+  }
+  if (action === 'toggle') {
+    const current = expected.status ?? account.status
+    return { method: 'PUT', path: `${at}/status`, body: { status: current === 'active' ? 'INACTIVE' : 'ACTIVE', expectedStatus: STATUS_TO_SERVER[current] } }
+  }
+  throw new Error('이미 처리된 신청입니다.')
+}
+
+// ── 화면이 구독하는 저장소 ─────────────────────────────────────────────
+//   storageIssue: 화면의 오류 자리(「다시 확인」 버튼)에 보일 문구. 예전 브라우저 저장소 시절 이름을 그대로 쓴다.
+let snapshot = { accounts: [], history: [], storageIssue: null }
+let loading = null
+const listeners = new Set()
+const publish = (next) => { snapshot = next; listeners.forEach((l) => l()) }
+
+async function pagesOf(path, query) {
+  const items = []
+  for (let page = 1; ; page++) {
+    const res = await get(path, { query: { ...query, page, size: 100 } })
+    items.push(...(res?.items ?? []))
+    if (!res?.items?.length || items.length >= (res.total ?? 0)) return items
+  }
+}
+
+/** 서버에서 다시 불러온다. 실패하면 목록은 그대로 두고 storageIssue에 이유를 둔다. */
+export function refreshAccounts() {
+  loading ??= (async () => {
+    try {
+      const [pending, rejected, accounts, events] = await Promise.all([
+        pagesOf('/admin/signup-requests', { status: 'PENDING' }),
+        pagesOf('/admin/signup-requests', { status: 'REJECTED' }),
+        pagesOf('/admin/accounts', { status: 'ALL' }),
+        pagesOf('/admin/account-events'),
+      ])
+      publish({ ...toView({ requests: [...pending, ...rejected], accounts, events }), storageIssue: null })
+    } catch (e) {
+      publish({ ...snapshot, storageIssue: `계정 정보를 불러오지 못했습니다. ${e.message}` })
+    } finally { loading = null }
+  })()
+  return loading
+}
+
+let started = false
+export function getAccounts() {
+  if (!started) { started = true; refreshAccounts() }
+  return snapshot
+}
+export function subscribeAccounts(listener) { listeners.add(listener); return () => listeners.delete(listener) }
+
+/** 처리 하나를 서버에 보내고 다시 불러온 뒤, 처리한 계정(같은 사번)을 돌려준다. 서버가 거절하면 그 문구로 Error. */
+export async function changeAccount(id, action, options = {}) {
+  const account = snapshot.accounts.find((a) => a.id === id)
+  const { method, path, body } = requestFor(account, action, options)
+  const send = { PATCH: patch, POST: post, PUT: put }[method]
+  try {
+    await send(path, body)
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 409) await refreshAccounts()
+    throw e
+  }
+  await refreshAccounts()
+  return snapshot.accounts.find((a) => a.id === id) ?? account
 }
