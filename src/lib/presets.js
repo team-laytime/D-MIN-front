@@ -46,27 +46,45 @@ export const C_PRESET = { id: 'vessel_buffer', label: '도착 · 작업 지연 �
 const B_TANK = { id: 'tank', label: '안전재고 강화', desc: '탱크 안전 범위를 20~80%에서 25~75%로 좁힘', params: { tank: { safe_min_pct: 25, safe_max_pct: 75 } } }
 const B_HALF = { id: 'buffer_half', label: '도착 · 작업 지연 대비 절반', desc: '배별 작업 여유를 절반만 둠 (도착 여유는 그대로)', params: { shifting: { vessel_buffer: true, work_buffer_scale: 0.5 } } }
 
-/** A 계획(simA)과 지금 계획 조건으로 B를 고른다. why = 고른 이유 한 줄 */
-export function chooseB(scen, simA, toMinutes = toMin) {
+/** B 전략 ID ↔ 엔진 프리셋 id. Agent는 전략 ID만 고르고 파라미터는 아래 코드가 만든다. */
+export const B_STRATEGY = { SAFE_INVENTORY: 'tank', CONSERVATIVE_WIND: 'wind', HALF_BUFFER: 'buffer_half' }
+export const B_STRATEGY_LABEL = { SAFE_INVENTORY: B_TANK.label, CONSERVATIVE_WIND: '보수적 풍속 기준', HALF_BUFFER: B_HALF.label }
+const STRATEGY_OF_PRESET = Object.fromEntries(Object.entries(B_STRATEGY).map(([strategy, id]) => [id, strategy]))
+export const strategyOf = (preset) => STRATEGY_OF_PRESET[preset?.id] ?? null
+
+/** A 계획(simA)과 계획 조건으로 B 전략 세 가지와 규칙 기본안을 만든다. why = 규칙이 그 전략을 고를 때의 이유 한 줄 */
+export function bOptions(scen, simA, toMinutes = toMin) {
   const end = Math.min(scen.window.end, scen.window.start + TANK_HORIZON_H * 60)
   const t = tankGrade(simA, end, toMinutes), w = windGrade(scen)
   const grades = { tank: t.g, wind: w.g }
-  if (!t.g && !w.g) return { ...B_HALF, why: `탱크 · 풍속 리스크 없음 (${t.text} · ${w.text})`, grades }
-  if (t.g >= w.g) return { ...B_TANK, why: `탱크 ${GRADE[t.g]}: ${t.text}${w.g ? ` (풍속 ${GRADE[w.g]})` : ''}`, grades }
   const low = Object.fromEntries(Object.entries(w.th).map(([k, v]) => [k, [Math.max(1, v[0] - 2 * SIGMA_MS), v[1]]]))
-  return {
-    id: 'wind', label: '보수적 풍속 기준', grades,
-    desc: `하역 중단 풍속을 예보 오차 2σ만큼 낮춤: ${Object.entries(w.th).map(([k, v]) => `${WIND_NAME[k] ?? k} ${v[0]}→${low[k][0]}`).join(', ')} m/s`,
-    params: { weather: { thresholds_ms: low } },
-    why: `풍속 ${GRADE[w.g]}: ${w.text}${t.g ? ` (탱크 ${GRADE[t.g]})` : ''}`,
+  const options = {
+    HALF_BUFFER: { ...B_HALF, why: `탱크 · 풍속 리스크 없음 (${t.text} · ${w.text})`, grades },
+    SAFE_INVENTORY: { ...B_TANK, why: `탱크 ${GRADE[t.g]}: ${t.text}${w.g ? ` (풍속 ${GRADE[w.g]})` : ''}`, grades },
+    CONSERVATIVE_WIND: {
+      id: 'wind', label: '보수적 풍속 기준', grades,
+      desc: `하역 중단 풍속을 예보 오차 2σ만큼 낮춤: ${Object.entries(w.th).map(([k, v]) => `${WIND_NAME[k] ?? k} ${v[0]}→${low[k][0]}`).join(', ')} m/s`,
+      params: { weather: { thresholds_ms: low } },
+      why: `풍속 ${GRADE[w.g]}: ${w.text}${t.g ? ` (탱크 ${GRADE[t.g]})` : ''}`,
+    },
   }
+  const rule = !t.g && !w.g ? 'HALF_BUFFER' : t.g >= w.g ? 'SAFE_INVENTORY' : 'CONSERVATIVE_WIND'
+  return { rule, options, grades, tank: t, wind: w }
 }
 
-/** 다시 계산할 때 보낼 프리셋 3개: A · (지금 A로 다시 고른) B · C */
+/** A 계획(simA)과 지금 계획 조건으로 규칙 기본 B를 고른다 */
+export function chooseB(scen, simA, toMinutes = toMin) {
+  const { rule, options } = bOptions(scen, simA, toMinutes)
+  return options[rule]
+}
+
+/** 「반영하면?」 미리 계산에 보낼 프리셋 3개: A · 이번 실행에서 고른 전략의 B(바뀐 조건으로 다시 만듦) · C */
 export function presetsFor(scen, sims) {
   const [a, , c] = scen.presets
   const simA = sims.find((s) => s.preset?.id === a.id) ?? sims[0]
-  return [a, simA ? chooseB(scen, simA) : scen.presets[1], c]
+  if (!simA) return scen.presets
+  const { rule, options } = bOptions(scen, simA)
+  return [a, options[strategyOf(sims.find((s) => s.id === 'B')?.preset) ?? rule], c]
 }
 
 /** 탱크가 마지노선에서 가장 가까울 때의 거리(%p). 클수록 안전 */

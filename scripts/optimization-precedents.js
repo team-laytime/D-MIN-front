@@ -29,7 +29,7 @@ export function reviewCandidates(index, dataset, results) {
         search: search(context),
         evidence: {
           asOf, slot: sim.id, calculatedSlot: source.slot, preset: source.preset.label,
-          presetReason: source.preset.why ?? source.preset.desc,
+          presetReason: source.preset.why ?? source.preset.desc, selection: source.preset.selection ?? null,
           solverStatus: sim.status, proven: sim.proven ?? false, engineVersion: sim.resp.engine?.version ?? null,
           expectedDemurrageCents: sim.total,
           riskState: sim.risk?.state ?? 'unavailable', riskCounts: sim.risk?.data?.counts ?? null,

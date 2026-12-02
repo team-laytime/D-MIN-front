@@ -11,9 +11,11 @@ import { spanOf, stateAt } from '../lib/plan.js'
 import { SEV, KIND, checkRisks, riskLabel, riskShip, sortRisks } from '../lib/risk.js'
 import { activePlan, cancelPlan, fixPlan, logActivity, useWorkspace, ws } from '../lib/workspace.js'
 import { comparisonContext, solverDiagnosticContext } from '../lib/precedentComparison.js'
+import { B_STRATEGY_LABEL } from '../lib/presets.js'
 import { decisionScope, decisionsFor, newDecisionId } from '../lib/precedentDecision.js'
 import { changeText } from '../lib/incidents.js'
 import SimilarCases from './SimilarCases.jsx'
+import AgentBriefing from './AgentBriefing.jsx'
 import { useApp } from '../state/app.jsx'
 import { Panel, Screen, St } from '../ui/kit.jsx'
 import PlanGantt, { demCentsOf, hm } from './PlanGantt.jsx'
@@ -32,8 +34,14 @@ export const shortBerth = (b, id) => (!b ? id : /^\d+$/.test(b.code) ? `${b.code
 const TOP = 4
 const EMPTY_DECISION = { reason: '', recheck: '', alternativeSlot: '', reference: null }
 
+function selectionText({ source, strategy, rule, fallback }) {
+  if (source === 'agent') return `Agent가 ${B_STRATEGY_LABEL[strategy]} 선택${strategy === rule.strategy
+    ? ' (규칙 기본안과 같음)' : ` (규칙 기본안: ${B_STRATEGY_LABEL[rule.strategy]})`}`
+  return `규칙 기본안 ${B_STRATEGY_LABEL[strategy]}${fallback ? ` · ${fallback}` : ''}`
+}
+
 function AgentEvidence({ evidence }) {
-  const { slot, calculatedSlot, preset, presetReason, solverStatus, proven, engineVersion,
+  const { slot, calculatedSlot, preset, presetReason, selection, solverStatus, proven, engineVersion,
     expectedDemurrageCents, riskState, riskCounts, notes } = evidence
   return <Callout title={`후보 ${slot} 산출 근거`} intent="none" icon="info-sign">
     <p className="small">
@@ -42,6 +50,9 @@ function AgentEvidence({ evidence }) {
       {proven ? ' (최적 증명)' : ' (최적 미증명)'}{engineVersion && ` · 엔진 ${engineVersion}`}
     </p>
     {presetReason && <p className="small">적용 기준: {presetReason}</p>}
+    {selection && <p className="small">B 전략 판단: {selectionText(selection)}</p>}
+    {selection?.source === 'agent' && selection.agent.uncertainties.length > 0
+      && <p className="small muted">불확실성: {selection.agent.uncertainties.join(' · ')}</p>}
     <p className="small">{riskState === 'done' && riskCounts
       ? `리스크 모델: 높음 ${riskCounts.HIGH ?? 0}건 · 중간 ${riskCounts.MEDIUM ?? 0}건 · 낮음 ${riskCounts.LOW ?? 0}건`
       : '리스크 평가를 확인하지 못했습니다.'}</p>
@@ -255,6 +266,7 @@ export default function Compare() {
               </li>
             ))}</ul>}
           </Callout>
+        {!result.running && isScheduler && <AgentBriefing briefing={result.briefing} />}
         {!result.running && isScheduler && context && <SimilarCases context={context} review={result.review} />}
       </Screen>
     )
@@ -407,6 +419,7 @@ export default function Compare() {
           <DemList title={`${focusSim.label} 체선 발생 선박`} focusVid={focus.vid} onPick={toGantt}
             items={demOf(focusSim).sort((a, b) => b.dem.cents - a.dem.cents).map((p) => ({ vid: p.vid, name: vname(p.vid), berth: shortBerth(bById[p.bid], p.bid), etb: p.etb, cents: p.dem.cents, min: p.dem.excessMin }))} />
           {isScheduler && evidence && <AgentEvidence evidence={evidence} />}
+          {isScheduler && !blocked && <AgentBriefing briefing={result.briefing} />}
           {isScheduler && !incomplete && <SimilarCases key={scope} context={context} reference={reference} blocked={blocked} review={result.review}
             onReference={(record) => updateDraft({ reference: record ? { ...record, scope } : null })} />}
 

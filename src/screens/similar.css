@@ -33,6 +33,7 @@
 .sc-candidates { min-width: 0; }
 .sc-case details summary, .sc-now details summary { cursor: pointer; }
 .sc-case { min-width: 0; }
+.ab-sources { display: flex; flex-wrap: wrap; gap: 4px; }
 
 /* 「반영하면?」 (후보 비교) */
 .cmp-checks-sub { margin: 6px 0 2px; padding-top: 6px; border-top: 1px dashed var(--line-2); color: var(--amber); font: 600 calc(11.5px * var(--fs)) var(--sans); }

@@ -5,8 +5,10 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { z } from 'zod'
-import { BASE_PRESET, C_PRESET, chooseB } from '../src/lib/presets.js'
+import { BASE_PRESET, C_PRESET } from '../src/lib/presets.js'
+import { briefCandidates } from './briefing-agent.js'
 import { reviewCandidates } from './optimization-precedents.js'
+import { selectBStrategy } from './strategy-agent.js'
 
 const services = {
   engine: ['ENGINE_URL', 8000, 'BERTH_API_TOKEN'],
@@ -105,6 +107,10 @@ async function execute(run, input, root) {
     candidate.risk = { state: 'done', data, error: null }
     return reply({ counts: data.counts })
   })
+  server.registerTool('select_b_strategy', { description: 'Strategy Agent가 후보 A 결과를 조회해 B 전략을 고릅니다. 실패하면 규칙으로 돌아갑니다.' }, async () => {
+    presets.B = await selectBStrategy({ snapshot, responseA: candidate.response, riskA: candidate.risk, signal })
+    return reply({ strategy: presets.B.selection.strategy, source: presets.B.selection.source })
+  })
   server.registerTool('review_candidates', { description: '이번 후보의 산출 근거와 유사 과거 모의 사례를 연결합니다.' }, async () => {
     let index
     try {
@@ -115,6 +121,8 @@ async function execute(run, input, root) {
     }
     return reply(reviewCandidates(index, reviewInput, run.results))
   })
+  server.registerTool('brief_candidates', { description: 'Review Agent가 계산된 후보와 근거·사례로 스케줄러용 브리핑을 씁니다.' }, async () =>
+    reply(await briefCandidates({ results: run.results, review: run.review, asOf: snapshot.start, signal })))
   server.registerTool('cancel_plan_job', { description: '긴 계산을 엔진에서 취소합니다.' }, async () => {
     await api('engine', `/plan-jobs/${encodeURIComponent(job.data.job_id)}`, 'DELETE')
     return reply({ cancelled: true })
@@ -158,12 +166,7 @@ async function execute(run, input, root) {
             try { await call('evaluate_risks', undefined, slot) }
             catch (e) { candidate.risk = { state: 'error', data: null, error: e.message } }
             signal.throwIfAborted()
-            if (slot === 'A') {
-              const toMinutes = (ts) => Math.round((Date.parse(ts) - Date.parse(snapshot.start)) / 60000)
-              const end = (snapshot.params?.horizon?.days ?? 3) * 1440
-              const wind = (snapshot.weather ?? []).map(w => ({ t: toMinutes(w.time), ms: w.wind_ms }))
-              presets.B = chooseB({ window: { start: 0, end }, params: snapshot.params ?? {}, wind }, candidate.response, toMinutes)
-            }
+            if (slot === 'A') await call('select_b_strategy', undefined, 'B')
           } else if (candidate.response.notes?.length) candidate.reason = candidate.response.notes.join(' · ')
         }
       } catch (e) {
@@ -174,6 +177,7 @@ async function execute(run, input, root) {
       run.results.push(candidate)
     }
     run.review = await call('review_candidates')
+    run.briefing = await call('brief_candidates')
     run.status = 'done'
   } catch (e) {
     endpointError = e
@@ -248,9 +252,9 @@ export function optimizationAgent() {
       return json(res, 202, { id })
     }
     if (req.method !== 'GET') return json(res, 405, { error: '지원하지 않는 메서드입니다.' })
-    const { status, step, slot, error, finishedAt, results, review } = run
+    const { status, step, slot, error, finishedAt, results, review, briefing } = run
     const from = Math.max(0, Number(url.searchParams.get('from')) || 0)
-    return json(res, 200, { id, status, step, slot, error, finishedAt, review, results: results.slice(from) })
+    return json(res, 200, { id, status, step, slot, error, finishedAt, review, briefing, results: results.slice(from) })
   }
   return { name: 'dmin-optimization-agent', configureServer: install, configurePreviewServer: install }
 }
