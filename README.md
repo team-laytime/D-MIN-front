@@ -11,24 +11,12 @@
 bun install && bun run dev   # http://localhost:5175
 ```
 
-## 데이터와 계산 (11-24: 목 데이터 제거)
+## 데이터와 계산 (12-02부터 서버)
 
-> **12-02부터 데이터 · 계산은 서버(D-MIN-server)가 한다.** 화면은 `/api`만 부르고(개발 서버가 `127.0.0.1:8080`으로 넘김), 아래 데이터셋 파일 · 엔진 직접 호출 설명은 서버로 옮기기 전(태그 `pre-server-integration`) 기록이다. 로컬 실행은 D-MIN-infra `local/README.md`, 진행 상황은 [docs/server-integration.md](docs/server-integration.md).
-
-- 가상 시나리오(6척, 부두 3곳)와 브라우저 안 전수 탐색(5,760안)은 지웠다. 화면은 **데이터 팀 실데이터 묶음 + 팀 최적화 엔진(CP-SAT) 결과**로만 동작한다.
-- 데이터셋 만들기 (엔진 저장소 [D-MIN-optimization](https://github.com/team-laytime/D-MIN-optimization)의 파이썬 환경, Python 3.11~3.12):
-
-  ```bash
-  ../D-MIN-optimization/.venv/bin/python tools/real-data/build_dataset.py \
-    --engine ../D-MIN-optimization \
-    --bundle ../optimizer_data_2025/optimizer_2025-01-01_tank --id real-2025
-  ```
-
-  - 1년 묶음 하나로 `public/data/real-2025.json`을 만든다(선박 · 생산계획 · 탱크 · 기상 · 배별 여유 · 과거 하역 실적, 계산 결과는 넣지 않음). 기준 시각은 화면 상단에서 고르고(시연 바로가기 03-03 강풍 · 10-03 탱크 · 11-09, 선석 겹침 구간이 걸리는 시각은 고를 수 없음), 화면이 그 시각의 하역 속도를 팀 전처리 API로 받아 엔진 요청을 만든다. 후보 A · B · C와 메일별 「단독 반영 시」는 화면이 처음 열 때 엔진으로 계산하고(A가 끝나면 A부터 보임) 브라우저 저장소(IndexedDB)에 남겨, 다음부터는 바로 뜬다. 「시연 초기화」는 이 저장 결과도 지워 처음부터 다시 계산한다. 자세한 것은 [docs/frontend-guide.md](docs/frontend-guide.md).
-  - **비공개 데이터라 `public/data/`는 저장소에 올리지 않는다**(.gitignore). 그래서 GitHub Pages 배포본에는 데이터가 없다.
-- 다시 계산: 계획 조건(ETA, 부두 사용 불가, 선박 고정, 엔진 조절값)을 고치면 「다시 계산」이 엔진 API(`/plan-jobs` 작업 방식)로 보낸다. 날짜를 바꾸거나 다시 계산하면 앞 계산은 엔진에서도 취소한다. 개발 서버가 `/engine`을 `127.0.0.1:8000`(엔진 저장소에서 `BERTH_API_HOST=127.0.0.1 BERTH_API_WORKERS=3 .venv/bin/python -m berth_sim.api`)으로 넘긴다. 다른 주소는 `ENGINE_URL`.
-- 하역 속도: 개발 서버가 `/prep`을 팀 전처리 API `127.0.0.1:8001`(엔진 저장소에서 `PREP_API_HOST=127.0.0.1 PREP_API_PORT=8001 PREP_API_MAX_BODY_MB=100 .venv/bin/python -m berth_prep serve`)로 넘긴다. 다른 주소는 `PREP_URL`.
-- 리스크: 개발 서버가 `/risk`를 팀 리스크 모델 `127.0.0.1:8002`(엔진 저장소에서 `.venv/bin/python -m uvicorn berth_risk.api:app --host 127.0.0.1 --port 8002 --workers 3`)로 넘긴다. 다른 주소는 `RISK_URL`.
+- 데이터 · 계산 · 계정은 모두 **D-MIN-server**가 한다. 화면은 `/api`만 부르고(`src/lib/api.js` 한 곳), 서버 응답을 예전 화면 모양으로 바꾸는 층은 `src/lib/serverPlan.js` · `src/lib/auth.js` · `src/lib/accounts.js`다. 화면이 엔진 · 전처리 · 리스크를 직접 부르지 않는다.
+- 데이터는 데이터 팀의 1년 묶음(재고 보정까지 끝난 `optimizer_2025-01-01`)을 서버 DB에 적재한 것이다. **비공개 데이터라 이 저장소에는 두지 않는다.**
+- 로컬 실행: 저장소들을 나란히 두고 D-MIN-infra `local/README.md`(Docker로 DB · Redis · 엔진 · 전처리 · 리스크 · 서버) → `bun run dev`. 개발 서버가 `/api`를 `127.0.0.1:8080`으로 넘긴다. 순서와 계정은 [docs/server-integration.md](docs/server-integration.md) 「로컬에서 돌려 보기」.
+- `tools/real-data/build_reference_data.mjs`: 서버 기준정보 JSON(선석 · 부두 묶음 · 제품군 · 선박명표)을 한 번 만드는 스크립트. 결과는 저장소 밖(D-MIN-infra `local/data/`).
+- 서버 API · 규칙: D-MIN-server `README.md` · `docs/adr/` · `docs/onboarding/`. 서버로 옮기기 전 화면(데이터 파일 · 엔진 직접 호출)은 태그 `pre-server-integration`.
 - 금액은 데이터 팀 가상 계약 기준이라 안끼리 비교하는 값이다. 부두 하역팀 연락처도 가상이다.
-- 원본의 실시간 AIS 모드(로컬 demo 서버 필요)는 옮기지 않았다.
-- `main`에 푸시하면 GitHub Actions가 Pages로 배포한다.
+- 배포: 서버와 같은 주소에서 `/api`가 닿아야 하므로 GitHub Pages 데모(`main` 푸시 때 배포)에는 데이터가 없다. 서버 함께 배포는 인프라 팀(체크리스트 9단계).
