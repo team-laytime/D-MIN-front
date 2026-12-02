@@ -52,7 +52,7 @@ cd D-MIN-front && npm run dev                                     # http://local
 - [ ] 03-03 · 10-03 시연 날짜의 B 선택(강풍 · 탱크)이 화면 기록과 같은지 — 4단계에서 화면으로 확인
 - [ ] 시연 요청 3건의 단독 반영 미리 계산이 끝까지 도는지 — 4단계에서 확인
 
-### 2단계. 서버 호출 공통 · 로그인 — 코드 끝남, PR 전
+### 2단계. 서버 호출 공통 · 로그인 — 끝남(D-MIN-front#18)
 - [x] `src/lib/api.js`: 공통 호출(쿠키 · XSRF · 요청 키 · ProblemDetail · 401 → 로그인 화면 · `listAll`)
 - [x] `src/lib/auth.js`: 로그인 · 로그아웃 · `GET /api/auth/me`(새로고침해도 로그인 유지) · 계정 신청. 서버 역할 → 화면 역할(SCHEDULER → scheduler · VIEWER → user · PAYER → payer · CONTRACT → contract · ADMIN → 관리자 화면)
 - [x] 화면에 보이는 이름 · 직함 · 팀 · 담당 부두를 서버 계정 값으로
@@ -61,35 +61,44 @@ cd D-MIN-front && npm run dev                                     # http://local
 - [ ] 브라우저에서 역할마다 로그인해 첫 화면 · 메뉴 확인(스케줄러 · 이용자 · 관리자, 지불 · 계약은 권한 변경 뒤)
 - [x] PR(D-MIN-front#18)
 
-### 3단계. 기준 시각 · 계획 조건 · 운영 현황
-서버: INPUT-01 · 02 · 03 · 06 · 07 · 08 · 09 · 12 · 13 · 14, OPS-01, BERTH-01
-- [ ] 상단 기준 시각 고르기: `GET /api/datasets` · `/datasets/{id}/snapshots` → `POST /plan-inputs/from-snapshot` → `PUT /plan-inputs/current`
-- [ ] 계획 조건 보기: `GET /plan-inputs/{id}/payload` · `/operating-conditions` · `/presets`
-- [ ] 계획 조건 고치기: `PATCH /plan-inputs/{id}`(ETA · 사용 불가 구간 · 고정 · 조절값, `baseVersion`, 409 STALE 처리) · `PUT /requirements`
-- [ ] 변경 이력: `GET /plan-inputs/{id}/history`
-- [ ] 운영 현황 지도 · 재생: `GET /ops/snapshot`
-- [ ] 선석 이름 · 부두 묶음 · 하역팀 · 좌표를 `GET /berths`에서(그 뒤 `dataset.js` 부두 규칙 · `seaRoutes.js` `BERTH_GEO` · `teams.js` 삭제)
-- [ ] 지울 것: `public/data/*.json` 읽기, `tools/real-data/build_dataset.py` · `build_vessel_ref.py`
+### 3단계. 기준 시각 · 계획 조건 · 운영 현황 — 끝남(D-MIN-front#??)
+서버: INPUT-01 · 02 · 03 · 06 · 07 · 12 · 13 · 14, BERTH-01. 변환 층: `src/lib/serverPlan.js`
+- [x] 상단 기준 시각 고르기: `GET /datasets` · `/datasets/{id}/snapshots`를 예전 `index.json` 모양(바로가기 · 기간 · 선석 겹침)으로. 고른 시각의 계획 입력이 있으면 다시 쓰고(같은 데이터 · 시각 · 기간 중 최근), 없으면 `POST /plan-inputs/from-snapshot`, 그리고 `PUT /plan-inputs/current`
+- [x] 계획 조건(scen): `GET /plan-inputs/{id}/payload` · `/operating-conditions` · `/berths` · `/incidents` · `/requirements`를 예전 `buildScen`과 같은 칸 이름으로. 11-09 09:00에서 예전 데이터 파일로 만든 것과 칸마다 비교: 배 83척 · 선석 24 · 탱크 시작 재고 7묶음 · 기준 시각에 접안 중 5척 · 기존 계획 83척 · 야간 도선 기준이 같음(다른 것은 아래 「막힌 것」의 Laycan 구분 하나)
+- [x] 계획 조건 고치기: 바뀐 칸(ETA · 사용 불가 구간 · 고정 · 조절값)을 `PATCH /plan-inputs/{id}` 변경으로(`baseVersion`, 한 번 = 새 버전). 저장은 한 줄로 세우고, 서버가 거절하면 고치기 전으로 되돌리고 오류 문구. 요청 메일로 생긴 구간 · 고정은 결정 · 되돌리기로만 바뀜
+- [x] 탱크 재고 흐름 · 야간 도선 · 풍속 · 기준 시각에 접안 중인 배는 서버 값(확정 뒤에는 서버가 확정 계획 기준으로 바꿔 줌)
+- [x] 데이터는 스케줄러로 로그인한 뒤에만 읽음(서버 계획 API는 스케줄러 전용)
+- [x] 지운 것: `public/data/*.json` 읽기, 하역 속도 직접 계산(`/prep`), `buildScen` · `tankFlows`, `dataset.js`는 이름 · 분류 도우미만
+- [ ] 변경 이력 화면은 아직 화면 기록(`ws.history`)을 씀 — 서버 `GET /plan-inputs/{id}/history`로
+- [ ] 운영 현황은 계획 조건(scen)으로 그림 — 서버 `GET /ops/snapshot`(확정안 기준)으로 바꿀지 결정
+- [ ] 선석 이름 · 좌표는 서버 값으로 받지만 `seaRoutes.js`(바다 경로) · `teams.js`(가상 하역팀)는 남음
+- [ ] `tools/real-data/build_dataset.py` · `build_vessel_ref.py` 삭제(팀 확인 뒤)
 
-### 4단계. 후보 계산 · 비교 · 리스크 · 확정 (이슈 #14)
-서버: RUN-01~05, CAND-01~04, RISK-01 · 02, DECISION-01, AGENT-01
-- [ ] 「다시 계산」: `POST /api/runs`(`Idempotency-Key`) → `GET /runs/{id}/events` SSE(`addEventListener('run')`, 끝나면 `close()`) · 취소 `POST /runs/{id}/cancel`
-- [ ] 후보 비교 표 · 탱크 · 선박 근거: `GET /runs/{id}/candidates` · `/candidates/{A|B|C}/tanks` · `/vessels/{id}/evidence`
-- [ ] 리스크 · 확인 체크: `GET /runs/{id}/risks`, `PUT · DELETE .../risks/{riskId}/check`
-- [ ] 단독 반영 미리 계산: `GET /runs/{id}/what-ifs`(서버가 자동으로 줄 세움)
-- [ ] 확정 · 취소: `POST /runs/{id}/decisions`(판단 근거 · 참고 사례)
-- [ ] 보고서 요약: `GET /runs/{id}/agent-report`(에이전트 꺼짐이면 규칙 보고서)
-- [ ] 화면이 계산하던 값과 서버 응답을 칸마다 대조 → 서버에 없는 값은 서버 이슈로
-- [ ] 지울 것: `dataset.js`의 `/engine` · `/prep` · `/risk` 직접 호출(13곳) · `Compare.jsx` · `state/app.jsx`의 직접 호출, `cache.js`(IndexedDB), `presets.js`의 B 고르기, `risk.js` 문구 규칙. 테스트 목(`precedentDiagnostics.test.js`) 함께
+### 4단계. 후보 계산 · 비교 · 리스크 · 확정 (이슈 #14) — 끝남(D-MIN-front#??)
+서버: RUN-01 · 02 · 03 · 05, CAND-01 · 02 · 04, RISK-01 · 02
+- [x] 처음 열 때 · 「다시 계산」: `POST /api/runs` → `GET /runs/{id}/events` SSE(`run` 이벤트, 실행과 보고서가 끝나면 닫음, 끊기면 GET으로 다시) → `/candidates` · `/candidates/{A|B|C}/tanks` · `/risks`를 예전 `rankSims` · `fetchRisks` 모양으로. 진행 표시는 실행 단계(RATES · A · B/C)에서
+- [x] 같은 입력 버전은 이 브라우저가 접수한 실행을 이어 받고, 없으면 접수(같은 조건이면 서버가 결과를 다시 써 몇 초)
+- [x] B(상황형)는 서버가 고름, A 동점 규칙도 서버(`sameAsA`)
+- [x] 리스크 확인 체크: `PUT · DELETE …/risks/{id}/check`, 처음 열 때 서버 확인 표시를 받음
+- [x] 단독 반영 미리 계산: 서버가 실행 뒤 자동으로 줄 세움, 화면은 `GET /runs/{id}/what-ifs`를 끝날 때까지 10초마다
+- [x] 로컬 서버에서 실제 front 함수로 확인: 실행 접수 → SSE → 후보 A $200,972.95 · B $225,957.46 · C $214,194.48 · 리스크 3후보 · 미리 계산 3건
+- [x] 지운 것: 엔진 · 전처리 · 리스크 직접 호출과 작업 조회 · 취소, `cache.js` IndexedDB(지문 `hashText`만 남김), `presets.js` B 고르기, vite `/engine` · `/prep` · `/risk` 프록시, `precedentDiagnostics.test.js`의 옛 계산 흐름 시험 2개
+- [ ] 브라우저에서 클릭 확인(후보 비교 표 · 배치 그림 · 리스크 그림 · 선박 카드)
+- [ ] 에이전트 보고서(AGENT-01) 화면 연결 — 지금 화면 보고서는 예전대로 화면 규칙
+- [ ] 03-03 · 10-03 B 선택이 화면 기록(강풍 · 탱크)과 같은지
 
-### 5단계. 조건 변경 요청 · 메일함 · 통보 메일 · 확정 일정 · 메모
-서버: INCIDENT-01 · 02 · 04 · 05, ALERT-01 · 02, MAIL-01~06, REPORT-01, SCHEDULE-01, OPS-02, NOTE-01
-- [ ] 조건 변경 요청 목록 · 한꺼번에 결정 · 되돌리기(시연 요청 메일 3건은 서버가 만든다)
-- [ ] 메일함 · 읽음
-- [ ] 확정 통보 메일: 받는 곳 · 템플릿 · 미리보기 · 기록 · 첨부(json을 받아 화면이 파일을 그림) · 보고서
-- [ ] 확정 일정(이용자): 담당 부두를 서버 `myPierCodes`에서(지금 `Schedule.jsx`는 '3' 고정) · 모니터링
-- [ ] 선박 메모(나만 보기 · 멘션)
-- [ ] 지울 것: `workspace.js`의 확정 이력 · 메일 · 메모 · 받은 메일 상태 저장, `incidents.js` 시연 메일 만들기, `mailGroups.js`
+### 5단계. 확정 · 조건 변경 요청 · 확정 일정 · 메일함 · 통보 메일 · 메모 — 일부(D-MIN-front#??)
+서버: DECISION-01, INCIDENT-01 · 04 · 05, SCHEDULE-01 · ALERT · MAIL · NOTE
+- [x] 확정 · 취소: 화면 기록은 그대로 두고 서버 `POST /runs/{id}/decisions`(SELECT · CANCEL)에도 남김. 서버 확정 번호를 씀, 서버가 거절하면 화면 기록을 되돌리고 오류 문구. 확정 뒤 탱크 재고 흐름만 서버에서 다시 받음
+- [x] 적용 중인 확정: 로그인하면 `GET /schedule/confirmed`를 화면 확정 기록으로 받아 둠 → 다른 브라우저 · 새로고침 뒤에도, 이용자(VIEWER)도 같은 확정을 봄
+- [x] 확정 일정(이용자): 담당 부두를 서버 계정 `pierCodes`로(전에는 '3' 고정)
+- [x] 조건 변경 요청: 서버가 만든 시연 요청 3건을 받음, 한꺼번에 결정 `POST /incidents/decisions`(반영 → 새 버전 + 다시 계산, 미리 계산 결과를 다시 써 약 4초) · 되돌리기 `POST /incidents/decisions/{id}/undo`. 결정 뒤 계획 조건 · 요청 상태를 다시 읽음
+- [x] 로컬 서버 확인: 확정 일정 83척 → 화면 확정 v1, 결정(안전재고 상한 75% 반영 · 나머지 반영 안 함) → 다시 계산 → 되돌리기 → 조건 · 요청 상태 원래대로
+- [ ] 메일함(받은메일함) — 아직 화면 기록. 서버 `GET /alerts` · `PUT /alerts/{id}/status`로
+- [ ] 확정 통보 메일(받는 곳 · 템플릿 · 미리보기 · 기록 · 첨부 · 보고서) — 아직 화면이 만듦. 서버 MAIL-01~06 · REPORT-01로
+- [ ] 선박 메모 — 아직 화면 기록. 서버 NOTE-01로
+- [ ] 확정 화면의 참고 사례(precedentRef)는 서버로 보내지 않음(6단계에서 서버 사례 검색으로 바꾼 뒤)
+- [ ] 화면 확정 기록(`ws.plans`)을 서버 확정 이력(`GET /decisions`)으로 완전히 바꾸기
 
 ### 6단계. 유사 사례
 서버: PRECEDENT-01, DECISION-04
@@ -113,7 +122,7 @@ cd D-MIN-front && npm run dev                                     # http://local
 - 남은 것: 화면 권한 변경 선택지는 스케줄러 · 이용자 둘뿐이라 체선료 지불 · 계약 담당을 화면에서 줄 수 없음(지금은 API로). 선택지를 늘리면 화면이 바뀌므로 합의 필요. 목록은 지금 전부 받아 화면에서 나눔(계정이 많아지면 서버 쪽 번호로)
 
 ### 9단계. 정리 · 배포
-- [ ] vite `/engine` · `/prep` · `/risk` 프록시 삭제
+- [x] vite `/engine` · `/prep` · `/risk` 프록시 삭제(4단계)
 - [ ] D-MIN-infra `front/default.conf.template`의 `/engine/` · `/prep/` · `/risk/`와 `DMIN_ENGINE_TOKEN` 삭제, 엔진 smoke 정리(이슈 #14)
 - [ ] 클라우드(EKS) 서버에 기준정보 · 1년 묶음 적재(아래 「막힌 것」)
 - [ ] README · `docs/frontend-guide.md`의 실행법을 서버 기준으로
@@ -134,6 +143,10 @@ cd D-MIN-front && npm run dev                                     # http://local
 | 기상 예보 · 탱크 재고 자동 수집 | 출처가 정해지지 않아 묶음 값을 그대로 씀(server T-14) | 팀 결정 |
 | 작업 여유(`buffer/`) | 지금 묶음은 재고 보정 전 물량 기준(줄인 27척). 다음 묶음부터 `export_optimizer → tank_plan → buffer_multiplier` | dataset |
 | 서버 입력 오류 문구 | 검증 오류가 영어 기본값(`must not be blank`). 화면은 자주 나오는 것만 바꿔 보임 | server |
+| 계획 조건 응답의 Laycan 구분 | 서버는 `laycanCase`(창 안 · 조기 · 지연)를 저장하지만 INPUT-06 응답에 내보내지 않음 → 선박 카드의 Laycan 옆 구분 표시가 안 보임 | server |
+| 계획 입력의 최근 실행 | 「입력 버전의 실행 목록 · 최근 실행」 API가 없어 화면이 이 브라우저가 접수한 실행 id를 기억함(다른 브라우저는 새로 접수 → 서버가 결과를 다시 써 몇 초) | server |
+| 시간별 풍속 범위 | 서버 운영 조건은 T − 24h ~ 계획 끝만 줌(예전 화면은 데이터 끝까지). 계획 기간 그림에는 충분 | 확인만 |
+| 결정 뒤 버전 | 계획 조건을 고칠 때마다 서버 버전이 하나씩 늘어남(칸마다 저장). 「저장」에 모아 보낼지 결정 | front · server |
 | 가입 신청 팀 목록 | 서버 설정(`dmin.identity.teams`)과 `src/lib/accounts.js`에 따로 있음. 조회 API 없음 | server |
 | 체선료 지불 · 계약 담당 부여 | 관리자 화면 권한 변경 선택지가 둘뿐(화면을 바꾸려면 합의) | front · 팀 결정 |
 

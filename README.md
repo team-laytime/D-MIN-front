@@ -13,6 +13,8 @@ bun install && bun run dev   # http://localhost:5175
 
 ## 데이터와 계산 (11-24: 목 데이터 제거)
 
+> **12-02부터 데이터 · 계산은 서버(D-MIN-server)가 한다.** 화면은 `/api`만 부르고(개발 서버가 `127.0.0.1:8080`으로 넘김), 아래 데이터셋 파일 · 엔진 직접 호출 설명은 서버로 옮기기 전(태그 `pre-server-integration`) 기록이다. 로컬 실행은 D-MIN-infra `local/README.md`, 진행 상황은 [docs/server-integration.md](docs/server-integration.md).
+
 - 가상 시나리오(6척, 부두 3곳)와 브라우저 안 전수 탐색(5,760안)은 지웠다. 화면은 **데이터 팀 실데이터 묶음 + 팀 최적화 엔진(CP-SAT) 결과**로만 동작한다.
 - 데이터셋 만들기 (엔진 저장소 [D-MIN-optimization](https://github.com/team-laytime/D-MIN-optimization)의 파이썬 환경, Python 3.11~3.12):
 
