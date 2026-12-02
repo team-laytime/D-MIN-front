@@ -1,5 +1,6 @@
 import { KIND, sortRisks } from './risk.js'
 import { fmt, toMin } from './time.js'
+import { candidateSummary, situationFromScenario } from './precedentSituation.js'
 
 const windScope = '#3~7'
 const comparable = (candidate) => Boolean(candidate?.resp?.plan) && !candidate.dropped?.length
@@ -142,6 +143,22 @@ export function precedentQuery(context, option, intent, confirmed) {
   }
 }
 
+export function situationQuery(context, confirmed = false) {
+  return {
+    mode: 'simulation', retrieval: 'situation', asOf: context.asOf, caseId: context.caseId,
+    situation: context.situation, diagnosisOnly: context.diagnosisOnly ?? false,
+    capabilities: {
+      keepCandidate: context.keepCandidate,
+      resequence: confirmed && context.canReassignBerth,
+      reassignBerth: confirmed && context.canReassignBerth,
+      confirmedDispatch: confirmed && context.options.some((o) => o.constraint.kind === 'urgentExport' && o.canApply),
+      resequenceAroundFixed: confirmed && context.options.some((o) => o.constraint.kind === 'fixedBerth' && o.canApply),
+      inspectSchedule: true, reviewTankBalance: true, verifyWindPolicy: true,
+      rerunSolver: true, reviewEquipment: true,
+    },
+  }
+}
+
 export function comparisonContext(scen, selected, candidates, risks) {
   const context = searchContext(scen)
   const end = Date.parse(context.asOf) + (scen.request.params?.horizon?.days ?? 3) * 864e5
@@ -167,7 +184,8 @@ export function comparisonContext(scen, selected, candidates, risks) {
 
   const fixes = new Set((scen.fixes ?? []).map((p) => p.vid))
   return {
-    ...context, options,
+    ...context, options, situation: situationFromScenario(scen, scen.meta?.weatherForecastAtDecision),
+    candidates: candidates.map((candidate) => candidateSummary(candidate, risks[candidate.id])), selectedSlot: selected.id,
     keepCandidate: comparable(selected),
     canReassignBerth: candidates.some((candidate) => canChangeBerth(selected, candidate, fixes)),
   }
@@ -177,6 +195,8 @@ export function solverDiagnosticContext(scen, availability) {
   const missingCount = availability.filter((candidate) => !candidate.available).length
   return {
     ...searchContext(scen),
+    situation: situationFromScenario(scen, scen.meta?.weatherForecastAtDecision),
+    diagnosisOnly: true, candidates: [],
     keepCandidate: false,
     canReassignBerth: false,
     options: missingCount ? [{

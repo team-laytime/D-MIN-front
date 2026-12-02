@@ -1,3 +1,5 @@
+import { compareSituations } from './precedentSituation.js'
+
 const withinFactorOfTwo = (a, b) => Math.max(a, b) <= 2 * Math.min(a, b)
 
 const PROFILE = {
@@ -111,13 +113,14 @@ function compare(query, source, profile) {
 
 export function searchPrecedents(index, query) {
   if (query?.mode !== 'simulation') return empty('simulation_only')
+  if (query.retrieval === 'situation') return searchSituations(index, query)
   const asOf = timeOf(query.asOf)
   const constraint = query.constraint
   const profile = Object.hasOwn(PROFILE, constraint?.kind ?? '') ? PROFILE[constraint.kind] : null
   if (!Number.isFinite(asOf) || !['selection', 'diagnosis'].includes(query.intent) || !profile
       || !validConstraint(constraint, profile)) return empty('missing_query_context')
 
-  const cases = index?.formatVersion === 1 && Array.isArray(index.cases) ? index.cases : []
+  const cases = [1, 2].includes(index?.formatVersion) && Array.isArray(index.cases) ? index.cases : []
   const currentGroup = cases.find((card) => card.caseId === query.caseId)?.caseGroupId ?? query.caseGroupId
   const ranked = []
   let needsAction = false
@@ -149,4 +152,36 @@ export function searchPrecedents(index, query) {
   }).slice(0, 3)
   if (!matches.length) return empty(needsAction ? 'action_unconfirmed' : 'no_match')
   return { status: 'matched', matches }
+}
+
+function searchSituations(index, query) {
+  const asOf = timeOf(query.asOf)
+  if (!Number.isFinite(asOf) || !query.situation) return empty('missing_query_context')
+  if (index?.formatVersion !== 2) return empty('situation_index_required')
+  const cases = Array.isArray(index.cases) ? index.cases : []
+  const currentGroup = cases.find((card) => card.caseId === query.caseId)?.caseGroupId ?? query.caseGroupId
+  const ranked = []
+  for (const card of cases) {
+    if (card.partition !== 'development' || card.provenance !== 'ai_simulated_scheduler_review'
+      || card.operationalEligible !== false || card.caseId === query.caseId || card.caseGroupId === currentGroup
+      || !(timeOf(card.asOf) < asOf && timeOf(card.observableBy) <= asOf)
+      || (query.diagnosisOnly && card.intent !== 'diagnosis')) continue
+    const comparison = compareSituations(query.situation, card.situation)
+    if (!comparison) continue
+    const missingCapabilities = card.requires.filter((key) => query.capabilities?.[key] !== true)
+    ranked.push({ ...card, ...comparison,
+      // Retrieval explains a past choice; it never authorizes the same action.
+      referenceAllowed: !query.diagnosisOnly && card.intent === 'selection' && missingCapabilities.length === 0,
+      missingCapabilities,
+      currentChecks: [...checksForConstraint(card.constraint), ...(card.checks ?? [])],
+    })
+  }
+  ranked.sort((a, b) => b.score - a.score || timeOf(b.asOf) - timeOf(a.asOf) || a.caseId.localeCompare(b.caseId))
+  const groups = new Set()
+  const matches = ranked.filter((card) => {
+    if (groups.has(card.caseGroupId)) return false
+    groups.add(card.caseGroupId)
+    return true
+  }).slice(0, 3)
+  return matches.length ? { status: 'matched', matches } : empty('no_match')
 }

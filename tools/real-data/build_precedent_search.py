@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import subprocess
 from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
@@ -172,6 +173,7 @@ def main():
     corpus = json.loads(args.corpus.read_text())
     judgments = {}
     cases = []
+    enrichment = []
     for row in corpus['cases']:
         date = row['as_of'][:10]
         if (row['partition'] == 'excluded_demo' or (args.development_only and row['partition'] != 'development')
@@ -181,10 +183,17 @@ def main():
         if file not in judgments:
             judgments[file] = {r['case_id']: r for r in json.loads(file.read_text())['reviews']}
         try:
-            cases.append(build_case(base, row, profile, judgments[file][row['case_id']]))
+            review = judgments[file][row['case_id']]
+            cases.append(build_case(base, row, profile, review))
+            enrichment.append({'path': str((base / row['snapshot']).resolve()),
+                               'forecast': review.get('conditions_at_decision', {}).get('weather_forecast_at_as_of')})
         except (ValueError, KeyError, StopIteration) as error:
             parser.error(f'{row["case_id"]}: {error}')
-    print(json.dumps({'formatVersion': 1, 'cases': cases}, ensure_ascii=False, indent=2))
+    process = subprocess.run(['node', str(Path(__file__).with_name('enrich_precedent_index.mjs'))],
+                             input=json.dumps(enrichment), text=True, capture_output=True, check=True)
+    for case, extra in zip(cases, json.loads(process.stdout), strict=True):
+        case.update(extra)
+    print(json.dumps({'formatVersion': 2, 'cases': cases}, ensure_ascii=False, indent=2))
 
 
 if __name__ == '__main__':

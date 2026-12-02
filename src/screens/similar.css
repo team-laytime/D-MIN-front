@@ -2,6 +2,7 @@
 .sc .panel-body { font-size: calc(12px * var(--fs)); }
 .sc-sub, .sc-message { margin: 0 0 8px; color: var(--fg-2); }
 .sc-now { display: grid; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--line-2); }
+.sc-now > * { min-width: 0; }
 .sc-now select { max-width: 100%; }
 .sc-now .bp6-control { margin: 0; font-size: inherit; }
 .sc-label { color: var(--fg-2); }
@@ -18,6 +19,20 @@
 .sc-history summary { cursor: pointer; }
 .sc-history ul { padding-left: 18px; }
 .sc-history p { margin: 2px 0 6px; }
+.sc-table-scroll { max-width: 100%; overflow-x: auto; }
+.sc-table { min-width: 430px; font-size: calc(11px * var(--fs)); }
+.sc-table caption { text-align: left; font-weight: 600; padding: 6px 0; }
+.sc-table th, .sc-table td { vertical-align: top; }
+.sc-table small, .sc-preset { display: block; font-weight: 400; color: var(--fg-2); }
+.sc-table .num { white-space: nowrap; }
+.sc-selected { background: var(--accent-wash); }
+.sc-table .sc-selected th { background: var(--accent-wash); }
+.sc-risk-evidence { min-width: 140px; max-width: 280px; margin: 4px 0; padding-left: 16px; white-space: normal; }
+.sc-risk-evidence li { margin-bottom: 4px; }
+.sc .sc-footnote { margin: 4px 0; font-size: calc(10.5px * var(--fs)); color: var(--fg-2); line-height: 1.5; }
+.sc-candidates { min-width: 0; }
+.sc-case details summary, .sc-now details summary { cursor: pointer; }
+.sc-case { min-width: 0; }
 
 /* 「반영하면?」 (후보 비교) */
 .cmp-checks-sub { margin: 6px 0 2px; padding-top: 6px; border-top: 1px dashed var(--line-2); color: var(--amber); font: 600 calc(11.5px * var(--fs)) var(--sans); }
