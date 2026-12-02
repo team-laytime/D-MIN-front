@@ -413,3 +413,54 @@ export function toServerPlan(sc, { setBase = false } = {}) {
   }
 }
 export const loadConfirmedSchedule = (signal) => get('/schedule/confirmed', { signal })
+
+// ── 변경 이력 · 메모 · 받은메일함 · 통보 메일 (5단계) ───────────────────────────
+const fullText = (iso) => (Number.isFinite(Date.parse(iso)) ? new Date(Date.parse(iso) + 9 * 3600e3).toISOString().slice(0, 19).replace('T', ' ') : '')
+
+/** 서버 변경 이력(INPUT-08) → 화면 변경 이력(recordChange 모양 + key). key는 배 id 또는 'env' */
+export async function loadHistory(planInputId, signal) {
+  const items = await listAll(`/plan-inputs/${planInputId}/history`, { signal, max: 500 })
+  return items.slice().reverse().map((h) => ({
+    key: h.target === 'ENV' || h.target === 'REQUIREMENTS' ? 'env' : h.target,
+    id: `srv-${h.id}`, ts: Date.parse(h.at), at: fullText(h.at), who: h.actor?.name ?? '자동 수집',
+    field: h.field ?? h.target, label: h.label ?? h.field ?? '', from: h.from ?? '', to: h.to ?? '', cause: h.cause,
+  }))
+}
+
+/** 서버 메모(NOTE-01) → 화면 메모 {id, ts, at, who, text} */
+const toNote = (n) => ({ id: n.id, ts: Date.parse(n.createdAt), at: fullText(n.createdAt), who: n.author?.name ?? '-', text: n.text, visibility: n.visibility })
+const notesPath = (planInputId, vid) => `/plan-inputs/${planInputId}/vessels/${encodeURIComponent(vid)}/notes`
+export async function loadNotes(planInputId, vid, signal) {
+  const res = await get(notesPath(planInputId, vid), { signal })
+  return (res.items ?? []).map(toNote).sort((a, b) => a.ts - b.ts)
+}
+/** 메모 쓰기. @표시(대리점 · 하역팀 …)는 태그로 남긴다. 모두에게 보인다(ALL) */
+export async function addServerNote(planInputId, vid, text) {
+  const tags = [...new Set([...text.matchAll(/@(\S+)/g)].map((m) => m[1]))].slice(0, 20)
+  const res = await post(notesPath(planInputId, vid), { text, visibility: 'ALL', mentions: [], tags })
+  return (res.items ?? []).map(toNote).sort((a, b) => a.ts - b.ts)
+}
+export const removeServerNote = (planInputId, vid, noteId) => del(`${notesPath(planInputId, vid)}/${noteId}`)
+
+/** 서버 받은메일함(ALERT-01) → 화면 메일(inbox.js 모양). 확정 메일의 첨부는 확정 기록(ws.plans)으로 다시 그리므로 종류 · 확정 번호를 잇는다 */
+const CHANNEL = { INCIDENT: 'incident', ETA: 'eta', WEATHER: 'weather', PLAN: 'plan', MENTION: 'plan', CONTRACT: 'plan' }
+const TONE = { BAD: 'bad', WARN: 'warn', INFO: 'info', UNKNOWN: 'unknown' }
+const ATTACH = { SCHEDULE_XLSX: 'xlsx', REPORT_PDF: 'report' }
+export async function loadAlerts(signal) {
+  const items = await listAll('/alerts', { signal, max: 300 })
+  return items.map((a) => ({
+    id: `srv:${a.id}`, serverId: a.id, channel: CHANNEL[a.channel] ?? 'plan', tone: TONE[a.tone] ?? 'info',
+    title: a.subject, detail: a.detail ?? '', at: kstText(a.createdAt), by: a.sender?.name ?? 'D-MIN',
+    from: a.sender?.name ?? 'D-MIN', fromAddr: a.sender?.address ?? 'noreply@d-min.example.com', body: a.body ?? a.detail ?? a.subject,
+    attachments: (a.attachments ?? []).map((x) => ({ name: x.name, kind: ATTACH[x.kind] ?? x.kind, url: x.url })),
+    decisionId: a.link?.type === 'PLAN' ? a.link.id : null, incidentId: a.incident?.id ?? null,
+    serverStatus: a.status, action: { tab: a.channel === 'PLAN' ? 'ops' : a.channel === 'INCIDENT' ? 'compare' : 'input' },
+  }))
+}
+export const setAlertRead = (serverId) => put(`/alerts/${serverId}/status`, { status: 'READ' })
+
+/** 화면이 보낸 메일 한 통을 서버에도 기록한다(MAIL-04). 통보 메일은 적용 중인 확정에 묶고, 받는 곳 부두를 맡은 이용자의 받은메일함에 들어간다 */
+export const recordMail = ({ kind, decisionId, groupId, subject, body }, requestKey) => post('/mails', {
+  kind: kind === 'notice' ? 'NOTICE' : 'MANUAL', decisionId: kind === 'notice' ? decisionId : null,
+  items: [{ groupId, subject: subject.slice(0, 200), body: body.slice(0, 5000) }],
+}, { idempotencyKey: requestKey })

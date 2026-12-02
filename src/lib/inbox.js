@@ -34,8 +34,20 @@ const blockText = (scen, b) => `${b.berths ? b.berths.map((id) => scen.berths.fi
  * @returns {{id, channel, tone, title, detail, at, by, action}[]}
  *   tone: bad | warn | unknown | info, action: { tab } | { vessel: { simId, vid, mode } }
  */
-export function deriveAlerts({ ws, roleId, userAddr, scenarioId, scen }) {
+export function deriveAlerts({ ws, roleId, userAddr, scenarioId, scen, serverAlerts = [] }) {
   const out = []
+  // 12-02 서버 받은메일함(ALERT-01): 다른 사람의 확정 · 취소, 통보 메일(이용자), 멘션 등 사람마다 쌓인 메일.
+  //   ETA · 사용 불가 구간 변경은 서버 변경 이력(아래 ws.history)이, 조건 변경 요청은 scen.incidents가 이미 보이므로 겹치는 것은 뺀다.
+  const planNoOf = (decisionId) => ws.plans.find((p) => p.serverDecisionId === decisionId)?.no ?? null
+  const localPlanNos = new Set(ws.plans.map((p) => p.no))
+  const incidentIds = new Set((scen?.incidents ?? []).map((i) => i.serverId))
+  for (const a of serverAlerts) {
+    if (a.channel === 'eta' || a.channel === 'weather') continue
+    if (a.incidentId && incidentIds.has(a.incidentId)) continue
+    const no = Number(/접안 계획 v(\d+)/.exec(a.title)?.[1])
+    if (a.channel === 'plan' && !a.attachments.length && localPlanNos.has(no)) continue
+    out.push({ ...a, planNo: a.attachments.length ? planNoOf(a.decisionId) : null })
+  }
   // 이용자에게는 확정 사유(판단근거)를 보여 주지 않는다. 금액이 적혀 있을 수 있어서다(HN-095). 일정 범위만 알린다.
   const userDetail = (p) => (p.placements.length
     ? `선박 ${p.placements.length}척, ${fmt(Math.min(...p.placements.map((x) => x.etb)))} ~ ${fmt(Math.max(...p.placements.map((x) => x.etu)))} 접안 일정`

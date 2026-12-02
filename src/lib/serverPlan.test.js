@@ -82,3 +82,22 @@ test('마지막으로 저장한 계획 조건과 비교하므로 같은 칸을 �
   now.params = {}
   assert.deepEqual(editChanges(saved, now), [])
 })
+
+test('받은메일함은 서버 메일을 넣되 변경 이력 · 조건 변경 요청 · 화면 확정과 겹치는 것은 뺀다', async () => {
+  const { deriveAlerts } = await import('./inbox.js')
+  const base = { tone: 'info', detail: '', at: '2026-12-02 10:00', by: '-', from: '-', fromAddr: '-', body: '', attachments: [], decisionId: null, incidentId: null, serverStatus: 'NEW', action: { tab: 'ops' } }
+  const serverAlerts = [
+    { ...base, id: 'srv:1', channel: 'eta', title: 'ETA 변경' },
+    { ...base, id: 'srv:2', channel: 'incident', title: '[설비 고장] 요청', incidentId: 7 },
+    { ...base, id: 'srv:3', channel: 'plan', title: '접안 계획 v1 확정, 후보 A' },
+    { ...base, id: 'srv:4', channel: 'plan', title: '[통보] 접안 계획 v1 확정, 5부두 일정', attachments: [{ name: '전체확정일정_v1.xlsx', kind: 'xlsx' }], decisionId: 9 },
+    { ...base, id: 'srv:5', channel: 'plan', title: '메모에서 언급됨' },
+  ]
+  const ws = { plans: [{ no: 1, serverDecisionId: 9, label: '후보 A', reason: '', placements: [], at: '-', who: '-', cancelled: false }], sent: [], log: [], history: {} }
+  const out = deriveAlerts({ ws, roleId: 'user', userAddr: null, scenarioId: null, scen: { incidents: [{ serverId: 7 }] }, serverAlerts })
+  const ids = out.map((a) => a.id)
+  assert.deepEqual(['srv:1', 'srv:2', 'srv:3'].filter((id) => ids.includes(id)), [])
+  assert.equal(out.find((a) => a.id === 'srv:4').planNo, 1)
+  assert.ok(ids.includes('srv:5'))
+  assert.ok(ids.includes('plan:1')) // 화면 확정 기록의 메일은 그대로
+})

@@ -69,7 +69,7 @@ cd D-MIN-front && npm run dev                                     # http://local
 - [x] 탱크 재고 흐름 · 야간 도선 · 풍속 · 기준 시각에 접안 중인 배는 서버 값(확정 뒤에는 서버가 확정 계획 기준으로 바꿔 줌)
 - [x] 데이터는 스케줄러로 로그인한 뒤에만 읽음(서버 계획 API는 스케줄러 전용)
 - [x] 지운 것: `public/data/*.json` 읽기, 하역 속도 직접 계산(`/prep`), `buildScen` · `tankFlows`, `dataset.js`는 이름 · 분류 도우미만
-- [ ] 변경 이력 화면은 아직 화면 기록(`ws.history`)을 씀 — 서버 `GET /plan-inputs/{id}/history`로
+- [x] 변경 이력(선박 카드 · 메일함): 서버 `GET /plan-inputs/{id}/history`로 채움(열 때 · 저장한 뒤 · 결정 뒤). 다른 스케줄러가 고친 것도 보임(5단계 PR)
 - [ ] 운영 현황은 계획 조건(scen)으로 그림 — 서버 `GET /ops/snapshot`(확정안 기준)으로 바꿀지 결정
 - [ ] 선석 이름 · 좌표는 서버 값으로 받지만 `seaRoutes.js`(바다 경로) · `teams.js`(가상 하역팀)는 남음
 - [ ] `tools/real-data/build_dataset.py` · `build_vessel_ref.py` 삭제(팀 확인 뒤)
@@ -77,7 +77,7 @@ cd D-MIN-front && npm run dev                                     # http://local
 ### 4단계. 후보 계산 · 비교 · 리스크 · 확정 (이슈 #14) — 끝남(D-MIN-front#20)
 서버: RUN-01 · 02 · 03 · 05, CAND-01 · 02 · 04, RISK-01 · 02
 - [x] 처음 열 때 · 「다시 계산」: `POST /api/runs` → `GET /runs/{id}/events` SSE(`run` 이벤트, 실행과 보고서가 끝나면 닫음, 끊기면 GET으로 다시) → `/candidates` · `/candidates/{A|B|C}/tanks` · `/risks`를 예전 `rankSims` · `fetchRisks` 모양으로. 진행 표시는 실행 단계(RATES · A · B/C)에서
-- [x] 같은 입력 버전은 이 브라우저가 접수한 실행을 이어 받고, 없으면 접수(같은 조건이면 서버가 결과를 다시 써 몇 초)
+- [x] 같은 입력 버전은 서버의 최근 실행(`GET /runs/latest`, D-MIN-server#159)을 이어 받고, 없으면 접수(같은 조건이면 서버가 결과를 다시 써 몇 초)
 - [x] B(상황형)는 서버가 고름, A 동점 규칙도 서버(`sameAsA`)
 - [x] 리스크 확인 체크: `PUT · DELETE …/risks/{id}/check`, 처음 열 때 서버 확인 표시를 받음
 - [x] 단독 반영 미리 계산: 서버가 실행 뒤 자동으로 줄 세움, 화면은 `GET /runs/{id}/what-ifs`를 끝날 때까지 10초마다
@@ -94,9 +94,12 @@ cd D-MIN-front && npm run dev                                     # http://local
 - [x] 확정 일정(이용자): 담당 부두를 서버 계정 `pierCodes`로(전에는 '3' 고정)
 - [x] 조건 변경 요청: 서버가 만든 시연 요청 3건을 받음, 한꺼번에 결정 `POST /incidents/decisions`(반영 → 새 버전 + 다시 계산, 미리 계산 결과를 다시 써 약 4초) · 되돌리기 `POST /incidents/decisions/{id}/undo`. 결정 뒤 계획 조건 · 요청 상태를 다시 읽음
 - [x] 로컬 서버 확인: 확정 일정 83척 → 화면 확정 v1, 결정(안전재고 상한 75% 반영 · 나머지 반영 안 함) → 다시 계산 → 되돌리기 → 조건 · 요청 상태 원래대로
-- [ ] 메일함(받은메일함) — 아직 화면 기록. 서버 `GET /alerts` · `PUT /alerts/{id}/status`로
-- [ ] 확정 통보 메일(받는 곳 · 템플릿 · 미리보기 · 기록 · 첨부 · 보고서) — 아직 화면이 만듦. 서버 MAIL-01~06 · REPORT-01로
-- [ ] 선박 메모 — 아직 화면 기록. 서버 NOTE-01로
+- [x] 메일함: 서버 받은메일함(`GET /alerts`, 30초마다)을 화면 메일 목록에 넣음 — 다른 스케줄러의 확정 · 취소, 이용자가 받는 통보 메일(첨부는 확정 기록으로 그림), 멘션. 변경 이력 · 조건 변경 요청 · 화면 확정과 겹치는 것은 뺌. 읽음은 `PUT /alerts/{id}/status`
+- [x] 확정 통보 메일 · 메일 쓰기: 화면이 만든 메일을 보낸메일함에 두고 서버 `POST /mails`(NOTICE · MANUAL)에도 기록 → 그 부두를 맡은 이용자의 받은메일함에 들어감
+- [x] 선박 메모: 선박 카드를 열면 서버 메모(`GET …/notes`), 쓰기 · 지우기 서버로. @표시는 태그로 남김(모두에게 보임)
+- [x] 로컬 서버 확인: 5부두 이용자 가입 · 승인 → 스케줄러 변경 이력 · 메모 쓰기 · 지우기 → 5부두 통보 메일 기록 → 이용자 받은메일함에 첨부와 함께 → 화면 메일 목록(확정 v1에 이어짐) → 읽음
+- [ ] 통보 메일 내용은 아직 화면이 만든다(받는 곳 · 템플릿 · 태그 채우기 · 주의사항). 서버 MAIL-01~03 · 06 · REPORT-01로 바꿀지 결정(서버 문구가 화면 예시와 다를 수 있음)
+- [ ] 메모 공개 범위(나만 · 스케줄러만 · 모두) · 사람 멘션(사용자 id) — 화면에 고르는 칸이 없어 모두 공개 · 태그로만 남김
 - [ ] 확정 화면의 참고 사례(precedentRef)는 서버로 보내지 않음(6단계에서 서버 사례 검색으로 바꾼 뒤)
 - [ ] 화면 확정 기록(`ws.plans`)을 서버 확정 이력(`GET /decisions`)으로 완전히 바꾸기
 
@@ -142,11 +145,11 @@ cd D-MIN-front && npm run dev                                     # http://local
 | 공공데이터(AIS · 입항 신고) | 서버 코드는 있음. 서비스 키가 없어 DB가 비어 있음(지금 화면은 안 씀) | 키 발급 |
 | 기상 예보 · 탱크 재고 자동 수집 | 출처가 정해지지 않아 묶음 값을 그대로 씀(server T-14) | 팀 결정 |
 | 작업 여유(`buffer/`) | 지금 묶음은 재고 보정 전 물량 기준(줄인 27척). 다음 묶음부터 `export_optimizer → tank_plan → buffer_multiplier` | dataset |
-| 서버 입력 오류 문구 | 검증 오류가 영어 기본값(`must not be blank`). 화면은 자주 나오는 것만 바꿔 보임 | server |
-| 계획 조건 응답의 Laycan 구분 | 서버는 `laycanCase`(창 안 · 조기 · 지연)를 저장하지만 INPUT-06 응답에 내보내지 않음 → 선박 카드의 Laycan 옆 구분 표시가 안 보임 | server |
-| 계획 입력의 최근 실행 | 「입력 버전의 실행 목록 · 최근 실행」 API가 없어 화면이 이 브라우저가 접수한 실행 id를 기억함(다른 브라우저는 새로 접수 → 서버가 결과를 다시 써 몇 초) | server |
+| ~~서버 입력 오류 문구~~ | D-MIN-server#159로 해결(언어가 없어도 한국어, `spring.web.locale: ko`) | — |
+| ~~계획 조건 응답의 Laycan 구분~~ | D-MIN-server#159로 해결(`contract.laycanCase`) | — |
+| ~~계획 입력의 최근 실행~~ | D-MIN-server#159로 해결(`GET /runs/latest`) | — |
 | 시간별 풍속 범위 | 서버 운영 조건은 T − 24h ~ 계획 끝만 줌(예전 화면은 데이터 끝까지). 계획 기간 그림에는 충분 | 확인만 |
-| 가입 신청 팀 목록 | 서버 설정(`dmin.identity.teams`)과 `src/lib/accounts.js`에 따로 있음. 조회 API 없음 | server |
+| ~~가입 신청 팀 목록~~ | D-MIN-server#159로 해결(`GET /api/auth/teams`, 화면이 처음 열 때 받음) | — |
 | 체선료 지불 · 계약 담당 부여 | 관리자 화면 권한 변경 선택지가 둘뿐(화면을 바꾸려면 합의) | front · 팀 결정 |
 
 ## 정한 것
