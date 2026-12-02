@@ -2,7 +2,6 @@
 
 [D-MIN-prototype](https://github.com/team-laytime/D-MIN-prototype)(Vue)의 화면 흐름과 계산을 그대로 두고, React + [Blueprint](https://blueprintjs.com/)(Palantir 공식 UI 툴킷)로 다시 만든 버릴 코드다(11-26부터 라이트 모드만 씀, 다크는 주소에 `?theme=dark`). Palantir Gotham 같은 운영 콘솔 느낌이 이 프로젝트에 맞는지 확인하는 용도다.
 
-- 데모: https://team-laytime.github.io/D-MIN-prototype-palantir/
 - 계정: 12-02부터 서버(D-MIN-server) 로그인이다. 관리자가 승인한 계정의 사번으로 들어오고, 역할(스케줄러 · 이용자 · 체선료 지불 · 계약 · 관리자)에 따라 메뉴가 나뉜다.
 - **서버 통합 진행 상황 · 단계별 체크리스트: [docs/server-integration.md](docs/server-integration.md)**
 - 디자인 규칙: [DESIGN.md](DESIGN.md)
@@ -19,4 +18,4 @@ bun install && bun run dev   # http://localhost:5175
 - `tools/real-data/build_reference_data.mjs`: 서버 기준정보 JSON(선석 · 부두 묶음 · 제품군 · 선박명표)을 한 번 만드는 스크립트. 결과는 저장소 밖(D-MIN-infra `local/data/`).
 - 서버 API · 규칙: D-MIN-server `README.md` · `docs/adr/` · `docs/onboarding/`. 서버로 옮기기 전 화면(데이터 파일 · 엔진 직접 호출)은 태그 `pre-server-integration`.
 - 금액은 데이터 팀 가상 계약 기준이라 안끼리 비교하는 값이다. 부두 하역팀 연락처도 가상이다.
-- 배포: 서버와 같은 주소에서 `/api`가 닿아야 하므로 GitHub Pages 데모(`main` 푸시 때 배포)에는 데이터가 없다. 서버 함께 배포는 인프라 팀(체크리스트 9단계).
+- 배포: `main`에 푸시하면 D-MIN-infra가 화면 이미지를 만들어 EKS에 올린다(`.github/workflows/eks.yml`). 화면과 `/api`는 같은 주소여야 한다. 배포 · 클라우드 데이터는 인프라 팀(체크리스트 9단계).

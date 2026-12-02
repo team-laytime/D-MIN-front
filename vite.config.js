@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// GitHub Pages는 /<repo>/ 아래에서 서비스되므로 상대 경로로 빌드한다.
+// 어느 경로 아래에서 서비스돼도 되도록 상대 경로로 빌드한다.
 // 12-02 화면은 서버(D-MIN-server) 하나만 부른다. 엔진 · 전처리 · 리스크(/engine · /prep · /risk)는 서버가 부르므로 프록시를 지웠다(이슈 #14).
 export default defineConfig({
   base: './',

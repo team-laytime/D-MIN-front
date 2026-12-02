@@ -135,7 +135,7 @@ cd D-MIN-front && npm run dev                                     # http://local
 - [ ] 머지 순서대로 서버 · 엔진 · 화면 이미지 배포(EKS · macserver)
 - [ ] D-MIN-infra `front/default.conf.template`의 `/engine/` · `/prep/` · `/risk/`와 `DMIN_ENGINE_TOKEN` 삭제, 엔진 smoke 정리(이슈 #14)
 - [ ] 클라우드 DB에 기준정보 · 1년 묶음 넣기(기준정보 로더가 local 전용이라 서버 팀과 방법 결정)
-- [ ] 이 저장소 GitHub Pages(`/api` 없음)를 끌지 정하기
+- [x] GitHub Pages 배포 삭제(`/api`가 없어 쓸 수 없음). 배포는 EKS 하나
 
 ## 막힌 것 · 다른 팀에 필요한 것
 
