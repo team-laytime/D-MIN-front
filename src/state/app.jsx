@@ -5,13 +5,14 @@
 //   - 후보 · 리스크 · 리스크 확인 · 단독 반영 미리 계산 · 조건 변경 결정 · 되돌리기는 서버 값을 쓴다.
 //   - 데이터는 스케줄러 로그인 뒤에만 읽는다(서버 계획 API는 스케줄러 전용).
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { DONE, cancelRun, editChanges, getRun, loadConfirmedSchedule, loadTanks, loadRunResult, loadServerIndex, loadServerScen, loadWhatIfs, openPlanInput, rememberedRun, saveEdits, setRiskCheck, submitRun, toServerPlan, watchRun } from '../lib/serverPlan.js'
+import { DONE, cancelRun, editChanges, loadConfirmedSchedule, loadTanks, loadRunResult, loadServerIndex, latestRun, loadServerScen, loadWhatIfs, openPlanInput, saveEdits, setRiskCheck, submitRun, toServerPlan, watchRun } from '../lib/serverPlan.js'
 import { post } from '../lib/api.js'
 import { applyChange } from '../lib/incidents.js'
 import { diffScen } from '../lib/scenDiff.js'
 import { ROLES, activePlan, adoptServerPlan, canUse, dropPlan, groupOf, logActivity, markPlanSaved, nowText, recordChange, resetWorkspace, restoreAlertStatus, role as currentRole, setAccount, setAlertStatus, setPlanServerHooks, useWorkspace, ws } from '../lib/workspace.js'
 import { setUnauthorizedHandler } from '../lib/api.js'
 import { fetchMe, signIn, signOut } from '../lib/auth.js'
+import { loadTeams } from '../lib/accounts.js'
 import { TOUR as TOUR_ALL } from '../tour.js'
 import { resetContract } from './useContract.js'
 import { resetDemurrage } from './useDemurrage.js'
@@ -131,10 +132,9 @@ export function AppProvider({ children }) {
     const v = scenRef.current.version + 1
     replaceScen({ scen, version: v })
     savedRef.current = scen
-    // 이 입력 버전의 실행: 이 브라우저가 접수한 것이 있으면 이어 받고, 없으면 접수한다(같은 조건이면 서버가 결과를 다시 쓴다)
+    // 이 입력 버전의 실행: 서버의 최근 실행(GET /runs/latest)을 이어 받고, 없거나 실패 · 취소였으면 접수한다(같은 조건이면 서버가 결과를 다시 쓴다)
     try {
-      const known = rememberedRun(scen.server)
-      const run = known ? await getRun(known, ctl.signal).catch(() => null) : null
+      const run = await latestRun(scen.server, ctl.signal)
       if (ctl.signal.aborted) return
       if (run && (run.status === 'SUCCEEDED' || run.status === 'PARTIAL')) {
         setBoot(null)
@@ -289,7 +289,7 @@ export function AppProvider({ children }) {
   const [auth, setAuth] = useState({ ready: false, notice: null })
   useEffect(() => {
     let alive = true
-    fetchMe()
+    Promise.all([fetchMe(), loadTeams()]).then(([account]) => account)
       .then((account) => { if (!alive) return; if (account) { setAccount(account); setTab(ROLES[account.roleId].home ?? 'home') } setAuth({ ready: true, notice: null }) })
       .catch((e) => { if (alive) setAuth({ ready: true, notice: `서버에 연결하지 못했습니다: ${e.message}` }) })
     setUnauthorizedHandler(() => {

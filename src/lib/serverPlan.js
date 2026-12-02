@@ -251,17 +251,19 @@ export async function saveEdits(server, changes) {
 }
 
 // ── 후보 계산 ─────────────────────────────────────────────────────────
-const RUNS_KEY = 'dmin.server.runs.v1'
-const runStore = () => { try { return JSON.parse(localStorage.getItem(RUNS_KEY) ?? '{}') } catch { return {} } }
-/** 계획 입력 버전의 마지막 실행 id. 서버에 「입력 버전의 실행 목록」 API가 없어 이 브라우저가 접수한 실행을 기억한다 */
-export const rememberedRun = (server) => runStore()[`${server.planInputId}:${server.version}`] ?? null
-const rememberRun = (server, runId) => { try { localStorage.setItem(RUNS_KEY, JSON.stringify({ ...runStore(), [`${server.planInputId}:${server.version}`]: runId })) } catch { /* 저장 못 해도 계산은 됨 */ } }
+/** 계획 입력 버전의 최근 MAIN 실행(서버 GET /runs/latest). 없으면 null */
+export async function latestRun(server, signal) {
+  try {
+    return await get('/runs/latest', { query: { planInputId: server.planInputId, planInputVersion: server.version }, signal })
+  } catch (e) {
+    if (e.status === 404) return null
+    throw e
+  }
+}
 
 /** 실행 접수(POST /runs). 같은 조건의 결과는 서버가 다시 쓴다(ADR 0010) */
 export async function submitRun(server, signal) {
-  const run = await post('/runs', { planInputId: server.planInputId, planInputVersion: server.version }, { idempotencyKey: true, signal })
-  rememberRun(server, run.id)
-  return run
+  return post('/runs', { planInputId: server.planInputId, planInputVersion: server.version }, { idempotencyKey: true, signal })
 }
 export const getRun = (runId, signal) => get(`/runs/${runId}`, { signal })
 export const cancelRun = (runId) => post(`/runs/${runId}/cancel`).catch(() => null)

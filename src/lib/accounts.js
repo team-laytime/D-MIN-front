@@ -12,9 +12,20 @@ export const ROLE_LABELS = Object.defineProperties({ user: '일정 이용자', s
   payer: { value: '체선료 지불 담당', enumerable: false },
   contract: { value: '계약 문서 담당', enumerable: false },
 })
-// 서버 설정 dmin.identity.teams와 같아야 한다(조회 API가 없음)
+// 가입 신청 · 권한 변경에서 고를 팀. 앱이 처음 열 때 서버 팀 목록(GET /api/auth/teams, 설정 dmin.identity.teams)으로 채운다(loadTeams).
+//   서버에 닿기 전 기본값은 지금 설정과 같다.
 export const TEAMS = ['3부두 하역 1팀', '5부두 하역 1팀', '6부두 하역 2팀', '선박 대리점']
-export const SCHEDULER_TEAM = '물류운영팀 선박 스케줄'
+export let SCHEDULER_TEAM = '물류운영팀 선박 스케줄'
+/** 서버 팀 목록으로 이용자 팀(TEAMS) · 스케줄러 팀을 바꾼다. 실패하면 기본값 그대로 */
+export async function loadTeams(signal) {
+  try {
+    const { items } = await get('/auth/teams', { signal })
+    const viewer = items.filter((t) => t.role === 'VIEWER').map((t) => t.name)
+    const scheduler = items.find((t) => t.role === 'SCHEDULER')?.name
+    if (viewer.length) TEAMS.splice(0, TEAMS.length, ...viewer)
+    if (scheduler) SCHEDULER_TEAM = scheduler
+  } catch { /* 기본값 */ }
+}
 
 const KST = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
 export const accountTime = (at) => Number.isFinite(new Date(at).getTime()) ? KST.format(new Date(at)).replace(',', '').replaceAll('-', '.') : '—'
