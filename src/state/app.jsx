@@ -90,14 +90,26 @@ export function AppProvider({ children }) {
     if (res.sims.length) replaceScen({ scen: { ...scenRef.current.scen, presets: res.sims.map((x) => x.preset), engineReady: true }, version: scenRef.current.version })
   }, [replaceScen, fillRates])
 
-  /** 실행을 끝까지 지켜본다(SSE). 진행에 따라 A만 먼저 보이지는 않고(서버는 끝난 실행의 후보를 준다), 진행 표시만 바꾼다 */
+  /** 실행을 끝까지 지켜본다(SSE). 후보가 하나 끝날 때마다 끝난 후보까지 먼저 보인다(서버 ADR 0039, 실행 중에도 끝난 후보를 줌).
+   *  나머지 후보는 「계산 중」(pending)이고, 확정 · 리스크는 실행이 다 끝난 뒤에 */
   const followRun = useCallback(async (runId, v) => {
     runCtlRef.current?.abort()
     const ctl = new AbortController(); runCtlRef.current = ctl
     setCalc((c) => ({ ...c, running: true, error: null, availability: null, runId }))
+    let shown = 0 // 지금 화면에 보인 끝난 후보 수
+    const showSoFar = async (r) => {
+      const done = (r?.candidates ?? []).filter((c) => c.status === 'DONE').length
+      if (done <= shown || DONE.includes(r?.status)) return
+      shown = done
+      const s = scenRef.current.scen
+      const res = await loadRunResult(runId, s, ctl.signal).catch(() => null)
+      if (ctl.signal.aborted || !res?.sims.length || runCtlRef.current !== ctl) return
+      setCalc((c) => ({ ...c, sims: res.sims, version: v, running: true, pending: Math.max(0, 3 - res.sims.length), runId }))
+    }
     try {
       const run = await watchRun(runId, (r) => {
         const step = bootStep(r); setBoot(step ? { step, since: Date.now() } : null)
+        showSoFar(r)
         // 하역 속도가 나오자마자(RATES 끝) 갈 수 있는 부두를 채운다. 후보는 실행이 끝날 때
         if ((r?.steps ?? []).some((x) => x.name === 'RATES' && x.status === 'SUCCEEDED')) fillRates(ctl.signal)
       }, ctl.signal)
