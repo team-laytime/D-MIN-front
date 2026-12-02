@@ -5,13 +5,14 @@
 //   - 후보 · 리스크 · 리스크 확인 · 단독 반영 미리 계산 · 조건 변경 결정 · 되돌리기는 서버 값을 쓴다.
 //   - 데이터는 스케줄러 로그인 뒤에만 읽는다(서버 계획 API는 스케줄러 전용).
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { DONE, cancelRun, editChanges, getRun, loadConfirmedSchedule, loadTanks, loadRunResult, loadServerIndex, loadServerScen, loadWhatIfs, openPlanInput, rememberedRun, saveEdits, setRiskCheck, submitRun, toServerPlan, watchRun } from '../lib/serverPlan.js'
+import { DONE, addServerNote, cancelRun, editChanges, loadAlerts, loadConfirmedSchedule, loadHistory, loadNotes, recordMail, removeServerNote, setAlertRead, loadTanks, loadRunResult, loadServerIndex, latestRun, loadServerScen, loadWhatIfs, openPlanInput, saveEdits, setRiskCheck, submitRun, toServerPlan, watchRun } from '../lib/serverPlan.js'
 import { post } from '../lib/api.js'
 import { applyChange } from '../lib/incidents.js'
 import { diffScen } from '../lib/scenDiff.js'
-import { ROLES, activePlan, adoptServerPlan, canUse, dropPlan, groupOf, logActivity, markPlanSaved, nowText, recordChange, resetWorkspace, restoreAlertStatus, role as currentRole, setAccount, setAlertStatus, setPlanServerHooks, useWorkspace, ws } from '../lib/workspace.js'
+import { ROLES, activePlan, adoptServerPlan, canUse, dropPlan, groupOf, logActivity, markPlanSaved, nowText, recordChange, resetWorkspace, restoreAlertStatus, role as currentRole, setAccount, setAlertStatus, setPlanServerHooks, setServerHistory, setServerNotes, useWorkspace, ws } from '../lib/workspace.js'
 import { setUnauthorizedHandler } from '../lib/api.js'
 import { fetchMe, signIn, signOut } from '../lib/auth.js'
+import { loadTeams } from '../lib/accounts.js'
 import { TOUR as TOUR_ALL } from '../tour.js'
 import { resetContract } from './useContract.js'
 import { resetDemurrage } from './useDemurrage.js'
@@ -131,10 +132,10 @@ export function AppProvider({ children }) {
     const v = scenRef.current.version + 1
     replaceScen({ scen, version: v })
     savedRef.current = scen
-    // 이 입력 버전의 실행: 이 브라우저가 접수한 것이 있으면 이어 받고, 없으면 접수한다(같은 조건이면 서버가 결과를 다시 쓴다)
+    syncHistoryRef.current(scen)
+    // 이 입력 버전의 실행: 서버의 최근 실행(GET /runs/latest)을 이어 받고, 없거나 실패 · 취소였으면 접수한다(같은 조건이면 서버가 결과를 다시 쓴다)
     try {
-      const known = rememberedRun(scen.server)
-      const run = known ? await getRun(known, ctl.signal).catch(() => null) : null
+      const run = await latestRun(scen.server, ctl.signal)
       if (ctl.signal.aborted) return
       if (run && (run.status === 'SUCCEEDED' || run.status === 'PARTIAL')) {
         setBoot(null)
@@ -199,6 +200,7 @@ export function AppProvider({ children }) {
         const now = scenRef.current
         replaceScen({ scen: { ...now.scen, server: { ...now.scen.server, version: nextVersion } }, version: now.version })
         logActivity('입력', '계획 조건 저장', cur.name, `변경 ${changes.length}건 → 계획 입력 v${nextVersion}`)
+        syncHistoryRef.current(cur)
       } catch (e) {
         replaceScen({ scen: base, version: scenRef.current.version + 1 })
         setCalc((c) => ({ ...c, error: `계획 조건을 저장하지 못해 고친 내용을 되돌렸습니다: ${e.message}` }))
@@ -206,6 +208,13 @@ export function AppProvider({ children }) {
     })
     return saveQueue.current
   }, [replaceScen])
+  /** 서버 변경 이력(INPUT-08)으로 화면 변경 이력(선박 카드 · 메일함)을 바꾼다 */
+  const syncHistoryRef = useRef(null)
+  syncHistoryRef.current = (s) => {
+    if (!s?.server) return
+    const id = s.id
+    loadHistory(s.server.planInputId).then((entries) => { if (scenarioIdRef.current === id) setServerHistory(id, entries) }).catch(() => { /* 화면 기록 그대로 */ })
+  }
   const flushRef = useRef(flushEdits)
   flushRef.current = flushEdits
 
@@ -279,6 +288,13 @@ export function AppProvider({ children }) {
   const [drawer, setDrawer] = useState(null)
   const openVessel = useCallback((simId, vid, opts = {}) => setDrawer({ simId, vid, at: opts.at ?? null, mode: opts.mode ?? 'card' }), [])
   const closeDrawer = useCallback(() => setDrawer(null), [])
+  useEffect(() => {
+    const s = scenRef.current.scen
+    if (!drawer?.vid || !s?.server) return
+    const ctl = new AbortController()
+    loadNotes(s.server.planInputId, drawer.vid, ctl.signal).then((notes) => setServerNotes(s.id, drawer.vid, notes)).catch(() => {})
+    return () => ctl.abort()
+  }, [drawer?.vid, scen?.server?.planInputId])
   const drawerSim = drawer && (drawer.simId === 'existing' ? scen?.existing : all.find((s) => s.id === drawer.simId) ?? all[0] ?? scen?.existing) // 운영 현황의 기존 계획
 
   const role = ws.roleId ? currentRole() : null
@@ -289,7 +305,7 @@ export function AppProvider({ children }) {
   const [auth, setAuth] = useState({ ready: false, notice: null })
   useEffect(() => {
     let alive = true
-    fetchMe()
+    Promise.all([fetchMe(), loadTeams()]).then(([account]) => account)
       .then((account) => { if (!alive) return; if (account) { setAccount(account); setTab(ROLES[account.roleId].home ?? 'home') } setAuth({ ready: true, notice: null }) })
       .catch((e) => { if (alive) setAuth({ ready: true, notice: `서버에 연결하지 못했습니다: ${e.message}` }) })
     setUnauthorizedHandler(() => {
@@ -345,6 +361,25 @@ export function AppProvider({ children }) {
           setCalc((c) => ({ ...c, error: `확정을 서버에 저장하지 못했습니다: ${e.message}` }))
         }
       },
+      onAddNote: async (scenarioId, vid, text) => {
+        const s = scenRef.current.scen
+        if (!s?.server || s.id !== scenarioId) return
+        try { setServerNotes(scenarioId, vid, await addServerNote(s.server.planInputId, vid, text)) } catch (e) { setCalc((c) => ({ ...c, error: `메모를 저장하지 못했습니다: ${e.message}` })) }
+      },
+      onRemoveNote: async (scenarioId, vid, noteId) => {
+        const s = scenRef.current.scen
+        if (!s?.server || s.id !== scenarioId || String(noteId).startsWith('local-')) return
+        try { await removeServerNote(s.server.planInputId, vid, noteId); setServerNotes(scenarioId, vid, await loadNotes(s.server.planInputId, vid)) } catch (e) { setCalc((c) => ({ ...c, error: `메모를 지우지 못했습니다: ${e.message}` })) }
+      },
+      onAlertRead: (id) => {
+        if (!String(id).startsWith('srv:')) return
+        setAlertRead(Number(id.slice(4))).catch(() => { /* 다음에 다시 읽음으로 */ })
+      },
+      onSendMail: async (entry) => {
+        const decisionId = activePlan()?.serverDecisionId ?? null
+        if (entry.kind === 'notice' && !decisionId) return
+        try { await recordMail({ ...entry, decisionId }, `mail-${entry.id}-${entry.groupId}-${Date.now()}`) } catch (e) { setCalc((c) => ({ ...c, error: `메일을 서버에 기록하지 못했습니다: ${e.message}` })) }
+      },
       onCancel: async (plan, reason) => {
         const runId = plan.serverRunId ?? calcRef.current.runId
         const s = scenRef.current.scen
@@ -369,6 +404,16 @@ export function AppProvider({ children }) {
       .then((sc) => { const p = toServerPlan(sc, { setBase: roleNow === 'user' }); if (p) adoptServerPlan(p) })
       .catch(() => { /* 확정이 없거나 서버가 응답하지 않으면 화면 기록만 */ })
     return () => ctl.abort()
+  }, [roleNow])
+
+  const [serverAlerts, setServerAlerts] = useState([])
+  useEffect(() => {
+    if (!['scheduler', 'user', 'payer'].includes(roleNow)) { setServerAlerts([]); return }
+    const ctl = new AbortController()
+    let timer
+    const poll = () => loadAlerts(ctl.signal).then(setServerAlerts).catch(() => {}).finally(() => { if (!ctl.signal.aborted) timer = setTimeout(poll, 30000) })
+    poll()
+    return () => { ctl.abort(); clearTimeout(timer) }
   }, [roleNow])
 
   const plan = activePlan()
@@ -397,6 +442,7 @@ export function AppProvider({ children }) {
     const v = scenRef.current.version + 1
     replaceScen({ scen: fresh, version: v })
     savedRef.current = fresh
+    syncHistoryRef.current(fresh)
     if (runId) await followRun(runId, v)
   }, [replaceScen, followRun])
   const decideMails = useCallback(async (applyIds) => {
@@ -501,7 +547,7 @@ export function AppProvider({ children }) {
     drawer, drawerSim, openVessel, closeDrawer,
     checks, setCheck, current, tour, reportDraft, setReportDraft, risks,
     whatIf, whatIfKey, pendingIncs, mailDecision: mailDecision?.scenarioId === scenarioId ? mailDecision : null, decideMails, undoMailDecision,
-    mailFilter, setMailFilter, applyIncident,
+    mailFilter, setMailFilter, applyIncident, serverAlerts,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

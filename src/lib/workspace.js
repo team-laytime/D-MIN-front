@@ -141,15 +141,28 @@ export const historyOf = (scenarioId, key) => ws.history[`${scenarioId}:${key}`]
 export const notesOf = (scenarioId, vid) => ws.notes[`${scenarioId}:${vid}`] ?? []
 export function addNote(scenarioId, vid, vesselName, text) {
   const r = role()
-  const note = { id: nextId(), ts: Date.now(), at: nowText(), who: r.name, text }
+  const note = { id: `local-${nextId()}`, ts: Date.now(), at: nowText(), who: r.name, text }
   ;(ws.notes[`${scenarioId}:${vid}`] ??= []).push(note)
   addLog('메모', '메모 추가', vesselName, text.length > 60 ? `${text.slice(0, 60)}…` : text)
   emit()
+  planHooks.onAddNote?.(scenarioId, vid, text)
 }
 export function removeNote(scenarioId, vid, vesselName, id) {
   const key = `${scenarioId}:${vid}`
   ws.notes[key] = (ws.notes[key] ?? []).filter((n) => n.id !== id)
   addLog('메모', '메모 삭제', vesselName)
+  emit()
+  planHooks.onRemoveNote?.(scenarioId, vid, id)
+}
+/** 12-02 서버 메모(NOTE-01)로 그 배의 메모를 바꾼다 */
+export function setServerNotes(scenarioId, vid, notes) {
+  ws.notes[`${scenarioId}:${vid}`] = notes
+  emit()
+}
+/** 12-02 서버 변경 이력(INPUT-08)으로 이 기준 시각의 변경 이력을 바꾼다. entries: {key, …recordChange 모양} */
+export function setServerHistory(scenarioId, entries) {
+  for (const k of Object.keys(ws.history)) if (k.startsWith(`${scenarioId}:`)) delete ws.history[k]
+  for (const { key, ...h } of entries) (ws.history[`${scenarioId}:${key}`] ??= []).push(h)
   emit()
 }
 
@@ -171,6 +184,7 @@ export function markRead(id) {
   if (ws.inbox[id]) return
   ws.inbox[id] = { status: 'read', at: nowText(), who: role()?.name }
   emit()
+  planHooks.onAlertRead?.(id)
 }
 /** 메일 보내기(시연판은 실제 발송 없이 보낸메일함에 저장). */
 export function sendMail(mail) {
@@ -178,6 +192,7 @@ export function sendMail(mail) {
   ws.sent.push(entry)
   addLog('메일', mail.kind === 'notice' ? '통보 메일 보냄' : '메일 보냄', mail.subject, `${mail.toName} <${mail.to}>${mail.attachments?.length ? ` · 첨부 ${mail.attachments.map((a) => a.name).join(', ')}` : ''}`)
   emit()
+  planHooks.onSendMail?.(entry)
   return entry
 }
 

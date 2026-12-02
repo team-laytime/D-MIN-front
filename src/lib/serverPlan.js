@@ -251,17 +251,19 @@ export async function saveEdits(server, changes) {
 }
 
 // ── 후보 계산 ─────────────────────────────────────────────────────────
-const RUNS_KEY = 'dmin.server.runs.v1'
-const runStore = () => { try { return JSON.parse(localStorage.getItem(RUNS_KEY) ?? '{}') } catch { return {} } }
-/** 계획 입력 버전의 마지막 실행 id. 서버에 「입력 버전의 실행 목록」 API가 없어 이 브라우저가 접수한 실행을 기억한다 */
-export const rememberedRun = (server) => runStore()[`${server.planInputId}:${server.version}`] ?? null
-const rememberRun = (server, runId) => { try { localStorage.setItem(RUNS_KEY, JSON.stringify({ ...runStore(), [`${server.planInputId}:${server.version}`]: runId })) } catch { /* 저장 못 해도 계산은 됨 */ } }
+/** 계획 입력 버전의 최근 MAIN 실행(서버 GET /runs/latest). 없으면 null */
+export async function latestRun(server, signal) {
+  try {
+    return await get('/runs/latest', { query: { planInputId: server.planInputId, planInputVersion: server.version }, signal })
+  } catch (e) {
+    if (e.status === 404) return null
+    throw e
+  }
+}
 
 /** 실행 접수(POST /runs). 같은 조건의 결과는 서버가 다시 쓴다(ADR 0010) */
 export async function submitRun(server, signal) {
-  const run = await post('/runs', { planInputId: server.planInputId, planInputVersion: server.version }, { idempotencyKey: true, signal })
-  rememberRun(server, run.id)
-  return run
+  return post('/runs', { planInputId: server.planInputId, planInputVersion: server.version }, { idempotencyKey: true, signal })
 }
 export const getRun = (runId, signal) => get(`/runs/${runId}`, { signal })
 export const cancelRun = (runId) => post(`/runs/${runId}/cancel`).catch(() => null)
@@ -411,3 +413,70 @@ export function toServerPlan(sc, { setBase = false } = {}) {
   }
 }
 export const loadConfirmedSchedule = (signal) => get('/schedule/confirmed', { signal })
+
+// ── 변경 이력 · 메모 · 받은메일함 · 통보 메일 (5단계) ───────────────────────────
+const fullText = (iso) => (Number.isFinite(Date.parse(iso)) ? new Date(Date.parse(iso) + 9 * 3600e3).toISOString().slice(0, 19).replace('T', ' ') : '')
+
+/** 서버 변경 이력(INPUT-08) → 화면 변경 이력(recordChange 모양 + key). key는 배 id 또는 'env' */
+export async function loadHistory(planInputId, signal) {
+  const items = await listAll(`/plan-inputs/${planInputId}/history`, { signal, max: 500 })
+  return items.slice().reverse().map((h) => ({
+    key: h.target === 'ENV' || h.target === 'REQUIREMENTS' ? 'env' : h.target,
+    id: `srv-${h.id}`, ts: Date.parse(h.at), at: fullText(h.at), who: h.actor?.name ?? '자동 수집',
+    field: h.field ?? h.target, label: h.label ?? h.field ?? '', from: h.from ?? '', to: h.to ?? '', cause: h.cause,
+  }))
+}
+
+/** 서버 메모(NOTE-01) → 화면 메모 {id, ts, at, who, text} */
+const toNote = (n) => ({ id: n.id, ts: Date.parse(n.createdAt), at: fullText(n.createdAt), who: n.author?.name ?? '-', text: n.text, visibility: n.visibility })
+const notesPath = (planInputId, vid) => `/plan-inputs/${planInputId}/vessels/${encodeURIComponent(vid)}/notes`
+export async function loadNotes(planInputId, vid, signal) {
+  const res = await get(notesPath(planInputId, vid), { signal })
+  return (res.items ?? []).map(toNote).sort((a, b) => a.ts - b.ts)
+}
+/** 메모 쓰기. @표시(대리점 · 하역팀 …)는 태그로 남긴다. 모두에게 보인다(ALL) */
+export async function addServerNote(planInputId, vid, text) {
+  const tags = [...new Set([...text.matchAll(/@(\S+)/g)].map((m) => m[1]))].slice(0, 20)
+  const res = await post(notesPath(planInputId, vid), { text, visibility: 'ALL', mentions: [], tags })
+  return (res.items ?? []).map(toNote).sort((a, b) => a.ts - b.ts)
+}
+export const removeServerNote = (planInputId, vid, noteId) => del(`${notesPath(planInputId, vid)}/${noteId}`)
+
+/** 서버 받은메일함(ALERT-01) → 화면 메일(inbox.js 모양). 확정 메일의 첨부는 확정 기록(ws.plans)으로 다시 그리므로 종류 · 확정 번호를 잇는다 */
+const CHANNEL = { INCIDENT: 'incident', ETA: 'eta', WEATHER: 'weather', PLAN: 'plan', MENTION: 'plan', CONTRACT: 'plan' }
+const TONE = { BAD: 'bad', WARN: 'warn', INFO: 'info', UNKNOWN: 'unknown' }
+const ATTACH = { SCHEDULE_XLSX: 'xlsx', REPORT_PDF: 'report' }
+export async function loadAlerts(signal) {
+  const items = await listAll('/alerts', { signal, max: 300 })
+  return items.map((a) => ({
+    id: `srv:${a.id}`, serverId: a.id, channel: CHANNEL[a.channel] ?? 'plan', tone: TONE[a.tone] ?? 'info',
+    title: a.subject, detail: a.detail ?? '', at: kstText(a.createdAt), by: a.sender?.name ?? 'D-MIN',
+    from: a.sender?.name ?? 'D-MIN', fromAddr: a.sender?.address ?? 'noreply@d-min.example.com', body: a.body ?? a.detail ?? a.subject,
+    attachments: (a.attachments ?? []).map((x) => ({ name: x.name, kind: ATTACH[x.kind] ?? x.kind, url: x.url })),
+    decisionId: a.link?.type === 'PLAN' ? a.link.id : null, incidentId: a.incident?.id ?? null,
+    serverStatus: a.status, action: { tab: a.channel === 'PLAN' ? 'ops' : a.channel === 'INCIDENT' ? 'compare' : 'input' },
+  }))
+}
+export const setAlertRead = (serverId) => put(`/alerts/${serverId}/status`, { status: 'READ' })
+
+/** 확정의 받는 곳(MAIL-03) → 화면 받는 곳(mailGroups.GROUPS 모양). 생산계획팀은 확정안에 그 탱크 묶음 배가 있을 때만(서버 ADR 0013) */
+export async function loadMailGroups(decisionId, signal) {
+  const res = await get('/mail-groups', { query: { decisionId }, signal })
+  return (res.items ?? []).map((g) => ({
+    id: g.id, dept: g.dept, pier: g.pierCode ?? null, tank: g.tankGroup ?? undefined, side: g.tankGroup ?? undefined, name: g.name,
+    to: (g.to ?? []).join(', '), tpl: String(g.template ?? g.dept).toLowerCase(), attach: (g.attachments ?? []).map((k) => ATTACH[k] ?? k),
+    lastSent: g.lastSent ?? null,
+  }))
+}
+/** 통보 메일 미리보기(MAIL-01): 화면이 고친 제목 · 본문(태그 포함)을 서버가 확정 값으로 채운다. 그림 · 표 자리는 [[간트:P5]] 표시 그대로 */
+export async function previewMail(decisionId, groupId, subject, body, signal) {
+  const res = await post('/mails/preview', { decisionId, groupId, subject, body }, { signal })
+  return { subject: res.subject, body: res.body, attachments: (res.attachments ?? []).map((x) => ({ kind: ATTACH[x.kind] ?? x.kind, name: x.name })) }
+}
+
+/** 화면이 보낸 메일 한 통을 서버에도 기록한다(MAIL-04). 통보 메일은 적용 중인 확정에 묶고, 받는 곳 부두를 맡은 이용자의 받은메일함에 들어간다 */
+//   draftSubject · draftBody(태그가 든 템플릿)가 있으면 그것을 보내 서버가 확정 값으로 채운다(미리보기와 같은 결과).
+export const recordMail = ({ kind, decisionId, groupId, subject, body, draftSubject, draftBody }, requestKey) => post('/mails', {
+  kind: kind === 'notice' ? 'NOTICE' : 'MANUAL', decisionId: kind === 'notice' ? decisionId : null,
+  items: [{ groupId, subject: (draftSubject ?? subject).slice(0, 200), body: (draftBody ?? body).slice(0, 5000) }],
+}, { idempotencyKey: requestKey })
