@@ -99,6 +99,10 @@ function metrics(result, A, start) {
 
 const inOverlap = (date) => (source.overlaps ?? []).some(o => date >= o.start && date <= o.end)
 const rows = []
+const startedAt = new Date().toISOString()
+await mkdir(outDir, { recursive: true })
+const out = join(outDir, `run-${startedAt.replace(/[:.]/g, '-')}.json`)
+const partial = join(outDir, `run-${startedAt.replace(/[:.]/g, '-')}.partial.json`)
 for (const date of dates) {
   if (inOverlap(date)) { rows.push({ date, skipped: '선석 겹침 구간' }); continue }
   const start = kstIso(date)
@@ -153,6 +157,8 @@ for (const date of dates) {
     row.error = e.message
   }
   console.error(`${date}: ${row.error ?? `rule ${row.rule?.strategy} / agent ${row.agent?.strategy}`}`)
+  // 오래 걸리므로 날짜마다 지금까지의 원자료를 남긴다(중간에 끊겨도 다시 계산하지 않게)
+  await writeFile(partial, JSON.stringify({ startedAt, file, limit, repeat, rows }, null, 2))
 }
 
 // ── 집계 ─────────────────────────────────────────────────────────────
@@ -189,9 +195,7 @@ const effect = {
     agentSameAsA: r.agent.sameAsA, ruleSameAsA: r.rule.sameAsA,
   })),
 }
-const report = { at: new Date().toISOString(), file, limit, repeat, model: process.env.OPENAI_MODEL || 'gpt-6.2-sol', quality, effect, rows }
-await mkdir(outDir, { recursive: true })
-const out = join(outDir, `run-${report.at.replace(/[:.]/g, '-')}.json`)
+const report = { at: startedAt, file, limit, repeat, model: process.env.OPENAI_MODEL || 'gpt-6.2-sol', quality, effect, rows }
 await writeFile(out, JSON.stringify(report, null, 2))
 if (flag('save-baseline')) await writeFile(join(outDir, 'baseline.json'), JSON.stringify(report, null, 2))
 console.log(JSON.stringify({ out, quality, effect }, null, 2))
