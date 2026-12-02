@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react'
 import { Callout, SegmentedControl } from '@blueprintjs/core'
 import { useApp } from '../state/app.jsx'
-import { activePlan, useWorkspace } from '../lib/workspace.js'
+import { activePlan, useWorkspace, ws } from '../lib/workspace.js'
 import { pierName, pierOf } from '../lib/dataset.js'
 import { PIER_TEAMS } from '../lib/teams.js'
 import { isNight } from '../lib/plan.js'
@@ -14,11 +14,10 @@ import { NOW, dayStart, fmt, fmtDur } from '../lib/time.js'
 import { Panel, Screen, Stats, St } from '../ui/kit.jsx'
 import './decide.css'
 
-// 이용자 계정의 담당 부두. workspace.js의 ROLES.user.myBerth는 목 데이터 시절 값('B2')이 남아 있어 여기서 쓰지 않는다.
-// 이용자 팀은 「SK 3부두 하역 1팀」(ROLES.user.team)이므로 담당 부두를 SK 3부두(pier '3')로 둔다.
-const MY_PIER = '3'
+// 이용자 계정의 담당 부두. 12-02 서버 계정의 담당 부두(pierCodes, 가입 승인 때 팀으로 정해짐)를 쓴다. 담당 부두가 없는 팀(선박 대리점)은 3부두를 먼저 보인다.
+const myPier = () => ws.account?.pierCodes?.[0] ?? '3'
 const PIER_ORDER = ['1', '2', '3', '4', '5', '6', '7', '8', 'BUOY', 'GAS']
-const pierRank = (p) => (p === MY_PIER ? -1 : PIER_ORDER.indexOf(p) === -1 ? 99 : PIER_ORDER.indexOf(p))
+const pierRank = (p) => (p === myPier() ? -1 : PIER_ORDER.indexOf(p) === -1 ? 99 : PIER_ORDER.indexOf(p))
 const pierShort = (p) => (p === 'BUOY' ? '부이' : p === 'GAS' ? '가스' : `${p}부두`)
 const byBerth = (a, b) => a.localeCompare(b, 'en', { numeric: true })
 const phase = (p) => (p.etu <= NOW ? 'done' : p.etb <= NOW ? 'on' : 'next')
@@ -30,6 +29,7 @@ export default function Schedule() {
   const { role } = useApp()
   useWorkspace()
   const plan = activePlan()
+  const MY_PIER = myPier()
   const myTeam = teamOfPier(MY_PIER)
   const [view, setView] = useState('list')
   const [day, setDay] = useState('all')

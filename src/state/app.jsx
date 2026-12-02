@@ -1,15 +1,15 @@
 // 화면 전체가 공유하는 상태 한 곳. 화면 컴포넌트는 props 대신 useApp()으로 읽는다.
-// 11-24: 목 데이터(가상 6척·부두 3곳)와 브라우저 안 전수 탐색을 걷어내고, 실데이터셋 + 팀 엔진(CP-SAT) 결과로 바꿨다.
-//   - 데이터셋을 불러오면 후보 3개(엔진 프리셋별 계획)가 바로 있다.
-//   - 계획 조건(ETA·부두 사용 불가·고정·파라미터)을 고치면 「다시 계산」으로 엔진 API에 보낸다(약 1분).
+// 12-02 서버 통합 3 · 4 · 5단계: 데이터 · 계산 · 결정은 서버(D-MIN-server)가 원본이다(lib/serverPlan.js). 화면은 그대로다.
+//   - 기준 시각을 고르면 그 시각의 계획 입력을 열고(없으면 만들고) 지금 계획에 쓰는 입력으로 바꾼다.
+//   - 계획 조건을 고치면 바뀐 칸을 서버에 보내 새 버전을 만든다(PATCH). 후보는 「다시 계산」으로 서버 실행(POST /runs)을 접수해 받는다.
+//   - 후보 · 리스크 · 리스크 확인 · 단독 반영 미리 계산 · 조건 변경 결정 · 되돌리기는 서버 값을 쓴다.
+//   - 데이터는 스케줄러 로그인 뒤에만 읽는다(서버 계획 API는 스케줄러 전용).
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { buildRequest, buildScen, candidateAvailability, engineFacts, fetchRisks, initialResults, loadDataset, loadIndex, newRun, rankSims, recalc as engineRecalc, scenarioIdOf } from '../lib/dataset.js'
-import { cacheClear } from '../lib/cache.js'
-import { setTimeBase } from '../lib/time.js'
+import { DONE, cancelRun, editChanges, getRun, loadConfirmedSchedule, loadTanks, loadRunResult, loadServerIndex, loadServerScen, loadWhatIfs, openPlanInput, rememberedRun, saveEdits, setRiskCheck, submitRun, toServerPlan, watchRun } from '../lib/serverPlan.js'
+import { post } from '../lib/api.js'
 import { applyChange } from '../lib/incidents.js'
-import { chooseB, presetsFor } from '../lib/presets.js'
 import { diffScen } from '../lib/scenDiff.js'
-import { ROLES, activePlan, canUse, groupOf, logActivity, nowText, recordChange, resetWorkspace, restoreAlertStatus, role as currentRole, setAccount, setAlertStatus, useWorkspace, ws } from '../lib/workspace.js'
+import { ROLES, activePlan, adoptServerPlan, canUse, dropPlan, groupOf, logActivity, markPlanSaved, nowText, recordChange, resetWorkspace, restoreAlertStatus, role as currentRole, setAccount, setAlertStatus, setPlanServerHooks, useWorkspace, ws } from '../lib/workspace.js'
 import { setUnauthorizedHandler } from '../lib/api.js'
 import { fetchMe, signIn, signOut } from '../lib/auth.js'
 import { TOUR as TOUR_ALL } from '../tour.js'
@@ -21,119 +21,150 @@ const TOUR = TOUR_ALL.filter((s) => groupOf(s.tab === 'risk' ? 'compare' : s.tab
 const Ctx = createContext(null)
 export const useApp = () => useContext(Ctx)
 const EMPTY_DRAFT = { selId: null, judgment: null, mail: {} }
+const EMPTY_CALC = { sims: [], version: 0, error: null, running: false, pending: 0, at: null, runId: null }
+const CANDIDATE_ERROR = 'A/B/C 후보 비교에 필요한 계획이 일부 산출되지 않았습니다.'
 
-function calculationState(results, version, at) {
-  const availability = candidateAvailability(results)
-  if (availability.some((candidate) => !candidate.available)) {
-    return { sims: [], version, availability, error: 'A/B/C 후보 비교에 필요한 계획이 일부 산출되지 않았습니다.', running: false, at }
-  }
-  return { sims: rankSims(results), version, error: null, running: false, at }
+/** 실행의 후보 진행 → 처음 열 때 진행 표시(boot) 단계 */
+const bootStep = (run) => {
+  if (!run || DONE.includes(run.status)) return null
+  if (run.status === 'QUEUED' || !(run.steps ?? []).some((s) => s.name === 'RATES')) return 'rates'
+  const a = run.candidates?.find((c) => c.key === 'A')
+  return a && a.status !== 'DONE' && a.status !== 'FAILED' ? 'A' : 'BC'
 }
 
 export function AppProvider({ children }) {
   const wsRev = useWorkspace()
 
-  // ── 데이터셋 ───────────────────────────────────────────────────────
+  // ── 기준 시각 · 계획 조건 ──────────────────────────────────────────────
   const [datasets, setDatasets] = useState([])
   const [scenarioId, setScenarioIdRaw] = useState(null)
-  const [dataset, setDataset] = useState(null)
   const [loadError, setLoadError] = useState(null)
-  // 시나리오: 편집은 editScen(draft => { ... })로 복사본을 고쳐 통째로 바꾼다. 바뀔 때마다 version이 오른다.
+  // 시나리오: 편집은 editScen(draft => { ... })로 복사본을 고쳐 통째로 바꾼다. 바뀔 때마다 version이 오른다(화면 버전, 서버 버전은 scen.server.version).
   const [scenState, setScenState] = useState({ scen: null, version: 0 })
   const scenRef = useRef(scenState)
   const scenarioIdRef = useRef(scenarioId)
   const replaceScen = useCallback((next) => { scenRef.current = next; setScenState(next) }, [])
-  // 후보: 엔진 결과. version = 이 후보들을 계산한 계획 조건 버전(지금 버전과 다르면 다시 계산 필요).
-  const [calc, setCalc] = useState({ sims: [], version: 0, error: null, running: false, at: null })
+  // 후보: 서버 실행 결과. version = 이 후보들을 계산한 계획 조건 버전(지금 버전과 다르면 다시 계산 필요).
+  const [calc, setCalc] = useState(EMPTY_CALC)
   const calcRef = useRef(calc)
   calcRef.current = calc
-
-  // 「단독 반영 시」 미리 계산 결과 (아래 '반영하면?' 부분 설명 참고)
+  const [risks, setRisks] = useState({})
+  const [checks, setChecks] = useState({})
+  // 「단독 반영 시」 미리 계산 상태(서버가 실행이 끝나면 요청마다 계산한다). whatIf[`${version}:${incId}`] = {state, totals}
   const [whatIf, setWhatIf] = useState({})
   const whatIfRef = useRef(whatIf)
   whatIfRef.current = whatIf
-  // 11-26 처음 열 때 후보 계산 진행 {step: 'A' | 'BC' | 'C', since} (데이터셋에 결과가 없고 브라우저 저장소에도 없을 때 몇 분)
+  // 처음 열 때 · 다시 계산할 때 진행 {step: 'rates' | 'A' | 'BC', since}
   const [boot, setBoot] = useState(null)
   const bootRef = useRef(null)
-  const abortRef = useRef(null)
-  const bootCalcRef = useRef(null) // 처음 여는 후보 계산(A → B · C)이 도는 동안의 AbortController — 다시 계산하면 버린다
+  const runCtlRef = useRef(null) // 지금 지켜보는 실행(SSE)의 AbortController
+
+  /** 끝난 실행을 화면 후보 · 리스크 · 확인 표시로 */
+  const applyRun = useCallback(async (runId, v, signal) => {
+    const s = scenRef.current.scen
+    const res = await loadRunResult(runId, s, signal)
+    if (signal?.aborted) return
+    const complete = res.availability.every((x) => x.available)
+    setCalc({ sims: complete ? res.sims : [], version: v, availability: res.availability, error: complete ? null : CANDIDATE_ERROR, running: false, pending: 0, at: nowText().slice(0, 16), runId })
+    setRisks(res.risks)
+    setChecks(Object.fromEntries(Object.entries(res.checks).map(([k, on]) => [`${v}:${k}`, on])))
+    // 후보 칸 이름(B 자리)은 서버가 고른 안
+    if (res.sims.length) replaceScen({ scen: { ...scenRef.current.scen, presets: res.sims.map((x) => x.preset), engineReady: true }, version: scenRef.current.version })
+  }, [replaceScen])
+
+  /** 실행을 끝까지 지켜본다(SSE). 진행에 따라 A만 먼저 보이지는 않고(서버는 끝난 실행의 후보를 준다), 진행 표시만 바꾼다 */
+  const followRun = useCallback(async (runId, v) => {
+    runCtlRef.current?.abort()
+    const ctl = new AbortController(); runCtlRef.current = ctl
+    setCalc((c) => ({ ...c, running: true, error: null, availability: null, runId }))
+    try {
+      const run = await watchRun(runId, (r) => { const step = bootStep(r); setBoot(step ? { step, since: Date.now() } : null) }, ctl.signal)
+      setBoot(null)
+      if (ctl.signal.aborted) return
+      if (run.status === 'FAILED' || run.status === 'CANCELLED') {
+        setCalc((c) => ({ ...c, running: false, pending: 0, error: `후보를 계산하지 못했습니다: ${run.failureReason ?? run.status}` }))
+        return
+      }
+      await applyRun(runId, v, ctl.signal)
+      logActivity('계산', run.status === 'PARTIAL' ? '일부 후보 미산출' : '다시 계산 완료', scenRef.current.scen?.name ?? '', `실행 ${runId}`)
+    } catch (e) {
+      setBoot(null)
+      if (ctl.signal.aborted || e.name === 'AbortError') return
+      setCalc((c) => ({ ...c, running: false, pending: 0, error: `후보를 계산하지 못했습니다: ${e.message}` }))
+    } finally { if (runCtlRef.current === ctl) runCtlRef.current = null }
+  }, [applyRun])
+
   const open = useCallback(async (id) => {
+    // 앞 기준 시각에서 고친 계획 조건을 먼저 보낸다
+    if (scenarioIdRef.current && scenarioIdRef.current !== id) await flushRef.current?.()
     setLoadError(null)
-    abortRef.current?.abort()
     bootRef.current?.abort()
+    runCtlRef.current?.abort()
     const ctl = new AbortController(); bootRef.current = ctl
-    // 11-26 기준 시각이 바뀌면 앞 시각의 것을 모두 버린다: 진행 중인 다시 계산(엔진 작업도 취소), 조건 변경 결정(되돌리기 스냅숏),
-    //   리스크 확인 체크, 「반영하면?」 미리 계산. 안 버리면 앞 시각의 결정이 새 시각 화면에 보이고, 되돌리기가 앞 시각의 계획 조건을
-    //   새 시각에 되살려 다른 기준 시각으로 엔진을 부른다(10-03 화면에서 11-09 요청이 나가던 문제)
+    // 기준 시각이 바뀌면 앞 시각의 결정 · 리스크 확인 · 미리 계산을 버린다
     if (scenarioIdRef.current !== id) {
       setMailDecision(null)
       setChecks({})
       setWhatIf({})
+      setRisks({})
     }
-    // 11-26 다른 기준 시각을 고르면 앞 화면을 비우고(불러오는 중) 그 시각의 하역 속도부터 받는다
     if (scenRef.current.scen && scenarioIdRef.current !== id) {
       replaceScen({ scen: null, version: scenRef.current.version + 1 })
-      setCalc({ sims: [], version: 0, error: null, running: false, at: null })
+      setCalc(EMPTY_CALC)
     }
-    setScenarioIdRaw(id) // 고른 기준 시각을 불러오는 동안에도 상단에 보인다
-    if (id.includes('@')) setBoot({ step: 'rates', since: Date.now() })
-    let ds
+    setScenarioIdRaw(id)
+    setBoot({ step: 'rates', since: Date.now() })
+    const ds = datasetsRef.current.find((d) => d.id === id.split('@')[0])
+    let scen
     try {
-      ds = await loadDataset(id, ctl.signal)
+      const pi = await openPlanInput(id, ds?.days ?? 3, ctl.signal)
+      scen = await loadServerScen(pi, { scenarioId: id, datasetLabel: ds?.label, signal: ctl.signal })
     } catch (e) {
       if (ctl.signal.aborted) return
+      setBoot(null)
       throw e
-    } finally { if (bootRef.current === ctl) setBoot(null) }
+    }
     if (ctl.signal.aborted) return
-    setTimeBase(ds.request.start)
-    // 11-26 계획 조건 · 운영 현황은 요청만으로 바로 띄운다. 후보는 데이터셋에 없으면 이어서 계산(브라우저 저장소에 있으면 바로)
-    let scen = buildScen(ds)
+    // 서버 요청 메일 상태(반영 · 반영 안 함 · 읽음)를 화면 메일함 상태로
+    for (const inc of scen.incidents) restoreAlertStatus(`inc:${id}:${inc.id}`, inc.status ? { status: inc.status, at: '', who: '' } : null)
     scenarioIdRef.current = id
-    setScenarioIdRaw(id)
-    setDataset(ds)
     const v = scenRef.current.version + 1
     replaceScen({ scen, version: v })
-    if (!ds.results?.length) {
-      setCalc({ sims: [], version: v, error: null, running: true, at: null })
-      try {
-        // 11-26 A가 끝나면 바로 A만 보인다(B · C 자리는 「계산 중」, pending = 남은 후보 수). B · C는 이어서 뒤에서 계산
-        const onA = (a) => {
-          const cur = scenRef.current
-          const sa = { ...cur.scen, ...engineFacts(ds, a.response) }
-          replaceScen({ scen: sa, version: cur.version })
-          setCalc({ sims: rankSims([a]), version: v, error: null, running: false, pending: 2, at: null })
-        }
-        bootCalcRef.current = ctl
-        ds.results = await initialResults(scen, (step) => setBoot({ step, since: Date.now() }), ctl.signal, onA)
-        ds.built_at = nowText().slice(0, 16)
-      } catch (e) {
-        if (ctl.signal.aborted) return // 다른 데이터셋을 열었거나 다시 열림 — 그쪽이 이어서 계산한다
-        setCalc((c) => ({ ...c, running: false, pending: 0, error: `후보를 계산하지 못했습니다: ${e.message}` }))
-        return
-      } finally { if (bootRef.current === ctl) setBoot(null); if (bootCalcRef.current === ctl) bootCalcRef.current = null }
+    savedRef.current = scen
+    // 이 입력 버전의 실행: 이 브라우저가 접수한 것이 있으면 이어 받고, 없으면 접수한다(같은 조건이면 서버가 결과를 다시 쓴다)
+    try {
+      const known = rememberedRun(scen.server)
+      const run = known ? await getRun(known, ctl.signal).catch(() => null) : null
       if (ctl.signal.aborted) return
-      // 엔진만 아는 값(탱크 재고 등)을 채운다. 그사이 스케줄러가 계획 조건을 고쳤어도 그 값은 그대로 둔다
-      const cur = scenRef.current
-      scen = { ...cur.scen, ...engineFacts(ds, ds.results[0].response) }
-      replaceScen({ scen, version: cur.version })
+      if (run && (run.status === 'SUCCEEDED' || run.status === 'PARTIAL')) {
+        setBoot(null)
+        setCalc((c) => ({ ...c, running: true }))
+        await applyRun(run.id, v, ctl.signal)
+      } else if (run && !DONE.includes(run.status)) {
+        followRun(run.id, v)
+      } else {
+        const next = await submitRun(scen.server, ctl.signal)
+        followRun(next.id, v)
+      }
+    } catch (e) {
+      if (ctl.signal.aborted) return
+      setBoot(null)
+      setCalc((c) => ({ ...c, running: false, error: `후보를 계산하지 못했습니다: ${e.message}` }))
     }
-    // 데이터셋 결과는 요청을 따로 담지 않는다. 같은 계획 조건으로 다시 만들어 리스크 모델에 보낸다.
-    const results = ds.results.map((r) => r.response?.plan && !r.request ? { ...r, request: buildRequest(scen, r.preset) } : r)
-    const next = calculationState(results, v, ds.built_at)
-    const sims = next.sims
-    // B 칸의 '고른 이유'는 데이터셋을 만들 때 쓴 σ로 적혀 있다. 지금 규칙으로 다시 골라 같은 안이면 이유만 새로 쓴다
-    const nb = sims[0] && sims[1] && chooseB(scen, sims[0])
-    if (nb && nb.id === sims[1].preset?.id) sims[1] = { ...sims[1], preset: { ...sims[1].preset, why: nb.why, grades: nb.grades } }
-    setCalc(next)
-    // 메일별 「단독 반영 시」는 화면이 뒤에서 계산한다(엔진 결과는 브라우저 저장소에 남아 다음부터는 바로)
-    setWhatIf({})
-  }, [replaceScen])
+  }, [replaceScen, applyRun, followRun]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const datasetsRef = useRef(datasets)
+  datasetsRef.current = datasets
+  // 스케줄러로 로그인하면 데이터 목록을 읽고 기본 기준 시각을 연다(로그아웃하면 비운다)
+  const isSchedulerNow = ws.roleId === 'scheduler'
   useEffect(() => {
-    // 11-26 1년치 데이터셋은 기본 기준 시각으로 연다 (상단에서 날짜 · 시각을 고른다)
-    loadIndex().then((idx) => { setDatasets(idx); const d = idx.at(-1); if (d) return open(d.kind === 'year' ? scenarioIdOf(d.id, d.default_start) : d.id) })
+    if (!isSchedulerNow) return
+    const ctl = new AbortController()
+    loadServerIndex(ctl.signal)
+      .then((idx) => { setDatasets(idx); datasetsRef.current = idx; const d = idx.at(-1); if (d) return open(`${d.id}@${d.default_start}`) ; setLoadError('서버에 데이터가 없습니다. 관리자가 데이터 묶음을 적재해야 합니다.') })
       .catch((e) => { if (e.name !== 'AbortError') setLoadError(e.message) })
-  }, [open])
+    return () => ctl.abort()
+  }, [isSchedulerNow, open])
 
   const setScenarioId = useCallback((id) => {
     if (id === scenarioIdRef.current) return
@@ -142,6 +173,11 @@ export function AppProvider({ children }) {
   }, [open])
 
   const { scen, version } = scenState
+  // 계획 조건 고치기: 화면만 바로 바꾸고, 서버에는 모아서 보낸다(flushEdits). 서버는 보낼 때마다 계획 조건 전체 사본(버전)을 하나 쌓으므로
+  //   칸마다 보내지 않는다. 보내는 때: 계획 조건 화면을 떠날 때 · 다시 계산 · 조건 변경 결정 · 되돌리기 · 다른 기준 시각 · 로그아웃.
+  //   마지막으로 서버와 맞춘 계획 조건(savedRef)과 지금 화면의 차이만 보내므로, 같은 칸을 여러 번 고쳐도 변경 하나 · 버전 하나다.
+  const saveQueue = useRef(Promise.resolve())
+  const savedRef = useRef(null)
   const editScen = useCallback((fn) => {
     const prev = scenRef.current
     const draft = structuredClone(prev.scen)
@@ -149,59 +185,47 @@ export function AppProvider({ children }) {
     replaceScen({ scen: draft, version: prev.version + 1 })
     for (const change of diffScen(prev.scen, draft)) recordChange(scenarioIdRef.current, change)
   }, [replaceScen])
-
-  // 다시 계산: 지금 계획 조건으로 엔진 API를 부른다(프리셋 3개 동시).
-  const recalc = useCallback(async () => {
-    const { scen: s, version: v } = scenRef.current
-    const previous = calcRef.current.sims
-    abortRef.current?.abort()
-    // 11-26 처음 여는 후보 계산이 아직 돌고 있으면 버린다(엔진 대기열의 그 작업도 취소) — 지금 계획 조건 계산이 먼저
-    if (bootCalcRef.current) { bootCalcRef.current.abort(); bootCalcRef.current = null; setBoot(null) }
-    const ctl = new AbortController(); abortRef.current = ctl
-    setCalc((c) => ({ ...c, running: true, pending: 0, availability: null, error: null }))
-    logActivity('계산', '다시 계산 요청', s.name, `계획 조건 v${v}`)
-    try {
-      // B는 지금 A 계획 · 계획 조건으로 다시 고른다(상황형 자리)
-      const results = previous.length ? await engineRecalc(s, ctl.signal, presetsFor(s, previous))
-        : await initialResults(s, null, ctl.signal, (a) => {
-          setCalc({ sims: rankSims([a]), version: v, error: null, running: true, pending: 2, at: null })
-        })
-      if (ctl.signal.aborted) return
-      const next = calculationState(results, v, nowText().slice(0, 16))
-      if (!previous.length && next.sims.length && scenRef.current.version === v) {
-        replaceScen({ scen: { ...s, ...engineFacts({ ...s, results }, results[0].response) }, version: v })
+  /** 안 보낸 계획 조건 변경을 서버에 한 번에 보낸다(한 줄로 세움). 서버가 거절하면 마지막으로 저장한 계획 조건으로 되돌린다 */
+  const flushEdits = useCallback(() => {
+    saveQueue.current = saveQueue.current.then(async () => {
+      const cur = scenRef.current.scen
+      const base = savedRef.current
+      if (!cur?.server || !base?.server || base.server.planInputId !== cur.server.planInputId) return
+      const changes = editChanges(base, cur)
+      if (!changes.length) return
+      try {
+        const nextVersion = await saveEdits(base.server, changes)
+        savedRef.current = { ...cur, server: { ...cur.server, version: nextVersion } }
+        const now = scenRef.current
+        replaceScen({ scen: { ...now.scen, server: { ...now.scen.server, version: nextVersion } }, version: now.version })
+        logActivity('입력', '계획 조건 저장', cur.name, `변경 ${changes.length}건 → 계획 입력 v${nextVersion}`)
+      } catch (e) {
+        replaceScen({ scen: base, version: scenRef.current.version + 1 })
+        setCalc((c) => ({ ...c, error: `계획 조건을 저장하지 못해 고친 내용을 되돌렸습니다: ${e.message}` }))
       }
-      setCalc(next)
-      logActivity('계산', next.error ? '일부 후보 미산출' : '다시 계산 완료', s.name,
-        results.map((r, i) => `${String.fromCharCode(65 + i)} ${r.response?.status ?? '미실행'}`).join(', '))
+    })
+    return saveQueue.current
+  }, [replaceScen])
+  const flushRef = useRef(flushEdits)
+  flushRef.current = flushEdits
+
+  // 다시 계산: 지금 계획 조건(서버 최신 버전)으로 서버 실행을 접수하고 끝까지 지켜본다.
+  const recalc = useCallback(async () => {
+    await flushEdits()
+    const { scen: s, version: v } = scenRef.current
+    if (!s?.server) return
+    if (calcRef.current.runId && calcRef.current.running) cancelRun(calcRef.current.runId)
+    setCalc((c) => ({ ...c, running: true, pending: 0, availability: null, error: null }))
+    logActivity('계산', '다시 계산 요청', s.name, `계획 조건 v${s.server.version}`)
+    try {
+      const run = await submitRun(s.server)
+      setWhatIf({})
+      await followRun(run.id, v)
     } catch (e) {
-      if (ctl.signal.aborted || e.name === 'AbortError') return
+      if (e.name === 'AbortError') return
       setCalc((c) => ({ ...c, running: false, pending: 0, error: e.message }))
     }
-  }, [replaceScen])
-
-  // 11-25 리스크: 후보가 바뀔 때마다 팀 리스크 모델(POST /risk/risks)로 후보마다 계산한다(약 5초). 계획과 따로 실패할 수 있다.
-  //   risks[simId] = {state: 'running'|'done'|'error', data, error}. 다시 계산하는 동안에는 직전 결과를 흐리게 보인다.
-  const [risks, setRisks] = useState({})
-  const risksRef = useRef(risks)
-  risksRef.current = risks
-  useEffect(() => {
-    if (!calc.sims.length) return
-    const ctl = new AbortController()
-    // 먼저 표시한 A의 요청과 응답이 같으면 B · C가 도착해도 A 리스크를 유지한다.
-    const keep = (entry, sim) => entry?.state === 'done' && entry.subject.req === sim.req && entry.subject.resp === sim.resp
-    setRisks((prev) => Object.fromEntries(calc.sims.map((sim) => [
-      sim.id, keep(prev[sim.id], sim) ? { ...prev[sim.id], subject: sim } : { state: 'running', data: null, error: null, subject: sim },
-    ])))
-    for (const s of calc.sims) {
-      if (keep(risksRef.current[s.id], s)) continue
-      if (!s.req) { setRisks((r) => ({ ...r, [s.id]: { state: 'error', data: null, error: '요청 원문이 없어 리스크를 계산하지 못했습니다', subject: s } })); continue }
-      fetchRisks(s.req, s.resp, ctl.signal)
-        .then((data) => { if (!ctl.signal.aborted) setRisks((r) => ({ ...r, [s.id]: { state: 'done', data, error: null, subject: s } })) })
-        .catch((e) => { if (!ctl.signal.aborted && e.name !== 'AbortError') setRisks((r) => ({ ...r, [s.id]: { state: 'error', data: null, error: e.message, subject: s } })) })
-    }
-    return () => ctl.abort()
-  }, [calc.sims])
+  }, [followRun, flushEdits])
 
   const result = useMemo(() => ({
     candidates: calc.sims,
@@ -210,58 +234,40 @@ export function AppProvider({ children }) {
     stale: !!scen && calc.version !== version, // 계획 조건이 후보 계산 뒤에 바뀜
     running: calc.running, pending: calc.pending ?? 0, calcError: calc.error, calcAt: calc.at,
     availability: calc.version === version ? calc.availability : null,
-    // 11-25 엔진 baseline은 "다른 스케줄러가 미리 세워 둔 기존 계획"으로 가정한다(사용자 결정).
-    //   지금은 계획 조건의 탱크 재고 흐름에만 쓰고(scen.tanks[].base), 후보안과 비교하는 화면에는 아직 넣지 않았다.
     baseline: null,
   }), [calc, scen, version, loadError, boot])
   const all = result.candidates
 
-  // ── 11-25 「반영하면?」 미리 계산 ─────────────────────────────────────
-  //   반영 여부를 정하지 않은 조건 변경 메일마다, 지금 계획 조건 + 그 변경 하나로 후보 A · B · C를 엔진에 미리 돌려 둔다(한 단계만).
-  //   결정(decideMails)은 여러 메일을 한꺼번에: 고른 것은 반영, 나머지는 반영 안 함으로 모두 해소된다. 하나만 반영하고 미리 계산이
-  //   끝나 있으면 그 A · B · C로 바로 바꾸고, 여럿이면 다시 계산한다. 결정 뒤에는 더 나아가지 않고 「결정 되돌리기」로 전으로 돌아간다.
-  //   메일 하나씩 차례로(엔진 작업자 3개를 후보 3개가 씀). 후보가 지금 조건으로 계산돼 있을 때만 돈다.
-  //   whatIf[`${version}:${incId}`] = {state: 'running'|'done'|'error', sims[A,B,C], t0, error}
+  // ── 「반영하면?」 미리 계산: 서버가 실행이 끝나면 정하지 않은 요청마다 계산한다(CAND-04). 끝날 때까지 10초마다 본다 ──
   const pendingIncs = useMemo(() => (scen?.incidents ?? []).filter((i) => {
     const s = ws.inbox[`inc:${scenarioIdRef.current}:${i.id}`]?.status
     return i.change && s !== 'applied' && s !== 'dismissed'
   }), [scen, wsRev]) // eslint-disable-line react-hooks/exhaustive-deps
-  const pendingKey = pendingIncs.map((i) => i.id).join(',') // 체크 같은 다른 기록 변경에는 미리 계산을 멈추지 않게
   const pendingRef = useRef(pendingIncs)
   pendingRef.current = pendingIncs
   const whatIfKey = useCallback((incId) => `${scenRef.current.version}:${incId}`, [])
-  const [wiTick, setWiTick] = useState(0) // 엔진이 바빠(429) 못 한 미리 계산을 1분 뒤 다시 돌리는 신호
   useEffect(() => {
-    if (!scen || calc.running || calc.pending || calc.version !== version || !all.length) return
-    const todo = pendingIncs.filter((i) => !whatIfRef.current[`${version}:${i.id}`])
-    if (!todo.length) return
+    if (!calc.runId || calc.running || calc.version !== version || !all.length || !pendingIncs.length) return
     const ctl = new AbortController()
-    const put = (key, patch) => setWhatIf((w) => ({ ...w, [key]: { ...w[key], ...patch } }))
-    ;(async () => {
-      for (const inc of todo) {
+    let timer
+    const poll = async () => {
+      try {
+        const items = await loadWhatIfs(calc.runId, ctl.signal)
         if (ctl.signal.aborted) return
-        const key = `${version}:${inc.id}`
-        put(key, { state: 'running', incId: inc.id, t0: Date.now() })
-        try {
-          const d = structuredClone(scen)
-          applyChange(d, inc, true)
-          const results = await engineRecalc(d, ctl.signal, presetsFor(d, all))
-          put(key, { state: 'done', sims: rankSims(results) })
-        } catch (e) {
-          if (e.name === 'AbortError') { setWhatIf((w) => { const n = { ...w }; delete n[key]; return n }); return }
-          if (/가득|429|Too Many/.test(e.message)) { // 엔진이 바쁨: 1분 뒤 다시
-            put(key, { state: 'queued' })
-            setTimeout(() => { setWhatIf((w) => { const n = { ...w }; delete n[key]; return n }); setWiTick((t) => t + 1) }, 60000)
-            return
-          }
-          put(key, { state: 'error', error: e.message })
-        }
-      }
-    })()
-    return () => ctl.abort()
-  }, [scen, version, calc.running, calc.pending, calc.version, all, pendingKey, wiTick]) // eslint-disable-line react-hooks/exhaustive-deps
+        setWhatIf((w) => ({ ...w, ...Object.fromEntries(items.map((x) => [`${version}:${x.incId}`, x])) }))
+        if (items.some((x) => x.state !== 'done' && x.state !== 'error')) timer = setTimeout(poll, 10000)
+      } catch (e) { if (e.name !== 'AbortError') timer = setTimeout(poll, 30000) }
+    }
+    poll()
+    return () => { ctl.abort(); clearTimeout(timer) }
+  }, [calc.runId, calc.running, calc.version, version, all.length, pendingIncs.length])
 
   const [tab, setTab] = useState('home')
+  const prevTabRef = useRef(tab)
+  useEffect(() => {
+    if (prevTabRef.current === 'input' && tab !== 'input') flushRef.current()
+    prevTabRef.current = tab
+  }, [tab])
   const [focusId, setFocusId] = useState('A')
   // 메일함에서 처음 펼칠 분류(왼쪽 메뉴의 「돌발 상황」을 누르면 'incident')
   const [mailFilter, setMailFilter] = useState('all')
@@ -301,9 +307,69 @@ export function AppProvider({ children }) {
     setTab(ws.roleId && g && !canUse(ws.roleId, g) ? ROLES[ws.roleId].home : next)
   }, [])
 
-  // 리스크 확인 체크(스케줄러). 키는 `${candId}:${riskKey}`.
-  const [checks, setChecks] = useState({})
-  const setCheck = useCallback((key, on) => setChecks((c) => ({ ...c, [key]: on })), [])
+  // 리스크 확인 체크(스케줄러). 키는 `${version}:${candId}:${riskId}`. 서버(RISK-02)에 남기고, 실패하면 되돌린다.
+  const setCheck = useCallback((key, on) => {
+    setChecks((c) => ({ ...c, [key]: on }))
+    const [, candId, ...rest] = key.split(':')
+    const runId = calcRef.current.runId
+    if (!runId) return
+    setRiskCheck(runId, candId, rest.join(':'), on).catch((e) => {
+      setChecks((c) => ({ ...c, [key]: !on }))
+      setCalc((c) => ({ ...c, error: `리스크 확인을 저장하지 못했습니다: ${e.message}` }))
+    })
+  }, [])
+
+  /** 확정 · 취소 뒤 탱크 재고 흐름만 서버 기준(확정 계획 · 실제 기록)으로 다시 받는다. 후보는 그대로 */
+  const refreshTanks = useCallback(async () => {
+    const s = scenRef.current.scen
+    if (!s?.server) return
+    const t = await loadTanks(s.server.planInputId).catch(() => null)
+    const cur = scenRef.current
+    if (t && cur.scen?.server?.planInputId === s.server.planInputId) replaceScen({ scen: { ...cur.scen, ...t }, version: cur.version })
+  }, [replaceScen])
+  // ── 확정 · 취소 (5단계) — 서버 DECISION-01에도 남기고, 서버 확정 일정을 화면 확정 기록으로 받는다 ──
+  useEffect(() => {
+    setPlanServerHooks({
+      onFix: async ({ plan, cand, scen: s, requestId, reason, recheck, alternativeSlot }) => {
+        if (!cand.server || !s?.server) return
+        try {
+          const res = await post(`/runs/${cand.server.runId}/decisions`, {
+            action: 'SELECT', candidateKey: cand.server.key, planInputVersion: s.server.version, reason, recheck: recheck || null,
+            alternativeSlot: alternativeSlot && alternativeSlot !== cand.server.key ? alternativeSlot : null,
+          }, { idempotencyKey: requestId })
+          plan.serverRunId = cand.server.runId
+          markPlanSaved(plan, res)
+          refreshTanks()
+        } catch (e) {
+          dropPlan(plan)
+          setCalc((c) => ({ ...c, error: `확정을 서버에 저장하지 못했습니다: ${e.message}` }))
+        }
+      },
+      onCancel: async (plan, reason) => {
+        const runId = plan.serverRunId ?? calcRef.current.runId
+        const s = scenRef.current.scen
+        if (!runId || !s?.server) return
+        try {
+          await post(`/runs/${runId}/decisions`, { action: 'CANCEL', planInputVersion: s.server.version, reason: reason || null }, { idempotencyKey: true })
+          refreshTanks()
+        } catch (e) {
+          plan.cancelled = false
+          setCalc((c) => ({ ...c, error: `확정 취소를 서버에 저장하지 못했습니다: ${e.message}` }))
+        }
+      },
+    })
+    return () => setPlanServerHooks(null)
+  }, [])
+  // 스케줄러 · 이용자로 로그인하면 서버의 적용 중인 확정을 받아 둔다(다른 브라우저에서 한 확정 · 새로고침 뒤에도 보임)
+  const roleNow = ws.roleId
+  useEffect(() => {
+    if (roleNow !== 'scheduler' && roleNow !== 'user') return
+    const ctl = new AbortController()
+    loadConfirmedSchedule(ctl.signal)
+      .then((sc) => { const p = toServerPlan(sc, { setBase: roleNow === 'user' }); if (p) adoptServerPlan(p) })
+      .catch(() => { /* 확정이 없거나 서버가 응답하지 않으면 화면 기록만 */ })
+    return () => ctl.abort()
+  }, [roleNow])
 
   const plan = activePlan()
   const current = useMemo(() => (plan
@@ -313,60 +379,60 @@ export function AppProvider({ children }) {
   const [reportDraft, setReportDraftRaw] = useState(EMPTY_DRAFT)
   const setReportDraft = useCallback((patch) => setReportDraftRaw((d) => ({ ...d, ...patch })), [])
 
-  // 받은 메일(조건 변경 요청)을 「반영」하면 그 change가 계획 조건에 들어간다(되돌리면 뺀다): ETA · 부두 사용 불가 · 고정 · 엔진 조절값
-  //   11-25 미리 계산(whatIf)이 끝나 있으면 다시 계산하지 않고 그 A · B · C로 바로 바꾼다. 바꿨으면 true
-  const applyIncident = useCallback((incId, on) => {
-    const v0 = scenRef.current.version
-    const pre = on ? whatIfRef.current[`${v0}:${incId}`] : null
-    const fresh = calcRef.current.version === v0 && !calcRef.current.running
-    editScen((d) => {
-      const inc = d.incidents.find((i) => i.id === incId)
-      if (inc) applyChange(d, inc, on)
-    })
-    if (pre?.state === 'done' && fresh) {
-      setCalc({ sims: pre.sims, version: scenRef.current.version, error: null, running: false, at: nowText().slice(0, 16) })
-      return true
-    }
-    return false
-  }, [editScen])
-
-  // ── 11-25 조건 변경 결정 (후보 비교) ─────────────────────────────────
-  //   mailDecision = {applied: [incId], dismissed: [incId], at, snap: {scen, version, calc, whatIf, statuses}} — 되돌리기용으로 결정 전 상태를 통째로 둔다
+  // ── 조건 변경 결정 (후보 비교) — 서버 INCIDENT-04 · 05 ─────────────────────
+  //   mailDecision = {scenarioId, serverId, applied: [incId], dismissed: [incId], at}
+  //   결정하면 서버가 반영할 조건을 새 버전에 넣고 그 버전으로 다시 계산을 접수한다(1건이고 미리 계산이 끝났으면 결과를 다시 써 바로 끝남).
   const [mailDecision, setMailDecision] = useState(null)
   const mailDecisionRef = useRef(null)
   mailDecisionRef.current = mailDecision
   const alertIdOf = (incId) => `inc:${scenarioIdRef.current}:${incId}`
-  const decideMails = useCallback((applyIds) => {
-    const { scen: s0, version: v0 } = scenRef.current
-    const c0 = calcRef.current
+  /** 서버가 바꾼 계획 입력 버전을 다시 읽고(화면 버전을 올림) 접수된 실행을 지켜본다 */
+  const reloadAfterServer = useCallback(async (runId) => {
+    const s = scenRef.current.scen
+    if (!s?.server) return
+    const id = scenarioIdRef.current
+    const pi = { id: s.server.planInputId, datasetId: s.server.datasetId, at: s.request.start, days: s.days }
+    const fresh = await loadServerScen(pi, { scenarioId: id, datasetLabel: s.bundle })
+    for (const inc of fresh.incidents) restoreAlertStatus(`inc:${id}:${inc.id}`, inc.status ? { status: inc.status, at: '', who: '' } : null)
+    const v = scenRef.current.version + 1
+    replaceScen({ scen: fresh, version: v })
+    savedRef.current = fresh
+    if (runId) await followRun(runId, v)
+  }, [replaceScen, followRun])
+  const decideMails = useCallback(async (applyIds) => {
+    const s = scenRef.current.scen
     const pend = pendingRef.current
-    if (!pend.length) return
-    const statuses = Object.fromEntries(pend.map((i) => [alertIdOf(i.id), ws.inbox[alertIdOf(i.id)] ?? null]))
-    const keep = Object.fromEntries(Object.entries(whatIfRef.current).filter(([k]) => k.startsWith(`${v0}:`)))
-    const pre = applyIds.length === 1 ? whatIfRef.current[`${v0}:${applyIds[0]}`] : null
-    const fresh = c0.version === v0 && !c0.running
-    if (applyIds.length) editScen((d) => { for (const i of d.incidents) if (applyIds.includes(i.id)) applyChange(d, i, true) })
-    for (const i of pend) setAlertStatus(alertIdOf(i.id), applyIds.includes(i.id) ? 'applied' : 'dismissed', `[${i.kind}] ${i.title}`)
-    setMailDecision({ scenarioId: scenarioIdRef.current, applied: applyIds, dismissed: pend.filter((i) => !applyIds.includes(i.id)).map((i) => i.id), at: nowText(), snap: { scen: s0, version: v0, calc: c0, whatIf: keep, statuses } })
-    logActivity('입력', '조건 변경 결정', `반영 ${applyIds.length}건 · 반영 안 함 ${pend.length - applyIds.length}건`)
-    if (!applyIds.length) { if (!fresh) recalc(); return } // 반영 없음: 조건이 이미 바뀌어 있었으면 그대로 다시 계산
-    if (pre?.state === 'done' && fresh) setCalc({ sims: pre.sims, version: scenRef.current.version, error: null, running: false, at: nowText().slice(0, 16) })
-    else recalc()
-  }, [editScen, recalc]) // eslint-disable-line react-hooks/exhaustive-deps
-  const undoMailDecision = useCallback(() => {
+    if (!pend.length || !s?.server) return
+    await flushRef.current()
+    try {
+      const res = await post('/incidents/decisions', {
+        planInputId: s.server.planInputId, baseVersion: scenRef.current.scen.server.version, runId: calcRef.current.runId,
+        pendingIds: pend.map((i) => i.serverId), applyIds: pend.filter((i) => applyIds.includes(i.id)).map((i) => i.serverId),
+      }, { idempotencyKey: true })
+      for (const i of pend) setAlertStatus(alertIdOf(i.id), applyIds.includes(i.id) ? 'applied' : 'dismissed', `[${i.kind}] ${i.title}`)
+      setMailDecision({ scenarioId: scenarioIdRef.current, serverId: res.id, applied: applyIds, dismissed: pend.filter((i) => !applyIds.includes(i.id)).map((i) => i.id), at: nowText() })
+      logActivity('입력', '조건 변경 결정', `반영 ${applyIds.length}건 · 반영 안 함 ${pend.length - applyIds.length}건`)
+      if (res.runId || res.version !== s.server.version) await reloadAfterServer(res.runId)
+    } catch (e) {
+      setCalc((c) => ({ ...c, error: `조건 변경 결정을 저장하지 못했습니다: ${e.message}` }))
+    }
+  }, [reloadAfterServer]) // eslint-disable-line react-hooks/exhaustive-deps
+  const undoMailDecision = useCallback(async () => {
     const md = mailDecisionRef.current
     if (!md) return
-    if (md.scenarioId !== scenarioIdRef.current) { setMailDecision(null); return } // 다른 기준 시각에서 한 결정은 되살리지 않는다
-    abortRef.current?.abort()
-    const v = scenRef.current.version + 1
-    replaceScen({ scen: md.snap.scen, version: v })
-    const c = md.snap.calc
-    setCalc({ ...c, running: false, version: c.version === md.snap.version ? v : c.version })
-    setWhatIf((w) => ({ ...w, ...Object.fromEntries(Object.values(md.snap.whatIf).map((e) => [`${v}:${e.incId}`, e])) }))
-    for (const [id, prev] of Object.entries(md.snap.statuses)) restoreAlertStatus(id, prev)
-    setMailDecision(null)
-    logActivity('입력', '조건 변경 결정 되돌림', `반영 ${md.applied.length}건 · 반영 안 함 ${md.dismissed.length}건 취소`)
-  }, [replaceScen])
+    if (md.scenarioId !== scenarioIdRef.current) { setMailDecision(null); return }
+    await flushRef.current()
+    try {
+      const res = await post(`/incidents/decisions/${md.serverId}/undo`, { baseVersion: scenRef.current.scen.server.version })
+      setMailDecision(null)
+      logActivity('입력', '조건 변경 결정 되돌림', `반영 ${md.applied.length}건 · 반영 안 함 ${md.dismissed.length}건 취소`)
+      await reloadAfterServer(res?.runId ?? null)
+    } catch (e) {
+      setCalc((c) => ({ ...c, error: `결정을 되돌리지 못했습니다: ${e.message}` }))
+    }
+  }, [reloadAfterServer])
+  // 예전 화면 안 반영(받은 메일 하나를 계획 조건에 넣기). 화면에서 쓰는 곳은 없고, 서버 결정(decideMails)이 대신한다
+  const applyIncident = useCallback((incId, on) => { editScen((d) => { const inc = d.incidents.find((i) => i.id === incId); if (inc) applyChange(d, inc, on) }); return false }, [editScen])
 
   // 사용법 투어. 스케줄러 업무 흐름을 따라가므로 스케줄러 계정에만 있다.
   const [tourIdx, setTourIdx] = useState(null)
@@ -397,23 +463,26 @@ export function AppProvider({ children }) {
     setTab(ROLES[account.roleId].home ?? 'home')
   }, [])
   const logout = useCallback(async () => {
+    await flushRef.current?.()
+    runCtlRef.current?.abort()
+    bootRef.current?.abort()
     await signOut()
     setAccount(null); setDrawer(null); setTourIdx(null)
     setAuth({ ready: true, notice: null })
   }, [])
-  // 시연 초기화: 확정 기록·리스크 확인·입력을 처음 값으로 되돌리고 운영 현황으로 돌아간다.
+  // 시연 초기화: 화면 기록 · 입력 상태를 처음으로 돌리고 같은 기준 시각을 서버에서 다시 연다.
+  //   12-02 서버 데이터(계획 입력 버전 · 실행 · 결정)는 추가만 하는 표라 화면에서 지울 수 없다(로컬은 D-MIN-infra local/reset.sh).
   const resetDemo = useCallback(() => {
-    // 11-26 진행 중인 계산(다시 계산 · 처음 계산 · 미리 계산)을 모두 버리고 엔진 작업도 취소, 후보도 비운 뒤 같은 기준 시각을 새로 연다
-    //   (안 버리면 초기화 전 조건으로 계산하던 결과가 초기화 뒤에 도착해 후보 자리를 채웠다)
-    abortRef.current?.abort()
-    bootCalcRef.current?.abort(); bootCalcRef.current = null
+    savedRef.current = null // 안 보낸 계획 조건 변경은 버리고 서버 계획 조건으로 다시 연다
+    runCtlRef.current?.abort()
     bootRef.current?.abort()
     setBoot(null)
-    setCalc({ sims: [], version: 0, error: null, running: false, at: null })
+    setCalc(EMPTY_CALC)
     resetWorkspace()
     resetContract() // 11-26 계약 문서 담당 화면(문서 등록 · 추출값 검토)도 처음으로
     resetDemurrage() // 11-27 체선료 청구 화면(고치기 · 저장 시나리오)도 처음으로
     setChecks({})
+    setRisks({})
     setMailDecision(null)
     setWhatIf({})
     setReportDraftRaw(EMPTY_DRAFT)
@@ -422,14 +491,12 @@ export function AppProvider({ children }) {
     setFocusId('A')
     setResetKey((k) => k + 1)
     setTab('home')
-    // 11-26 저장해 둔 엔진 · 리스크 계산 결과도 지워 후보를 처음부터 다시 계산한다 (하역 속도 전처리 결과는 계산 결과가 아니라 남긴다)
-    newRun()
-    cacheClear(['plan:', 'risk:']).then(() => { if (scenarioIdRef.current) open(scenarioIdRef.current) })
+    if (scenarioIdRef.current) open(scenarioIdRef.current).catch((e) => { if (e.name !== 'AbortError') setLoadError(e.message) })
   }, [open])
 
   const value = {
     wsRev, role, isScheduler, auth, login, logout, resetDemo, resetKey,
-    datasets, dataset, scenarioId, setScenarioId, scen, scenInput: scen, editScen, version, result, all, recalc,
+    datasets, dataset: null, scenarioId, setScenarioId, scen, scenInput: scen, editScen, version, result, all, recalc,
     tab, go, focusId, setFocusId,
     drawer, drawerSim, openVessel, closeDrawer,
     checks, setCheck, current, tour, reportDraft, setReportDraft, risks,

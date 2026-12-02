@@ -181,6 +181,30 @@ export function sendMail(mail) {
   return entry
 }
 
+// 12-02 확정 · 취소를 서버(DECISION-01)에도 남긴다. 앱 상태(state/app.jsx)가 등록하고, 서버가 거절하면 화면 기록을 되돌린다.
+let planHooks = {}
+export function setPlanServerHooks(hooks) { planHooks = hooks ?? {} }
+/** 서버가 확정을 거절했을 때 화면 기록에서 그 확정을 뺀다 */
+export function dropPlan(plan) {
+  const i = ws.plans.indexOf(plan)
+  if (i >= 0) ws.plans.splice(i, 1)
+  emit()
+}
+/** 서버가 준 확정 번호 · id를 화면 기록에 붙인다 */
+export function markPlanSaved(plan, decision) {
+  plan.no = decision.planNo ?? plan.no
+  plan.serverDecisionId = decision.id
+  emit()
+}
+/** 서버 확정 일정(SCHEDULE-01)으로 만든 확정을 화면 기록에 둔다(다른 브라우저 · 새로고침 뒤에도 이용자 · 스케줄러가 같은 확정을 봄) */
+export function adoptServerPlan(plan) {
+  const same = ws.plans.find((p) => p.serverDecisionId === plan.serverDecisionId)
+  if (same) return same
+  ws.plans.push(plan)
+  emit()
+  return plan
+}
+
 /** 지금 적용 중인 확정 계획(마지막 확정, 취소 안 됨). */
 export const activePlan = () => {
   const p = ws.plans.at(-1)
@@ -221,6 +245,7 @@ export function fixPlan({ cand, scen, version, reason, uncheckedRisks, requestId
   ws.plans.push(plan)
   addLog('확정', '계획 확정', `접안 계획 v${plan.no} · ${cand.label}`, reason)
   emit()
+  planHooks.onFix?.({ plan, cand, scen, requestId, reason, recheck, alternativeSlot })
   return plan
 }
 
@@ -264,4 +289,5 @@ export function cancelPlan(reason) {
   p.cancelled = true
   addLog('확정', '확정 취소', `접안 계획 v${p.no} · ${p.label}`, reason)
   emit()
+  planHooks.onCancel?.(p, reason)
 }
