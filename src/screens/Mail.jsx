@@ -3,11 +3,14 @@
 //  - 템플릿의 태그는 편집기에서 이름표(칩)로만 보인다({{ }}는 내부 저장 형식).
 //  - 부서마다 템플릿, 미리보기, 첨부가 다르다. 보고서는 체선료 지불 부서에만 붙는다.
 //  - 값은 확정 스냅숏에서 읽는다. 시연판은 실제로 발송하지 않고 메일함의 「보낸메일함」에 저장한다.
+//  - 12-02 확정이 있으면 받는 곳(MAIL-03) · 미리보기(MAIL-01)는 서버가 채운다. 고치는 동안에는 잠깐 멈췄을 때 다시 받고, 받기 전에는 화면 값으로 보인다.
+//    보내기는 템플릿(태그 포함)을 서버에 보내 서버가 채워 기록한다(MAIL-04). 확정 전 예시는 화면이 만든다(서버에 없음).
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Button, HTMLSelect, Icon } from '@blueprintjs/core'
 import { useApp } from '../state/app.jsx'
 import { activePlan, logActivity, sendMail, useWorkspace, ws } from '../lib/workspace.js'
 import { samplePlan } from '../lib/mailSample.js'
+import { loadMailGroups, previewMail } from '../lib/serverPlan.js'
 import { DEPTS, GROUPS, ONCE_TAGS, TAGS, TEMPLATES, attachmentsFor, groupsFor, makeFill } from '../lib/mailGroups.js'
 import MailBody, { plainBody } from './MailBody.jsx'
 import { Screen } from '../ui/kit.jsx'
@@ -79,21 +82,50 @@ export default function Mail() {
   const locked = !plan
   const sample = useMemo(() => (plan ? null : samplePlan({ no: ws.plans.length + 1, nightPilot: scen?.nightPilot ?? null })), [plan, scen?.nightPilot])
   const shown = plan ?? sample // 미리보기에 쓰는 계획 (확정 계획 또는 예시)
-  const groups = useMemo(() => (shown ? groupsFor(shown) : GROUPS), [shown])
+  const decisionId = plan?.serverDecisionId ?? null
+  const [serverGroups, setServerGroups] = useState(null)
+  useEffect(() => {
+    setServerGroups(null)
+    if (!decisionId) return
+    const ctl = new AbortController()
+    loadMailGroups(decisionId, ctl.signal).then(setServerGroups).catch(() => {})
+    return () => ctl.abort()
+  }, [decisionId])
+  const groups = useMemo(() => (serverGroups?.length ? serverGroups : shown ? groupsFor(shown) : GROUPS), [serverGroups, shown])
   const fill = useMemo(() => (shown ? makeFill({ plan: shown }) : () => ''), [shown])
+  const [previews, setPreviews] = useState({}) // `${받는 곳}|${제목}|${본문}` → 서버 미리보기
 
   const group = groups.find((g) => g.id === groupId) ?? groups[0]
   const draft = drafts[group.id] ?? defaultDraft(group)
   const setDraft = (patch) => setDrafts((d) => ({ ...d, [group.id]: { ...(d[group.id] ?? defaultDraft(group)), ...patch } }))
-  const outOf = (g) => { const d = drafts[g.id] ?? defaultDraft(g); return { subject: fill(d.subject, g), body: fill(d.body, g), attachments: attachmentsFor(g, shown) } }
+  const previewKey = (g, d) => `${decisionId}|${g.id}|${d.subject}|${d.body}`
+  const outOf = (g) => {
+    const d = drafts[g.id] ?? defaultDraft(g)
+    return previews[previewKey(g, d)] ?? { subject: fill(d.subject, g), body: fill(d.body, g), attachments: attachmentsFor(g, shown) }
+  }
   const out = shown ? outOf(group) : null
+  useEffect(() => {
+    if (!decisionId || !group) return
+    const key = previewKey(group, draft)
+    if (previews[key]) return
+    const ctl = new AbortController()
+    const timer = setTimeout(() => {
+      previewMail(decisionId, group.id, draft.subject, draft.body, ctl.signal)
+        .then((p) => setPreviews((x) => ({ ...x, [key]: p })))
+        .catch(() => { /* 한 번만 쓰는 태그를 두 번 넣은 경우 등: 화면 값으로 보인다 */ })
+    }, 400)
+    return () => { clearTimeout(timer); ctl.abort() }
+  }, [decisionId, group?.id, draft.subject, draft.body]) // eslint-disable-line react-hooks/exhaustive-deps
   const sentOf = (g) => (locked ? null : ws.sent.filter((s) => s.kind === 'notice' && s.planNo === plan.no && s.groupId === g.id).at(-1))
   const sentCount = groups.filter((g) => sentOf(g)).length
   const editorKey = `${group.id}:${draft.tpl}:${resetNo}`
 
   const chooseTpl = (id) => { setDraft({ tpl: id, subject: TEMPLATES[id].subject, body: TEMPLATES[id].body }); setResetNo((n) => n + 1) }
   const resetDraft = () => { setDrafts((d) => { const n = { ...d }; delete n[group.id]; return n }); setResetNo((n) => n + 1) }
-  const send = (g) => { const o = outOf(g); sendMail({ kind: 'notice', planNo: plan.no, groupId: g.id, toName: g.name, to: g.to, subject: o.subject, body: o.body, attachments: o.attachments.map(({ kind, name }) => ({ kind, name })) }) }
+  const send = (g) => {
+    const o = outOf(g), d = drafts[g.id] ?? defaultDraft(g)
+    sendMail({ kind: 'notice', planNo: plan.no, groupId: g.id, toName: g.name, to: g.to, subject: o.subject, body: o.body, draftSubject: d.subject, draftBody: d.body, attachments: o.attachments.map(({ kind, name }) => ({ kind, name })) })
+  }
   // 11-25 보내기 전에 꼭 묻는다: 예를 눌러야 보낸다
   const confirmSend = () => {
     for (const g of asking) send(g)

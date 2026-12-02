@@ -459,8 +459,24 @@ export async function loadAlerts(signal) {
 }
 export const setAlertRead = (serverId) => put(`/alerts/${serverId}/status`, { status: 'READ' })
 
+/** 확정의 받는 곳(MAIL-03) → 화면 받는 곳(mailGroups.GROUPS 모양). 생산계획팀은 확정안에 그 탱크 묶음 배가 있을 때만(서버 ADR 0013) */
+export async function loadMailGroups(decisionId, signal) {
+  const res = await get('/mail-groups', { query: { decisionId }, signal })
+  return (res.items ?? []).map((g) => ({
+    id: g.id, dept: g.dept, pier: g.pierCode ?? null, tank: g.tankGroup ?? undefined, side: g.tankGroup ?? undefined, name: g.name,
+    to: (g.to ?? []).join(', '), tpl: String(g.template ?? g.dept).toLowerCase(), attach: (g.attachments ?? []).map((k) => ATTACH[k] ?? k),
+    lastSent: g.lastSent ?? null,
+  }))
+}
+/** 통보 메일 미리보기(MAIL-01): 화면이 고친 제목 · 본문(태그 포함)을 서버가 확정 값으로 채운다. 그림 · 표 자리는 [[간트:P5]] 표시 그대로 */
+export async function previewMail(decisionId, groupId, subject, body, signal) {
+  const res = await post('/mails/preview', { decisionId, groupId, subject, body }, { signal })
+  return { subject: res.subject, body: res.body, attachments: (res.attachments ?? []).map((x) => ({ kind: ATTACH[x.kind] ?? x.kind, name: x.name })) }
+}
+
 /** 화면이 보낸 메일 한 통을 서버에도 기록한다(MAIL-04). 통보 메일은 적용 중인 확정에 묶고, 받는 곳 부두를 맡은 이용자의 받은메일함에 들어간다 */
-export const recordMail = ({ kind, decisionId, groupId, subject, body }, requestKey) => post('/mails', {
+//   draftSubject · draftBody(태그가 든 템플릿)가 있으면 그것을 보내 서버가 확정 값으로 채운다(미리보기와 같은 결과).
+export const recordMail = ({ kind, decisionId, groupId, subject, body, draftSubject, draftBody }, requestKey) => post('/mails', {
   kind: kind === 'notice' ? 'NOTICE' : 'MANUAL', decisionId: kind === 'notice' ? decisionId : null,
-  items: [{ groupId, subject: subject.slice(0, 200), body: body.slice(0, 5000) }],
+  items: [{ groupId, subject: (draftSubject ?? subject).slice(0, 200), body: (draftBody ?? body).slice(0, 5000) }],
 }, { idempotencyKey: requestKey })
