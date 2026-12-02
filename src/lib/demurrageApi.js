@@ -1,4 +1,4 @@
-// 체선료 청구 검토 가짜 API 층. 화면은 이 파일의 함수만 부른다. 서버가 생기면 이 파일만 fetch로 갈아 끼운다(docs/demurrage-review-api.md).
+// 체선료 청구 검토 가짜 API 층. 화면은 이 파일의 함수만 부른다. 서버가 생기면 이 파일만 fetch로 갈아 끼운다(D-MIN-server docs/onboarding/domains-claim-contract.md · docs/integration/claim-wrapper-api.md).
 // 가짜 서버가 들고 있는 것: 원래 추출(목업 JSON), 청구마다 고치기 목록 전체, 저장한 시나리오(이름 + choices). 계산 결과는 들고 있지 않고 부를 때마다 다시 만든다.
 // 목업 데이터는 D-MIN-claim 실제 출력(tools/demurrage-mock/from_claim.py). 목업 rerun은 줄 값 · 점검 · 볼 것만 바뀌고 대조 · 의견서(reconcile · opinion)는 고정이다.
 // 시나리오는 실제 scenario()를 조합마다 미리 계산해 둔 값(run.scenarios)을 찾아 쓴다.

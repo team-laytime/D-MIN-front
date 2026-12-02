@@ -141,15 +141,28 @@ export const historyOf = (scenarioId, key) => ws.history[`${scenarioId}:${key}`]
 export const notesOf = (scenarioId, vid) => ws.notes[`${scenarioId}:${vid}`] ?? []
 export function addNote(scenarioId, vid, vesselName, text) {
   const r = role()
-  const note = { id: nextId(), ts: Date.now(), at: nowText(), who: r.name, text }
+  const note = { id: `local-${nextId()}`, ts: Date.now(), at: nowText(), who: r.name, text }
   ;(ws.notes[`${scenarioId}:${vid}`] ??= []).push(note)
   addLog('메모', '메모 추가', vesselName, text.length > 60 ? `${text.slice(0, 60)}…` : text)
   emit()
+  planHooks.onAddNote?.(scenarioId, vid, text)
 }
 export function removeNote(scenarioId, vid, vesselName, id) {
   const key = `${scenarioId}:${vid}`
   ws.notes[key] = (ws.notes[key] ?? []).filter((n) => n.id !== id)
   addLog('메모', '메모 삭제', vesselName)
+  emit()
+  planHooks.onRemoveNote?.(scenarioId, vid, id)
+}
+/** 12-02 서버 메모(NOTE-01)로 그 배의 메모를 바꾼다 */
+export function setServerNotes(scenarioId, vid, notes) {
+  ws.notes[`${scenarioId}:${vid}`] = notes
+  emit()
+}
+/** 12-02 서버 변경 이력(INPUT-08)으로 이 기준 시각의 변경 이력을 바꾼다. entries: {key, …recordChange 모양} */
+export function setServerHistory(scenarioId, entries) {
+  for (const k of Object.keys(ws.history)) if (k.startsWith(`${scenarioId}:`)) delete ws.history[k]
+  for (const { key, ...h } of entries) (ws.history[`${scenarioId}:${key}`] ??= []).push(h)
   emit()
 }
 
@@ -171,6 +184,7 @@ export function markRead(id) {
   if (ws.inbox[id]) return
   ws.inbox[id] = { status: 'read', at: nowText(), who: role()?.name }
   emit()
+  planHooks.onAlertRead?.(id)
 }
 /** 메일 보내기(시연판은 실제 발송 없이 보낸메일함에 저장). */
 export function sendMail(mail) {
@@ -178,7 +192,32 @@ export function sendMail(mail) {
   ws.sent.push(entry)
   addLog('메일', mail.kind === 'notice' ? '통보 메일 보냄' : '메일 보냄', mail.subject, `${mail.toName} <${mail.to}>${mail.attachments?.length ? ` · 첨부 ${mail.attachments.map((a) => a.name).join(', ')}` : ''}`)
   emit()
+  planHooks.onSendMail?.(entry)
   return entry
+}
+
+// 12-02 확정 · 취소를 서버(DECISION-01)에도 남긴다. 앱 상태(state/app.jsx)가 등록하고, 서버가 거절하면 화면 기록을 되돌린다.
+let planHooks = {}
+export function setPlanServerHooks(hooks) { planHooks = hooks ?? {} }
+/** 서버가 확정을 거절했을 때 화면 기록에서 그 확정을 뺀다 */
+export function dropPlan(plan) {
+  const i = ws.plans.indexOf(plan)
+  if (i >= 0) ws.plans.splice(i, 1)
+  emit()
+}
+/** 서버가 준 확정 번호 · id를 화면 기록에 붙인다 */
+export function markPlanSaved(plan, decision) {
+  plan.no = decision.planNo ?? plan.no
+  plan.serverDecisionId = decision.id
+  emit()
+}
+/** 서버 확정 일정(SCHEDULE-01)으로 만든 확정을 화면 기록에 둔다(다른 브라우저 · 새로고침 뒤에도 이용자 · 스케줄러가 같은 확정을 봄) */
+export function adoptServerPlan(plan) {
+  const same = ws.plans.find((p) => p.serverDecisionId === plan.serverDecisionId)
+  if (same) return same
+  ws.plans.push(plan)
+  emit()
+  return plan
 }
 
 /** 지금 적용 중인 확정 계획(마지막 확정, 취소 안 됨). */
@@ -221,6 +260,7 @@ export function fixPlan({ cand, scen, version, reason, uncheckedRisks, requestId
   ws.plans.push(plan)
   addLog('확정', '계획 확정', `접안 계획 v${plan.no} · ${cand.label}`, reason)
   emit()
+  planHooks.onFix?.({ plan, cand, scen, requestId, reason, recheck, alternativeSlot })
   return plan
 }
 
@@ -264,4 +304,5 @@ export function cancelPlan(reason) {
   p.cancelled = true
   addLog('확정', '확정 취소', `접안 계획 v${p.no} · ${p.label}`, reason)
   emit()
+  planHooks.onCancel?.(p, reason)
 }

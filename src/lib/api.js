@@ -96,15 +96,8 @@ export async function listAll(path, { query, limit = 100, max = 2000, signal } =
 export function errorText(e, labels = {}) {
   if (!(e instanceof ApiError)) return e?.message ?? String(e)
   if (e.errors.length) {
-    return e.errors.map((x) => `${labels[x.field] ?? x.field}: ${FIELD_MESSAGES[x.message] ?? x.message}`).join(' · ')
+    // 문구는 서버가 한국어로 준다(D-MIN-server ADR 0037)
+    return e.errors.map((x) => `${labels[x.field] ?? x.field}: ${x.message}`).join(' · ')
   }
   return e.message
-}
-
-// 서버 입력 검증(Bean Validation) 기본 문구는 영어다. 자주 나오는 것만 바꾼다.
-const FIELD_MESSAGES = {
-  'must not be blank': '비어 있습니다',
-  'must not be null': '비어 있습니다',
-  'must be a well-formed email address': '메일 주소 형식이 아닙니다',
-  'size must be between 8 and 64': '8~64자여야 합니다',
 }

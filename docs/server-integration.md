@@ -1,11 +1,12 @@
 # 서버 통합 체크리스트 (front · server · dataset · optimization · infra)
 
-화면이 지금은 `public/data/*.json`을 읽고 엔진 · 전처리 · 리스크를 브라우저에서 직접 부르며, 계정 · 체선료 · 계약은 목업이다.
-이것을 **D-MIN-server API 하나로 바꾸는 작업**의 단계와 진행 상황을 이 문서 한 곳에서 본다. 단계를 끝내거나 막히면 이 문서를 고친다.
+화면이 `public/data/*.json`을 읽고 엔진 · 전처리 · 리스크를 브라우저에서 직접 부르던 것을 **D-MIN-server API 하나로 바꾸는 작업**의 단계와 진행 상황을 이 문서 한 곳에서 본다. 단계를 끝내거나 막히면 이 문서를 고친다.
+이 저장소의 서버 연동 문서는 이것 하나다(옛 화면 가이드 · 백엔드 가이드 · 체선료 API 문서는 서버 문서로 대체해 지움).
 
 - 시작: 2026-12-02. 서버로 옮기기 전 화면은 태그 `pre-server-integration`.
 - 서버 규칙 · API는 D-MIN-server `README.md` · `docs/adr/` · `docs/onboarding/`과 노션 「Spring 서버 API 명세」가 기준이다.
 - 관련 이슈: 이 저장소 #14(화면이 엔진을 직접 부르는 구조를 `/api` 경유로).
+- 담당: 1~5 · 8단계 front · server 통합팀(끝남), 6단계 **에이전트 팀**, 7단계 청구 · 계약 팀 · 서버, 9단계 배포 · 클라우드 DB **인프라 팀**.
 
 ## 원칙
 
@@ -52,83 +53,111 @@ cd D-MIN-front && npm run dev                                     # http://local
 - [ ] 03-03 · 10-03 시연 날짜의 B 선택(강풍 · 탱크)이 화면 기록과 같은지 — 4단계에서 화면으로 확인
 - [ ] 시연 요청 3건의 단독 반영 미리 계산이 끝까지 도는지 — 4단계에서 확인
 
-### 2단계. 서버 호출 공통 · 로그인 — 코드 끝남, PR 전
+### 2단계. 서버 호출 공통 · 로그인 — 끝남(D-MIN-front#18)
 - [x] `src/lib/api.js`: 공통 호출(쿠키 · XSRF · 요청 키 · ProblemDetail · 401 → 로그인 화면 · `listAll`)
 - [x] `src/lib/auth.js`: 로그인 · 로그아웃 · `GET /api/auth/me`(새로고침해도 로그인 유지) · 계정 신청. 서버 역할 → 화면 역할(SCHEDULER → scheduler · VIEWER → user · PAYER → payer · CONTRACT → contract · ADMIN → 관리자 화면)
 - [x] 화면에 보이는 이름 · 직함 · 팀 · 담당 부두를 서버 계정 값으로
 - [x] 목업 계정(아이디 = 역할, 비밀번호 1234)과 로그인 없이 열리던 `?view=admin` 삭제
 - [x] 빌드 · 단위 테스트 53개 통과
-- [ ] 브라우저에서 역할마다 로그인해 첫 화면 · 메뉴 확인(스케줄러 · 이용자 · 관리자, 지불 · 계약은 권한 변경 뒤)
+- [x] 브라우저에서 역할마다 로그인해 첫 화면 · 메뉴 확인(스케줄러 · 이용자 · 관리자, 지불 · 계약은 권한 변경 뒤) — 12-02 확인
 - [x] PR(D-MIN-front#18)
 
-### 3단계. 기준 시각 · 계획 조건 · 운영 현황
-서버: INPUT-01 · 02 · 03 · 06 · 07 · 08 · 09 · 12 · 13 · 14, OPS-01, BERTH-01
-- [ ] 상단 기준 시각 고르기: `GET /api/datasets` · `/datasets/{id}/snapshots` → `POST /plan-inputs/from-snapshot` → `PUT /plan-inputs/current`
-- [ ] 계획 조건 보기: `GET /plan-inputs/{id}/payload` · `/operating-conditions` · `/presets`
-- [ ] 계획 조건 고치기: `PATCH /plan-inputs/{id}`(ETA · 사용 불가 구간 · 고정 · 조절값, `baseVersion`, 409 STALE 처리) · `PUT /requirements`
-- [ ] 변경 이력: `GET /plan-inputs/{id}/history`
-- [ ] 운영 현황 지도 · 재생: `GET /ops/snapshot`
-- [ ] 선석 이름 · 부두 묶음 · 하역팀 · 좌표를 `GET /berths`에서(그 뒤 `dataset.js` 부두 규칙 · `seaRoutes.js` `BERTH_GEO` · `teams.js` 삭제)
-- [ ] 지울 것: `public/data/*.json` 읽기, `tools/real-data/build_dataset.py` · `build_vessel_ref.py`
+### 3단계. 기준 시각 · 계획 조건 · 운영 현황 — 끝남(D-MIN-front#20)
+서버: INPUT-01 · 02 · 03 · 06 · 07 · 12 · 13 · 14, BERTH-01. 변환 층: `src/lib/serverPlan.js`
+- [x] 상단 기준 시각 고르기: `GET /datasets` · `/datasets/{id}/snapshots`를 예전 `index.json` 모양(바로가기 · 기간 · 선석 겹침)으로. 고른 시각의 계획 입력이 있으면 다시 쓰고(같은 데이터 · 시각 · 기간 중 최근), 없으면 `POST /plan-inputs/from-snapshot`, 그리고 `PUT /plan-inputs/current`
+- [x] 계획 조건(scen): `GET /plan-inputs/{id}/payload` · `/operating-conditions` · `/berths` · `/incidents` · `/requirements`를 예전 `buildScen`과 같은 칸 이름으로. 11-09 09:00에서 예전 데이터 파일로 만든 것과 칸마다 비교: 배 83척 · 선석 24 · 탱크 시작 재고 7묶음 · 기준 시각에 접안 중 5척 · 기존 계획 83척 · 야간 도선 기준이 같음(다른 것은 아래 「막힌 것」의 Laycan 구분 하나)
+- [x] 계획 조건 고치기: 화면에서만 바꿔 두고, **계획 조건 화면을 떠날 때 · 다시 계산 · 조건 변경 결정 · 되돌리기 · 다른 기준 시각 · 로그아웃** 때 마지막으로 저장한 상태와의 차이(ETA · 사용 불가 구간 · 고정 · 조절값)를 `PATCH /plan-inputs/{id}` 한 번으로 보냄(`baseVersion`, 한 번 = 새 버전). 서버는 보낼 때마다 계획 조건 전체 사본(약 1.2MB, 지울 수 없음)을 쌓으므로 칸마다 보내지 않는다. 같은 칸을 여러 번 고쳐도 변경 하나, 고쳤다가 되돌리면 보내지 않음. 서버가 거절하면 마지막 저장 상태로 되돌리고 오류 문구. 요청 메일로 생긴 구간 · 고정은 결정 · 되돌리기로만 바뀜. 계획 조건 화면에서 고친 뒤 브라우저 탭을 바로 닫으면 그 변경은 보내지 않음
+- [x] 탱크 재고 흐름 · 야간 도선 · 풍속 · 기준 시각에 접안 중인 배는 서버 값(확정 뒤에는 서버가 확정 계획 기준으로 바꿔 줌)
+- [x] 데이터는 스케줄러로 로그인한 뒤에만 읽음(서버 계획 API는 스케줄러 전용)
+- [x] 지운 것: `public/data/*.json` 읽기, 하역 속도 직접 계산(`/prep`), `buildScen` · `tankFlows`, `dataset.js`는 이름 · 분류 도우미만
+- [x] 변경 이력(선박 카드 · 메일함): 서버 `GET /plan-inputs/{id}/history`로 채움(열 때 · 저장한 뒤 · 결정 뒤). 다른 스케줄러가 고친 것도 보임(D-MIN-front#21)
+- [ ] 운영 현황은 계획 조건(scen)으로 그림 — 서버 `GET /ops/snapshot`(확정안 기준)으로 바꿀지 결정
+- [ ] 선석 이름 · 좌표는 서버 값으로 받지만 `seaRoutes.js`(바다 경로) · `teams.js`(가상 하역팀)는 남음
+- [x] `tools/real-data/build_dataset.py` · `build_vessel_ref.py` 삭제
 
-### 4단계. 후보 계산 · 비교 · 리스크 · 확정 (이슈 #14)
-서버: RUN-01~05, CAND-01~04, RISK-01 · 02, DECISION-01, AGENT-01
-- [ ] 「다시 계산」: `POST /api/runs`(`Idempotency-Key`) → `GET /runs/{id}/events` SSE(`addEventListener('run')`, 끝나면 `close()`) · 취소 `POST /runs/{id}/cancel`
-- [ ] 후보 비교 표 · 탱크 · 선박 근거: `GET /runs/{id}/candidates` · `/candidates/{A|B|C}/tanks` · `/vessels/{id}/evidence`
-- [ ] 리스크 · 확인 체크: `GET /runs/{id}/risks`, `PUT · DELETE .../risks/{riskId}/check`
-- [ ] 단독 반영 미리 계산: `GET /runs/{id}/what-ifs`(서버가 자동으로 줄 세움)
-- [ ] 확정 · 취소: `POST /runs/{id}/decisions`(판단 근거 · 참고 사례)
-- [ ] 보고서 요약: `GET /runs/{id}/agent-report`(에이전트 꺼짐이면 규칙 보고서)
-- [ ] 화면이 계산하던 값과 서버 응답을 칸마다 대조 → 서버에 없는 값은 서버 이슈로
-- [ ] 지울 것: `dataset.js`의 `/engine` · `/prep` · `/risk` 직접 호출(13곳) · `Compare.jsx` · `state/app.jsx`의 직접 호출, `cache.js`(IndexedDB), `presets.js`의 B 고르기, `risk.js` 문구 규칙. 테스트 목(`precedentDiagnostics.test.js`) 함께
+### 4단계. 후보 계산 · 비교 · 리스크 · 확정 (이슈 #14) — 끝남(D-MIN-front#20)
+서버: RUN-01 · 02 · 03 · 05, CAND-01 · 02 · 04, RISK-01 · 02
+- [x] 처음 열 때 · 「다시 계산」: `POST /api/runs` → `GET /runs/{id}/events` SSE(`run` 이벤트, 실행과 보고서가 끝나면 닫음, 끊기면 GET으로 다시) → `/candidates` · `/candidates/{A|B|C}/tanks` · `/risks`를 예전 `rankSims` · `fetchRisks` 모양으로. 진행 표시는 실행 단계(RATES · A · B/C)에서
+- [x] 같은 입력 버전은 서버의 최근 실행(`GET /runs/latest`, D-MIN-server#159)을 이어 받고, 없으면 접수(같은 조건이면 서버가 결과를 다시 써 몇 초)
+- [x] B(상황형)는 서버가 고름, A 동점 규칙도 서버(`sameAsA`)
+- [x] 리스크 확인 체크: `PUT · DELETE …/risks/{id}/check`, 처음 열 때 서버 확인 표시를 받음
+- [x] 단독 반영 미리 계산: 서버가 실행 뒤 자동으로 줄 세움, 화면은 `GET /runs/{id}/what-ifs`를 끝날 때까지 10초마다
+- [x] 로컬 서버에서 실제 front 함수로 확인: 실행 접수 → SSE → 후보 A $200,972.95 · B $225,957.46 · C $214,194.48 · 리스크 3후보 · 미리 계산 3건
+- [x] 지운 것: 엔진 · 전처리 · 리스크 직접 호출과 작업 조회 · 취소, `cache.js` IndexedDB(지문 `hashText`만 남김), `presets.js` B 고르기, vite `/engine` · `/prep` · `/risk` 프록시, `precedentDiagnostics.test.js`의 옛 계산 흐름 시험 2개
+- [x] 브라우저에서 클릭 확인(후보 비교 표 · 배치 그림 · 리스크 그림 · 선박 카드) — 12-02 확인
+- [ ] 에이전트 보고서(AGENT-01) 화면 연결 → 6단계(에이전트 팀). 지금 화면 보고서는 예전대로 화면 규칙
+- [ ] 03-03 · 10-03 B 선택이 화면 기록(강풍 · 탱크)과 같은지
 
-### 5단계. 조건 변경 요청 · 메일함 · 통보 메일 · 확정 일정 · 메모
-서버: INCIDENT-01 · 02 · 04 · 05, ALERT-01 · 02, MAIL-01~06, REPORT-01, SCHEDULE-01, OPS-02, NOTE-01
-- [ ] 조건 변경 요청 목록 · 한꺼번에 결정 · 되돌리기(시연 요청 메일 3건은 서버가 만든다)
-- [ ] 메일함 · 읽음
-- [ ] 확정 통보 메일: 받는 곳 · 템플릿 · 미리보기 · 기록 · 첨부(json을 받아 화면이 파일을 그림) · 보고서
-- [ ] 확정 일정(이용자): 담당 부두를 서버 `myPierCodes`에서(지금 `Schedule.jsx`는 '3' 고정) · 모니터링
-- [ ] 선박 메모(나만 보기 · 멘션)
-- [ ] 지울 것: `workspace.js`의 확정 이력 · 메일 · 메모 · 받은 메일 상태 저장, `incidents.js` 시연 메일 만들기, `mailGroups.js`
+### 5단계. 확정 · 조건 변경 요청 · 확정 일정 · 메일함 · 통보 메일 · 메모 — 거의 끝남(D-MIN-front#20 · #21)
+서버: DECISION-01, INCIDENT-01 · 04 · 05, SCHEDULE-01 · ALERT · MAIL · NOTE
+- [x] 확정 · 취소: 화면 기록은 그대로 두고 서버 `POST /runs/{id}/decisions`(SELECT · CANCEL)에도 남김. 서버 확정 번호를 씀, 서버가 거절하면 화면 기록을 되돌리고 오류 문구. 확정 뒤 탱크 재고 흐름만 서버에서 다시 받음
+- [x] 적용 중인 확정: 로그인하면 `GET /schedule/confirmed`를 화면 확정 기록으로 받아 둠 → 다른 브라우저 · 새로고침 뒤에도, 이용자(VIEWER)도 같은 확정을 봄
+- [x] 확정 일정(이용자): 담당 부두를 서버 계정 `pierCodes`로(전에는 '3' 고정)
+- [x] 조건 변경 요청: 서버가 만든 시연 요청 3건을 받음, 한꺼번에 결정 `POST /incidents/decisions`(반영 → 새 버전 + 다시 계산, 미리 계산 결과를 다시 써 약 4초) · 되돌리기 `POST /incidents/decisions/{id}/undo`. 결정 뒤 계획 조건 · 요청 상태를 다시 읽음
+- [x] 로컬 서버 확인: 확정 일정 83척 → 화면 확정 v1, 결정(안전재고 상한 75% 반영 · 나머지 반영 안 함) → 다시 계산 → 되돌리기 → 조건 · 요청 상태 원래대로
+- [x] 메일함: 서버 받은메일함(`GET /alerts`, 30초마다)을 화면 메일 목록에 넣음 — 다른 스케줄러의 확정 · 취소, 이용자가 받는 통보 메일(첨부는 확정 기록으로 그림), 멘션. 변경 이력 · 조건 변경 요청 · 화면 확정과 겹치는 것은 뺌. 읽음은 `PUT /alerts/{id}/status`
+- [x] 확정 통보 메일 · 메일 쓰기: 화면이 만든 메일을 보낸메일함에 두고 서버 `POST /mails`(NOTICE · MANUAL)에도 기록 → 그 부두를 맡은 이용자의 받은메일함에 들어감
+- [x] 선박 메모: 선박 카드를 열면 서버 메모(`GET …/notes`), 쓰기 · 지우기 서버로. @표시는 태그로 남김(모두에게 보임)
+- [x] 로컬 서버 확인: 5부두 이용자 가입 · 승인 → 스케줄러 변경 이력 · 메모 쓰기 · 지우기 → 5부두 통보 메일 기록 → 이용자 받은메일함에 첨부와 함께 → 화면 메일 목록(확정 v1에 이어짐) → 읽음
+- [x] 통보 메일 내용도 서버로: 받는 곳 `GET /mail-groups?decisionId=`(생산계획팀은 확정안에 그 탱크 묶음 배가 있을 때만, 서버 ADR 0013), 미리보기 `POST /mails/preview`(고친 제목 · 본문의 태그를 서버가 채움, 잠깐 멈췄을 때 다시 받음), 보내기는 템플릿을 보내 서버가 채워 기록. 바꾸기 전 비교: 템플릿 4개 같음, 받는 곳 12곳 중 11곳 메일이 글자까지 같음(입출항은 서버가 야간 도선 제한 대상을 더 정확히 넣음)
+- [ ] 확정 전 예시 미리보기는 아직 화면 예시(`mailSample.js`) — 서버에 없음(서버 T-18)
+- [ ] 메모 공개 범위(나만 · 스케줄러만 · 모두) · 사람 멘션(사용자 id) — 화면에 고르는 칸이 없어 모두 공개 · 태그로만 남김
+- [ ] 확정 화면의 참고 사례(precedentRef)는 서버로 보내지 않음(6단계, 에이전트 팀이 서버 사례 검색으로 바꾼 뒤)
+- [ ] 화면 확정 기록(`ws.plans`)을 서버 확정 이력(`GET /decisions`)으로 완전히 바꾸기
 
-### 6단계. 유사 사례
-서버: PRECEDENT-01, DECISION-04
+### 6단계. 유사 사례 — 에이전트 팀
+서버: PRECEDENT-01, DECISION-04. 사례 자료 · 검증 도구(`docs/precedent-*.md` · `docs/fixtures/` · `tools/real-data/*precedent*`)는 에이전트 팀이 쓰도록 그대로 둔다.
 - [ ] 비교 조건 · 사례 검색을 서버로(`precedent-index.json` 읽기 삭제)
-- [ ] **막힘**: 「전체 상황 비교」(#12)는 서버에 없음
+- [ ] 「전체 상황 비교」(#12)를 서버로 옮기기(서버는 지금 조건 하나씩 비교만)
+- [ ] 확정 때 고른 참고 사례(precedentRef)를 서버 확정에 실어 보내기(서버 ADR 0008 재검증)
+- [ ] 에이전트 보고서(AGENT-01) 화면 연결(4단계에서 넘어옴)
 
 ### 7단계. 체선료 지불 · 계약 문서 — 막힘
 서버: CLAIM-01~20, CONTRACT-01~11 (API는 있음)
-- [ ] `src/lib/demurrageApi.js` 속을 `api.js`로(함수 이름 · 돌려주는 꼴 유지, `docs/backend-guide.md`)
+- [ ] `src/lib/demurrageApi.js` 속을 `api.js`로(함수 이름 · 돌려주는 꼴 유지, D-MIN-server `docs/onboarding/domains-claim-contract.md` · `docs/integration/claim-wrapper-api.md`)
 - [ ] `src/state/useContract.js`에 서버 호출 층 만들기
 - [ ] **막힘**: 청구 · 계약 래퍼 HTTP 서버가 없음, 시연용 청구 · 계약 데이터 없음
 
-### 8단계. 관리자
-서버: AUTH-05~10(가입 신청 목록 · 확인 · 결정, 계정 · 권한 변경 · 활성화, 처리 이력, CSV)
-- [ ] `src/lib/accounts.js`(브라우저 저장소 가짜 계정)를 서버로. **지금 관리자는 서버로 로그인하지만 화면은 가짜 계정을 보여 줘서, 실제 가입 신청을 승인할 곳이 없다 — 먼저 하기를 권함**
+### 8단계. 관리자 — 끝남(D-MIN-front#19 · 서버 문서 D-MIN-server#158)
+서버: AUTH-05~10. 서버 문서: D-MIN-server `docs/onboarding/domains-identity.md`
+- [x] `src/lib/accounts.js`를 서버로: 가입 신청(승인 대기 · 반려) + 계정(활성 · 비활성) + 처리 이력을 받아 화면 한 목록으로 합침(사번이 화면 id). 함수 이름 · 모양은 그대로라 `Admin.jsx`는 처리 함수가 응답을 기다리게만 바꿈(화면 그대로)
+- [x] 확인 체크 · 승인 · 반려 · 권한 변경 · 활성/비활성을 서버 API로. 규칙 검사(체크 없이 승인 불가 · 반려 사유 · 역할에 맞는 팀 · 다른 창에서 바뀜 409)는 서버가 하고 화면은 서버 문구를 보임
+- [x] 가짜 계정 · 브라우저 저장소 삭제, 단위 테스트를 서버 응답 → 화면 모양 · 화면 처리 → 서버 요청 검사로 바꿈
+- [x] 실제 front 코드로 로컬 서버 확인: 신청 → 체크 · 승인 → 사번 로그인(담당 부두) → 비활성화(다음 요청 401) → 활성화 → 권한 변경 · 낡은 값 409, 반려(빈 사유 400 · 반려 사번 로그인 401)
+- [x] 브라우저에서 관리자 화면 클릭 확인 — 12-02 확인
+- 바뀐 동작: 다른 창에서 이미 활성화(비활성화)한 계정을 또 같은 상태로 바꾸면 예전엔 오류였으나 서버는 그대로 성공(이력 안 남김)
+- 남은 것: 화면 권한 변경 선택지는 스케줄러 · 이용자 둘뿐이라 체선료 지불 · 계약 담당을 화면에서 줄 수 없음(지금은 API로). 선택지를 늘리면 화면이 바뀌므로 합의 필요. 목록은 지금 전부 받아 화면에서 나눔(계정이 많아지면 서버 쪽 번호로)
 
-### 9단계. 정리 · 배포
-- [ ] vite `/engine` · `/prep` · `/risk` 프록시 삭제
+### 9단계. 정리 · 배포 — 인프라 팀(EKS · macserver)
+인계 문서: D-MIN-infra `docs/server-integration-handoff.md`(D-MIN-infra#37)
+- [x] vite `/engine` · `/prep` · `/risk` 프록시 삭제(4단계)
+- [x] README 실행법을 서버 기준으로, 옛 도구 · 문서 삭제(`docs/frontend-guide.md` · `backend-guide.md` · `demurrage-review-api.md` · `contract-parser-handoff.md` · `demurrage-payer-memo.md`, `tools/perf`, `build_dataset.py` · `build_vessel_ref.py`)
+- [ ] 머지 순서대로 서버 · 엔진 · 화면 이미지 배포(EKS · macserver)
 - [ ] D-MIN-infra `front/default.conf.template`의 `/engine/` · `/prep/` · `/risk/`와 `DMIN_ENGINE_TOKEN` 삭제, 엔진 smoke 정리(이슈 #14)
-- [ ] 클라우드(EKS) 서버에 기준정보 · 1년 묶음 적재(아래 「막힌 것」)
-- [ ] README · `docs/frontend-guide.md`의 실행법을 서버 기준으로
+- [ ] 클라우드 DB에 기준정보 · 1년 묶음 넣기(기준정보 로더가 local 전용이라 서버 팀과 방법 결정)
+- [x] GitHub Pages 배포 삭제(`/api`가 없어 쓸 수 없음). 배포는 EKS 하나
 
 ## 막힌 것 · 다른 팀에 필요한 것
 
 | 무엇 | 왜 막혔나 | 맡을 곳 |
 |---|---|---|
-| 서버 CI | `CI` 워크플로가 수동으로 꺼져 있어 PR 검사가 돌지 않는다 | server |
-| 클라우드 DB 데이터 | 스키마는 Flyway가 올림. 기준정보 로더가 `@Profile("local")`이라 클라우드에서 기준정보를 넣을 수 없고, 그래서 묶음 적재도 422 | server |
+| ~~서버 CI~~ | 로컬 테스트로 대신하기로 해 `ci.yml` 삭제(D-MIN-server#160). macserver 자동 배포도 빠져 인프라 팀이 다시 정함 | — |
+| 클라우드 DB 데이터 | 스키마는 Flyway가 올림. 기준정보 로더가 `@Profile("local")`이라 클라우드에서 기준정보를 넣을 수 없고, 그래서 묶음 적재도 422 | infra(서버 팀과, D-MIN-infra#37) |
 | 체선료 · 계약 화면 | 서버가 부르는 청구 래퍼(D-MIN-claim#6) · 계약 래퍼(D-MIN-contract#23) HTTP 서버가 없음. 시연용 청구 · 계약 데이터를 넣는 코드도 없음 | claim · contract · server |
-| 유사 사례 「전체 상황 비교」 | 이 저장소 #12(12-02)의 상황 비교 검색이 서버에 없음(서버는 조건 하나씩 비교만) | server · 사례 담당 |
-| 에이전트 보고서 | D-MIN-agent가 뼈대뿐. 그동안 서버 규칙 보고서(`AGENT_DISABLED`) | agent |
+| 유사 사례 「전체 상황 비교」 | 이 저장소 #12(12-02)의 상황 비교 검색이 서버에 없음(서버는 조건 하나씩 비교만) | agent |
+| 에이전트 보고서 | D-MIN-agent가 뼈대뿐. 그동안 서버 규칙 보고서(`AGENT_DISABLED`) | agent(6단계) |
 | 활동 기록 화면 | 서버는 로그인 기록만 남기고 읽는 API가 없음(화면은 메뉴에서 빠져 있어 급하지 않음) | server(필요하면) |
 | 「시연 초기화」 메뉴 | 서버 데이터는 추가만 하는 표라 화면에서 되돌리는 API가 없음(설계). 로컬은 `reset.sh` | 메뉴 처리 결정 |
 | 확정 전 메일 예시 미리보기 | 서버도 아직 front 예시를 씀(server ADR 0013 T-18) | server |
 | 공공데이터(AIS · 입항 신고) | 서버 코드는 있음. 서비스 키가 없어 DB가 비어 있음(지금 화면은 안 씀) | 키 발급 |
 | 기상 예보 · 탱크 재고 자동 수집 | 출처가 정해지지 않아 묶음 값을 그대로 씀(server T-14) | 팀 결정 |
 | 작업 여유(`buffer/`) | 지금 묶음은 재고 보정 전 물량 기준(줄인 27척). 다음 묶음부터 `export_optimizer → tank_plan → buffer_multiplier` | dataset |
-| 서버 입력 오류 문구 | 검증 오류가 영어 기본값(`must not be blank`). 화면은 자주 나오는 것만 바꿔 보임 | server |
-| 가입 신청 팀 목록 | 서버 설정(`dmin.identity.teams`)과 `src/lib/accounts.js`에 따로 있음. 조회 API 없음 | server |
+| ~~서버 입력 오류 문구~~ | D-MIN-server#159로 해결(언어가 없어도 한국어, `spring.web.locale: ko`) | — |
+| ~~계획 조건 응답의 Laycan 구분~~ | D-MIN-server#159로 해결(`contract.laycanCase`) | — |
+| ~~계획 입력의 최근 실행~~ | D-MIN-server#159로 해결(`GET /runs/latest`) | — |
+| 시간별 풍속 범위 | 서버 운영 조건은 T − 24h ~ 계획 끝만 줌(예전 화면은 데이터 끝까지). 계획 기간 그림에는 충분 | 확인만 |
+| ~~가입 신청 팀 목록~~ | D-MIN-server#159로 해결(`GET /api/auth/teams`, 화면이 처음 열 때 받음) | — |
+| 체선료 지불 · 계약 담당 부여 | 관리자 화면 권한 변경 선택지가 둘뿐(화면을 바꾸려면 합의) | front · 팀 결정 |
 
 ## 정한 것
 
@@ -139,6 +168,7 @@ cd D-MIN-front && npm run dev                                     # http://local
 | 12-02 | 기준정보는 지금 화면 값으로 한 번 만들고, 그 뒤로는 만든 JSON이 기준(데이터 팀이 묶음과 함께 관리) |
 | 12-02 | 계획 기간 기본은 3일. 서버는 엔진에 늘 `horizon.days`를 보내고 엔진 기본값도 3일 |
 | 12-02 | 로컬 통합 환경은 Docker(서버를 이미지 안에서 JDK 25로 빌드). 에이전트는 끄고, 청구 · 계약 래퍼는 띄우지 않는다 |
+| 12-02 | 유사 사례(6단계)는 에이전트 팀, 배포 · 클라우드 DB(9단계)는 인프라 팀이 맡는다 |
 | 12-02 | 보이는 화면은 바꾸지 않는다. 예외: 계정 신청이 실패했을 때만 로그인 화면과 같은 모양의 오류 상자 |
 
 ## PR
@@ -150,4 +180,12 @@ cd D-MIN-front && npm run dev                                     # http://local
 | D-MIN-dataset | #2 | 재고 보정(`tank_plan`) 이관 | 머지 |
 | D-MIN-front | #15 | `/api` 프록시 · 기준정보 생성 스크립트 | 머지 |
 | D-MIN-infra | #34 | 로컬 개발 전용 통합 환경 | 리뷰 대기 |
-| D-MIN-front | #18 | 서버 로그인 · 공통 호출 · 이 문서(2단계) | 리뷰 대기 |
+| D-MIN-front | #18 | 서버 로그인 · 공통 호출 · 이 문서(2단계) | 머지 |
+| D-MIN-front | #19 | 관리자 화면을 서버로(8단계, #18 위) | 머지 |
+| D-MIN-server | #158 | 계정 · 로그인 · 관리자 도메인 가이드 | 리뷰 대기 |
+| D-MIN-front | #20 | 계획 조건 · 후보 · 리스크 · 확정 · 조건 변경 결정을 서버로(3 · 4 · 5단계, #19 위) | 머지 |
+| D-MIN-front | #21 | 메일함 · 통보 메일(서버 미리보기) · 메모 · 변경 이력, 서버 조회로 임시 방편 걷어냄, 옛 도구 · 문서 정리(5 · 9단계, #20 위) | 머지 |
+| D-MIN-server | #159 | 최근 실행 · 팀 목록 · Laycan 구분 · 한국어 검증 문구(ADR 0037) | 머지 |
+| D-MIN-front | #22 | #19 · #20 · #21이 앞 PR 브랜치로 머지돼 main에 빠진 것 + 정리(문서 · Pages) | 리뷰 대기 |
+| D-MIN-server | #160 | 꺼 둔 CI 워크플로 삭제 | 리뷰 대기 |
+| D-MIN-infra | #37 | 인프라 팀 인계(front 정리 · 이미지 순서 · 클라우드 DB 데이터 넣기) | 리뷰 대기 |

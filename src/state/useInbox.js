@@ -6,16 +6,16 @@ import { ws } from '../lib/workspace.js'
 
 export function useInbox() {
   const app = useApp()
-  const { wsRev, role, scenarioId, scen, result, focusId, current, version, go, openVessel } = app
-  const alerts = useMemo(() => deriveAlerts({ ws, roleId: role?.id, userAddr: role?.mail, scenarioId, scen })
+  const { wsRev, role, scenarioId, scen, result, focusId, current, version, go, openVessel, serverAlerts } = app
+  const alerts = useMemo(() => deriveAlerts({ ws, roleId: role?.id, userAddr: role?.mail, scenarioId, scen, serverAlerts })
     .map((a) => {
       const s = ws.inbox[a.id]
       // 리스크 확인 체크처럼 다른 화면에서 이미 처리된 알림은 자동으로 '처리 완료'에 둔다.
-      const status = s?.status ?? (a.autoDone ? 'done' : 'new')
+      const status = s?.status ?? (a.serverStatus === 'READ' ? 'read' : a.autoDone ? 'done' : 'new')
       return { ...a, status, doneAt: s?.at ?? null, doneBy: s?.who ?? (a.autoDone ? a.autoDone : null) }
     }),
   // wsRev: 처리 상태·기록이 바뀌면 다시 뽑는다.
-  [wsRev, role, scenarioId, scen]) // eslint-disable-line react-hooks/exhaustive-deps
+  [wsRev, role, scenarioId, scen, serverAlerts]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = (a) => {
     if (a.action.tab) return go(a.action.tab)
