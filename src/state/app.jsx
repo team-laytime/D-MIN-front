@@ -95,6 +95,8 @@ export function AppProvider({ children }) {
   }, [applyRun])
 
   const open = useCallback(async (id) => {
+    // 앞 기준 시각에서 고친 계획 조건을 먼저 보낸다
+    if (scenarioIdRef.current && scenarioIdRef.current !== id) await flushRef.current?.()
     setLoadError(null)
     bootRef.current?.abort()
     runCtlRef.current?.abort()
@@ -128,6 +130,7 @@ export function AppProvider({ children }) {
     scenarioIdRef.current = id
     const v = scenRef.current.version + 1
     replaceScen({ scen, version: v })
+    savedRef.current = scen
     // 이 입력 버전의 실행: 이 브라우저가 접수한 것이 있으면 이어 받고, 없으면 접수한다(같은 조건이면 서버가 결과를 다시 쓴다)
     try {
       const known = rememberedRun(scen.server)
@@ -170,33 +173,45 @@ export function AppProvider({ children }) {
   }, [open])
 
   const { scen, version } = scenState
-  // 계획 조건 고치기: 화면은 바로 바꾸고, 바뀐 칸을 서버에 한 줄로 보낸다(이전 저장이 끝난 뒤). 서버가 거절하면 고치기 전으로 되돌린다.
+  // 계획 조건 고치기: 화면만 바로 바꾸고, 서버에는 모아서 보낸다(flushEdits). 서버는 보낼 때마다 계획 조건 전체 사본(버전)을 하나 쌓으므로
+  //   칸마다 보내지 않는다. 보내는 때: 계획 조건 화면을 떠날 때 · 다시 계산 · 조건 변경 결정 · 되돌리기 · 다른 기준 시각 · 로그아웃.
+  //   마지막으로 서버와 맞춘 계획 조건(savedRef)과 지금 화면의 차이만 보내므로, 같은 칸을 여러 번 고쳐도 변경 하나 · 버전 하나다.
   const saveQueue = useRef(Promise.resolve())
+  const savedRef = useRef(null)
   const editScen = useCallback((fn) => {
     const prev = scenRef.current
     const draft = structuredClone(prev.scen)
     fn(draft)
     replaceScen({ scen: draft, version: prev.version + 1 })
     for (const change of diffScen(prev.scen, draft)) recordChange(scenarioIdRef.current, change)
-    const changes = prev.scen?.server ? editChanges(prev.scen, draft) : []
-    if (!changes.length) return
+  }, [replaceScen])
+  /** 안 보낸 계획 조건 변경을 서버에 한 번에 보낸다(한 줄로 세움). 서버가 거절하면 마지막으로 저장한 계획 조건으로 되돌린다 */
+  const flushEdits = useCallback(() => {
     saveQueue.current = saveQueue.current.then(async () => {
-      const server = scenRef.current.scen?.server
-      if (!server) return
+      const cur = scenRef.current.scen
+      const base = savedRef.current
+      if (!cur?.server || !base?.server || base.server.planInputId !== cur.server.planInputId) return
+      const changes = editChanges(base, cur)
+      if (!changes.length) return
       try {
-        const nextVersion = await saveEdits(server, changes)
-        const cur = scenRef.current
-        replaceScen({ scen: { ...cur.scen, server: { ...cur.scen.server, version: nextVersion } }, version: cur.version })
+        const nextVersion = await saveEdits(base.server, changes)
+        savedRef.current = { ...cur, server: { ...cur.server, version: nextVersion } }
+        const now = scenRef.current
+        replaceScen({ scen: { ...now.scen, server: { ...now.scen.server, version: nextVersion } }, version: now.version })
+        logActivity('입력', '계획 조건 저장', cur.name, `변경 ${changes.length}건 → 계획 입력 v${nextVersion}`)
       } catch (e) {
-        replaceScen({ scen: prev.scen, version: scenRef.current.version + 1 })
-        setCalc((c) => ({ ...c, error: `계획 조건을 저장하지 못했습니다: ${e.message}` }))
+        replaceScen({ scen: base, version: scenRef.current.version + 1 })
+        setCalc((c) => ({ ...c, error: `계획 조건을 저장하지 못해 고친 내용을 되돌렸습니다: ${e.message}` }))
       }
     })
+    return saveQueue.current
   }, [replaceScen])
+  const flushRef = useRef(flushEdits)
+  flushRef.current = flushEdits
 
   // 다시 계산: 지금 계획 조건(서버 최신 버전)으로 서버 실행을 접수하고 끝까지 지켜본다.
   const recalc = useCallback(async () => {
-    await saveQueue.current
+    await flushEdits()
     const { scen: s, version: v } = scenRef.current
     if (!s?.server) return
     if (calcRef.current.runId && calcRef.current.running) cancelRun(calcRef.current.runId)
@@ -210,7 +225,7 @@ export function AppProvider({ children }) {
       if (e.name === 'AbortError') return
       setCalc((c) => ({ ...c, running: false, pending: 0, error: e.message }))
     }
-  }, [followRun])
+  }, [followRun, flushEdits])
 
   const result = useMemo(() => ({
     candidates: calc.sims,
@@ -248,6 +263,11 @@ export function AppProvider({ children }) {
   }, [calc.runId, calc.running, calc.version, version, all.length, pendingIncs.length])
 
   const [tab, setTab] = useState('home')
+  const prevTabRef = useRef(tab)
+  useEffect(() => {
+    if (prevTabRef.current === 'input' && tab !== 'input') flushRef.current()
+    prevTabRef.current = tab
+  }, [tab])
   const [focusId, setFocusId] = useState('A')
   // 메일함에서 처음 펼칠 분류(왼쪽 메뉴의 「돌발 상황」을 누르면 'incident')
   const [mailFilter, setMailFilter] = useState('all')
@@ -376,13 +396,14 @@ export function AppProvider({ children }) {
     for (const inc of fresh.incidents) restoreAlertStatus(`inc:${id}:${inc.id}`, inc.status ? { status: inc.status, at: '', who: '' } : null)
     const v = scenRef.current.version + 1
     replaceScen({ scen: fresh, version: v })
+    savedRef.current = fresh
     if (runId) await followRun(runId, v)
   }, [replaceScen, followRun])
   const decideMails = useCallback(async (applyIds) => {
     const s = scenRef.current.scen
     const pend = pendingRef.current
     if (!pend.length || !s?.server) return
-    await saveQueue.current
+    await flushRef.current()
     try {
       const res = await post('/incidents/decisions', {
         planInputId: s.server.planInputId, baseVersion: scenRef.current.scen.server.version, runId: calcRef.current.runId,
@@ -400,6 +421,7 @@ export function AppProvider({ children }) {
     const md = mailDecisionRef.current
     if (!md) return
     if (md.scenarioId !== scenarioIdRef.current) { setMailDecision(null); return }
+    await flushRef.current()
     try {
       const res = await post(`/incidents/decisions/${md.serverId}/undo`, { baseVersion: scenRef.current.scen.server.version })
       setMailDecision(null)
@@ -441,6 +463,7 @@ export function AppProvider({ children }) {
     setTab(ROLES[account.roleId].home ?? 'home')
   }, [])
   const logout = useCallback(async () => {
+    await flushRef.current?.()
     runCtlRef.current?.abort()
     bootRef.current?.abort()
     await signOut()
@@ -450,6 +473,7 @@ export function AppProvider({ children }) {
   // 시연 초기화: 화면 기록 · 입력 상태를 처음으로 돌리고 같은 기준 시각을 서버에서 다시 연다.
   //   12-02 서버 데이터(계획 입력 버전 · 실행 · 결정)는 추가만 하는 표라 화면에서 지울 수 없다(로컬은 D-MIN-infra local/reset.sh).
   const resetDemo = useCallback(() => {
+    savedRef.current = null // 안 보낸 계획 조건 변경은 버리고 서버 계획 조건으로 다시 연다
     runCtlRef.current?.abort()
     bootRef.current?.abort()
     setBoot(null)

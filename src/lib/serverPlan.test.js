@@ -66,3 +66,19 @@ test('서버 확정 일정을 화면 확정 기록으로 바꾼다(이용자에�
   assert.deepEqual([p.vid, p.bid, p.berthCode, p.pier, p.eta, p.etb, p.etu, p.waitMin, p.night, p.in, p.ws], ['V1-2025-001-1', 'BUOY2', 'B2', 'BUOY', -60, 60, 360, 120, true, true, null])
   assert.equal(toServerPlan({ confirmed: false }), null)
 })
+
+test('마지막으로 저장한 계획 조건과 비교하므로 같은 칸을 여러 번 고쳐도 변경 하나다', () => {
+  const saved = scen()
+  const now = structuredClone(saved)
+  for (const eta of [70, 80, 95]) now.vessels[0].eta = eta // 날짜칸이 한 번 고치는 동안 여러 번 바뀌는 경우
+  now.params = { tank: { safe_max_pct: 79 } }
+  now.params = { tank: { safe_max_pct: 78 } }
+  assert.deepEqual(editChanges(saved, now), [
+    { op: 'SET_ETA', vesselId: 'V1-2025-001-1', eta: '2025-11-09T01:35:00Z' },
+    { op: 'SET_PARAM', path: 'tank.safe_max_pct', value: 78 },
+  ])
+  // 고쳤다가 원래대로 돌리면 보낼 것이 없다(버전도 안 생김)
+  now.vessels[0].eta = 60
+  now.params = {}
+  assert.deepEqual(editChanges(saved, now), [])
+})
