@@ -22,10 +22,12 @@ import Tour from './screens/Tour.jsx'
 const NEEDS_RESULT = ['home', 'compare', 'mail']
 
 export default function App() {
-  const { role, tab, result, resetKey, drawer, drawerSim, tour } = useApp()
-  // 관리자 시연은 별도 주소에서만 연다. 기존 로그인/업무 흐름은 유지한다.
-  if (new URLSearchParams(window.location.search).get('view') === 'admin') return <Admin onLogout={() => { const url = new URL(window.location.href); url.searchParams.delete('view'); window.location.assign(url) }} />
+  const { role, auth, logout, tab, result, resetKey, drawer, drawerSim, tour } = useApp()
+  // 12-02 서버 세션을 확인하는 동안은 빈 화면(로그인 화면이 잠깐 보였다 사라지지 않게)
+  if (!auth.ready) return null
   if (!role) return <Login />
+  // 시스템 관리자(서버 ADMIN)는 업무 화면 없이 관리자 화면만 연다. (예전 ?view=admin 주소는 로그인 없이 열려 지웠다)
+  if (role.id === 'admin') return <Admin onLogout={logout} />
   let screen
   // 확정 일정 · 계약 문서 · 체선료 청구 화면은 데이터셋 없이 열린다.
   const opensWithoutDataset = ['ops', 'docs', 'terms', 'claims', 'claim', 'board'].includes(tab)

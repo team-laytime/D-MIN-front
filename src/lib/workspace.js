@@ -5,16 +5,17 @@
 import { useSyncExternalStore } from 'react'
 import { decisionScope, saveCancellation, saveDecision, snapshotCandidate } from './precedentDecision.js'
 
-export const PASSWORD = '1234'
-// 11-25 시스템 관리자 시연 계정: 로그인하면 관리자 화면(?view=admin)으로 간다. 비밀번호는 다른 시연 계정과 같다.
-export const ADMIN_LOGIN_ID = 'admin'
+// 12-02 로그인은 서버(lib/auth.js)가 한다. ROLES는 역할별 화면 설정(첫 화면 · 설명)이고, 이름 · 직함 · 팀은 서버 계정(ws.account)이 덮는다.
+//   서버 역할 → 화면 역할: SCHEDULER → scheduler · VIEWER → user · CONTRACT → contract · PAYER → payer · ADMIN → admin(관리자 화면)
 export const ROLES = {
-  scheduler: { id: 'scheduler', name: '스케줄러 A', title: '선박 스케줄러', loginId: 'scheduler', home: 'home', desc: '접안 계획 작성·비교·확정' },
-  user: { id: 'user', name: '이용자 B', title: '일정 이용자', loginId: 'user', home: 'ops', desc: '확정된 접안 일정 조회', myBerth: 'B2', team: '3부두 하역 1팀', mail: 'sk3-ops@example.com' },
-  // 11-26 계약 문서 담당(임시): C/P · recap · 매매 확인서를 넣고 파서 추출값을 검토한다
-  contract: { id: 'contract', name: '계약 담당 C', title: '계약 문서 담당', loginId: 'contract', home: 'docs', desc: '계약 문서 등록, 추출값 검토' },
-  // 11-27 체선료 지불 담당(목업): 선주 체선료 청구를 우리 계산과 대조하고 협상한다. 서버 없음(lib/demurrageApi.js 가짜 API)
-  payer: { id: 'payer', name: '지불 담당 D', title: '체선료 지불 담당', loginId: 'payer', home: 'board', desc: '체선료 청구 검토, 협상' },
+  scheduler: { id: 'scheduler', name: '스케줄러', title: '선박 스케줄러', home: 'home', desc: '접안 계획 작성·비교·확정' },
+  user: { id: 'user', name: '이용자', title: '일정 이용자', home: 'ops', desc: '확정된 접안 일정 조회' },
+  // 11-26 계약 문서 담당: C/P · recap · 매매 확인서를 넣고 파서 추출값을 검토한다
+  contract: { id: 'contract', name: '계약 담당', title: '계약 문서 담당', home: 'docs', desc: '계약 문서 등록, 추출값 검토' },
+  // 11-27 체선료 지불 담당: 선주 체선료 청구를 우리 계산과 대조하고 협상한다(화면은 아직 lib/demurrageApi.js 가짜 API)
+  payer: { id: 'payer', name: '지불 담당', title: '체선료 지불 담당', home: 'board', desc: '체선료 청구 검토, 협상' },
+  // 12-02 시스템 관리자: 업무 메뉴 없이 관리자 화면만 연다
+  admin: { id: 'admin', name: '관리자', title: '시스템 관리자', home: null, desc: '계정 신청 승인 · 계정 관리' },
 }
 
 // 왼쪽 레일 = 묶음. roles에 없는 계정에게는 어디에도 나오지 않는다. icon은 Blueprint 아이콘 이름.
@@ -51,6 +52,7 @@ export const nowText = () => new Date(Date.now() + 9 * 3600e3).toISOString().sli
 
 const fresh = () => ({
   roleId: null, // 로그인 전
+  account: null, // 서버 계정(lib/auth.js toAccount)
   plans: [], // 확정 이력 {no, candId, label, total, reason, appliedChanges, skippedChanges, checkedRisks, uncheckedRisks, at, who, version, placements, cancelled}
   log: [], // 활동 기록(추가만) {id, ts, at, who, roleTitle, kind, action, target, detail}
   history: {}, // 대상별 변경 이력 `${scenarioId}:${vid|'env'}` → [{id, ts, at, who, field, label, from, to, logId}]
@@ -71,19 +73,31 @@ const subscribe = (l) => { listeners.add(l); return () => listeners.delete(l) }
 export const useWorkspace = () => useSyncExternalStore(subscribe, () => rev)
 
 // 11-26 시연 초기화는 로그인은 그대로 두고 기록 · 입력만 지운다 (전에는 로그인까지 지워 로그인 화면으로 튕겼다)
-export function resetWorkspace() { Object.assign(ws, { ...fresh(), roleId: ws.roleId }); emit() }
-export function setRole(roleId) {
-  if (roleId) {
-    ws.roleId = roleId
-    addLog('접속', '로그인', ROLES[roleId].title)
+export function resetWorkspace() { Object.assign(ws, { ...fresh(), roleId: ws.roleId, account: ws.account }); emit() }
+/** 로그인한 서버 계정(lib/auth.js toAccount)을 둔다. null이면 로그아웃. */
+export function setAccount(account) {
+  if (account) {
+    ws.roleId = account.roleId
+    ws.account = account
+    addLog('접속', '로그인', role().title)
   } else if (ws.roleId) {
-    addLog('접속', '로그아웃', ROLES[ws.roleId].title)
+    addLog('접속', '로그아웃', role().title)
     ws.roleId = null
+    ws.account = null
   }
   emit()
 }
 
-export const role = () => ROLES[ws.roleId]
+/** 서버 계정 없이 역할만으로 들어가기(단위 테스트용). 화면 로그인은 setAccount를 쓴다. */
+export const setRole = (roleId) => setAccount(roleId ? { roleId } : null)
+
+/** 지금 계정: 역할 화면 설정 위에 서버 계정의 이름 · 직함 · 팀 · 담당 부두를 덮는다. */
+export const role = () => {
+  const base = ROLES[ws.roleId]
+  if (!base) return undefined
+  const a = ws.account
+  return a ? { ...base, name: a.name ?? base.name, title: a.title ?? base.title, team: a.team, pierCodes: a.pierCodes, email: a.email, loginId: a.loginId } : base
+}
 function addLog(kind, action, target, detail = '') {
   const r = role()
   const entry = { id: nextId(), ts: Date.now(), at: nowText(), who: r?.name ?? '-', roleTitle: r?.title ?? '-', kind, action, target, detail }
