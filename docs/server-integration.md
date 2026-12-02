@@ -61,7 +61,7 @@ cd D-MIN-front && npm run dev                                     # http://local
 - [ ] 브라우저에서 역할마다 로그인해 첫 화면 · 메뉴 확인(스케줄러 · 이용자 · 관리자, 지불 · 계약은 권한 변경 뒤)
 - [x] PR(D-MIN-front#18)
 
-### 3단계. 기준 시각 · 계획 조건 · 운영 현황 — 끝남(D-MIN-front#??)
+### 3단계. 기준 시각 · 계획 조건 · 운영 현황 — 끝남(D-MIN-front#20)
 서버: INPUT-01 · 02 · 03 · 06 · 07 · 12 · 13 · 14, BERTH-01. 변환 층: `src/lib/serverPlan.js`
 - [x] 상단 기준 시각 고르기: `GET /datasets` · `/datasets/{id}/snapshots`를 예전 `index.json` 모양(바로가기 · 기간 · 선석 겹침)으로. 고른 시각의 계획 입력이 있으면 다시 쓰고(같은 데이터 · 시각 · 기간 중 최근), 없으면 `POST /plan-inputs/from-snapshot`, 그리고 `PUT /plan-inputs/current`
 - [x] 계획 조건(scen): `GET /plan-inputs/{id}/payload` · `/operating-conditions` · `/berths` · `/incidents` · `/requirements`를 예전 `buildScen`과 같은 칸 이름으로. 11-09 09:00에서 예전 데이터 파일로 만든 것과 칸마다 비교: 배 83척 · 선석 24 · 탱크 시작 재고 7묶음 · 기준 시각에 접안 중 5척 · 기존 계획 83척 · 야간 도선 기준이 같음(다른 것은 아래 「막힌 것」의 Laycan 구분 하나)
@@ -74,7 +74,7 @@ cd D-MIN-front && npm run dev                                     # http://local
 - [ ] 선석 이름 · 좌표는 서버 값으로 받지만 `seaRoutes.js`(바다 경로) · `teams.js`(가상 하역팀)는 남음
 - [ ] `tools/real-data/build_dataset.py` · `build_vessel_ref.py` 삭제(팀 확인 뒤)
 
-### 4단계. 후보 계산 · 비교 · 리스크 · 확정 (이슈 #14) — 끝남(D-MIN-front#??)
+### 4단계. 후보 계산 · 비교 · 리스크 · 확정 (이슈 #14) — 끝남(D-MIN-front#20)
 서버: RUN-01 · 02 · 03 · 05, CAND-01 · 02 · 04, RISK-01 · 02
 - [x] 처음 열 때 · 「다시 계산」: `POST /api/runs` → `GET /runs/{id}/events` SSE(`run` 이벤트, 실행과 보고서가 끝나면 닫음, 끊기면 GET으로 다시) → `/candidates` · `/candidates/{A|B|C}/tanks` · `/risks`를 예전 `rankSims` · `fetchRisks` 모양으로. 진행 표시는 실행 단계(RATES · A · B/C)에서
 - [x] 같은 입력 버전은 이 브라우저가 접수한 실행을 이어 받고, 없으면 접수(같은 조건이면 서버가 결과를 다시 써 몇 초)
@@ -87,7 +87,7 @@ cd D-MIN-front && npm run dev                                     # http://local
 - [ ] 에이전트 보고서(AGENT-01) 화면 연결 — 지금 화면 보고서는 예전대로 화면 규칙
 - [ ] 03-03 · 10-03 B 선택이 화면 기록(강풍 · 탱크)과 같은지
 
-### 5단계. 확정 · 조건 변경 요청 · 확정 일정 · 메일함 · 통보 메일 · 메모 — 일부(D-MIN-front#??)
+### 5단계. 확정 · 조건 변경 요청 · 확정 일정 · 메일함 · 통보 메일 · 메모 — 일부(D-MIN-front#20)
 서버: DECISION-01, INCIDENT-01 · 04 · 05, SCHEDULE-01 · ALERT · MAIL · NOTE
 - [x] 확정 · 취소: 화면 기록은 그대로 두고 서버 `POST /runs/{id}/decisions`(SELECT · CANCEL)에도 남김. 서버 확정 번호를 씀, 서버가 거절하면 화면 기록을 되돌리고 오류 문구. 확정 뒤 탱크 재고 흐름만 서버에서 다시 받음
 - [x] 적용 중인 확정: 로그인하면 `GET /schedule/confirmed`를 화면 확정 기록으로 받아 둠 → 다른 브라우저 · 새로고침 뒤에도, 이용자(VIEWER)도 같은 확정을 봄
@@ -173,3 +173,4 @@ cd D-MIN-front && npm run dev                                     # http://local
 | D-MIN-front | #18 | 서버 로그인 · 공통 호출 · 이 문서(2단계) | 리뷰 대기 |
 | D-MIN-front | #19 | 관리자 화면을 서버로(8단계, #18 위) | 리뷰 대기 |
 | D-MIN-server | #158 | 계정 · 로그인 · 관리자 도메인 가이드 | 리뷰 대기 |
+| D-MIN-front | #20 | 계획 조건 · 후보 · 리스크 · 확정 · 조건 변경 결정을 서버로(3 · 4 · 5단계, #19 위) | 리뷰 대기 |
