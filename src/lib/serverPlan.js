@@ -337,7 +337,7 @@ const toEngineTank = (t, counts) => ({
 /** 서버 리스크 → 예전 리스크 모델 모양(snake_case). 화면 문구(label)는 서버 것을 같이 둔다 */
 const toRisk = (r) => ({
   id: r.id, kind: r.kind, severity: r.severity, title: r.title, label: r.label, vessel_ids: r.vesselIds ?? [], focus_vessel_id: r.focusVesselId,
-  berth: r.berth, tank: r.tank, start: r.start, end: r.end, evidence: r.evidence, cost_per_hour: r.costPerHourCents != null ? r.costPerHourCents / 100 : null,
+  berth: r.berth, tank: r.tank, start: r.start, end: r.end, evidence: r.evidence, cost_per_hour: r.costPerHourCents != null ? { amount: r.costPerHourCents / 100, currency: 'USD' } : null, // 리스크 모델 모양({amount}) 그대로: 화면이 .amount로 읽는다
   checkable: r.checkable, checked: r.checked,
 })
 
