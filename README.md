@@ -13,6 +13,7 @@ bun install && bun run dev   # http://localhost:5175
 ## 데이터와 계산 (12-02부터 서버)
 
 - 데이터 · 계산 · 계정은 모두 **D-MIN-server**가 한다. 화면은 `/api`만 부르고(`src/lib/api.js` 한 곳), 서버 응답을 예전 화면 모양으로 바꾸는 층은 `src/lib/serverPlan.js` · `src/lib/auth.js` · `src/lib/accounts.js`다. 화면이 엔진 · 전처리 · 리스크를 직접 부르지 않는다.
+- **LLM 에이전트(12-03):** 에이전트(D-MIN-agent)도 서버를 거친다. 후보 비교 화면에 B 전략 판단(에이전트가 고른 안 · 규칙 기본안 · 폴백 사유)과 서버가 숫자를 대조한 후보 비교 보고서(AGENT-01, 실패하면 규칙 보고서)를 보이고, 「판단 피드백」 화면에서 확정한 판단을 실적과 비교 · 검토한다. 검토 완료한 피드백만 다음 계산의 에이전트가 참고한다. 화면 규칙: [docs/server-integration.md](docs/server-integration.md) 「에이전트 기능」.
 - 데이터는 데이터 팀의 1년 묶음(재고 보정까지 끝난 `optimizer_2025-01-01`)을 서버 DB에 적재한 것이다. **비공개 데이터라 이 저장소에는 두지 않는다.**
 - 로컬 실행: 저장소들을 나란히 두고 D-MIN-infra `local/README.md`(Docker로 DB · Redis · 엔진 · 전처리 · 리스크 · 서버) → `bun run dev`. 개발 서버가 `/api`를 `127.0.0.1:8080`으로 넘긴다. 순서와 계정은 [docs/server-integration.md](docs/server-integration.md) 「로컬에서 돌려 보기」.
 - `tools/real-data/build_reference_data.mjs`: 서버 기준정보 JSON(선석 · 부두 묶음 · 제품군 · 선박명표)을 한 번 만드는 스크립트. 결과는 저장소 밖(D-MIN-infra `local/data/`).

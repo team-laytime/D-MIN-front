@@ -7,6 +7,7 @@
 //   - 후보: POST /runs → GET /runs/{id}/events(SSE) → /candidates · /candidates/{A|B|C}/tanks · /risks
 // 서버 규칙: 금액은 센트 정수, 소수는 문자열, 시각은 +09:00 ISO. 화면 시각은 기준 시각 T부터의 분(time.js toMin).
 import { get, patch, post, put, del, listAll } from './api.js'
+import { reportFinished } from './agent.js'
 import { setTimeBase, toIso, toMin } from './time.js'
 import { BIZ, berthCode, berthName, cargoName, isIn, pierName } from './dataset.js'
 import { BASE_PRESET, C_PRESET } from './presets.js'
@@ -289,8 +290,8 @@ export const cancelRun = (runId) => post(`/runs/${runId}/cancel`).catch(() => nu
 export const DONE = ['SUCCEEDED', 'PARTIAL', 'FAILED', 'CANCELLED']
 
 /**
- * 실행 진행을 SSE로 받는다(이름 붙은 이벤트 'run'). 끝난 상태(실행과 보고서)를 받으면 닫고 마지막 실행을 돌려준다.
- * onRun(run)은 바뀔 때마다 부른다. SSE가 끊기면 1초 뒤 GET으로 다시 본다.
+ * 실행 진행을 SSE로 받는다(이름 붙은 이벤트 'run'). 끝난 상태(실행과 에이전트 보고서)를 받으면 닫고 마지막 실행을 돌려준다.
+ * onRun(run)은 바뀔 때마다 부른다(실행이 끝난 뒤에도 보고서가 끝날 때까지 agentReport 상태를 받음). SSE가 끊기면 1초 뒤 GET으로 다시 본다.
  */
 export function watchRun(runId, onRun, signal) {
   return new Promise((resolve, reject) => {
@@ -304,12 +305,12 @@ export function watchRun(runId, onRun, signal) {
       es.addEventListener('run', (e) => {
         const run = JSON.parse(e.data)
         onRun?.(run)
-        if (DONE.includes(run.status) && (run.agentReport?.finished ?? true)) finish(run)
+        if (DONE.includes(run.status) && reportFinished(run.agentReport)) finish(run)
       })
       es.onerror = () => {
         es.close()
         if (signal?.aborted) return
-        setTimeout(() => getRun(runId, signal).then((run) => { onRun?.(run); if (DONE.includes(run.status) && (run.agentReport?.finished ?? true)) finish(run); else open() }).catch(reject), 1000)
+        setTimeout(() => getRun(runId, signal).then((run) => { onRun?.(run); if (DONE.includes(run.status) && reportFinished(run.agentReport)) finish(run); else open() }).catch(reject), 1000)
       }
     }
     open()
@@ -319,6 +320,8 @@ export function watchRun(runId, onRun, signal) {
 const presetOf = (p, key) => ({
   id: String(p?.variant ?? key).toLowerCase(), variant: p?.variant ?? null, label: p?.label ?? `후보 ${key}`, desc: p?.description ?? '',
   why: p?.why ?? undefined, grades: p?.grades ?? undefined, params: p?.params ?? {},
+  // B만: 에이전트 통합 계약 §3 b_selection(camelCase). 다른 자리는 null
+  selection: p?.selection ?? null,
 })
 const placement = (v) => {
   const eta = toMin(v.eta), etb = toMin(v.etb)
