@@ -21,7 +21,9 @@ export function riskLabel(r, name) {
   }
   switch (r.kind) {
     case 'WORK_GAP': return `${r.berth} ${e.ships}척 연속 접안 (${a} → … → ${name(r.vessel_ids.at(-1))})${perHour(r)}`
-    case 'WEATHER': return `${r.berth} ${a} 접안 중 ${(e.causes ?? []).join(', ')} ${Number(e.max_wind_ms).toFixed(1)}m/s (${t(r.start)}~)`
+    case 'WEATHER': return e.margin_ms != null // 12-03부터 배 접안 중 최대 풍속의 하역 중단 풍속까지 여유(σ, 서버 ADR 0042). 그 전 것은 원인 목록
+      ? `${r.berth} ${a} 접안 중 최대 ${e.max_wind_ms}m/s, 하역 중단 ${e.stop_ms}m/s까지 여유 ${e.margin_ms}m/s (${t(r.start)}~)`
+      : `${r.berth} ${a} 접안 중 ${(e.causes ?? []).join(', ')} ${Number(e.max_wind_ms).toFixed(1)}m/s (${t(r.start)}~)`
     case 'TANK': return e.gap_pct != null
       ? `${r.tank} ${e.side === 'SHORT' ? '최저' : '최고'} ${e.worst_pct}%, ${e.gap_pct < 0 ? `마지노선 ${e.limit_pct}% 벗어남` : `마지노선 ${e.limit_pct}%까지 ${e.gap_pct}%p`} (${t(r.start)}~)`
       : `${r.tank} ${e.side === 'SHORT' ? '하한' : '상한'} ${r.severity === 'HIGH' ? '벗어남' : '근접'} (${t(r.start)}~)`
