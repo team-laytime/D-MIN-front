@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite --port 5175",
     "build": "vite build",
-    "preview": "vite preview --port 5175"
+    "preview": "vite preview --port 5175",
+    "test": "node --test src/lib/*.test.js"
   },
   "dependencies": {
     "@blueprintjs/core": "^6.23.0",

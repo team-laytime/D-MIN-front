@@ -8,6 +8,7 @@ import Admin from './screens/Admin.jsx'
 import Home from './screens/Home.jsx'
 import ScenarioInput from './screens/ScenarioInput.jsx'
 import Compare from './screens/Compare.jsx'
+import Feedback from './screens/Feedback.jsx'
 import Mail from './screens/Mail.jsx'
 import Inbox from './screens/Inbox.jsx'
 import Activity from './screens/Activity.jsx'
@@ -32,7 +33,8 @@ export default function App() {
   if (role.id === 'admin') return <Admin onLogout={logout} />
   let screen
   // 확정 일정 · 계약 문서 · 체선료 청구 화면은 데이터셋 없이 열린다.
-  const opensWithoutDataset = ['ops', 'docs', 'terms', 'claims', 'claim', 'board'].includes(tab)
+  // 12-03 판단 피드백은 서버 확정 기록만 읽으므로 기준 시각을 열지 않아도 된다.
+  const opensWithoutDataset = ['ops', 'docs', 'terms', 'claims', 'claim', 'board', 'feedback'].includes(tab)
   if (result.loading && !opensWithoutDataset) {
     // 12-02 처음 불러오는 몇 초 동안 빈 화면 대신 그 화면 배치대로 자리 표시
     screen = {
@@ -47,6 +49,7 @@ export default function App() {
       home: <Home key={resetKey} />,
       input: <ScenarioInput />,
       compare: <Compare />,
+      feedback: <Feedback />,
       mail: <Mail />,
       inbox: <Inbox />,
       activity: <Activity />,
