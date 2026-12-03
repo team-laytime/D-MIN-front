@@ -115,7 +115,9 @@ cd D-MIN-front && npm run dev                                     # http://local
 - [x] B 전략 판단(CAND-01 `preset.selection`): 후보 표 B 열에 「AI 선택」 · 「규칙 선택」 칩, 「후보 B 산출 근거」에 「Agent가 ○○ 선택 (규칙 기본안: △△)」 · 불확실성 · 근거 id, 또는 규칙 기본안과 폴백 사유
 - [x] 판단 피드백 화면(접안 계획 업무 4번 「판단 피드백」): 검토 대기 목록 · 서버 확정 이력(`GET /decisions`)에서 고름, 「실적과 비교」(`POST …/feedback`, 요청 키) → 편차 요약 · 접안 차이 큰 배 표 · 원인(확인된 사실 · 추정 · 미확인) · 교훈 체크 · 검토 완료 / 반려(의견). 확정 화면의 「실적과 비교 · 피드백」 버튼으로도 열림
 - [x] 단위 테스트(`src/lib/agent.test.js`): 보고서 → 화면 모델, B 전략 판단 글, 검토 요청, 편차 표 순서, 실적 없음 409
-- [ ] 로컬 통합 환경에서 에이전트를 켜고 확인(서버 · 에이전트 · infra 브랜치 머지 뒤): AI 보고서 · 규칙 폴백 · B 선택 · 피드백 비교 · 검토 → 다음 실행 `decision_history`
+- [x] 로컬 통합 환경에서 에이전트를 켜고 확인(12-03, D-MIN-infra `local/compose.yaml` + agent, 2025 묶음): B 선택(`candidate.b_selection.source = AGENT`), AI 보고서 DONE(사실 검증 통과), 규칙 폴백(에이전트가 400 · 출력 상한일 때 AGENT_FAILED → 규칙 보고서), 피드백 비교(96척 매칭) · 원인 분석 · 검토 완료, 다음 실행 보고서 요청의 `decision_history`(memory:3, memory:1). 화면은 「판단 피드백」을 브라우저로 확인
+- [ ] 후보 비교 화면의 「후보 비교 보고서」 · 「B 전략 판단」을 서버가 계산한 실행으로 브라우저에서 확인(로컬 확인 때 화면 쪽 실행이 서버 재시작으로 끊겨 못 봄)
+- [ ] EKS에서 같은 흐름 확인: 플랫폼 Secret `dmin-agent-openai`와 api.openai.com 443 허용 뒤(D-MIN-infra `docs/cicd.md`)
 
 ### 7단계. 체선료 지불 · 계약 문서 — 막힘
 서버: CLAIM-01~20, CONTRACT-01~11 (API는 있음)
