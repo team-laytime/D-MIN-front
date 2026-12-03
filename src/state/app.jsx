@@ -91,20 +91,22 @@ export function AppProvider({ children }) {
   }, [replaceScen, fillRates])
 
   /** 실행을 끝까지 지켜본다(SSE). 후보가 하나 끝날 때마다 끝난 후보까지 먼저 보인다(서버 ADR 0039, 실행 중에도 끝난 후보를 줌).
-   *  나머지 후보는 「계산 중」(pending)이고, 확정 · 리스크는 실행이 다 끝난 뒤에 */
+   *  리스크도 후보마다 계산 바로 뒤에 평가하므로(서버 ADR 0041, SOLVE_A → RISK_A → SOLVE_B …) 끝난 후보의 리스크까지 먼저 보인다.
+   *  나머지 후보는 「계산 중」(pending)이고, 확정은 실행이 다 끝난 뒤에 */
   const followRun = useCallback(async (runId, v) => {
     runCtlRef.current?.abort()
     const ctl = new AbortController(); runCtlRef.current = ctl
     setCalc((c) => ({ ...c, running: true, error: null, availability: null, runId }))
-    let shown = 0 // 지금 화면에 보인 끝난 후보 수
+    let shown = 0 // 지금 화면에 반영한 끝난 단계(후보 계산 · 그 후보 리스크) 수
     const showSoFar = async (r) => {
-      const done = (r?.candidates ?? []).filter((c) => c.status === 'DONE').length
+      const done = (r?.steps ?? []).filter((x) => /^(SOLVE|RISK)_[ABC]$/.test(x.name)).length
       if (done <= shown || DONE.includes(r?.status)) return
       shown = done
       const s = scenRef.current.scen
       const res = await loadRunResult(runId, s, ctl.signal).catch(() => null)
       if (ctl.signal.aborted || !res?.sims.length || runCtlRef.current !== ctl) return
       setCalc((c) => ({ ...c, sims: res.sims, version: v, running: true, pending: Math.max(0, 3 - res.sims.length), runId }))
+      setRisks(res.risks)
     }
     try {
       const run = await watchRun(runId, (r) => {
