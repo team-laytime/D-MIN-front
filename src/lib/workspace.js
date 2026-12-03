@@ -30,8 +30,6 @@ export const NAV = [
     { id: 'compare', label: '후보 비교·확정', icon: 'comparison', no: 2 },
     // 11-24 최최종: 보고서 화면은 지우고 확정 통보 메일의 첨부(체선료 지불 부서)로만 남긴다.
     { id: 'mail', label: '확정 통보 메일', icon: 'envelope', no: 3 },
-    // 12-03 확정한 판단을 실적과 비교하고 검토한다. 검토 완료한 피드백만 다음 계산의 에이전트가 참고(서버 decision_feedback)
-    { id: 'feedback', label: '판단 피드백', icon: 'learning', no: 4 },
   ] },
   // 11-20 피드백: 계산 검증·활동 기록 화면은 뺀다(C).
   { key: 'SCHEDULE', label: '일정', roles: ['user'], items: [{ id: 'ops', label: '확정 접안 일정', icon: 'timeline-events' }] },

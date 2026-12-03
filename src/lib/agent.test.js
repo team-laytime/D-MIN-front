@@ -1,9 +1,8 @@
-// 12-03 에이전트 통합 화면 규칙: 보고서(AGENT-01) → 화면 모델, B 전략 판단 글, 피드백 검토 요청 · 편차 표 순서.
+// 12-03 에이전트 통합 화면 규칙: 보고서(AGENT-01) → 화면 모델, B 전략 판단 글.
 // 서버 · 에이전트와 붙인 흐름은 로컬 통합 환경에서 확인한다(docs/server-integration.md 6단계).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ApiError } from './api.js'
-import { actualsMissing, causesByKind, evidenceLabel, fallbackText, reportFinished, reviewBody, reviewerName, selectionText, signedHours, toAgentReport, topDeviations } from './agent.js'
+import { evidenceLabel, fallbackText, reportFinished, selectionText, toAgentReport } from './agent.js'
 
 const fact = (id, label, unit, value, display, toolCallId = 'input') => ({ id, label, unit, value, display, source: { toolCallId, pointer: `/candidates/0/${id}` } })
 
@@ -66,29 +65,6 @@ test('B 전략 판단 글: 에이전트 선택(규칙 기본안과 다름 · 같
 })
 
 test('에이전트 근거 id → 짧은 이름', () => {
-  assert.deepEqual(['rule', 'a_summary', 'tank:윤활유 반출', 'wind:#3~7', 'memory:7', 'other'].map(evidenceLabel),
-    ['규칙 기본안', '후보 A 요약', '탱크 윤활유 반출', '풍속 #3~7', '과거 판단 #7', 'other'])
-})
-
-test('피드백 검토 요청: 검토 완료만 확인한 교훈 순번(중복 없이 정렬), 빈 의견은 null', () => {
-  assert.deepEqual(reviewBody({ status: 'REVIEWED', note: '  맞음 ', verifiedLessons: [2, 0, 2] }), { status: 'REVIEWED', note: '맞음', verifiedLessons: [0, 2] })
-  assert.deepEqual(reviewBody({ status: 'REJECTED', note: ' ', verifiedLessons: [1] }), { status: 'REJECTED', note: null, verifiedLessons: [] })
-})
-
-test('편차 표 · 원인 묶음 · 시간 글', () => {
-  const vessels = [{ vesselId: 'B', etbDiffMin: -30 }, { vesselId: 'A', etbDiffMin: 30 }, { vesselId: 'C', etbDiffMin: 240 }, { vesselId: 'D', etbDiffMin: null }]
-  assert.deepEqual(topDeviations(vessels, 3).map((v) => v.vesselId), ['C', 'A', 'B'])
-  assert.deepEqual(causesByKind([{ kind: 'INFERRED', text: 'b' }, { kind: 'CONFIRMED', text: 'a' }, { kind: 'WHAT', text: 'c' }]).map((g) => [g.kind, g.items.map((x) => x.text)]),
-    [['CONFIRMED', ['a']], ['INFERRED', ['b']], ['UNKNOWN', ['c']]])
-  assert.equal(signedHours(90), '+1.5시간')
-  assert.equal(signedHours(-18), '−0.3시간')
-  assert.equal(signedHours(null), '-')
-  assert.equal(reviewerName({ id: 3, name: '김스케줄' }), '김스케줄')
-  assert.equal(reviewerName('이검토'), '이검토')
-})
-
-test('실적 없음(409 ERR_ACTUALS_NOT_AVAILABLE)만 따로 알린다', () => {
-  assert.equal(actualsMissing(new ApiError(409, { code: 'ERR_ACTUALS_NOT_AVAILABLE', detail: '실적 없음' })), true)
-  assert.equal(actualsMissing(new ApiError(409, { code: 'ERR_CONFLICT' })), false)
-  assert.equal(actualsMissing(new Error('x')), false)
+  assert.deepEqual(['rule', 'a_summary', 'tank:윤활유 반출', 'wind:#3~7', 'other'].map(evidenceLabel),
+    ['규칙 기본안', '후보 A 요약', '탱크 윤활유 반출', '풍속 #3~7', 'other'])
 })

@@ -100,7 +100,7 @@ function CountMoney({ cents }) {
 
 export default function Compare() {
   const { scen, result, all, recalc, focusId, setFocusId, openVessel, version, current, isScheduler, checks, setCheck, risks, scenarioId,
-    whatIf, whatIfKey, pendingIncs, mailDecision, decideMails, undoMailDecision, openFeedback } = useApp()
+    whatIf, whatIfKey, pendingIncs, mailDecision, decideMails, undoMailDecision } = useApp()
   useWorkspace() // 확정, 취소, 보낸 메일이 바로 보이게 구독
   const [draft, setDraft] = useState(null)
   const [decisionError, setDecisionError] = useState('')
@@ -176,7 +176,6 @@ export default function Compare() {
     const fixChecked = plan.checkedRisks ?? null
     return (
       <Screen tab="compare" title="접안 계획 확정됨" bodyClass="plan-stack cmp-fixed" actions={<>
-        {isScheduler && plan.serverDecisionId != null && <Button icon="learning" onClick={() => openFeedback(plan.serverDecisionId)}>실적과 비교 · 피드백</Button>}
         <Button icon="comparison" onClick={() => { attempt.current = null; setDecisionError(''); setShowCands(true) }}>후보 비교 다시 보기</Button>
       </>}>
         <div className="cmp-banner">

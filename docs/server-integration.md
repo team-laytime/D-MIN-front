@@ -106,16 +106,16 @@ cd D-MIN-front && npm run dev                                     # http://local
 - [ ] 화면 확정 기록(`ws.plans`)을 서버 확정 이력(`GET /decisions`)으로 완전히 바꾸기
 
 ### 6단계. 유사 사례 · 에이전트 — 에이전트 팀
-서버: PRECEDENT-01, DECISION-04, AGENT-01, CAND-01 `preset.selection`, 판단 피드백(`/decisions/{id}/feedback` · `/decision-feedback`). 사례 자료 · 검증 도구(`docs/precedent-*.md` · `docs/fixtures/` · `tools/real-data/*precedent*`)는 에이전트 팀이 쓰도록 그대로 둔다. 화면 규칙은 아래 「에이전트 기능」.
+서버: PRECEDENT-01, DECISION-04, AGENT-01, CAND-01 `preset.selection`. 사례 자료 · 검증 도구(`docs/precedent-*.md` · `docs/fixtures/` · `tools/real-data/*precedent*`)는 에이전트 팀이 쓰도록 그대로 둔다. 화면 규칙은 아래 「에이전트 기능」.
 - [ ] 비교 조건 · 사례 검색을 서버로(`precedent-index.json` 읽기 삭제)
 - [ ] 「전체 상황 비교」(#12)를 서버로 옮기기(서버는 지금 조건 하나씩 비교만)
 - [ ] 확정 때 고른 참고 사례(precedentRef)를 서버 확정에 실어 보내기(서버 ADR 0008 재검증)
 - [x] 에이전트 보고서(AGENT-01) 화면 연결(4단계에서 넘어옴): 후보 비교 화면 「후보 비교 보고서」 패널. 근거 fact 칩(이름 · 서버가 서식을 붙인 값 · 출처), 규칙 보고서면 「규칙 보고서」 칩과 폴백 사유, 모의 사례 표시, 서버 라벨(가상 데이터 · 의사결정 보조용 · AI 작성)
 - [x] 보고서 상태는 실행 SSE의 `agentReport`로 따라감. 실행이 끝나면 보고서를 기다리지 않고 후보 · 리스크를 바로 받고(전에는 보고서가 끝날 때까지 「계산 중」), 보고서가 끝나면 본문을 다시 읽음. 이미 끝난 실행을 이어 받았는데 보고서가 쓰는 중이면 보고서 상태만 SSE로 따라감
 - [x] B 전략 판단(CAND-01 `preset.selection`): 후보 표 B 열에 「AI 선택」 · 「규칙 선택」 칩, 「후보 B 산출 근거」에 「Agent가 ○○ 선택 (규칙 기본안: △△)」 · 불확실성 · 근거 id, 또는 규칙 기본안과 폴백 사유
-- [x] 판단 피드백 화면(접안 계획 업무 4번 「판단 피드백」): 검토 대기 목록 · 서버 확정 이력(`GET /decisions`)에서 고름, 「실적과 비교」(`POST …/feedback`, 요청 키) → 편차 요약 · 접안 차이 큰 배 표 · 원인(확인된 사실 · 추정 · 미확인) · 교훈 체크 · 검토 완료 / 반려(의견). 확정 화면의 「실적과 비교 · 피드백」 버튼으로도 열림
-- [x] 단위 테스트(`src/lib/agent.test.js`): 보고서 → 화면 모델, B 전략 판단 글, 검토 요청, 편차 표 순서, 실적 없음 409
-- [x] 로컬 통합 환경에서 에이전트를 켜고 확인(12-03, D-MIN-infra `local/compose.yaml` + agent, 2025 묶음): B 선택(`candidate.b_selection.source = AGENT`), AI 보고서 DONE(사실 검증 통과), 규칙 폴백(에이전트가 400 · 출력 상한일 때 AGENT_FAILED → 규칙 보고서), 피드백 비교(96척 매칭) · 원인 분석 · 검토 완료, 다음 실행 보고서 요청의 `decision_history`(memory:3, memory:1). 화면은 「판단 피드백」을 브라우저로 확인
+- [x] 단위 테스트(`src/lib/agent.test.js`): 보고서 → 화면 모델, B 전략 판단 글
+- [x] 로컬 통합 환경에서 에이전트를 켜고 확인(12-03, D-MIN-infra `local/compose.yaml` + agent, 2025 묶음): B 선택(`candidate.b_selection.source = AGENT`), AI 보고서 DONE(사실 검증 통과), 규칙 폴백(에이전트가 400 · 출력 상한일 때 AGENT_FAILED → 규칙 보고서)
+- 판단 피드백(확정한 판단을 실적과 비교 · 검토, 검토한 기록을 다음 계산에 참고)은 12-03에 뺐다. 「판단 피드백」 화면 · 확정 화면 버튼 · 서버 `/decisions/{id}/feedback` · `/decision-feedback`이 모두 없다.
 - [ ] 후보 비교 화면의 「후보 비교 보고서」 · 「B 전략 판단」을 서버가 계산한 실행으로 브라우저에서 확인(로컬 확인 때 화면 쪽 실행이 서버 재시작으로 끊겨 못 봄)
 - [ ] EKS에서 같은 흐름 확인: 플랫폼 Secret `dmin-agent-openai`와 api.openai.com 443 허용 뒤(D-MIN-infra `docs/cicd.md`)
 
@@ -146,17 +146,15 @@ cd D-MIN-front && npm run dev                                     # http://local
 
 ## 에이전트 기능 (12-03)
 
-화면은 에이전트(D-MIN-agent)를 부르지 않는다. 서버가 에이전트를 부르고, 실패하면 규칙으로 대신한 결과를 준다. 계약: D-MIN-server `docs/integration/agent-api.md`(보고서 v1)와 에이전트 통합 계약(B 전략 · 판단 피드백 · 판단 기록 재사용). 화면 코드는 `src/lib/agent.js`(API · 변환 · 글) · `src/screens/AgentReport.jsx` · `PlanFeedback.jsx` · `Feedback.jsx`.
+화면은 에이전트(D-MIN-agent)를 부르지 않는다. 서버가 에이전트를 부르고, 실패하면 규칙으로 대신한 결과를 준다. 계약: D-MIN-server `docs/integration/agent-api.md`(보고서 v1 · B 전략). 화면 코드는 `src/lib/agent.js`(API · 변환 · 글) · `src/screens/AgentReport.jsx`.
 
 | 기능 | 화면 | 서버 API | 실패하면 |
 |---|---|---|---|
 | 후보 비교 보고서 | 후보 비교 · 확정, 「후보 비교 보고서」 패널(스케줄러) | `GET /runs/{id}/agent-report`(AGENT-01), 상태는 `GET /runs/{id}/events`의 `agentReport` | 서버 규칙 보고서(source RULE) + 「규칙 보고서」 칩 · 폴백 사유 |
 | B 전략 판단 | 후보 표 B 열 칩, 「후보 B 산출 근거」 | CAND-01 `preset.selection` `{source, rule, agent, fallback, elapsedMs}` | 규칙 기본안 + 폴백 사유(AGENT_TIMEOUT · AGENT_UNAVAILABLE · NOT_ALLOWED …) |
-| 판단 피드백 | 「판단 피드백」 메뉴, 확정 화면 「실적과 비교 · 피드백」 | `POST · GET /decisions/{id}/feedback`, `POST …/feedback/review`, `GET /decision-feedback?status=PENDING_REVIEW` | 실적이 없으면 409 `ERR_ACTUALS_NOT_AVAILABLE` 안내, 분석이 실패해도 편차는 보임(`analysisSource` NONE) |
 
 - 글 속 숫자는 서버가 fact의 서식 값으로 채운 것이다. 화면은 숫자를 다시 만들지 않고, 글마다 근거 fact(이름 · 값 · 출처)를 칩으로 붙인다.
-- 보고서 · B 전략 판단 · 분석은 의사결정 보조다. 계산과 확정은 그대로 엔진 · 스케줄러가 하고, 보고서를 기다리지 않고 확정할 수 있다.
-- 검토 완료(REVIEWED)한 피드백과 체크한 교훈만, 실적 확인 시각이 지난 뒤의 계산에서 서버가 에이전트에 보낸다(판단 기록 재사용). 반려(REJECTED)는 쓰지 않는다.
+- 보고서 · B 전략 판단은 의사결정 보조다. 계산과 확정은 그대로 엔진 · 스케줄러가 하고, 보고서를 기다리지 않고 확정할 수 있다.
 
 ## 막힌 것 · 다른 팀에 필요한 것
 

@@ -34,18 +34,11 @@
 .sc-case details summary, .sc-now details summary { cursor: pointer; }
 .sc-case { min-width: 0; }
 
-/* 12-03 후보 비교 보고서(AGENT-01) · B 전략 판단 · 판단 피드백 */
+/* 12-03 후보 비교 보고서(AGENT-01) · B 전략 판단 */
 .ab-sources { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 0; }
 .ab-labels { display: flex; flex-wrap: wrap; gap: 4px; }
 .ab-points { margin: 2px 0 0; padding-left: 18px; color: var(--fg-2); line-height: 1.5; }
 .ab-points li { margin-bottom: 4px; }
-.fb-grid { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 10px; align-items: start; }
-.fb-list li { border-bottom: 1px solid var(--line); }
-.fb-list li:last-child { border-bottom: 0; }
-.fb-list li.on { background: var(--accent-wash); }
-.fb-list button { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; width: 100%; padding: 6px 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.fb-list small { flex-basis: 100%; color: var(--fg-3); font-size: calc(10.5px * var(--fs)); }
-.fb-lesson .bp6-control { margin: 0; color: var(--fg); }
 
 /* 「반영하면?」 (후보 비교) */
 .cmp-checks-sub { margin: 6px 0 2px; padding-top: 6px; border-top: 1px dashed var(--line-2); color: var(--amber); font: 600 calc(11.5px * var(--fs)) var(--sans); }

@@ -380,10 +380,6 @@ export function AppProvider({ children }) {
     const g = groupOf(next)
     setTab(ws.roleId && g && !canUse(ws.roleId, g) ? ROLES[ws.roleId].home : next)
   }, [])
-  // 12-03 판단 피드백: 확정 화면에서 「실적과 비교」를 누르면 그 확정(서버 decision id)을 연다
-  const [feedbackDecisionId, setFeedbackDecisionId] = useState(null)
-  const openFeedback = useCallback((decisionId) => { setFeedbackDecisionId(decisionId ?? null); go('feedback') }, [go])
-
   // 리스크 확인 체크(스케줄러). 키는 `${version}:${candId}:${riskId}`. 서버(RISK-02)에 남기고, 실패하면 되돌린다.
   const setCheck = useCallback((key, on) => {
     setChecks((c) => ({ ...c, [key]: on }))
@@ -608,7 +604,7 @@ export function AppProvider({ children }) {
     drawer, drawerSim, openVessel, closeDrawer,
     checks, setCheck, current, tour, reportDraft, setReportDraft, risks,
     whatIf, whatIfKey, pendingIncs, mailDecision: mailDecision?.scenarioId === scenarioId ? mailDecision : null, decideMails, undoMailDecision,
-    mailFilter, setMailFilter, applyIncident, serverAlerts, feedbackDecisionId, setFeedbackDecisionId, openFeedback,
+    mailFilter, setMailFilter, applyIncident, serverAlerts,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
