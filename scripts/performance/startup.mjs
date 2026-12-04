@@ -1,5 +1,6 @@
 // Usage: node scripts/performance/startup.mjs DIST OUTPUT [REPEATS=3]
 // Serves a production build with isolated synthetic API responses. No real server writes.
+// Interactive preview: SERVE_ONLY=1 PORT=5177 node scripts/performance/startup.mjs dist
 import { createServer } from 'node:http'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { resolve, extname, join } from 'node:path'
@@ -15,10 +16,13 @@ const server = createServer(async (req, res) => {
   if (path.startsWith('/api/')) {
     const p = path.slice(4)
     if (p === '/runs/1/events') { res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' }); res.end(`event: run\ndata: ${JSON.stringify(response('/runs/1', 'GET'))}\n\n`); return }
-    const anonymous = req.headers.cookie?.includes('perf-mode=anonymous') && p === '/auth/me'
+    const anonymous = !req.headers.cookie?.includes('perf-mode=restored') && p === '/auth/me'
     try {
       const body = anonymous ? { detail: '로그인 전' } : response(p, req.method)
-      setTimeout(() => { res.writeHead(anonymous ? 401 : 200, { 'Content-Type': 'application/json', 'Set-Cookie': 'XSRF-TOKEN=perf-only; Path=/', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)) }, delay(p))
+      const cookies = ['XSRF-TOKEN=perf-only; Path=/']
+      if (p === '/auth/login') cookies.push('perf-mode=restored; Path=/')
+      if (p === '/auth/logout') cookies.push('perf-mode=anonymous; Path=/')
+      setTimeout(() => { res.writeHead(anonymous ? 401 : 200, { 'Content-Type': 'application/json', 'Set-Cookie': cookies, 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)) }, delay(p))
     } catch (e) { res.writeHead(404); res.end(JSON.stringify({ detail: e.message })) }
     return
   }
@@ -30,8 +34,12 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': type, 'Content-Encoding': 'gzip', 'Cache-Control': 'no-store' }); res.end(resources.get(file))
   } catch { res.writeHead(404); res.end() }
 })
-await new Promise(r => server.listen(0, '127.0.0.1', r))
+await new Promise(r => server.listen(Number(process.env.PORT || 0), '127.0.0.1', r))
 const origin = `http://127.0.0.1:${server.address().port}`
+if (process.env.SERVE_ONLY === '1') {
+ console.log(`Synthetic frontend preview: ${origin} (any login/password; Ctrl+C to stop)`)
+ await new Promise(() => {})
+}
 const observer = `window.perfQA={marks:{},longTasks:[]};
 new PerformanceObserver(l=>l.getEntries().forEach(e=>perfQA.longTasks.push({start:e.startTime,duration:e.duration}))).observe({type:'longtask',buffered:true});
 function sample(){const m=perfQA.marks;const mark=(k,ok)=>{if(ok&&m[k]==null)m[k]=performance.now()};

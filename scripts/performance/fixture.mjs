@@ -11,6 +11,7 @@ const placements = vessels.map((v, i) => ({ vesselId: v.vesselId, berth: i % 2 ?
 const berths = ['3', '5'].map((code, i) => ({ code, label: `${code}부두`, pier: code, pierName: `${code}부두`, position: { lat: 35.488 + i * .003, lon: 129.375 + i * .004 }, moor: { lat: 35.488 + i * .003, lon: 129.375 + i * .004 }, maxDwtTons: 50000, productGroups: [] }))
 export function response(path, method) {
   if (path === '/auth/me' || path === '/auth/login') return { id: 1, loginId: 'perf-scheduler', name: '측정 스케줄러', role: 'SCHEDULER', pierCodes: [] }
+  if (path === '/auth/logout') return {}
   if (path === '/auth/teams') return { items: [{ role: 'SCHEDULER', name: '물류운영팀 선박 스케줄' }, { role: 'VIEWER', name: '3부두 하역 1팀' }] }
   if (path === '/datasets') return { items: [{ id: 1, name: '고정 측정 데이터', days: 3 }] }
   if (path === '/datasets/1/snapshots') return { defaultStart: at, days: 3, range: { from: '2025-01-01', to: '2025-12-31' }, shortcuts: [at, iso(24)] }
