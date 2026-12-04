@@ -40,6 +40,25 @@ test('검토 봉투 → 엔진 run에 봉투 칸을 snake_case로 얹는다', ()
   assert.deepEqual(run.contract_link, { cps: ['CD-000001'], left: 2, state: 'review' })
 })
 
+test('계약 값이 바뀌어 서버가 다시 계산한 청구: 바꾼 시각 · 바뀐 칸(전 → 지금) · 전 재계산액', () => {
+  const run = toRun(envelope({
+    cpTerms: { demurrage_rate_per_day: 35000, laytime_load_h: 40, bad_weather_half: true },
+    cpTermsChange: { at: '2026-12-04T08:00:00Z', previousCpTerms: { demurrage_rate_per_day: 34000, laytime_load_h: 40, nor_notice_h: 6 }, previousRecalculatedCents: 4000000 },
+  }))
+  assert.deepEqual(run.cp_terms_change, {
+    at: '2026-12-04T17:00:00+09:00',
+    previous_recalculated_cents: 4000000,
+    changed: [
+      { key: 'demurrage_rate_per_day', before: 34000, after: 35000 },
+      { key: 'nor_notice_h', before: 6, after: null },
+      { key: 'bad_weather_half', before: null, after: true },
+    ],
+  })
+  assert.equal(toRun(envelope()).cp_terms_change, null)
+  assert.deepEqual(toRun(envelope({ cpTermsChange: { at: '2026-12-04T08:00:00Z', previousCpTerms: null, previousRecalculatedCents: null } })).cp_terms_change.changed,
+    [{ key: 'demurrage_rate_per_day', before: null, after: 34000 }])
+})
+
 test('처리 기록의 취소 ref는 서버 seq → 화면 배열 순번', () => {
   const { events } = toRun(envelope()).workflow
   assert.deepEqual(events.map((e) => e.action), ['start', 'offer', 'void'])

@@ -23,6 +23,20 @@ function toEvents(events = []) {
   }))
 }
 
+// 계약 값이 바뀌어 서버가 계약 조건을 바꿔 다시 계산한 짝(서버 ADR 0036 §4.6): 바뀐 칸만 전 → 지금. laytime_basis_note는 엔진이 읽지 않는 기록 칸이라 뺀다.
+function toTermsChange(change, now) {
+  if (!change) return null
+  const before = change.previousCpTerms ?? {}
+  const after = now ?? {}
+  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((k) => k !== 'laytime_basis_note')
+  return {
+    at: toKst(change.at),
+    previous_recalculated_cents: change.previousRecalculatedCents ?? null,
+    changed: keys.filter((k) => JSON.stringify(before[k] ?? null) !== JSON.stringify(after[k] ?? null))
+      .map((k) => ({ key: k, before: before[k] ?? null, after: after[k] ?? null })),
+  }
+}
+
 /** GET /claims/{id}/run 봉투 → 목업 Run 꼴. run이 없으면(추출 전 · 지난 청구) 읽기 전용 요약(archived)으로. */
 export function toRun(env) {
   const w = env.workflow ?? {}
@@ -49,6 +63,7 @@ export function toRun(env) {
     edits_log: env.run.edits_log ?? [],
     cp_terms: env.cpTerms ?? env.run.cp_terms ?? null,
     cp_terms_stale: Boolean(env.cpTermsStale),
+    cp_terms_change: toTermsChange(env.cpTermsChange, env.cpTerms),
     // 청구 검토의 「계약 조건」 줄: 계약 담당 화면 상태(목업 contractTermsOf의 cps · left와 같은 뜻)
     contract_link: env.contractLink ? { cps: env.contractLink.cpDocIds, left: env.contractLink.reviewLeft, state: env.contractLink.state } : null,
   }
