@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { Suspense } from 'react'
 import { Callout } from '@blueprintjs/core'
 import { useApp } from './state/app.jsx'
 import { Shell } from './ui/Shell.jsx'
@@ -6,22 +6,12 @@ import { Screen } from './ui/kit.jsx'
 import { HomeSkeleton, StackSkeleton } from './ui/Skeleton.jsx'
 import Login from './screens/Login.jsx'
 import './screens/home.css'
+import { SCREENS } from './screens/screenRegistry.js'
+const { admin: Admin, home: Home, input: ScenarioInput, compare: Compare, mail: Mail, inbox: Inbox,
+  activity: Activity, ops: Schedule, docs: ContractDocs, terms: ContractTerms, claims: ClaimList,
+  claim: ClaimReview, board: ClaimDashboard, drawer: VesselDrawer, tour: Tour } = SCREENS
 
-const Admin = lazy(() => import('./screens/Admin.jsx'))
-const Home = lazy(() => import('./screens/Home.jsx'))
-const ScenarioInput = lazy(() => import('./screens/ScenarioInput.jsx'))
-const Compare = lazy(() => import('./screens/Compare.jsx'))
-const Mail = lazy(() => import('./screens/Mail.jsx'))
-const Inbox = lazy(() => import('./screens/Inbox.jsx'))
-const Activity = lazy(() => import('./screens/Activity.jsx'))
-const Schedule = lazy(() => import('./screens/Schedule.jsx'))
-const ContractDocs = lazy(() => import('./screens/ContractDocs.jsx'))
-const ContractTerms = lazy(() => import('./screens/ContractTerms.jsx'))
-const ClaimList = lazy(() => import('./screens/ClaimList.jsx'))
-const ClaimReview = lazy(() => import('./screens/ClaimReview.jsx'))
-const ClaimDashboard = lazy(() => import('./screens/ClaimDashboard.jsx'))
-const VesselDrawer = lazy(() => import('./screens/VesselDrawer.jsx'))
-const Tour = lazy(() => import('./screens/Tour.jsx'))
+
 
 // 후보 계산이 필요한 화면만 막는다. 확정 일정은 확정 당시 스냅숏이라 계산 실패와 상관없이 열린다.
 const NEEDS_RESULT = ['home', 'compare', 'mail']
