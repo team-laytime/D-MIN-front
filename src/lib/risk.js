@@ -42,3 +42,10 @@ const RANK = { HIGH: 0, MEDIUM: 1, LOW: 2 }
 export const sortRisks = (list) => [...list].sort((x, y) => RANK[x.severity] - RANK[y.severity] || (x.kind === 'DELAY' ? 0 : 1) - (y.kind === 'DELAY' ? 0 : 1))
 export const checkRisks = (data) => sortRisks((data?.risks ?? []).filter((r) => CHECK_SEV.includes(r.severity)))
 
+
+// 12-04 엔진은 탱크 안전 범위를 먼저 지키려 하고, 지킬 방법이 없을 때만 넘는 양을 가장 적게 하는 안을 낸다(소프트 모드).
+//   그래서 계획 재고가 안전 범위를 벗어난 후보는 「지킬 방법이 없어 최소한으로 넘긴 안」이다. 벗어난 탱크 이름을 준다.
+export const TANK_SOFT_NOTE = '안전 범위를 지킬 방법이 없어 최소한으로 넘기는 안'
+export function tanksOverSafe(sim) {
+  return (sim?.tanks ?? []).filter((t) => t.levels_t?.some((lv) => (t.safe_min_t != null && lv < t.safe_min_t - 1) || (t.safe_max_t != null && lv > t.safe_max_t + 1))).map((t) => t.tank)
+}

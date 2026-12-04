@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Callout, Checkbox, Dialog, SegmentedControl, Spinner, TextArea } from '@blueprintjs/core'
 import { NOW, fmt, fmtDur, money, toMin } from '../lib/time.js'
 import { spanOf, stateAt } from '../lib/plan.js'
-import { SEV, KIND, checkRisks, riskLabel, riskShip, sortRisks } from '../lib/risk.js'
+import { SEV, KIND, TANK_SOFT_NOTE, checkRisks, riskLabel, riskShip, sortRisks, tanksOverSafe } from '../lib/risk.js'
 import { activePlan, cancelPlan, fixPlan, logActivity, useWorkspace, ws } from '../lib/workspace.js'
 import { comparisonContext, solverDiagnosticContext } from '../lib/precedentComparison.js'
 import { decisionScope, decisionsFor, newDecisionId } from '../lib/precedentDecision.js'
@@ -77,14 +77,25 @@ function CountMoney({ cents }) {
 }
 
 export default function Compare() {
-  const { scen, result, all, recalc, focusId, setFocusId, openVessel, version, current, isScheduler, checks, setCheck, risks, scenarioId,
-    whatIf, whatIfKey, pendingIncs, mailDecision, decideMails, undoMailDecision } = useApp()
+  const app = useApp()
+  const { scen, recalc, focusId, setFocusId, openVessel, version, current, isScheduler, checks, setCheck, scenarioId,
+    pendingIncs, mailDecision, decideMails, undoMailDecision, conditionView: cv, enterConditionView, leaveConditionView, condSel, toggleCondition, condCached } = app
+  // 12-03 조건 반영(한 단계 들어감): 체크한 요청을 넣고 계산한 A · B · C를 같은 화면으로 본다. 기준 후보는 app.result 그대로
+  const result = cv
+    ? { ...app.result, candidates: cv.sims, running: cv.running, pending: cv.pending, runId: cv.runId, stale: false, boot: null,
+        availability: cv.availability, calcError: cv.error, conditionView: true }
+    : app.result
+  const all = cv ? cv.sims : app.all
+  const risks = cv ? cv.risks : app.risks
+  const baseTotals = Object.fromEntries(app.all.map((s) => [s.id, s.total])) // 조건 반영 때 「기준 대비」
   useWorkspace() // 확정, 취소, 보낸 메일이 바로 보이게 구독
   const [draft, setDraft] = useState(null)
   const [decisionError, setDecisionError] = useState('')
   const attempt = useRef(null)
   const [asking, setAsking] = useState(false)
   const [showCands, setShowCands] = useState(false)
+  // 조건 반영 화면에서 확정: 체크한 조건을 서버에 반영(결과는 본 그대로 바로 기준이 됨)한 뒤, 계산이 자리 잡으면 그 후보로 이어서 확정한다
+  const [chain, setChain] = useState(null) // {draft, version}
   const [monFilter, setMonFilter] = useState('all')
   const [riskOpen, setRiskOpen] = useState(null) // 리스크 전체 보기 창: 후보 id
   const [riskTab, setRiskTab] = useState('ALL')
@@ -110,7 +121,7 @@ export default function Compare() {
       : <StackSkeleton panels={[['후보 비교', 5, 4], ['배치 결과', 'gantt', 8]]} />}</Screen>
   }
   if (!all.length && (result.boot || result.running)) { // 처음 계산 중이거나, 처음 계산을 버리고 다시 계산 중(아직 A 없음)
-    return <Screen tab="compare" title="후보 비교·확정"><CompareLoading /></Screen>
+    return <Screen tab="compare" title="후보 비교·확정">{cv && <ConditionBar scen={scen} cv={cv} onBack={leaveConditionView} />}<CompareLoading /></Screen>
   }
   const scenarioKey = scen.id ?? scen.name
   const vById = Object.fromEntries(scen.vessels.map((v) => [v.id, v]))
@@ -214,6 +225,14 @@ export default function Compare() {
     )
   }
 
+  if (cv && !all.length) {
+    return (
+      <Screen tab="compare" title="후보 비교·확정" bodyClass="plan-stack">
+        <ConditionBar scen={scen} cv={cv} onBack={leaveConditionView} />
+        <Callout intent="danger" icon="error" title="조건 반영 결과가 없습니다">{cv.error ?? '이 조건으로는 후보를 찾지 못했습니다.'}</Callout>
+      </Screen>
+    )
+  }
   if (!all.length) {
     const availability = result.availability
     const context = availability && solverDiagnosticContext(scen, availability)
@@ -248,8 +267,10 @@ export default function Compare() {
 
   // ── 확정 전: 후보 3개 비교 + 배치 그림 + 바뀐 선박 + 확정 ──────────────────
   // 반영 여부를 정하지 않은 조건 변경 메일과 그 「반영하면?」 미리 계산(app.jsx가 백그라운드에서 돌림)
-  const mails = pendingIncs.map((inc) => ({ inc, e: whatIf[whatIfKey(inc.id)] }))
-  const showReq = Boolean(mailDecision) || mails.length > 0
+  const mails = pendingIncs.map((inc) => ({ inc }))
+  const incStatus = (inc) => ws.inbox[`inc:${scenarioId}:${inc.id}`]?.status
+  const decidedIncs = scen.incidents.filter((i) => i.change && ['applied', 'dismissed'].includes(incStatus(i))).map((inc) => ({ inc, status: incStatus(inc) }))
+  const showReq = Boolean(mailDecision) || mails.length > 0 || decidedIncs.length > 0 // 조건 반영 화면에서도 체크박스는 그대로 둔다
   const cols = all
   const currentRisks = Object.fromEntries(all.map((candidate) => [candidate.id,
     risks[candidate.id]?.subject === candidate ? risks[candidate.id] : { state: 'running' }]))
@@ -263,30 +284,40 @@ export default function Compare() {
   const checkedRisks = toCheck.filter((r) => checks[checkKey(r.id)]).map((r) => riskLabel(r, vname))
   // 조건 변경 요청: 반영한 것 · 반영하지 않기로 한 것 · 결정하지 않은 것(= 반영하지 않고 확정)
   const incText = (inc) => `${changeText(scen, inc)} (${inc.from})`
-  const incStatus = (inc) => ws.inbox[`inc:${scenarioId}:${inc.id}`]?.status
   const appliedChanges = scen.incidents.filter((i) => i.change && incStatus(i) === 'applied').map(incText)
   const skippedChanges = [...scen.incidents.filter((i) => i.change && incStatus(i) === 'dismissed'), ...mails.map(({ inc }) => inc)].map(incText)
   const checkTotal = toCheck.length
   const checkedN = toCheck.filter((r) => checks[checkKey(r.id)]).length
-  const blocked = result.stale || result.running
+  const blocked = result.stale || result.running || result.settling // 조건 반영 결과로 확정하면 조건을 먼저 반영한 뒤 이어서 확정(chain)
   // 11-26 처음 열 때 A만 먼저 보이고 B · C는 뒤에서 계산 중 (그동안 확정 · 조건 변경 결정은 기다린다)
   const waitBC = result.pending > 0
-  const incomplete = all.length < CANDIDATE_LABELS.length
   const pend = CANDIDATE_LABELS.slice(CANDIDATE_LABELS.length - result.pending)
-  const pendingCells = pend.map(([id]) => <td key={id} className="muted">—</td>)
+  // 12-04 계산이 끝났는데 배치를 못 찾은 후보(엔진 NO_PLAN 등). 그 칸만 「배치 못 찾음」으로 두고 나머지 후보로 비교 · 확정한다
+  const failed = result.running ? [] : CANDIDATE_LABELS.filter(([id]) => !all.some((s) => s.id === id.slice(-1))
+    && (result.availability ?? []).some((x) => x.slot === id.slice(-1) && !x.available))
+  const failNote = (id) => (result.availability ?? []).find((x) => x.slot === id.slice(-1))?.reason === 'depends_on_a' ? '후보 A가 없어 계산하지 않음' : '배치 못 찾음'
+  const incomplete = all.length + failed.length < CANDIDATE_LABELS.length // 아직 계산 중인 후보가 있음
+  const pendingCells = [...pend.map(([id]) => <td key={id} className="muted">—</td>),
+    ...failed.map(([id]) => <td key={id} rowSpan={5} className="cmp-failed">{failNote(id)}</td>)] // 실패 칸은 다섯 줄을 한 칸으로
+  const restCells = pend.map(([id]) => <td key={id} className="muted">—</td>) // rowSpan으로 덮인 실패 칸은 둘째 줄부터 빼고 그린다
   const riskWait = focusRisk.state === 'running'
   const context = comparisonContext(scen, focusSim, all, currentRisks)
   const reference = currentDraft.reference && (!currentDraft.reference.currentRiskId ||
     riskOf(currentDraft.reference.currentRiskSlot).data?.risks?.some((r) => r.id === currentDraft.reference.currentRiskId)) ? currentDraft.reference : null
-  const fix = (force) => {
+  const fix = (force, d = currentDraft) => {
     if (!isScheduler || blocked || incomplete || riskWait || (force && attempt.current?.scope !== scope)) return
     setDecisionError('')
+    if (cv) { // 체크한 조건을 계획에 반영(서버 결정 한 번)하고, 그 버전 계산이 끝나면 아래 RunOnce가 이어서 확정한다
+      setChain({ draft: { reason: d.reason, alternativeSlot: d.alternativeSlot, recheck: d.recheck }, version })
+      decideMails(cv.incIds, { onlyChosen: true }).then((ok) => { if (!ok) setChain(null) })
+      return
+    }
     try {
       if (attempt.current?.scope !== scope) attempt.current = { scope, id: newDecisionId() }
       if ((uncheckedRisks.length || mails.length) && !force) { setAsking(true); return }
-      fixPlan({ cand: focusSim, scen, version, reason: currentDraft.reason.trim() || '(사유 미입력)',
+      fixPlan({ cand: focusSim, scen, version, reason: d.reason.trim() || '(사유 미입력)',
         uncheckedRisks, checkedRisks, appliedChanges, skippedChanges, requestId: attempt.current.id, candidates: all, risks: currentRisks,
-        alternativeSlot: currentDraft.alternativeSlot, reference, recheck: currentDraft.recheck.trim() })
+        alternativeSlot: d.alternativeSlot, reference, recheck: d.recheck.trim() })
       setAsking(false); setDraft(null); setShowCands(false)
     } catch (error) { setDecisionError(`확정 기록을 저장하지 못했습니다. ${error.message}`) }
   }
@@ -300,7 +331,7 @@ export default function Compare() {
   const gRef = best
 
   // 흐리게: 조건이 바뀌었거나, 다시 계산 중이라 보이는 후보가 앞 계산 값일 때만. B · C를 계산하는 동안 이미 끝난 후보(이번 계산)는 선명하게
-  const shownStale = result.stale || (result.running && !waitBC)
+  const shownStale = result.stale && !result.running
   const dim = shownStale ? 'stale' : ''
   const td = (sim, children, extra = '') => <td key={sim.id} className={`${extra} ${sim.id === focusSim.id ? 'on' : ''}`} onClick={() => pick(sim.id)}>{children}</td>
   const riskCell = (sim) => {
@@ -328,41 +359,40 @@ export default function Compare() {
   return (
     <Screen tab="compare" title="후보 비교·확정" bodyClass="plan-stack">
 
-      {result.stale && (
-        <Callout className="cmp-stale" intent="warning" icon="refresh" title="계획 조건이 바뀌었습니다. 다시 계산해야 후보가 맞습니다">
-          <p className="small">현재 보이는 후보는 바뀌기 전 조건으로 계산한 값입니다{scen.fixes.length ? `. 고정한 배 ${scen.fixes.length}척은 다시 계산할 때 그대로 둡니다` : ''}. 다시 계산하기 전에는 확정할 수 없습니다.</p>
-          <div className="risk-buttons">
-            <Button intent="warning" icon="refresh" disabled={!isScheduler || result.running} onClick={recalc}>다시 계산</Button>
-          </div>
-        </Callout>
-      )}
+      {/* 12-03 「계획 조건이 바뀌었습니다 · 다시 계산」 안내는 띄우지 않는다(저장된 결과를 불러오는 사이에도 떠서). 다시 계산은 계획 조건 화면에서 */}
+      {cv && <ConditionBar scen={scen} cv={cv} onBack={leaveConditionView} />}
       {result.calcError && <Callout intent="danger" icon="error" title="다시 계산하지 못했습니다">{result.calcError}</Callout>}
+      {chain && !cv && chain.version !== version && !result.stale && !result.running && !result.settling && !incomplete && !riskWait &&
+        <RunOnce run={() => { const d = { ...EMPTY_DECISION, ...chain.draft }; setChain(null); setDraft({ ...d, scope }); fix(false, d) }} />}
 
       {/* 11-26 위: 후보 비교 표와 조건 변경 요청을 나란히(요청은 표 높이에 맞추고 넘치면 스크롤, 없으면 표가 꽉 차게). 이 안으로 확정은 맨 아래 */}
       <div className="stack">
         <div className={`cmp-top ${showReq ? 'with-req' : ''}`}>
             <Panel code="CAND-REPORT" title="후보 비교" data-tour="cards">
               <table className="dt cmp-report">
-                <colgroup><col className="cmp-c-label" />{cols.map((s) => <col key={s.id} />)}{pend.map(([id]) => <col key={id} />)}</colgroup>
+                <colgroup><col className="cmp-c-label" />{cols.map((s) => <col key={s.id} />)}{[...pend, ...failed].map(([id]) => <col key={id} />)}</colgroup>
                 <thead><tr><th />{cols.map((sim) => <th key={sim.id} className={sim.id === focusSim.id ? 'on' : ''} onClick={() => pick(sim.id)}>
-                  <button type="button" className="cmp-col"><span className="plan-radio" aria-hidden="true" />{sim.label}<span className="cmp-col-sub">{sim.preset?.label}</span>{sim.total === minTotal && <span className="chip green">최저</span>}{sim.sameAsA && <span className="chip" title="이 후보의 조건으로 풀어도 후보 A와 배치가 같습니다">A와 같음</span>}</button>
+                  <button type="button" className="cmp-col"><span className="plan-radio" aria-hidden="true" />{sim.label}<span className="cmp-col-sub">{sim.preset?.label}</span>{sim.total === minTotal && <span className="chip green">최저</span>}{sim.sameAsA && <span className="chip" title="이 후보의 조건으로 풀어도 후보 A와 배치가 같습니다">A와 같음</span>}{tanksOverSafe(sim).length > 0 && <span className="chip amber" title={`${TANK_SOFT_NOTE}: ${tanksOverSafe(sim).join(' · ')}`}>안전 범위 최소 초과</span>}</button>
                   {result.running && !waitBC ? <CandidateStatus>계산 중</CandidateStatus>
                     : riskOf(sim.id).state === 'running' && <CandidateStatus>리스크 계산 중</CandidateStatus>}
-                </th>)}{pend.map(([id, sub]) => <th key={id}><span className="cmp-col">{id}<span className="cmp-col-sub">{sub}</span></span><CandidateStatus>계산 중</CandidateStatus></th>)}</tr></thead>
+                </th>)}{pend.map(([id, sub]) => <th key={id}><span className="cmp-col">{id}<span className="cmp-col-sub">{sub}</span></span><CandidateStatus>계산 중</CandidateStatus></th>)}{failed.map(([id, sub]) => <th key={id} className="cmp-failed-h"><span className="cmp-col">{id}<span className="cmp-col-sub">{sub}</span></span></th>)}</tr></thead>
                 <tbody>
                   <tr><th>총 예상 체선료</th>{cols.map((sim) => td(sim,
-                    <span className={`cmp-money ${dim}`}><CountMoney cents={sim.total} /></span>,
+                    <><span className={`cmp-money ${dim}`}><CountMoney cents={sim.total} /></span>
+                      {cv && baseTotals[sim.id] != null && sim.total != null && <span className={`cmp-vs-base ${sim.total < baseTotals[sim.id] ? 'c-green' : sim.total > baseTotals[sim.id] ? 'c-red' : 'muted'}`}>
+                        기준 대비 {sim.total === baseTotals[sim.id] ? '같음' : `${sim.total < baseTotals[sim.id] ? '−' : '+'}${money(Math.abs(sim.total - baseTotals[sim.id]))}`}</span>}</>,
                     `num cmp-total ${flash[sim.id] ? 'flash' : ''}`))}{pendingCells}</tr>
-                  <tr><th>최저안 대비</th>{cols.map((sim) => td(sim, sim.total === minTotal ? '가장 낮음' : `+${money(sim.total - minTotal)} (${pctText(sim.total, minTotal)})`, `num ${dim} ${sim.total === minTotal ? 'c-green' : 'muted'}`))}{pendingCells}</tr>
-                  <tr><th>체선 발생</th>{cols.map((sim) => { const d = demOf(sim); return td(sim, <>{d.length}척 <span className="muted small">· {hm(d.reduce((s, p) => s + p.dem.excessMin, 0))}</span></>, `num ${dim}`) })}{pendingCells}</tr>
-                  <tr><th>고정한 배</th>{cols.map((sim) => td(sim, `${sim.placements.filter((p) => p.fixed).length}척`, `num ${dim}`))}{pendingCells}</tr>
-                  <tr className="cmp-risk-row"><th>리스크</th>{cols.map((sim) => td(sim, riskCell(sim)))}{pendingCells}</tr>
+                  <tr><th>최저안 대비</th>{cols.map((sim) => td(sim, sim.total === minTotal ? '가장 낮음' : `+${money(sim.total - minTotal)} (${pctText(sim.total, minTotal)})`, `num ${dim} ${sim.total === minTotal ? 'c-green' : 'muted'}`))}{restCells}</tr>
+                  <tr><th>체선 발생</th>{cols.map((sim) => { const d = demOf(sim); return td(sim, <>{d.length}척 <span className="muted small">· {hm(d.reduce((s, p) => s + p.dem.excessMin, 0))}</span></>, `num ${dim}`) })}{restCells}</tr>
+                  <tr><th>고정한 배</th>{cols.map((sim) => td(sim, `${sim.placements.filter((p) => p.fixed).length}척`, `num ${dim}`))}{restCells}</tr>
+                  <tr className="cmp-risk-row"><th>리스크</th>{cols.map((sim) => td(sim, riskCell(sim)))}{restCells}</tr>
                 </tbody>
               </table>
             </Panel>
           {showReq && <div className="cmp-top-side">
-              <MailDecide scen={scen} all={all} mails={mails} decision={mailDecision} onDecide={decideMails} onUndo={undoMailDecision}
-                canEdit={isScheduler} running={result.running || waitBC} blocked={blocked} />
+              <MailDecide scen={scen} mails={mails} decided={decidedIncs} decision={mailDecision} onDecide={decideMails} onUndo={undoMailDecision} onTry={enterConditionView}
+                sel={condSel} onToggle={toggleCondition} isCached={condCached} shownIds={cv?.incIds ?? []}
+                canEdit={isScheduler} running={result.running || waitBC || Boolean(chain)} />
           </div>}
         </div>
 
@@ -431,7 +461,7 @@ export default function Compare() {
                   <p className="small"><b>{[uncheckedRisks.length && `확인하지 않은 리스크 ${uncheckedRisks.length}건`, mails.length && `결정하지 않은 조건 변경 요청 ${mails.length}건`].filter(Boolean).join(' · ')}</b>이 확정 기록에 함께 남습니다.{mails.length > 0 && ' 결정하지 않은 요청은 반영하지 않은 것으로 남고 이 계획에 들어가지 않습니다.'}</p>
                   <div className="risk-buttons"><Button size="small" onClick={() => setAsking(false)}>돌아가기</Button><Button size="small" intent="warning" onClick={() => fix(true)}>그래도 확정</Button></div>
                 </Callout>
-              ) : <Button intent="primary" icon="endorsed" fill disabled={!isScheduler || blocked || incomplete || riskWait} onClick={() => fix(false)}>{focusSim.label}로 확정</Button>}
+              ) : <Button intent="primary" icon="endorsed" fill disabled={!isScheduler || blocked || Boolean(chain) || incomplete || riskWait} onClick={() => fix(false)}>{chain ? '조건 반영 중…' : cv ? `조건 ${cv.incIds.length}건 반영하고 ${focusSim.label}로 확정` : `${focusSim.label}로 확정`}</Button>}
               {isScheduler && <DecisionHistory scenarioId={scenarioKey} />}
             </div>
           </Panel>
@@ -446,34 +476,31 @@ export default function Compare() {
 
 /**
  * 11-25 조건 변경 요청: 받은 메일 중 반영할 것을 골라 한꺼번에 결정한다. 고른 것은 반영, 나머지는 반영 안 함으로 모두 해소.
- * 메일마다 '지금 + 그 조건 하나'의 A · B · C를 미리 계산해 두고(한 단계만), 하나만 반영하면 바로 바뀐다. 여럿이면 다시 계산.
- * 결정 뒤에는 결과와 「결정 되돌리기」만 보인다(되돌리면 결정 전 계획 조건 · 후보 · 메일 상태로).
+ * 체크한 조합마다 A · B · C를 계산해 저장해 두고, 체크를 바꾸면 그 조합의 후보로 바뀐다. 계획 조건 반영은 확정할 때 한 번.
  */
-function MailDecide({ scen, all, mails, decision, onDecide, onUndo, canEdit, running, blocked }) {
-  const [sel, setSel] = useState(() => new Set())
-  const incOf = (id) => scen.incidents.find((i) => i.id === id)
-  if (decision) {
-    const row = (id, on) => { const inc = incOf(id); return inc && (
-      <li key={id} className={on ? 'on' : 'off'}><span className={`sev ${on ? 'ok' : 'low'}`}>{on ? '반영' : '반영 안 함'}</span><span>{changeText(scen, inc)}<small>{inc.kind} · {inc.from}</small></span></li>) }
-    return (
-      <Panel code="CHANGE-REQ" title="조건 변경 결정" pad actions={<Button size="small" icon="undo" disabled={!canEdit} onClick={onUndo} title="결정 전 계획 조건 · 후보 · 메일 상태로 돌아갑니다">되돌리기</Button>}>
-        <div className="small md-sum">반영 {decision.applied.length}건 · 반영 안 함 {decision.dismissed.length}건 · {decision.at.slice(5, 16)}</div>
-        <ul className="md-list">{decision.applied.map((id) => row(id, true))}{decision.dismissed.map((id) => row(id, false))}</ul>
-      </Panel>
-    )
-  }
-  if (!mails.length) return null
+function MailDecide({ scen, mails, decided, decision, onDecide, onUndo, onTry, sel, onToggle, isCached, shownIds, canEdit, running }) {
+  // 12-03 체크박스는 계속 켜고 끈다. 체크한 조합을 계산해 둔 적이 있으면 바로 그 후보로 바뀌고, 처음이면 「조건 반영」으로 계산한다.
+  //   계획 조건은 확정할 때 체크한 것만 반영한다 — 그 전에는 체크를 풀면 그대로 되돌아간다.
   const ids = mails.map(({ inc }) => inc.id)
-  const picked = ids.filter((id) => sel.has(id))
-  const one = picked.length === 1 ? mails.find(({ inc }) => inc.id === picked[0])?.e : null
-  const label = !picked.length ? '모두 반영 안 함' : picked.length === 1 && one?.state === 'done' ? '결정 (바로 반영)' : '결정 (다시 계산)'
-  const toggle = (id) => setSel((x) => { const n = new Set(x); n.has(id) ? n.delete(id) : n.add(id); return n })
+  const picked = sel.filter((id) => ids.includes(id))
+  const same = (a, b) => a.length === b.length && a.every((x) => b.includes(x))
+  const showing = picked.length > 0 && same(picked, shownIds)
+  const applied = decided.filter((d) => d.status === 'applied')
   return (
-    <Panel code="CHANGE-REQ" title={`조건 변경 요청 ${mails.length}건`} pad>
+    <Panel code="CHANGE-REQ" title={`조건 변경 요청 ${mails.length + decided.length}건`} pad
+      actions={decision && <Button size="small" icon="undo" disabled={!canEdit || running} onClick={onUndo} title="마지막으로 반영한 조건을 되돌립니다(그 전 후보로 바로 돌아감)">되돌리기</Button>}>
       <ul className="md-list">
+        {decided.map(({ inc, status }) => (
+          <li key={inc.id} className={`md-done ${status === 'applied' ? 'on' : 'off'}`}>
+            <Checkbox checked={status === 'applied'} disabled aria-label={`${inc.title} ${status === 'applied' ? '반영됨' : '반영 안 함'}`} />
+            <span><span className={`sev ${status === 'applied' ? 'ok' : 'low'}`}>{status === 'applied' ? '반영됨' : '반영 안 함'}</span> {changeText(scen, inc)}
+              <small>{inc.from} · {fmt(inc.at)}</small>
+            </span>
+          </li>
+        ))}
         {mails.map(({ inc }) => (
-          <li key={inc.id} className={sel.has(inc.id) ? 'pick' : ''}>
-            <Checkbox checked={sel.has(inc.id)} disabled={!canEdit} onChange={() => toggle(inc.id)} aria-label={`${inc.title} 반영`} />
+          <li key={inc.id} className={sel.includes(inc.id) ? 'pick' : ''}>
+            <Checkbox checked={sel.includes(inc.id)} disabled={!canEdit || running} onChange={() => onToggle(inc.id)} aria-label={`${inc.title} 반영`} />
             <span><span className="sev mail">{inc.kind}</span> {changeText(scen, inc)}
               <small>{inc.from} · {fmt(inc.at)}</small>
             </span>
@@ -481,11 +508,37 @@ function MailDecide({ scen, all, mails, decision, onDecide, onUndo, canEdit, run
         ))}
       </ul>
       <div className="md-foot">
-        <span className="small">반영 <b>{picked.length}</b>건 · 반영 안 함 <b>{ids.length - picked.length}</b>건</span>
-        <Button size="small" intent="primary" icon="tick" disabled={!canEdit || running} onClick={() => { onDecide(picked); setSel(new Set()) }}>{label}</Button>
+        <span className="small">{decided.length ? <>반영됨 <b>{applied.length}</b>건 · </> : null}체크 <b>{picked.length}</b>건</span>
+        {!mails.length ? <span className="small muted">모두 정했습니다</span>
+          : !picked.length ? <span className="small muted">체크하면 그 조건으로 계산해 봅니다</span>
+            : showing ? <span className="small c-green">이 조건의 후보를 보는 중</span>
+              : <Button size="small" intent="primary" icon="arrow-right" disabled={!canEdit || running}
+                  title="체크한 조건을 넣고 A · B · C를 계산해 봅니다. 계획 조건은 확정할 때 반영합니다"
+                  onClick={() => onTry(picked)}>{isCached(picked) ? '저장한 결과 보기' : `조건 반영 (${picked.length}건)`}</Button>}
       </div>
     </Panel>
   )
+}
+
+/** 12-03 조건 반영 띠: 지금 보는 후보가 어떤 조건을 넣은 것인지 · 기준으로 돌아가기(체크 모두 풀기) */
+function ConditionBar({ scen, cv, onBack }) {
+  const incs = cv.incIds.map((id) => scen.incidents.find((i) => i.id === id)).filter(Boolean)
+  return (
+    <div className="cond-bar" role="region" aria-label="조건 반영">
+      <Button icon="arrow-left" onClick={onBack}>기준으로</Button>
+      <div className="cond-bar-body">
+        <b>조건 반영 {cv.running ? '· 계산 중' : ''}</b>
+        <span className="small">계획 조건은 아직 그대로입니다. 아래 후보는 이 조건 {incs.length}건을 넣고 계산한 값이고, 이 후보로 확정하면 조건도 함께 반영됩니다.</span>
+        <ul className="cond-bar-list">{incs.map((inc) => <li key={inc.id}><span className="sev mail">{inc.kind}</span> {changeText(scen, inc)}</li>)}</ul>
+      </div>
+    </div>
+  )
+}
+
+/** 마운트될 때 한 번 run을 부른다(조건 반영 뒤 이어서 확정) */
+function RunOnce({ run }) {
+  useEffect(() => { run() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  return null
 }
 
 /** 배치 그림 범례 */

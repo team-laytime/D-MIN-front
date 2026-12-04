@@ -135,3 +135,4 @@
 .pg-row.hl .pg-label { background: var(--accent-wash); }
 .pg-row.hl .pg-berth { border-color: var(--accent); color: var(--accent); font-weight: 700; }
 .pg-row.hl .pg-track { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.rc-note.rc-soft { color: var(--amber); }
