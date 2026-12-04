@@ -8,6 +8,7 @@ import { gzipSync } from 'node:zlib'
 import { browser } from '../design-qa/browser.mjs'
 import { response, delay } from './fixture.mjs'
 import { smoke } from './smoke.mjs'
+import { interactions } from './interactions.mjs'
 const [distArg = 'dist', output = '/tmp/dmin-perf', repeatArg = '3'] = process.argv.slice(2)
 const dist = resolve(distArg), repeats = Number(repeatArg), resources = new Map(), runs = []
 await mkdir(output, { recursive: true })
@@ -19,6 +20,8 @@ const server = createServer(async (req, res) => {
     const anonymous = !req.headers.cookie?.includes('perf-mode=restored') && p === '/auth/me'
     try {
       const body = anonymous ? { detail: '로그인 전' } : response(p, req.method)
+      const role = req.headers.cookie?.match(/(?:^|; )perf-role=(SCHEDULER|CONTRACT|PAYER|VIEWER|ADMIN)(?:;|$)/)?.[1]
+      if (role && (p === '/auth/me' || p === '/auth/login') && !anonymous) body.role = role
       const cookies = ['XSRF-TOKEN=perf-only; Path=/']
       if (p === '/auth/login') cookies.push('perf-mode=restored; Path=/')
       if (p === '/auth/logout') cookies.push('perf-mode=anonymous; Path=/')
@@ -51,7 +54,7 @@ mark('tableData',document.querySelector('.home-sched-table tbody tr'));
 mark('candidates',document.querySelector('.cmp-report tbody')?.textContent.includes('$'));
 requestAnimationFrame(sample)}requestAnimationFrame(sample);`
 try {
- for (const mode of ['anonymous', 'restored', 'login']) for (let n = 1; n <= repeats; n++) {
+ for (const mode of (process.env.MODES || 'anonymous,restored,login').split(',')) for (let n = 1; n <= repeats; n++) {
   const b = await browser({ freezeTime: false })
   try {
    await b.viewport(1440, 1000)
@@ -91,6 +94,7 @@ try {
    data.mode = mode; data.iteration = n; data.errors = b.errors.filter(e=>typeof e === 'string')
    if (data.errors.length) throw Error(data.errors.join('\n'))
    if (process.env.SMOKE === '1' && mode !== 'anonymous' && n===1) data.smoke = await smoke(b, output, mode)
+   if (process.env.INTERACTIONS === '1' && mode === 'restored') data.interactions = await interactions(b)
    runs.push(data); await writeFile(join(output, `${mode}-${n}.json`), JSON.stringify(data, null, 2))
    console.log(JSON.stringify({ mode, n, marks: data.marks, scriptMs: data.execution.metrics.find(m=>m.name==='ScriptDuration')?.value * 1000 }))
   } catch (e) { console.error(await b.evaluate('({text:document.body.innerText,errors:performance.getEntriesByType("resource").filter(x=>x.name.includes("/api/")).map(x=>x.name)})')); console.error(b.errors); await b.screenshot(join(output, 'failure.png')); throw e } finally { await b.close() }

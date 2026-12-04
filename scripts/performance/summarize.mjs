@@ -30,6 +30,19 @@ function summarize(data) {
   initialJsTransfer: metric('anonymous', r=>r.resources.filter(x=>x.name.endsWith('.js')&&x.start<find(r,'/api/auth/me').start).reduce((s,x)=>s+x.transfer,0)),
  }
 }
+function runtime(data) {
+ const runs = data.runs.filter(r=>r.interactions)
+ if (!runs.length) return undefined
+ const medianOf = fn => round(median(runs.map(fn)))
+ return {
+  scriptMs: medianOf(r=>r.interactions.work.ScriptDuration),
+  taskMs: medianOf(r=>r.interactions.work.TaskDuration),
+  mutations: medianOf(r=>r.interactions.replay.mutations),
+  tableToggleMs: round(median(runs.flatMap(r=>r.interactions.toggles))),
+  candidatePickMs: round(median(runs.flatMap(r=>r.interactions.candidates.durations))),
+  samples: runs.map(r=>({work:r.interactions.work,mutations:r.interactions.replay.mutations,replayElapsed:r.interactions.replay.elapsed,clock:r.interactions.replay.clock})),
+ }
+}
 const [beforePath,afterPath] = process.argv.slice(2)
 const before = JSON.parse(await readFile(beforePath)), after = JSON.parse(await readFile(afterPath))
-console.log(JSON.stringify({ unit:'milliseconds except initialJs byte metrics',conditions:after.conditions,before:summarize(before),after:summarize(after) },null,2))
+console.log(JSON.stringify({ unit:'milliseconds except initialJs byte metrics',conditions:after.conditions,before:{...summarize(before),runtime:runtime(before)},after:{...summarize(after),runtime:runtime(after)} },null,2))
