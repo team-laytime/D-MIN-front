@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-export async function browser() {
+export async function browser({ freezeTime = true } = {}) {
   const profile = await mkdtemp(join(tmpdir(), 'dmin-design-qa-'))
   const executable = process.env.CHROME_BIN || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome')
   const child = spawn(executable, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-sync', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
@@ -57,8 +57,9 @@ export async function browser() {
   const screenshot = async path => { await mkdir(join(path, '..'), { recursive: true }); await evaluate('document.fonts.ready'); await evaluate('Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => {})))'); await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))'); const result = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }); await writeFile(path, Buffer.from(result.data, 'base64')) }
   await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable'); await send('Emulation.setFocusEmulationEnabled', { enabled: true }); await send('Page.bringToFront')
   // Freeze only QA time. Production application, account fixtures, and user profile are untouched.
-  await send('Page.addScriptToEvaluateOnNewDocument', { source: `const OriginalDate=Date;window.Date=class extends OriginalDate{constructor(...args){super(...(args.length?args:['2026-11-25T01:00:00Z']))}static now(){return OriginalDate.parse('2026-11-25T01:00:00Z')}};` })
+  if (freezeTime) await send('Page.addScriptToEvaluateOnNewDocument', { source: `const OriginalDate=Date;window.Date=class extends OriginalDate{constructor(...args){super(...(args.length?args:['2026-11-25T01:00:00Z']))}static now(){return OriginalDate.parse('2026-11-25T01:00:00Z')}};` })
   return { send, evaluate, waitFor, navigate, reload, click, input, screenshot, errors,
+    once: method => new Promise(resolve => events.set(method, resolve)),
     viewport: (width, height) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }),
     close: async () => { socket.close(); child.kill(); await new Promise(resolve => child.once('exit', resolve)); await rm(profile, { recursive: true, force: true }) },
   }
