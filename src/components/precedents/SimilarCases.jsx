@@ -42,8 +42,8 @@ function SimilarCases({
     return () => controller.abort();
   }, []);
   const query = situationQuery(context);
-  const result = !blocked && resource.index ? searchPrecedents(resource.index, query) : null;
-  const message = blocked ? '후보를 다시 계산한 뒤 사례를 비교할 수 있습니다.' : resource.status === 'loading' ? '사례를 불러오는 중입니다.' : resource.status === 'unavailable' ? '이 환경에서 사례 데이터가 준비되지 않았습니다.' : EMPTY_TEXT[result?.status];
+  const result = !blocked && resource.index && query.situation ? searchPrecedents(resource.index, query) : null;
+  const message = blocked ? '후보를 다시 계산한 뒤 사례를 비교할 수 있습니다.' : resource.status === 'unavailable' ? '이 환경에서 사례 데이터가 준비되지 않았습니다.' : resource.status === 'loading' || !query.situation ? '사례를 불러오는 중입니다.' : EMPTY_TEXT[result?.status];
   const match = result?.matches[0] ?? null;
 
   // 사례가 바뀔 때만 위로 알린다(onMatch는 렌더마다 새 함수라 ref로 든다).

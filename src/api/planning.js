@@ -423,12 +423,18 @@ export async function loadServerScen(pi, {
   };
 }
 
-/** 하역 속도만 다시 받는다(첫 실행이 끝난 뒤). {vesselId: {berth: t/h}} */
+/** 준비된 하역 속도만 받는다. 이전 서버는 입력 원본에만 하역 속도가 있다. */
 export async function loadRates(planInputId, signal) {
-  const payload = await get(`/plan-inputs/${planInputId}/payload`, {
-    signal
-  });
-  return Object.fromEntries(payload.vessels.map(v => [v.vesselId, Object.fromEntries(Object.entries(v.ratesTonsPerHour ?? {}).map(([b, r]) => [b, Number(r)]))]));
+  const numericRates = rates => Object.fromEntries(Object.entries(rates).map(([berth, rate]) => [berth, Number(rate)]));
+  try {
+    const { ready, rates } = await get(`/plan-inputs/${planInputId}/handling-rates`, { signal });
+    return { ready, rates: Object.fromEntries(Object.entries(rates).map(([vessel, byBerth]) => [vessel, numericRates(byBerth)])) };
+  } catch (error) {
+    if (error.status !== 404) throw error;
+    const payload = await get(`/plan-inputs/${planInputId}/payload`, { signal });
+    const rates = Object.fromEntries(payload.vessels.map(v => [v.vesselId, numericRates(v.ratesTonsPerHour ?? {})]));
+    return { ready: Object.values(rates).some(byBerth => Object.keys(byBerth).length > 0), rates, legacy: true };
+  }
 }
 
 /** 시나리오에 하역 속도를 넣는다(배 rates · compat, 엔진 요청 모양 rate_t_per_h). 다른 칸은 그대로 */
@@ -449,7 +455,7 @@ export function withRates(scen, ratesBy) {
   return {
     ...scen,
     vessels,
-    ratesReady: vessels.some(v => v.compat.length > 0),
+    ratesReady: true,
     request: {
       ...scen.request,
       vessels: raw
