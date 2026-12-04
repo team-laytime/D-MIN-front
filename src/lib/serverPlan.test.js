@@ -101,3 +101,35 @@ test('받은메일함은 서버 메일을 넣되 변경 이력 · 조건 변경 
   assert.ok(ids.includes('srv:5'))
   assert.ok(ids.includes('plan:1')) // 화면 확정 기록의 메일은 그대로
 })
+
+
+test('후보 탱크를 병렬로 읽고 응답 순서와 무관하게 A/B/C를 유지한다', async () => {
+  const { loadRunResult } = await import('./serverPlan.js')
+  const originalFetch = globalThis.fetch
+  const waiting = []
+  let allStarted
+  const started = new Promise((resolve) => { allStarted = resolve })
+  const signal = new AbortController().signal
+  const json = (data, status = 200) => new Response(JSON.stringify(data), { status })
+  globalThis.fetch = async (url, opts) => {
+    assert.equal(opts.signal, signal)
+    if (url.endsWith('/candidates')) return json({ candidates: ['A', 'B', 'C'].map((key) => ({ key, totalDemurrageCents: 0, vessels: [] })) })
+    if (url.endsWith('/risks')) return json({ candidates: [] })
+    return new Promise((resolve) => { waiting.push({ url, resolve }); if (waiting.length === 3) allStarted() })
+  }
+  let timer
+  try {
+    const result = loadRunResult(1, { tanks: [], params: {}, days: 3, request: { start: '2025-11-09T09:00:00+09:00', requirements: [] } }, signal)
+    await Promise.race([started, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('탱크 3건이 함께 시작되지 않음')), 2000) })])
+    for (const w of [...waiting].reverse()) w.resolve(w.url.includes('/B/') ? json({ detail: '실패' }, 500) : json({ items: [{ tank: w.url.split('/').at(-2), levelsTons: [] }] }))
+    const { sims } = await result
+    assert.deepEqual(sims.map((s) => s.id), ['A', 'B', 'C'])
+    assert.equal(sims[0].tanks[0].tank, 'A')
+    assert.deepEqual(sims[1].tanks, []) // 일부 탱크 조회 실패의 기존 대체 동작
+    assert.equal(sims[2].tanks[0].tank, 'C')
+  } finally {
+    clearTimeout(timer)
+    waiting.forEach((w) => w.resolve(json({ items: [] })))
+    globalThis.fetch = originalFetch
+  }
+})
