@@ -8,7 +8,7 @@ const vessels = Array.from({ length: 24 }, (_, i) => ({
   cargoGroup: 'OIL', ratesTonsPerHour: { '3': '500', '5': '500' }, contract: { laytimeMinutes: 360, demurrageRateCentsPerDay: 100000 },
 }))
 const placements = vessels.map((v, i) => ({ vesselId: v.vesselId, berth: i % 2 ? '3' : '5', eta: v.eta, etb: iso(i - 3), etu: iso(i + 1), demurrageCents: 10000, demurrageMinutes: 60, workStartAt: iso(i - 3), workEndAt: iso(i + 1) }))
-const berths = ['3', '5'].map((code, i) => ({ code, label: `${code}부두`, pier: code, pierName: `${code}부두`, position: { lat: 35.488 + i * .003, lon: 129.375 + i * .004 }, maxDwtTons: 50000, productGroups: [] }))
+const berths = ['3', '5'].map((code, i) => ({ code, label: `${code}부두`, pier: code, pierName: `${code}부두`, position: { lat: 35.488 + i * .003, lon: 129.375 + i * .004 }, moor: { lat: 35.488 + i * .003, lon: 129.375 + i * .004 }, maxDwtTons: 50000, productGroups: [] }))
 export function response(path, method) {
   if (path === '/auth/me' || path === '/auth/login') return { id: 1, loginId: 'perf-scheduler', name: '측정 스케줄러', role: 'SCHEDULER', pierCodes: [] }
   if (path === '/auth/teams') return { items: [{ role: 'SCHEDULER', name: '물류운영팀 선박 스케줄' }, { role: 'VIEWER', name: '3부두 하역 1팀' }] }

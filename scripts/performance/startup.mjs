@@ -63,7 +63,7 @@ try {
     await b.evaluate('perfQA.marks.tableClick=performance.now()')
     await b.click('표'); await b.waitFor('!!document.querySelector(".home-sched-table tbody tr")')
     await b.evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
-    await b.click('후보 비교·확정')
+    await b.evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.includes('후보 비교·확정')).click()")
     await b.waitFor('!!document.querySelector(".cmp-report tbody") && document.querySelector(".cmp-report tbody").textContent.includes("$")')
    }
    await b.evaluate('new Promise(r=>setTimeout(r,150))')
