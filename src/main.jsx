@@ -10,6 +10,8 @@ import '@fontsource/ibm-plex-mono/500.css'
 import '@fontsource/ibm-plex-mono/600.css'
 import '@blueprintjs/core/lib/css/blueprint.css'
 import '@blueprintjs/icons/lib/css/blueprint-icons.css'
+// 지도 코드는 화면 진입 때 로드하지만, 기본 CSS 순서는 테마 덮어쓰기를 위해 유지한다.
+import 'leaflet/dist/leaflet.css'
 import './theme.css'
 import './ui/shell.css'
 import './state/theme.js'
