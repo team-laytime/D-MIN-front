@@ -113,7 +113,7 @@ const InboxEmpty = styled(NonIdealState)`
 `;
 const InboxGrid = styled.div`
   display: grid;
-  grid-template-columns: 210px minmax(0, 380px) minmax(0, 1fr);
+  grid-template-columns: 200px minmax(0, 4fr) minmax(0, 5fr);
   gap: 10px;
   align-items: stretch;
   min-height: 0;
