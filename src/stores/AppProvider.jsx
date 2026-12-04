@@ -80,6 +80,7 @@ export function AppProvider({
   const ownRunRef = useRef(null); // 이 화면이 접수한 실행 id. 기준 시각 · 계획 조건이 바뀌거나 화면을 닫으면 이것만 취소한다
   const openingRef = useRef(false); // 기준 시각을 여는 중(최근 실행을 아직 모름)
   const submittingRef = useRef(false); // 접수 요청 중(연달아 불려도 POST /runs는 한 번)
+  const decidingRef = useRef(false); // 조건 변경 결정 · 되돌리기 중(서버가 재계산을 접수한다)
   const ensureRunRef = useRef(null);
   const tabRef = useRef('home');
   const cancelOwnRun = () => {
@@ -483,7 +484,7 @@ export function AppProvider({
    * 앞 계산을 취소하고, 바로 직전에 최근 실행을 다시 본 뒤(다른 사람이 막 접수했을 수 있음) 끝났으면 보이고 · 돌면 따라가고 · 없으면 접수한다.
    */
   const ensureRun = useCallback(async () => {
-    if (submittingRef.current || openingRef.current || ws.roleId !== 'scheduler') return;
+    if (submittingRef.current || openingRef.current || decidingRef.current || ws.roleId !== 'scheduler') return;
     if (!scenRef.current.scen?.server) return;
     submittingRef.current = true;
     try {
@@ -1079,7 +1080,7 @@ export function AppProvider({
     if (runId) await followRun(runId, v);
   }, [replaceScen, followRun, applyRun]);
   // onlyChosen: 고른 것만 반영하고 나머지는 정하지 않은 채 둔다(조건 반영으로 하나씩 쌓기, 서버 ADR 0044)
-  const decideMails = useCallback(async (applyIds, {
+  const decideMailsCore = useCallback(async (applyIds, {
     onlyChosen = false
   } = {}) => {
     const s = scenRef.current.scen;
@@ -1136,7 +1137,7 @@ export function AppProvider({
       return false;
     }
   }, [reloadAfterServer]); // eslint-disable-line react-hooks/exhaustive-deps
-  const undoMailDecision = useCallback(async () => {
+  const undoMailDecisionCore = useCallback(async () => {
     const md = mailDecisionRef.current;
     if (!md) return;
     if (md.scenarioId !== scenarioIdRef.current) {
@@ -1160,6 +1161,19 @@ export function AppProvider({
       }));
     }
   }, [reloadAfterServer]);
+  // 12-04 조건 변경 결정 · 되돌리기는 서버가 재계산을 직접 접수한다. 그동안 후보 비교 진입(ensureRun)이 따로 접수하면 같은 계산이 둘이 된다
+  //   (12-04 실행 49 · 50: 「후보 비교」 버튼이 결정과 화면 이동을 같이 해 1초 차이로 둘). 결정 중에는 ensureRun을 막고, 끝난 뒤 한 번 맞춘다.
+  const whileDeciding = useCallback(async work => {
+    decidingRef.current = true;
+    try {
+      return await work();
+    } finally {
+      decidingRef.current = false;
+      if (tabRef.current === 'compare') ensureRunRef.current?.();
+    }
+  }, []);
+  const decideMails = useCallback((...args) => whileDeciding(() => decideMailsCore(...args)), [whileDeciding, decideMailsCore]);
+  const undoMailDecision = useCallback(() => whileDeciding(() => undoMailDecisionCore()), [whileDeciding, undoMailDecisionCore]);
   // 예전 화면 안 반영(받은 메일 하나를 계획 조건에 넣기). 화면에서 쓰는 곳은 없고, 서버 결정(decideMails)이 대신한다
   const applyIncident = useCallback((incId, on) => {
     editScen(d => {

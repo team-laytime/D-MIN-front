@@ -65,10 +65,10 @@ function ScenarioInputView({
   windDef
 }) {
   return <Screen tab="input" title="계획 조건" step={1} bodyClass="plan-input plan-stack" actions={<>
-        <Button intent={result.stale ? 'warning' : 'none'} icon={running ? <Spinner size={14} /> : 'refresh'} disabled={!canRecalc} onClick={() => recalc()}>
+        <Button intent={result.stale ? 'warning' : 'none'} icon={running ? <Spinner size={14} /> : 'refresh'} disabled={!canRecalc} title="후보 비교로 가서 지금 조건으로 계산합니다" onClick={() => go('compare')}>
           {running ? '계산 중, 약 1분' : '다시 계산'}
         </Button>
-        <Button intent="primary" endIcon="arrow-right" disabled={!result.candidates.length && !pendingIncs.length} title={pendingIncs.length ? '체크한 메일은 반영, 나머지는 반영 안 함으로 정하고 후보 비교로 갑니다' : undefined} onClick={() => {
+        <Button intent="primary" endIcon="arrow-right" disabled={!scen?.server} title={pendingIncs.length ? '체크한 메일은 반영, 나머지는 반영 안 함으로 정하고 후보 비교로 갑니다' : undefined} onClick={() => {
       if (pendingIncs.length) {
         decideMails(pendingIncs.filter(i => mailPick[i.id]).map(i => i.id));
         setMailPick({});
@@ -78,8 +78,8 @@ function ScenarioInputView({
       </>} bodyAs={PlanInputPlanStack}>
 
       {calcState !== 'ok' && <PiCalc className={`pi-calc ${calcState}`} data-tour="recalc">
-        {calcState === 'run' ? <><Spinner size={14} /><b>계산 중, 약 1분</b><span className={"muted"}>후보 {scen.presets.length}개를 동시에 계산합니다.</span></> : calcState === 'bad' ? <><Icon icon="error" size={14} /><b>다시 계산하지 못했습니다</b><span>{result.calcError}</span></> : calcState === 'warn' ? <><Icon icon="warning-sign" size={14} /><b>계획 조건이 바뀌었습니다</b><span>현재 후보는 바뀌기 전 조건으로 계산한 것입니다. 「다시 계산」을 눌러야 반영됩니다.</span></> : null}
-        {(calcState === 'warn' || calcState === 'bad') && <Button size="small" intent="warning" icon="refresh" disabled={!canRecalc} onClick={() => recalc()}>다시 계산</Button>}
+        {calcState === 'run' ? <><Spinner size={14} /><b>계산 중, 약 1분</b><span className={"muted"}>후보 {scen.presets.length}개를 동시에 계산합니다.</span></> : calcState === 'bad' ? <><Icon icon="error" size={14} /><b>다시 계산하지 못했습니다</b><span>{result.calcError}</span></> : calcState === 'warn' ? <><Icon icon="warning-sign" size={14} /><b>계획 조건이 바뀌었습니다</b><span>현재 후보는 바뀌기 전 조건으로 계산한 것입니다. 「후보 비교」로 가면 바뀐 조건으로 계산합니다.</span></> : null}
+        {(calcState === 'warn' || calcState === 'bad') && <Button size="small" intent="warning" icon="refresh" disabled={!canRecalc} title="후보 비교로 가서 지금 조건으로 계산합니다" onClick={() => go('compare')}>다시 계산</Button>}
       </PiCalc>}
 
       <MailChanges scen={scen} pick={mailPick} setPick={setMailPick} />
