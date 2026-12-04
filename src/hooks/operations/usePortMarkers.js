@@ -7,6 +7,7 @@ import L from "leaflet";
 import { seaRoute, arriveRoute } from "../../utils/seaRoutes.js";
 function usePortMarkers({
   bById,
+  mapBerths,
   berthSel,
   berthStatus,
   berthStatuses,
@@ -268,7 +269,7 @@ function usePortMarkers({
     }
     // 선석 표식: 가까이 볼 때만
     if (near) {
-      for (const berth of scen.berths) {
+      for (const berth of mapBerths) {
         const st = berthStatus(berth);
         const tooltip = tipHtml({
           title: berth.label,
