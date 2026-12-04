@@ -7,7 +7,7 @@ try {
  await b.send('Network.enable'); await b.send('Network.setBlockedURLs', { urls: ['https://tile.openstreetmap.org/*'] })
  await b.send('Network.setCookie', { name: 'perf-mode', value: 'restored', url: origin })
  await b.navigate(origin); await b.waitFor('!!document.querySelector(".home-map-vessel")')
- await b.send('Fetch.enable', { patterns: [{ urlPattern: '*ScenarioInput-*.js', requestStage: 'Request' }] })
+ await b.send('Fetch.enable', { patterns: [{ urlPattern: '*ScenarioInputPage-*.js', requestStage: 'Request' }] })
  const failed = b.once('Fetch.requestPaused')
  await b.evaluate("[...document.querySelectorAll('.rail-item')].find(b=>b.textContent.includes('계획 조건')).click()")
  const request = await failed
@@ -28,7 +28,7 @@ try {
  await b.evaluate("[...document.querySelectorAll('.rail-item')].find(b=>b.textContent.includes('운영 현황')).click()")
  await b.waitFor('!!document.querySelector(".home-map-vessel")')
  await b.evaluate("[...document.querySelectorAll('.rail-item')].find(b=>b.textContent.includes('후보 비교·확정')).dispatchEvent(new MouseEvent('mouseover',{bubbles:true}))")
- await b.waitFor("performance.getEntriesByType('resource').some(x=>/Compare-.*\\.js$/.test(x.name))")
+ await b.waitFor("performance.getEntriesByType('resource').some(x=>/ComparePage-.*\\.js$/.test(x.name))")
  await b.evaluate("[...document.querySelectorAll('.rail-item')].find(b=>b.textContent.includes('후보 비교·확정')).click()")
  await b.waitFor('document.querySelectorAll(".cmp-report .cmp-money").length===3')
  console.log('PASS: intent preload completes before navigation and candidates remain available')

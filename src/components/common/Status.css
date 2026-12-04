@@ -1,0 +1,9 @@
+/* 상태 표시: 점 + 글자. 바탕 칠은 하지 않는다. */
+.st { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.st::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.st.ok { color: var(--green); }
+.st.warn { color: var(--amber); }
+.st.bad { color: var(--red); }
+.st.unknown { color: var(--violet); }
+.st.idle { color: var(--fg-3); }
+.st.live { color: var(--accent); }

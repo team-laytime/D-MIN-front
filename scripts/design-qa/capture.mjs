@@ -37,7 +37,7 @@ try {
     await b.viewport(1440,900); await b.click('가입 신청'); await b.click('반려하기'); await b.input('textarea','소속 확인 후 다시 신청해 주세요.'); await b.evaluate('window.__qaSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new DOMException("QA quota","QuotaExceededError")}'); await b.click('반려하기', 'document.querySelector(".dmin-admin-dialog")'); await b.screenshot(join(out,'save-error-1440.png')); await b.evaluate('Storage.prototype.setItem=window.__qaSetItem'); await b.click('취소','document.querySelector(".dmin-admin-dialog")')
     await b.evaluate('window.__qaRaw=localStorage.getItem("dmin.admin.accounts.v1");localStorage.setItem("dmin.admin.accounts.v1","{invalid");window.dispatchEvent(new StorageEvent("storage",{key:"dmin.admin.accounts.v1"}))'); await b.screenshot(join(out,'storage-corrupt-1440.png'))
   }
-  const { getAccounts } = await import('../../src/lib/accounts.js')
+  const { getAccounts } = await import('../../src/api/accounts.js')
   const initial = getAccounts()
   await writeFile(join(out, 'capture.json'), JSON.stringify({label,base,widths:measurements,time:'2026-11-25T01:00:00Z',fixtureHash:initial?createHash('sha256').update(JSON.stringify({accounts:initial.accounts,history:initial.history})).digest('hex'):null,errors:b.errors},null,2))
   console.log(JSON.stringify({label,screenshots:(await readdir(out)).filter(p=>p.endsWith('.png')).length,errors:b.errors,out}))

@@ -1,0 +1,16 @@
+/* 글자 도우미 */
+.mono { font-family: var(--mono); font-feature-settings: 'zero' 1; letter-spacing: 0; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--fg-2); }
+.faint { color: var(--fg-3); }
+.small { font-size: calc(12px * var(--fs)); }
+.tiny { font-size: calc(11px * var(--fs)); }
+.strong { font-weight: 600; }
+.right { text-align: right; }
+.center { text-align: center; }
+.c-accent { color: var(--accent); }
+.c-amber { color: var(--amber); }
+.c-red { color: var(--red); }
+.c-green { color: var(--green); }
+.c-violet { color: var(--violet); }
+.c-blue { color: var(--blue); }

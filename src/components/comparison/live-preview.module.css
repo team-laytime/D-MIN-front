@@ -1,0 +1,27 @@
+/* 실시간 계산 패널(배치 결과의 계산 중인 후보 탭). 막대는 바로 바뀐다(이동 애니메이션 끔, 이 패널만) */
+.live-panel { display: flex; flex-direction: column; }
+.live-wait { display: flex; align-items: center; gap: 8px; padding: 14px; font-size: calc(13px * var(--fs)); }
+.live-fee { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 36px; padding: 10px 14px 8px; border-bottom: 1px solid var(--line); }
+.live-stat { display: flex; align-items: baseline; gap: 10px; }
+.live-fee-label { color: var(--fg-2); font-size: calc(12px * var(--fs)); }
+.live-fee-value, .live-count-value { font-size: calc(30px * var(--fs)); letter-spacing: -0.01em; color: var(--fg); font-variant-numeric: tabular-nums; }
+.live-count-value { min-width: 9ch; color: var(--accent, var(--fg)); }
+.live-ticker { display: inline-flex; align-items: baseline; gap: 8px; padding: 0 6px; margin: 0 -6px; border-radius: 4px; }
+.live-tick-delta { font-size: calc(13px * var(--fs)); font-weight: 700; opacity: 0; }
+.live-ticker:global(.tick-down) { animation: live-flash-down 0.9s ease-out; }
+.live-ticker:global(.tick-up) { animation: live-flash-up 0.9s ease-out; }
+.live-ticker:global(.tick-down) .live-fee-value, .live-ticker:global(.tick-down) .live-tick-delta { animation: live-text-down 0.9s ease-out; }
+.live-ticker:global(.tick-up) .live-fee-value, .live-ticker:global(.tick-up) .live-tick-delta { animation: live-text-up 0.9s ease-out; }
+.live-ticker:global(.tick-down) .live-tick-delta, .live-ticker:global(.tick-up) .live-tick-delta { opacity: 1; animation-name: live-text-down, live-delta-fade; animation-duration: 0.9s, 1.6s; animation-fill-mode: none, forwards; }
+.live-ticker:global(.tick-up) .live-tick-delta { animation-name: live-text-up, live-delta-fade; }
+@keyframes live-flash-down { 0% { background: rgba(46, 160, 67, 0.38); } 100% { background: transparent; } }
+@keyframes live-flash-up { 0% { background: rgba(218, 54, 51, 0.38); } 100% { background: transparent; } }
+@keyframes live-text-down { 0%, 45% { color: var(--green, #2ea043); } 100% { color: inherit; } }
+@keyframes live-text-up { 0%, 45% { color: var(--red, #da3633); } 100% { color: inherit; } }
+@keyframes live-delta-fade { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+.live-fee-saved { color: var(--green, #2e7d32); font-size: calc(13px * var(--fs)); font-weight: 600; }
+.live-meta { margin-left: auto; align-self: center; color: var(--fg-2); font-size: calc(11px * var(--fs)); display: inline-flex; align-items: center; gap: 5px; }
+.live-spin { animation: live-spin 1.2s linear infinite; }
+@keyframes live-spin { to { transform: rotate(360deg); } }
+.live-panel :global(.pg-bar), .live-panel :global(.pg-bar) * { transition: none !important; animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .live-spin, .live-ticker, .live-ticker * { animation: none !important; } }

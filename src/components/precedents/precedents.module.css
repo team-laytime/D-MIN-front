@@ -1,0 +1,56 @@
+/* 후보 비교의 유사 사례 */
+:global(.sc) :global(.panel-body) { font-size: calc(12px * var(--fs)); }
+.sc-sub, .sc-message { margin: 0 0 8px; color: var(--fg-2); }
+.sc-now { display: grid; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--line-2); }
+.sc-now > * { min-width: 0; }
+.sc-now select { max-width: 100%; }
+.sc-now :global(.bp6-control) { margin: 0; font-size: inherit; }
+.sc-label { color: var(--fg-2); }
+.sc-message { margin-top: 8px; }
+.sc-current-checks { margin: 8px 0; line-height: 1.5; }
+.sc-candidate-status { margin: 6px 0 0; padding-left: 19px; }
+.sc-list { list-style: none; margin: 0; padding: 0; }
+.sc-case { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.sc-case:last-child { border-bottom: 0; }
+.sc-title { font-size: calc(12.5px * var(--fs)); }
+.sc-case p { margin: 0; color: var(--fg-2); line-height: 1.5; }
+.sc-case p b { color: var(--fg); }
+.sc-history { margin-top: 8px; color: var(--fg-2); font-size: calc(11.5px * var(--fs)); }
+.sc-history summary { cursor: pointer; }
+.sc-history ul { padding-left: 18px; }
+.sc-history p { margin: 2px 0 6px; }
+.sc-table-scroll { max-width: 100%; overflow-x: auto; }
+.sc-table { min-width: 430px; font-size: calc(11px * var(--fs)); }
+.sc-table caption { text-align: left; font-weight: 600; padding: 6px 0; }
+.sc-table th, .sc-table td { vertical-align: top; }
+.sc-table small, .sc-preset { display: block; font-weight: 400; color: var(--fg-2); }
+.sc-table :global(.num) { white-space: nowrap; }
+.sc-selected { background: var(--accent-wash); }
+.sc-table .sc-selected th { background: var(--accent-wash); }
+.sc-risk-evidence { min-width: 140px; max-width: 280px; margin: 4px 0; padding-left: 16px; white-space: normal; }
+.sc-risk-evidence li { margin-bottom: 4px; }
+:global(.sc) .sc-footnote { margin: 4px 0; font-size: calc(10.5px * var(--fs)); color: var(--fg-2); line-height: 1.5; }
+.sc-candidates { min-width: 0; }
+.sc-case details summary, .sc-now details summary { cursor: pointer; }
+.sc-case { min-width: 0; }
+
+/* 「반영하면?」 (후보 비교) */
+.cmp-checks-sub { margin: 6px 0 2px; padding-top: 6px; border-top: 1px dashed var(--line-2); color: var(--amber); font: 600 calc(11.5px * var(--fs)) var(--sans); }
+:global(.sev):global(.mail) { color: var(--amber); background: var(--amber-wash); border-color: color-mix(in srgb, var(--amber) 45%, transparent); }
+.cmp-check:global(.mail) .cmp-check-t { cursor: default; }
+.cmp-check:global(.mail) .cmp-check-t:hover { background: none; }
+.cmp-wi { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 3px; font-size: calc(11px * var(--fs)); }
+.cmp-wi-c { white-space: nowrap; }
+.cmp-wi-acts { display: flex; gap: 6px; margin-top: 5px; }
+.cmp-wi-acts :global(.bp6-button) { white-space: nowrap; }
+/* 조건 변경 요청 (후보 비교 오른쪽) */
+.md-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.md-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 6px; align-items: start; padding: 6px 4px; border-bottom: 1px solid var(--line); font-size: calc(11.5px * var(--fs)); line-height: 1.4; }
+.md-list li:last-child { border-bottom: 0; }
+.md-list li :global(.bp6-control) { margin: 2px 0 0; }
+.md-list li:global(.pick) { background: var(--accent-wash); }
+.md-list li:global(.off) { opacity: .6; }
+.md-list small { display: block; margin-top: 1px; color: var(--fg-3); font-size: calc(10.5px * var(--fs)); }
+.md-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line-2); }
+:global(.sev):global(.ok) { color: var(--green); background: var(--green-wash); border-color: color-mix(in srgb, var(--green) 45%, transparent); }
+.md-sum { margin-bottom: 6px; }

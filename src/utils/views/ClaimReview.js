@@ -1,0 +1,152 @@
+import { Marked } from "marked";
+import { RATIOS, RATE_FACTORS, PERCENTS, timeText, reasonText, hoursText, usd } from "../demurrage.js";
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const md = new Marked({
+  renderer: {
+    html: ({
+      text
+    }) => esc(text),
+    link({
+      tokens
+    }) {
+      return this.parser.parseInline(tokens);
+    },
+    image: ({
+      text
+    }) => esc(text)
+  }
+});
+const FIELD = {
+  start: '시작',
+  end: '종료',
+  hours: '시간(h)',
+  counted_ratio: '산입 비율',
+  rate_factor: '요율 적용 비율',
+  hours_counted: '산입 시간(h)',
+  description: '설명',
+  percent: '공제 %',
+  kind: '종류',
+  laytime_start: '기산 시각',
+  laytime_end: '종료 시각',
+  used_h: '사용 시간(h)',
+  allowance_h: '허용 시간(h)',
+  over_h: '체선 시간(h)',
+  billed_h: '청구 시간(h)',
+  rate_per_day_cents: '체선료율(USD/일)',
+  amount_cents: '청구액(USD)'
+};
+const TYPE = {
+  start: 'time',
+  end: 'time',
+  laytime_start: 'time',
+  laytime_end: 'time',
+  counted_ratio: 'ratio',
+  rate_factor: 'rate',
+  percent: 'percent',
+  kind: 'kind',
+  description: 'text',
+  rate_per_day_cents: 'usd',
+  amount_cents: 'usd'
+};
+const OPTIONS = {
+  ratio: RATIOS.map(v => [String(v), `${v * 100}%`]),
+  rate: RATE_FACTORS.map(v => [String(v), `${v * 100}%`]),
+  percent: PERCENTS.map(v => [String(v), `${v}%`]),
+  kind: [['deduction', '공제'], ['addition', '가산']]
+};
+const OP = {
+  set_line: '행 수정',
+  add_line: '행 추가',
+  delete_line: '행 삭제',
+  set_total: '합계 수정',
+  confirm: '확인',
+  set_item: '공제 행 수정',
+  add_item: '공제 행 추가',
+  delete_item: '공제 행 삭제',
+  set_gross: '총 기간 수정'
+};
+const SOURCE = {
+  rule: '자동',
+  llm: 'AI',
+  human: '직접 입력',
+  merged: '자동 + AI',
+  form: '양식 기억'
+};
+const sourceText = s => s ? SOURCE[s] ?? (s.startsWith('human') ? '직접 입력' : s) : '—';
+const LINE_EDIT = ['start', 'end', 'hours', 'counted_ratio', 'rate_factor', 'hours_counted', 'description'];
+const ITEM_EDIT = ['kind', 'start', 'end', 'hours', 'percent', 'rate_factor', 'description'];
+const TOTALS = ['laytime_start', 'laytime_end', 'used_h', 'allowance_h', 'over_h', 'billed_h', 'rate_per_day_cents', 'amount_cents'];
+const toForm = (type, v, tz) => v == null ? '' : type === 'time' ? timeText(v, tz) : type === 'usd' ? (v / 100).toFixed(2) : String(v);
+function fromForm(type, s) {
+  if (type === 'time' || type === 'text' || type === 'kind') return s;
+  if (s.trim() === '') return NaN; // 빈 칸은 서버가 bad value로 거절
+  return type === 'usd' ? Math.round(Number(s) * 100) : Number(s);
+}
+function valText(field, v, tz) {
+  if (v == null || v === '') return '—';
+  if ((field === 'counted_ratio' || field === 'rate_factor') && typeof v === 'number') return `${v * 100}%`;
+  if (Array.isArray(v)) return v.length ? v.map(reasonText).join(', ') : '—';
+  if (typeof v === 'object') return [v.description, v.start && `${timeText(v.start, tz)}~`, v.hours != null && hoursText(v.hours)].filter(Boolean).join(' ');
+  // 사람이 넣은 시각은 넣은 글자 그대로(틀린 형식도 브라우저가 멋대로 읽지 않게)
+  if (TYPE[field] === 'time') return /\+09:00$/.test(v) ? timeText(v) : `${v} (입력)`;
+  if (TYPE[field] === 'usd') return usd(v);
+  return String(v);
+}
+
+/** 시각 칸: KST, 항구가 다른 시간대면 아래에 현지 시각 */
+const NEW = 'new';
+const PAST_ACTION = {
+  receive: '접수',
+  hold: '보류',
+  agree: '합의',
+  pay: '지급 기록'
+};
+const CP = [['cp_form', 'C/P 양식'], ['laytime_terms', '정박시간 조건'], ['laytime_load_h', '선적 허용시간', 'h'], ['laytime_discharge_h', '양하 허용시간', 'h'], ['demurrage_rate_per_day', '체선료율', 'rate'], ['nor_notice_h', 'NOR 통지 후 기산', 'h'], ['bad_weather_half', '악천후 절반 산입', 'bool'], ['anchorage_to_berth_counts', '정박지 → 선석 이동 산입', 'bool'], ['berth_shift_counts', '선석 이동(Shifting) 산입', 'bool'], ['laytime_end_rule', '정박시간 종료']];
+const CP_CODE = {
+  HOSES_OFF: '호스 분리 시'
+};
+const cpText = (v, f) => v == null ? '—' : f === 'h' ? `${v} h` : f === 'bool' ? v ? '예' : '아니오' : f === 'rate' ? `${usd(Math.round(v * 100))} /일` : CP_CODE[v] ?? String(v);
+const withReason = (e, reason) => reason ? {
+  ...e,
+  reason
+} : e;
+const sets = (op, id) => (changed, reason) => changed.map(c => withReason({
+  op,
+  ...(id ? {
+    id
+  } : {}),
+  field: c.field,
+  from: c.from,
+  to: c.to
+}, reason));
+const adds = (op, id) => (changed, reason) => [withReason({
+  op,
+  to: {
+    id,
+    ...Object.fromEntries(changed.map(c => [c.field, c.to]))
+  }
+}, reason)];
+const nextId = (rows, p) => `${p}${Math.max(0, ...rows.filter(r => r.id.startsWith(p)).map(r => Number(r.id.slice(p.length)) || 0)) + 1}`;
+export { esc };
+export { md };
+export { FIELD };
+export { TYPE };
+export { OPTIONS };
+export { OP };
+export { SOURCE };
+export { sourceText };
+export { LINE_EDIT };
+export { ITEM_EDIT };
+export { TOTALS };
+export { toForm };
+export { fromForm };
+export { valText };
+export { NEW };
+export { PAST_ACTION };
+export { CP };
+export { CP_CODE };
+export { cpText };
+export { withReason };
+export { sets };
+export { adds };
+export { nextId };

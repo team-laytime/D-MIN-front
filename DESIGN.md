@@ -79,7 +79,7 @@ components:
 
 **North Star: "The Common Operating Picture"**
 
-Palantir Gotham·Foundry 계열의 운영 콘솔 문법을 따른다. 스케줄러가 하루 종일 띄워 두는 업무 화면이라 숫자가 먼저 읽혀야 한다. 11-26부터 **라이트 테마만** 쓴다(다크 토큰은 `src/theme.css`에 남아 있고 주소에 `?theme=dark`를 붙이면 볼 수 있다). 화면은 지도·표·타임라인 같은 실제 데이터 표면으로 채우고, 꾸밈은 1px 선과 모서리 눈금 정도로 끝낸다.
+Palantir Gotham·Foundry 계열의 운영 콘솔 문법을 따른다. 스케줄러가 하루 종일 띄워 두는 업무 화면이라 숫자가 먼저 읽혀야 한다. 11-26부터 **라이트 테마만** 쓴다(다크 토큰은 `src/styles/tokens.css`에 남아 있고 주소에 `?theme=dark`를 붙이면 볼 수 있다). 화면은 지도·표·타임라인 같은 실제 데이터 표면으로 채우고, 꾸밈은 1px 선과 모서리 눈금 정도로 끝낸다.
 
 참고한 자료:
 - [Palantir Blueprint](https://blueprintjs.com/) — Palantir 공식 UI 툴킷. 이 프로토타입의 컴포넌트 바탕(데이터 밀도).

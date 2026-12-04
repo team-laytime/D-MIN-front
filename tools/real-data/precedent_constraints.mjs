@@ -1,5 +1,5 @@
-import { vesselIdOf } from '../../src/lib/dataset.js'
-import { toMin } from '../../src/lib/time.js'
+import { vesselIdOf } from '../../src/utils/dataset.js'
+import { toMin } from '../../src/utils/time.js'
 
 export const variants = ['equipment', 'urgent_export', 'fixed_berth']
 

@@ -12,10 +12,59 @@ bun install && bun run dev   # http://localhost:5175
 
 ## 데이터와 계산 (12-02부터 서버)
 
-- 데이터 · 계산 · 계정은 모두 **D-MIN-server**가 한다. 화면은 `/api`만 부르고(`src/lib/api.js` 한 곳), 서버 응답을 예전 화면 모양으로 바꾸는 층은 `src/lib/serverPlan.js` · `src/lib/auth.js` · `src/lib/accounts.js`다. 화면이 엔진 · 전처리 · 리스크를 직접 부르지 않는다.
+- 데이터 · 계산 · 계정은 모두 **D-MIN-server**가 한다. 화면은 `/api`만 부르고(`src/api/client.js` 한 곳), 서버 응답을 예전 화면 모양으로 바꾸는 층은 `src/api/planning.js` · `src/api/auth.js` · `src/api/accounts.js`다. 화면이 엔진 · 전처리 · 리스크를 직접 부르지 않는다.
 - 데이터는 데이터 팀의 1년 묶음(재고 보정까지 끝난 `optimizer_2025-01-01`)을 서버 DB에 적재한 것이다. **비공개 데이터라 이 저장소에는 두지 않는다.**
 - 로컬 실행: 저장소들을 나란히 두고 D-MIN-infra `local/README.md`(Docker로 DB · Redis · 엔진 · 전처리 · 리스크 · 서버) → `bun run dev`. 개발 서버가 `/api`를 `127.0.0.1:8080`으로 넘긴다. 순서와 계정은 [docs/server-integration.md](docs/server-integration.md) 「로컬에서 돌려 보기」.
 - `tools/real-data/build_reference_data.mjs`: 서버 기준정보 JSON(선석 · 부두 묶음 · 제품군 · 선박명표)을 한 번 만드는 스크립트. 결과는 저장소 밖(D-MIN-infra `local/data/`).
 - 서버 API · 규칙: D-MIN-server `README.md` · `docs/adr/` · `docs/onboarding/`. 서버로 옮기기 전 화면(데이터 파일 · 엔진 직접 호출)은 태그 `pre-server-integration`.
 - 금액은 데이터 팀 가상 계약 기준이라 안끼리 비교하는 값이다. 부두 하역팀 연락처도 가상이다.
 - 배포: `main`에 푸시하면 D-MIN-infra가 화면 이미지를 만들어 EKS에 올린다(`.github/workflows/eks.yml`). 화면과 `/api`는 같은 주소여야 한다. 배포 · 클라우드 데이터는 인프라 팀(체크리스트 9단계).
+
+## 프론트 파일 구조
+
+[참고 저장소](https://github.com/plers-org/Front-end/tree/dev)의 화면·공통 컴포넌트·API·상태·유틸리티 분리 원칙을 적용했다. React/Vite와 Blueprint는 유지하며, 업무 규칙·API 요청·화면 디자인을 바꾸지 않는 구조 변경이다.
+
+```text
+src/
+  pages/                 # 14개 화면 진입점: 기능 컴포넌트 조합
+    auth/LoginPage.jsx
+    planning/ScenarioInputPage.jsx
+    comparison/ComparePage.jsx
+    screenRegistry.js    # 지연 로딩·미리 읽기 등록
+  components/
+    common/              # Panel, Screen, Stats, 상태, 오류 경계
+    layout/              # Shell, Brand, Clock, 기준 시각 선택
+    auth/                # AuthLayout, LoginForm, Signup
+    planning/            # 선박·부두·탱크·기상 입력 요소
+    comparison/          # 후보 비교·확정·실시간 탐색 요소
+    operations/          # 지도 화면·입항 목록·부두 현황
+    timeline/            # 간트·타임라인
+    contracts/           # 문서·추출값·원문 검토
+    claims/              # 청구 목록·쟁점·수정·시나리오
+    mail/                # 메일·첨부·본문 표
+    ...                  # 나머지 업무별 컴포넌트
+  api/                   # client, 인증, 계정, 계획 API 어댑터
+  stores/                # AppProvider, 업무 저장소, 테마
+  hooks/                 # 업무별 상태·구독·지도 수명·동작
+  utils/                 # 시각·계약·리스크·판단 등 계산/변환
+    views/               # 화면별 표시값·상수·서식 변환 (JSX 없음)
+  styles/                # 토큰·기본 스타일·Blueprint/Leaflet 연동
+  constants/             # 안내 투어 정의
+  tests/unit/            # 단위 테스트
+```
+
+### 컴포넌트와 CSS 경계
+
+- `pages`는 화면 진입과 조합을 담당한다. 폼·표·대화상자·차트·입력 요소는 `components`에, 재사용 상태·동작은 `hooks`에 둔다.
+- 업무별 스타일은 해당 컴포넌트 폴더의 `*.module.css`로 관리한다. 참고 저장소의 Emotion 대신 Vite가 지원하는 CSS Modules를 사용한다.
+- 전역 스타일은 `styles/index.css`에서 순서를 명시한다. 색상·글꼴 토큰, 기본 설정, 공통 UI, 외부 라이브러리 조정만 전역으로 남긴다.
+- 기존 투어·Leaflet·검증 스크립트가 사용하는 읽기 쉬운 클래스 이름은 DOM 훅으로 보존한다. 실제 업무 스타일은 모듈 클래스가 맡으며, 조합된 화면과 React 포털에도 해당 모듈 범위를 전달한다.
+- 서로 섞여 있던 후보 비교 규칙은 `comparison.module.css`로 옮겼다. 기존 적용 순서에 따른 화면 차이도 대조해 맞췄다.
+
+```bash
+bun run test
+bun run check:structure
+bun run build
+```
+
+구조 검사는 오래된 폴더 잔존, 화면 진입점의 역할, 일반 CSS의 숨은 주입, JSX가 섞인 유틸리티·훅, 소스와 운영 도구의 끊어진 상대 경로를 확인한다. 검증 기록은 `docs/refactor/component-style-verification.json`에 있다.

@@ -1,17 +1,17 @@
 // 12-02 서버 기준정보 파일(D-MIN-server `dmin.reference-data.file`)을 지금 화면이 쓰는 값으로 한 번 만든다.
 //   node tools/real-data/build_reference_data.mjs [출력 경로]   (기본 ../D-MIN-infra/local/data/reference-data.json)
 //
-// 일회용이다. 화면이 서버(BERTH-01)를 읽게 되면 부두 이름 · 좌표 · 하역팀 규칙(src/lib)은 지우고,
+// 일회용이다. 화면이 서버(BERTH-01)를 읽게 되면 부두 이름 · 좌표 · 하역팀 규칙(src/utils)은 지우고,
 // 만든 JSON이 기준이 된다(dataset 팀이 묶음과 함께 관리). 결과 파일은 repo에 올리지 않는다(실제 부두 제원 · 선박명표).
 //
 // 재료: public/data/real-2025.json의 엔진 요청 master(부두 제원 · 제품군 · 선종), public/data/vessel-ref.json(선박명표),
-//       src/lib/dataset.js(부두 묶음 · 화면 이름 · 별칭 · 화물 이름), seaRoutes.js(좌표 · 계류점), teams.js(가상 하역팀).
+//       src/utils/dataset.js(부두 묶음 · 화면 이름 · 별칭 · 화물 이름), seaRoutes.js(좌표 · 계류점), teams.js(가상 하역팀).
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { berthCode, berthLabel, cargoName, pierName, pierOf } from '../../src/lib/dataset.js'
-import { BERTH_GEO } from '../../src/lib/seaRoutes.js'
-import { PIER_TEAMS } from '../../src/lib/teams.js'
+import { berthCode, berthLabel, cargoName, pierName, pierOf } from '../../src/utils/dataset.js'
+import { BERTH_GEO } from '../../src/utils/seaRoutes.js'
+import { PIER_TEAMS } from '../../src/utils/teams.js'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const out = resolve(process.argv[2] ?? resolve(root, '../D-MIN-infra/local/data/reference-data.json'))

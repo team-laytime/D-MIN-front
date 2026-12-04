@@ -1,0 +1,55 @@
+import ownedStyles from "../reports/reports.module.css";
+import { NOW, dayStart, hourOf, fmt } from "../../utils/time.js";
+import { WINDOW_MIN } from "../../utils/mailGroups.js";
+import { useCssClassNames, withStyles } from "../../styles/StyleScope.jsx";
+/** 현재부터 24시간 선석별 간트. 막대 = 접안부터 이안까지(창 밖은 잘라서), 막대 글자 = 선박명, 빨간 막대 = 체선 */
+function Gantt({
+  rows
+}) {
+  const cx = useCssClassNames([ownedStyles]);
+  const start = NOW,
+    end = NOW + WINDOW_MIN;
+  const inWin = rows.filter(p => p.etb < end && p.etu > start);
+  if (!inWin.length) return <p className={cx("mlb-empty")}>앞으로 24시간 안에 작업이 없습니다.</p>;
+  const lanes = [...new Map(inWin.map(p => [p.bid, p.berth])).entries()].sort((a, b) => a[0].localeCompare(b[0], 'en', {
+    numeric: true
+  })).map(([id, name]) => ({
+    id,
+    name,
+    items: inWin.filter(p => p.bid === id)
+  }));
+  const W = 760,
+    L = 96,
+    R = 8,
+    top = 26,
+    rowH = 26;
+  const x = m => L + (Math.min(end, Math.max(start, m)) - start) / (end - start) * (W - L - R);
+  const H = top + lanes.length * rowH + 6;
+  const ticks = [];
+  for (let m = start; m <= end; m += 180) ticks.push(m);
+  const nights = [];
+  for (let d = dayStart(start) - 1440; d < end; d += 1440) {
+    const a = Math.max(start, d + 1200),
+      b = Math.min(end, d + 1800);
+    if (b > a) nights.push([a, b]);
+  }
+  return <svg className={cx("mlb-gantt")} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="현재부터 24시간 선석별 작업 간트">
+      {nights.map(([a, b]) => <rect key={a} x={x(a)} y={top - 4} width={x(b) - x(a)} height={H - top} className={cx("mlb-g-night")} />)}
+      {ticks.map((m, i) => <g key={m}><line x1={x(m)} x2={x(m)} y1={top - 6} y2={H} className={cx(`mlb-g-grid ${hourOf(m) === 0 ? 'day' : ''}`)} /><text x={x(m) + (i === ticks.length - 1 ? -3 : 3)} y={15} textAnchor={i === ticks.length - 1 ? 'end' : 'start'} className={cx(`mlb-g-tick ${hourOf(m) === 0 || i === 0 ? 'day' : ''}`)}>{i === 0 ? `현재 ${fmt(m).slice(6)}` : hourOf(m) === 0 ? fmt(m).slice(0, 5) : `${String(hourOf(m)).padStart(2, '0')}시`}</text></g>)}
+      {lanes.map((ln, i) => <g key={ln.id}>
+          {i > 0 && <line x1={0} x2={W} y1={top + i * rowH - 1} y2={top + i * rowH - 1} className={cx("mlb-g-row")} />}
+          <text x={4} y={top + i * rowH + 16} className={cx("mlb-g-label")}>{ln.name}</text>
+          {ln.items.map(p => {
+        const w = Math.max(3, x(p.etu) - x(p.etb));
+        const name = p.name.length * 7 < w - 6 ? p.name : p.name.slice(0, Math.max(0, Math.floor((w - 10) / 7))) + (w > 30 ? '…' : '');
+        return <g key={p.vid}>
+                <rect x={x(p.etb)} y={top + i * rowH + 3} width={w} height={rowH - 8} rx="2" className={cx(`mlb-g-bar ${p.dem > 0 ? 'dem' : ''}`)}><title>{`${p.name} ${fmt(p.etb)} ~ ${fmt(p.etu)}`}</title></rect>
+                {w > 24 && <text x={x(p.etb) + 4} y={top + i * rowH + 16} className={cx("mlb-g-bar-t")}>{name}</text>}
+              </g>;
+      })}
+        </g>)}
+    </svg>;
+}
+
+/** 제품(탱크 묶음)별: 재고 흐름 그래프 + 생산계획 + 입고, 출하 선박 */
+export default withStyles(Gantt, [ownedStyles]);

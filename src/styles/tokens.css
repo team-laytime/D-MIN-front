@@ -1,0 +1,88 @@
+/* D-MIN 운영 콘솔 테마. Blueprint 다크 위에 관제실 계열 토큰을 얹는다.
+   색은 뜻이 있을 때만: 주황=선택·현재·주 동작(11-25 SK 계열 빨강·주황으로 바꿈), 호박=대기·해당·주의, 빨강=체선·위반·경보,
+   초록=정상·절감, 보라=판단 불가, 파랑=변경 값·링크. 나머지는 전부 회청색 중립. */
+:root {
+  /* CSS의 모든 글씨 크기에 곱하는 배율(레이아웃은 그대로). 11-25 1.2(글씨가 작다는 피드백) → 11-26 1.0(화면이 확대돼 보임) */
+  --fs: 1.0;
+  --bg-0: #06090d;      /* 앱 크롬(상단 바·레일·상태 바) */
+  --bg-1: #0a0f15;      /* 작업 캔버스 */
+  --bg-2: #0f161e;      /* 패널 */
+  --bg-3: #141d27;      /* 패널 머리·표 머리·눌린 칸 */
+  --bg-4: #1b2633;      /* hover */
+  --line: #1c2733;
+  --line-2: #283646;
+  --line-3: #3a4b5e;
+  --fg: #d4dde6;
+  --fg-2: #93a3b4;
+  --fg-3: #627385;
+  --accent: #ff7043;
+  --accent-2: #ffab8f;
+  --accent-wash: rgba(255, 112, 67, 0.12);
+  --amber: #e9a83a;
+  --amber-wash: rgba(233, 168, 58, 0.12);
+  --red: #f2555d;
+  --red-wash: rgba(242, 85, 93, 0.12);
+  --green: #3ccf91;
+  --green-wash: rgba(60, 207, 145, 0.10);
+  --violet: #a594ff;
+  --violet-wash: rgba(165, 148, 255, 0.12);
+  --blue: #6aa2ff;
+  --night: rgba(0, 0, 0, 0.28);
+
+  --sans: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --radius: 2px;
+
+  /* Blueprint 토큰 덮어쓰기: 주 동작은 빨강에 가까운 주황. */
+  --bp-intent-primary-rest: #e4512a;
+  --bp-intent-primary-hover: #ef6138;
+  --bp-intent-primary-active: #c94420;
+  --bp-intent-primary-foreground: #ffffff;
+  --bp-surface-border-radius: 2px;
+  /* 테마마다 다른 파생 값 */
+  --map-bg: #0b1118;
+  --scrim: rgba(6, 9, 13, 0.72);
+  --dem-bg: #392128;
+  --dem-bg-hover: #4b2830;
+  --dem-fg: #ffadb2;
+  --select: rgba(255, 112, 67, 0.35);
+  --input-bg: #0a0f15;
+}
+
+/* 라이트: 같은 뜻의 색을 밝은 바탕에서 4.5:1 이상 나오게 한 단계 진하게. 패널은 흰색, 캔버스는 연한 회청색. */
+:root[data-theme='light'] {
+  --bg-0: #ffffff;
+  --bg-1: #eef1f4;
+  --bg-2: #ffffff;
+  --bg-3: #f5f7f9;
+  --bg-4: #e8edf2;
+  --line: #e2e7ec;
+  --line-2: #cdd5dd;
+  --line-3: #8f9cab;
+  --fg: #1b2129;
+  --fg-2: #4a5768;
+  --fg-3: #687788;
+  --accent: #c2410c;
+  --accent-2: #9a3412;
+  --accent-wash: rgba(194, 65, 12, 0.08);
+  --amber: #a85f00;
+  --amber-wash: rgba(168, 95, 0, 0.09);
+  --red: #c42b36;
+  --red-wash: rgba(196, 43, 54, 0.08);
+  --green: #0f7f50;
+  --green-wash: rgba(15, 127, 80, 0.08);
+  --violet: #5b45c7;
+  --violet-wash: rgba(91, 69, 199, 0.08);
+  --blue: #1f5fc4;
+  --night: rgba(27, 33, 41, 0.06);
+  --bp-intent-primary-rest: #d9481c;
+  --bp-intent-primary-hover: #c23e16;
+  --bp-intent-primary-active: #a83512;
+  --map-bg: #e6ebef;
+  --scrim: rgba(255, 255, 255, 0.82);
+  --dem-bg: #fbe9ea;
+  --dem-bg-hover: #f7dadc;
+  --dem-fg: #a3202b;
+  --select: rgba(194, 65, 12, 0.18);
+  --input-bg: #ffffff;
+}
