@@ -552,8 +552,8 @@ export function AppProvider({
     error: loadError ?? (scen ? null : '데이터셋을 불러오는 중입니다'),
     loading: !scen && !loadError,
     boot,
-    stale: !!scen && calc.version !== version,
-    // 계획 조건이 후보 계산 뒤에 바뀜
+    // 계획 조건이 후보 계산 뒤에 바뀜. 12-05 보이는 후보가 있을 때만 판단한다(기준 시각을 새로 열어 아직 계산 전이면 바뀐 게 아니다)
+    stale: !!scen && calc.sims.length > 0 && calc.version !== version,
     running: calc.running,
     pending: calc.pending ?? 0,
     runId: calc.runId,
