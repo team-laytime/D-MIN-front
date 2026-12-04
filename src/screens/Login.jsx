@@ -64,7 +64,8 @@ export default function Login() {
       </div>
       </main>
       {/* 11-25 푸터 자리(임시 문구, 이름은 나중에 뺌) */}
-      <footer className="login-footer">D-MIN Solution. Made by Minkyu</footer>
+      {/* Footer Made by Minkyu 제거. Editor: Ph.D 홍 */}
+      <footer className="login-footer"></footer>
     </div>
   )
 }
