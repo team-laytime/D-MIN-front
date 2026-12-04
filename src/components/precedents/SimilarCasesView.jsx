@@ -1,176 +1,105 @@
 import styled from "@emotion/styled";
 import Panel from "../common/Panel.jsx";
-import { Checkbox, Button } from "@blueprintjs/core";
+import DataTable from "../common/DataTable.jsx";
+import { Button } from "@blueprintjs/core";
 import PrecedentCandidates from "./PrecedentCandidates.jsx";
 import { candidateCosts } from "../../utils/precedentSituation.js";
 import { describeValue, DECISION, extraCost } from "../../utils/views/SimilarCases.js";
 import { money } from "../../utils/time.js";
+
+/** 사례 하나를 현재와 나란히: 제목, 「▶ 상황 비교」(기본 접힘) 요약, 과거 · 현재 후보 표, 당시 판단 */
 function SimilarCasesView({
   blocked,
-  confirmation,
-  confirmationKey,
-  confirmed,
   context,
-  currentChecks,
-  diagnosis,
+  infoOpen,
+  match,
   message,
-  onReference,
-  option,
-  query,
-  reference,
-  result,
-  selectId,
-  setChoice,
-  setConfirmedOption,
-  setDiagnosis,
-  whole
+  notes,
+  setInfoOpen,
+  setVsOpen,
+  vsOpen
 }) {
-  return <Sc code="PRECEDENT" title="유사 과거 사례" pad className={"sc"}>
-      <ScSub className={"sc-sub"}>비슷한 상황을 찾고 당시 후보와 선택을 비교합니다. 실적 기반 AI 모의 판단이며 현장 선택·정산 결과는 아닙니다.</ScSub>
-      {!blocked && <ScNow className={"sc-now"}>
-        <ScLabel className={"sc-label"} htmlFor={selectId}>찾을 상황</ScLabel>
-        <div className={"bp6-html-select"}><select id={selectId} value={option?.id ?? ''} onChange={event => {
-          setChoice(event.target.value);
-          setDiagnosis(false);
-          setConfirmedOption(null);
-          onReference?.(null);
-        }}>
-          <option value="">전체 상황으로 찾기</option>
-          {context.options.map(entry => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
-        </select></div>
-        <p className={"sc-footnote"}>선박·입항 집중도, 시작 재고, 설비·고정·출하 조건을 비교합니다. 비용과 당시 선택은 검색 순위에 사용하지 않습니다.</p>
-        {option?.intent === 'selection' && <Checkbox checked={diagnosis} onChange={event => {
-        setDiagnosis(event.target.checked);
-        setConfirmedOption(null);
-        onReference?.(null);
-      }}>보류·재계산 근거 보기</Checkbox>}
-        {confirmation && <Checkbox checked={confirmed} onChange={event => {
-        setConfirmedOption(event.target.checked ? confirmationKey : null);
-        onReference?.(null);
-      }}>{confirmation}</Checkbox>}
-        {context.candidates?.length > 0 && <details><summary>현재 후보 A·B·C 비교</summary>
-          <PrecedentCandidates candidates={context.candidates} selectedSlot={context.selectedSlot} selectedLabel="검토 중" caption="현재 후보" />
-        </details>}
-      </ScNow>}
-      {currentChecks.length > 0 && <ScCurrentChecks className={"sc-current-checks"}><b>이번 확인</b> {currentChecks.join(' ')}</ScCurrentChecks>}
-      {message && <ScMessage className={"sc-message"} role="status">{message}</ScMessage>}
-      {result?.matches.length > 0 && <ScList className={"sc-list"}>
-          {result.matches.map(card => {
-        const attached = reference?.caseId === card.caseId;
-        const actionChecks = card.currentChecks.filter(check => !currentChecks.includes(check));
-        const selected = candidateCosts(card.candidates).find(row => row.slot === card.selected?.slot);
-        const allowed = whole ? card.referenceAllowed : true;
-        return <ScCase className={"sc-case"} key={card.caseId}>
-                <ScTitle className={"sc-title"}><span className={"num"}>{card.asOf.slice(0, 10)}</span> {card.title}</ScTitle>
-                <p><b>상황의 공통점</b> {card.common.join(', ')}</p>
-                <p><b>현재와 차이</b> {card.differences.length ? card.differences.map(diff => `${diff.label} ${describeValue(diff.precedent, diff.unit)} → 현재 ${describeValue(diff.current, diff.unit)}`).join(', ') : '비교 항목의 수치가 같습니다.'}</p>
-                {card.missing?.length > 0 && <p className={"sc-footnote"}>비교하지 못한 항목: {card.missing.join(' · ')}</p>}
-                {card.candidates && <>
-                  <PrecedentCandidates candidates={card.candidates} selectedSlot={card.selected?.slot} caption="당시 후보" />
-                  {!card.candidateSetComplete && <p>일부 후보 미산출 — 세 안의 선택 비교가 아닌 보류·재계산 참고 사례입니다.</p>}
-                </>}
-                <p><b>당시 판단</b> {DECISION[card.decision]}{card.selected ? ` ${card.selected.slot}안 (${money(card.selected.expected_demurrage_cents)})` : ''} {card.reasoning}</p>
-                {selected && <p><b>선택에 든 추가 비용</b> {extraCost(selected)}</p>}
-                <p><b>비용·리스크 판단</b> {card.tradeoff}</p>
-                {card.recheck && <p><b>재검토 조건</b> {card.recheck}</p>}
-                {actionChecks.length > 0 && <p><b>이번 확인</b> {actionChecks.join(' ')}</p>}
-                {onReference && <div>
-                  {whole && !allowed && <p className={"sc-footnote"}>{card.intent === 'diagnosis' ? '보류·재계산 참고용이며 현재 후보의 선택 근거로 붙이지 않습니다.' : '이 조치의 현재 적용 가능 여부와 권한을 확인해야 판단 기록에 붙일 수 있습니다.'}</p>}
-                  <Button size="small" active={attached} disabled={!attached && !allowed} onClick={() => onReference(attached ? null : {
-              caseId: card.caseId,
-              caseGroupId: card.caseGroupId,
-              title: card.title,
-              asOf: card.asOf,
-              provenance: card.provenance,
-              historicalSelection: card.selected ?? null,
-              sourceEvidence: card.evidence,
-              historicalCandidates: card.candidates ?? [],
-              currentCandidates: candidateCosts(context.candidates),
-              historicalSituation: card.situation ?? null,
-              currentSituation: context.situation,
-              tradeoff: card.tradeoff,
-              decision: card.decision,
-              comparisonConstraint: option?.constraint ?? null,
-              retrieval: whole ? 'situation' : 'constraint',
-              capabilities: query.capabilities,
-              currentRiskId: option?.risk?.id ?? null,
-              currentRiskSlot: option?.risk ? option.id.split(':')[0] : null,
-              common: card.common,
-              differences: card.differences,
-              missing: card.missing ?? [],
-              currentChecks: card.currentChecks
-            })}>{attached ? '참고 취소' : '판단 기록에 참고'}</Button>
-                </div>}
-              </ScCase>;
-      })}
-        </ScList>}
+  return <Sc code="PRECEDENT" title="유사 과거 사례" pad className={"sc"} actions={<Button variant="minimal" size="small" icon="info-sign" active={infoOpen} aria-expanded={infoOpen} aria-label="유사 과거 사례 설명" title="설명 보기" onClick={() => setInfoOpen(open => !open)} />}>
+      {infoOpen && <ScInfo>{notes.map(note => <li key={note}>{note}</li>)}</ScInfo>}
+      {!blocked && context.candidates?.length > 0 && !match && <details><summary>현재 후보 A·B·C 비교</summary>
+        <PrecedentCandidates candidates={context.candidates} selectedSlot={context.selectedSlot} selectedLabel="검토 중" caption="현재 후보" />
+      </details>}
+      {message && <ScMessage role="status">{message}</ScMessage>}
+      {match && <MatchCase card={match} context={context} setVsOpen={setVsOpen} vsOpen={vsOpen} />}
     </Sc>;
 }
 export default SimilarCasesView;
+
+function MatchCase({
+  card,
+  context,
+  setVsOpen,
+  vsOpen
+}) {
+  const selected = candidateCosts(card.candidates).find(row => row.slot === card.selected?.slot);
+  const rows = card.rows ?? [];
+  const same = rows.filter(row => row.delta === 0);
+  const shared = card.common.filter(text => !same.some(row => text === `${row.label} ${row.current}${row.unit}`));
+  return <ScCase>
+      <ScTitle><span className={"num"}>{card.asOf.slice(0, 10)}</span> {card.title}</ScTitle>
+      <p>{rows.length > 0 && <ScVsToggle type="button" aria-expanded={vsOpen} onClick={() => setVsOpen(open => !open)}>{vsOpen ? '▼' : '▶'} 상황 비교</ScVsToggle>}
+        {shared.join(', ')}{shared.length ? '. ' : ''}
+        비교한 {rows.length}개 항목 중 {same.length}개가 같고 {rows.length - same.length}개가 다릅니다
+        {Number.isFinite(card.score) && ` · 유사도 ${Math.round(Math.min(card.score, 1) * 100)}점(규칙 기반)`}.</p>
+      {rows.length > 0 && vsOpen && <ScTableScroll tabIndex={0} role="region" aria-label="과거 사례와 현재 비교">
+        <ScVsTable>
+          <thead><tr><th>항목</th><th>과거 사례 <span className={"num"}>{card.asOf.slice(0, 10)}</span></th>
+            <th>현재 <span className={"num"}>{context.asOf?.slice(0, 10)}</span></th><th>차이</th></tr></thead>
+          <tbody>{rows.map(row => <tr key={row.key} className={row.delta === 0 ? 'same' : ''}>
+            <th scope="row">{row.label}</th>
+            <td className={"num"}>{describeValue(row.precedent, row.unit)}</td>
+            <td className={"num"}>{describeValue(row.current, row.unit)}</td>
+            <td className={"num"}>{row.delta === 0 ? '같음' : row.delta == null ? '다름' : `현재 ${row.delta > 0 ? '+' : ''}${describeValue(row.delta, row.unit === '%' ? '%p' : row.unit)}`}</td>
+          </tr>)}</tbody>
+        </ScVsTable>
+      </ScTableScroll>}
+      <ScSides>
+        <div>{card.candidates ? <PrecedentCandidates candidates={card.candidates} selectedSlot={card.selected?.slot} caption="과거 사례 후보" /> : <p>과거 후보 정보 미기록</p>}</div>
+        <div>{context.candidates?.length > 0 ? <PrecedentCandidates candidates={context.candidates} selectedSlot={context.selectedSlot} selectedLabel="검토 중" caption="현재 후보" /> : <p>현재 후보 미산출</p>}</div>
+      </ScSides>
+      <p><b>당시 판단</b> {DECISION[card.decision]}{card.selected ? ` ${card.selected.slot}안 (${money(card.selected.expected_demurrage_cents)})` : ''} {card.reasoning}</p>
+      {selected && <p><b>선택에 든 추가 비용</b> {extraCost(selected)}</p>}
+      <p><b>비용·리스크 판단</b> {card.tradeoff}</p>
+      {card.recheck && <p><b>재검토 조건</b> {card.recheck}</p>}
+      {card.currentChecks.length > 0 && <p><b>이번 확인</b> {card.currentChecks.join(' ')}</p>}
+    </ScCase>;
+}
 const Sc = styled(Panel)`
   & .panel-body {
     font-size: calc(12px * var(--fs));
-  }
-  & .sc-footnote {
-    margin: 4px 0;
-    font-size: calc(10.5px * var(--fs));
-    color: var(--fg-2);
-    line-height: 1.5;
-  }
-`;
-const ScSub = styled.p`
-  margin: 0 0 8px;
-  color: var(--fg-2);
-`;
-const ScNow = styled.div`
-  display: grid;
-  gap: 6px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--line-2);
-
-  & > * {
-    min-width: 0;
-  }
-  & select {
-    max-width: 100%;
-  }
-  & .bp6-control {
-    margin: 0;
-    font-size: inherit;
   }
   & details summary {
     cursor: pointer;
   }
 `;
-const ScLabel = styled.label`
-  color: var(--fg-2);
-`;
-const ScCurrentChecks = styled.p`
-  margin: 8px 0;
-  line-height: 1.5;
-`;
-const ScMessage = styled.p`
+const ScInfo = styled.ul`
   margin: 0 0 8px;
+  padding: 8px 12px 8px 26px;
+  border: 1px solid var(--line);
+  background: var(--bg-3);
+  font-size: calc(11px * var(--fs));
+  line-height: 1.55;
   color: var(--fg-2);
 
-  & {
-    margin-top: 8px;
+  & li + li {
+    margin-top: 4px;
   }
 `;
-const ScList = styled.ul`
-  list-style: none;
-  margin: 0;
-  padding: 0;
+const ScMessage = styled.p`
+  margin: 8px 0;
+  color: var(--fg-2);
 `;
-const ScCase = styled.li`
+const ScCase = styled.div`
   display: grid;
   gap: 6px;
   padding: 10px 0;
-  border-bottom: 1px solid var(--line);
+  min-width: 0;
 
-  &:last-child {
-    border-bottom: 0;
-  }
   & p {
     margin: 0;
     color: var(--fg-2);
@@ -179,13 +108,57 @@ const ScCase = styled.li`
   & p b {
     color: var(--fg);
   }
-  & details summary {
-    cursor: pointer;
-  }
-  & {
-    min-width: 0;
-  }
 `;
 const ScTitle = styled.b`
   font-size: calc(12.5px * var(--fs));
+`;
+const ScVsToggle = styled.button`
+  margin: 0 6px 0 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--fg);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover {
+    text-decoration: underline;
+  }
+`;
+const ScTableScroll = styled.div`
+  max-width: 100%;
+  overflow-x: auto;
+`;
+const ScVsTable = styled(DataTable)`
+  min-width: 430px;
+  font-size: calc(11px * var(--fs));
+
+  & th, & td {
+    vertical-align: top;
+  }
+  & .num {
+    white-space: nowrap;
+  }
+  & th:nth-child(2), & td:nth-child(2) {
+    border-right: 1px solid var(--line-2);
+  }
+  & tbody tr:not(.same) td:last-child {
+    color: var(--amber);
+    font-weight: 600;
+  }
+  & tbody tr.same td:last-child {
+    color: var(--green);
+  }
+`;
+const ScSides = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(430px, 1fr));
+  gap: 12px;
+  align-items: start;
+
+  & > * {
+    min-width: 0;
+  }
 `;

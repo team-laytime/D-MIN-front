@@ -9,8 +9,7 @@ const TOP = 4;
 const EMPTY_DECISION = {
   reason: '',
   recheck: '',
-  alternativeSlot: '',
-  reference: null
+  alternativeSlot: ''
 };
 const CANDIDATE_LABELS = [['후보 A', '기본'], ['후보 B', '상황형'], ['후보 C', '도착 · 작업 지연 대비']];
 export { engineText };

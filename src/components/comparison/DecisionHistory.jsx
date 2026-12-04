@@ -19,7 +19,7 @@ function DecisionHistory({
     <ul>{reviews.map(record => <li key={record.id}>
       <b>{record.at} / v{record.planNo} / 후보 {record.selectedSlot}{record.cancelled && ' / 확정 취소'}</b>
       <p>{record.reason}</p>
-      {record.reference && <p>참고 사례 {record.reference.asOf.slice(0, 10)} {record.reference.title}</p>}
+      {record.reference && <p>함께 본 유사 사례 {record.reference.asOf.slice(0, 10)} {record.reference.title}</p>}
     </li>)}</ul>
   </ScHistory>;
 }

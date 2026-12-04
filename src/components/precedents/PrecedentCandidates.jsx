@@ -34,7 +34,6 @@ function PrecedentCandidates({
         </ScSelected>)}</tbody>
       </ScTable>
     </ScTableScroll>
-    <p className={"sc-footnote"}>표시된 비교 가능 후보 중 최저 기준 · USD · 리스크 건수만으로 안전성을 보장하지 않습니다.</p>
   </ScCandidates>;
 }
 export default PrecedentCandidates;

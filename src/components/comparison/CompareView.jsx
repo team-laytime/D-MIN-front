@@ -24,6 +24,7 @@ import GanttLegend from "./GanttLegend.jsx";
 import PlanGantt from "../timeline/PlanGantt.jsx";
 import DemList from "./DemList.jsx";
 import SimilarCases from "../precedents/SimilarCases.jsx";
+import Recommendation from "./Recommendation.jsx";
 import { logActivity } from "../../stores/workspace.js";
 import DecisionHistory from "./DecisionHistory.jsx";
 import RiskDialog from "./RiskDialog.jsx";
@@ -78,7 +79,12 @@ function CompareView({
   pick,
   pickRisk,
   range,
+  rec,
+  recRef,
   reference,
+  riskText,
+  setSeenCase,
+  cardsRef,
   restCells,
   result,
   riskCell,
@@ -131,11 +137,14 @@ function CompareView({
       {/* 11-26 위: 후보 비교 표와 조건 변경 요청을 나란히(요청은 표 높이에 맞추고 넘치면 스크롤, 없으면 표가 꽉 차게). 이 안으로 확정은 맨 아래 */}
       <div className={"stack"}>
         <ComparisonTop className={`cmp-top ${showReq ? 'with-req' : ''}`}>
-            <Panel code="CAND-REPORT" title="후보 비교" data-tour="cards">
+            <Panel code="CAND-REPORT" title="후보 비교" data-tour="cards" ref={cardsRef}>
               <CandidateTable className={"dt cmp-report"}>
                 <colgroup><col className={"cmp-c-label"} />{cols.map(s => <col key={s.id} />)}{[...pend, ...failed].map(([id]) => <col key={id} />)}</colgroup>
                 <thead><tr><th />{cols.map(sim => <th key={sim.id} className={sim.id === focusSim.id ? 'on' : ''} onClick={() => pick(sim.id)}>
-                  <ComparisonColButton type="button" className={"cmp-col"}><PlanRadio className={"plan-radio"} aria-hidden="true" />{sim.label}<ComparisonColSub className={"cmp-col-sub"}>{sim.preset?.label}</ComparisonColSub>{sim.total === minTotal && <Chip className={"chip green"}>최저</Chip>}{sim.sameAsA && <Chip className={"chip"} title="이 후보의 조건으로 풀어도 후보 A와 배치가 같습니다">A와 같음</Chip>}{tanksOverSafe(sim).length > 0 && <Chip className={"chip amber"} title={`${TANK_SOFT_NOTE}: ${tanksOverSafe(sim).join(' · ')}`}>안전 범위 최소 초과</Chip>}</ComparisonColButton>
+                  <ComparisonColButton type="button" className={"cmp-col"}><PlanRadio className={"plan-radio"} aria-hidden="true" />{sim.label}<ComparisonColSub className={"cmp-col-sub"}>{sim.preset?.label}</ComparisonColSub>{sim.total === minTotal && <Chip className={"chip green"}>최저</Chip>}{sim.sameAsA && <Chip className={"chip"} title="이 후보의 조건으로 풀어도 후보 A와 배치가 같습니다">A와 같음</Chip>}{tanksOverSafe(sim).length > 0 && <Chip className={"chip amber"} title={`${TANK_SOFT_NOTE}: ${tanksOverSafe(sim).join(' · ')}`}>안전 범위 최소 초과</Chip>}{rec?.slot === sim.id && <RecJump className={"chip violet"} title="눌러서 AI 추천 근거 보기 · 결정 보조용, 확정은 스케줄러" onClick={() => recRef.current?.scrollIntoView({
+                    block: 'start',
+                    behavior: 'smooth'
+                  })}>AI 추천</RecJump>}</ComparisonColButton>
                   {result.running && !waitBC ? <CandidateStatus>계산 중</CandidateStatus> : riskOf(sim.id).state === 'running' && <CandidateStatus>리스크 계산 중</CandidateStatus>}
                 </th>)}{pend.map(([id, sub]) => <th key={id}><ComparisonCol className={"cmp-col"}>{id}<ComparisonColSub className={"cmp-col-sub"}>{sub}</ComparisonColSub></ComparisonCol><CandidateStatus>계산 중</CandidateStatus></th>)}{failed.map(([id, sub]) => <th key={id} className={"cmp-failed-h"}><ComparisonCol className={"cmp-col"}>{id}<ComparisonColSub className={"cmp-col-sub"}>{sub}</ComparisonColSub></ComparisonCol></th>)}</tr></thead>
                 <tbody>
@@ -185,12 +194,18 @@ function CompareView({
         cents: p.dem.cents,
         min: p.dem.excessMin
       }))} />
-          {isScheduler && !incomplete && <SimilarCases key={scope} context={context} reference={reference} blocked={blocked} onReference={record => updateDraft({
-        reference: record ? {
-          ...record,
-          scope
-        } : null
-      })} />}
+          {isScheduler && !incomplete && <SimilarCases key={scope} context={context} blocked={blocked} onMatch={record => setSeenCase(record ? {
+        ...record,
+        scope
+      } : null)} />}
+          {/* 후보 추천(결정 보조). 확정 바로 위에 둔다. 없으면(NONE) 흐린 한 줄, 기능을 꺼 두었으면 아무것도 */}
+          {rec && <div ref={recRef}><Recommendation rec={rec} riskText={riskText} stale={result.stale} whatIf={Boolean(cv)} onPick={slot => {
+          pick(slot);
+          cardsRef.current?.scrollIntoView({
+            block: 'start',
+            behavior: 'smooth'
+          });
+        }} /></div>}
 
           <Panel code="PLAN-DECIDE" title="이 안으로 확정" data-tour="decide" pad actions={<SegmentedControl size="small" intent="primary" value={focusSim.id} options={all.map(s => ({
         value: s.id,
@@ -242,7 +257,7 @@ function CompareView({
               recheck: e.currentTarget.value
             })} placeholder="어떤 조건이 바뀌면 다시 비교하나요?" />
               </RiskReasonField>
-              {reference && <p className={"small"}>참고 사례 {reference.asOf.slice(0, 10)} {reference.title}</p>}
+              {reference && <p className={"small"}>함께 본 유사 사례 {reference.asOf.slice(0, 10)} {reference.title} · 확정하면 기록에 남음</p>}
               {decisionError && <p className={"small c-red"} role="alert">{decisionError}</p>}
               {result.stale && !result.running && <p className={"small c-amber"}>계획 조건이 바뀌어 다시 계산한 뒤에 확정할 수 있습니다.</p>}
               {asking && attempt.current?.scope === scope ? <RiskConfirmation className={"risk-confirmation"} intent="warning" icon="warning-sign">
@@ -263,6 +278,13 @@ function CompareView({
     </Screen>;
 }
 export default CompareView;
+const RecJump = styled(Chip)`
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+`;
 const ComparisonColButton = styled.button`
   flex-wrap: wrap;
   text-align: left;

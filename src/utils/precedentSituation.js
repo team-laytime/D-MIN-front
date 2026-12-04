@@ -111,13 +111,16 @@ export function compareSituations(current, past) {
   const common = [],
     differences = [],
     missing = [],
-    families = [];
+    families = [],
+    rows = [];
   const metric = (key, label, unit, a, b, scale) => {
     if (!finite(a) || !finite(b)) {
       missing.push(`${label} 미기록`);
       return null;
     }
     const delta = round(a - b);
+    // 화면에서 과거 · 현재를 나란히 놓도록 같은 항목도 값과 함께 남긴다.
+    rows.push({ key, label, unit, current: a, precedent: b, delta });
     if (delta === 0) common.push(`${label} ${a}${unit}`);else differences.push({
       key,
       label,
@@ -205,6 +208,7 @@ export function compareSituations(current, past) {
     score,
     common: [`${current.horizonHours}시간 계획`, ...common],
     differences,
+    rows,
     missing,
     comparedFamilies: known.length
   };

@@ -101,7 +101,8 @@ function compare(query, source, profile) {
   return {
     score: (profile.metrics.length ? similarity / profile.metrics.length : 1) + (sameBerth ? 0.2 : 0),
     common: [profile.label, ...(sameBerth ? ['같은 선석'] : [])],
-    differences: differences.filter(difference => difference.delta !== 0)
+    differences: differences.filter(difference => difference.delta !== 0),
+    rows: differences.map(difference => ({ ...difference, delta: difference.delta ?? null }))
   };
 }
 export function searchPrecedents(index, query) {
