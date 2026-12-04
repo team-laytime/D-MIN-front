@@ -85,7 +85,7 @@ cd D-MIN-front && npm run dev                                     # http://local
 - [x] 로컬 서버에서 실제 front 함수로 확인: 실행 접수 → SSE → 후보 A $200,972.95 · B $225,957.46 · C $214,194.48 · 리스크 3후보 · 미리 계산 3건
 - [x] 지운 것: 엔진 · 전처리 · 리스크 직접 호출과 작업 조회 · 취소, `cache.js` IndexedDB(지문 `hashText`만 남김), `presets.js` B 고르기, vite `/engine` · `/prep` · `/risk` 프록시, `precedentDiagnostics.test.js`의 옛 계산 흐름 시험 2개
 - [x] 브라우저에서 클릭 확인(후보 비교 표 · 배치 그림 · 리스크 그림 · 선박 카드) — 12-02 확인
-- [x] 에이전트 보고서(AGENT-01) 화면 연결 → 6단계에서 함(12-03)
+- [ ] 에이전트 보고서(AGENT-01) 화면 연결 → 6단계(에이전트 팀). 지금 화면 보고서는 예전대로 화면 규칙
 - [ ] 03-03 · 10-03 B 선택이 화면 기록(강풍 · 탱크)과 같은지
 
 ### 5단계. 확정 · 조건 변경 요청 · 확정 일정 · 메일함 · 통보 메일 · 메모 — 거의 끝남(D-MIN-front#20 · #21)
@@ -105,19 +105,12 @@ cd D-MIN-front && npm run dev                                     # http://local
 - [ ] 확정 화면의 참고 사례(precedentRef)는 서버로 보내지 않음(6단계, 에이전트 팀이 서버 사례 검색으로 바꾼 뒤)
 - [ ] 화면 확정 기록(`ws.plans`)을 서버 확정 이력(`GET /decisions`)으로 완전히 바꾸기
 
-### 6단계. 유사 사례 · 에이전트 — 에이전트 팀
-서버: PRECEDENT-01, DECISION-04, AGENT-01, CAND-01 `preset.selection`, 판단 피드백(`/decisions/{id}/feedback` · `/decision-feedback`). 사례 자료 · 검증 도구(`docs/precedent-*.md` · `docs/fixtures/` · `tools/real-data/*precedent*`)는 에이전트 팀이 쓰도록 그대로 둔다. 화면 규칙은 아래 「에이전트 기능」.
+### 6단계. 유사 사례 — 에이전트 팀
+서버: PRECEDENT-01, DECISION-04. 사례 자료 · 검증 도구(`docs/precedent-*.md` · `docs/fixtures/` · `tools/real-data/*precedent*`)는 에이전트 팀이 쓰도록 그대로 둔다.
 - [ ] 비교 조건 · 사례 검색을 서버로(`precedent-index.json` 읽기 삭제)
 - [ ] 「전체 상황 비교」(#12)를 서버로 옮기기(서버는 지금 조건 하나씩 비교만)
 - [ ] 확정 때 고른 참고 사례(precedentRef)를 서버 확정에 실어 보내기(서버 ADR 0008 재검증)
-- [x] 에이전트 보고서(AGENT-01) 화면 연결(4단계에서 넘어옴): 후보 비교 화면 「후보 비교 보고서」 패널. 근거 fact 칩(이름 · 서버가 서식을 붙인 값 · 출처), 규칙 보고서면 「규칙 보고서」 칩과 폴백 사유, 모의 사례 표시, 서버 라벨(가상 데이터 · 의사결정 보조용 · AI 작성)
-- [x] 보고서 상태는 실행 SSE의 `agentReport`로 따라감. 실행이 끝나면 보고서를 기다리지 않고 후보 · 리스크를 바로 받고(전에는 보고서가 끝날 때까지 「계산 중」), 보고서가 끝나면 본문을 다시 읽음. 이미 끝난 실행을 이어 받았는데 보고서가 쓰는 중이면 보고서 상태만 SSE로 따라감
-- [x] B 전략 판단(CAND-01 `preset.selection`): 후보 표 B 열에 「AI 선택」 · 「규칙 선택」 칩, 「후보 B 산출 근거」에 「Agent가 ○○ 선택 (규칙 기본안: △△)」 · 불확실성 · 근거 id, 또는 규칙 기본안과 폴백 사유
-- [x] 판단 피드백 화면(접안 계획 업무 4번 「판단 피드백」): 검토 대기 목록 · 서버 확정 이력(`GET /decisions`)에서 고름, 「실적과 비교」(`POST …/feedback`, 요청 키) → 편차 요약 · 접안 차이 큰 배 표 · 원인(확인된 사실 · 추정 · 미확인) · 교훈 체크 · 검토 완료 / 반려(의견). 확정 화면의 「실적과 비교 · 피드백」 버튼으로도 열림
-- [x] 단위 테스트(`src/lib/agent.test.js`): 보고서 → 화면 모델, B 전략 판단 글, 검토 요청, 편차 표 순서, 실적 없음 409
-- [x] 로컬 통합 환경에서 에이전트를 켜고 확인(12-03, D-MIN-infra `local/compose.yaml` + agent, 2025 묶음): B 선택(`candidate.b_selection.source = AGENT`), AI 보고서 DONE(사실 검증 통과), 규칙 폴백(에이전트가 400 · 출력 상한일 때 AGENT_FAILED → 규칙 보고서), 피드백 비교(96척 매칭) · 원인 분석 · 검토 완료, 다음 실행 보고서 요청의 `decision_history`(memory:3, memory:1). 화면은 「판단 피드백」을 브라우저로 확인
-- [ ] 후보 비교 화면의 「후보 비교 보고서」 · 「B 전략 판단」을 서버가 계산한 실행으로 브라우저에서 확인(로컬 확인 때 화면 쪽 실행이 서버 재시작으로 끊겨 못 봄)
-- [ ] EKS에서 같은 흐름 확인: 플랫폼 Secret `dmin-agent-openai`와 api.openai.com 443 허용 뒤(D-MIN-infra `docs/cicd.md`)
+- [ ] 에이전트 보고서(AGENT-01) 화면 연결(4단계에서 넘어옴)
 
 ### 7단계. 체선료 지불 · 계약 문서 — 막힘
 서버: CLAIM-01~20, CONTRACT-01~11 (API는 있음)
@@ -144,20 +137,6 @@ cd D-MIN-front && npm run dev                                     # http://local
 - [ ] 클라우드 DB에 기준정보(ConfigMap, D-MIN-server#161) · 1년 묶음(`POST /api/datasets/import`) 넣기
 - [x] GitHub Pages 배포 삭제(`/api`가 없어 쓸 수 없음). 배포는 EKS 하나
 
-## 에이전트 기능 (12-03)
-
-화면은 에이전트(D-MIN-agent)를 부르지 않는다. 서버가 에이전트를 부르고, 실패하면 규칙으로 대신한 결과를 준다. 계약: D-MIN-server `docs/integration/agent-api.md`(보고서 v1)와 에이전트 통합 계약(B 전략 · 판단 피드백 · 판단 기록 재사용). 화면 코드는 `src/lib/agent.js`(API · 변환 · 글) · `src/screens/AgentReport.jsx` · `PlanFeedback.jsx` · `Feedback.jsx`.
-
-| 기능 | 화면 | 서버 API | 실패하면 |
-|---|---|---|---|
-| 후보 비교 보고서 | 후보 비교 · 확정, 「후보 비교 보고서」 패널(스케줄러) | `GET /runs/{id}/agent-report`(AGENT-01), 상태는 `GET /runs/{id}/events`의 `agentReport` | 서버 규칙 보고서(source RULE) + 「규칙 보고서」 칩 · 폴백 사유 |
-| B 전략 판단 | 후보 표 B 열 칩, 「후보 B 산출 근거」 | CAND-01 `preset.selection` `{source, rule, agent, fallback, elapsedMs}` | 규칙 기본안 + 폴백 사유(AGENT_TIMEOUT · AGENT_UNAVAILABLE · NOT_ALLOWED …) |
-| 판단 피드백 | 「판단 피드백」 메뉴, 확정 화면 「실적과 비교 · 피드백」 | `POST · GET /decisions/{id}/feedback`, `POST …/feedback/review`, `GET /decision-feedback?status=PENDING_REVIEW` | 실적이 없으면 409 `ERR_ACTUALS_NOT_AVAILABLE` 안내, 분석이 실패해도 편차는 보임(`analysisSource` NONE) |
-
-- 글 속 숫자는 서버가 fact의 서식 값으로 채운 것이다. 화면은 숫자를 다시 만들지 않고, 글마다 근거 fact(이름 · 값 · 출처)를 칩으로 붙인다.
-- 보고서 · B 전략 판단 · 분석은 의사결정 보조다. 계산과 확정은 그대로 엔진 · 스케줄러가 하고, 보고서를 기다리지 않고 확정할 수 있다.
-- 검토 완료(REVIEWED)한 피드백과 체크한 교훈만, 실적 확인 시각이 지난 뒤의 계산에서 서버가 에이전트에 보낸다(판단 기록 재사용). 반려(REJECTED)는 쓰지 않는다.
-
 ## 막힌 것 · 다른 팀에 필요한 것
 
 | 무엇 | 왜 막혔나 | 맡을 곳 |
@@ -166,7 +145,7 @@ cd D-MIN-front && npm run dev                                     # http://local
 | 클라우드 DB 데이터 | 스키마는 Flyway가 올림. 기준정보 로더를 클라우드에서도 돌게 고침(D-MIN-server#161, 손으로 만든 ConfigMap 파일). 묶음 zip은 2.6MB라 Ingress 기본 업로드 한도(1MB)에 걸릴 수 있음 | infra(D-MIN-infra#37) |
 | 체선료 · 계약 화면 | 서버가 부르는 청구 래퍼(D-MIN-claim#6) · 계약 래퍼(D-MIN-contract#23) HTTP 서버가 없음. 시연용 청구 · 계약 데이터를 넣는 코드도 없음 | claim · contract · server |
 | 유사 사례 「전체 상황 비교」 | 이 저장소 #12(12-02)의 상황 비교 검색이 서버에 없음(서버는 조건 하나씩 비교만) | agent |
-| ~~에이전트 보고서~~ | 12-03 에이전트 통합으로 화면 연결(6단계). 에이전트가 꺼져 있거나 실패하면 서버 규칙 보고서 | — |
+| 에이전트 보고서 | D-MIN-agent가 뼈대뿐. 그동안 서버 규칙 보고서(`AGENT_DISABLED`) | agent(6단계) |
 | 활동 기록 화면 | 서버는 로그인 기록만 남기고 읽는 API가 없음(화면은 메뉴에서 빠져 있어 급하지 않음) | server(필요하면) |
 | 「시연 초기화」 메뉴 | 서버 데이터는 추가만 하는 표라 화면에서 되돌리는 API가 없음(설계). 로컬은 `reset.sh` | 메뉴 처리 결정 |
 | 확정 전 메일 예시 미리보기 | 서버도 아직 front 예시를 씀(server ADR 0013 T-18) | server |
@@ -191,8 +170,6 @@ cd D-MIN-front && npm run dev                                     # http://local
 | 12-02 | 로컬 통합 환경은 Docker(서버를 이미지 안에서 JDK 25로 빌드). 에이전트는 끄고, 청구 · 계약 래퍼는 띄우지 않는다 |
 | 12-02 | 유사 사례(6단계)는 에이전트 팀, 배포 · 클라우드 DB(9단계)는 인프라 팀이 맡는다 |
 | 12-02 | 보이는 화면은 바꾸지 않는다. 예외: 계정 신청이 실패했을 때만 로그인 화면과 같은 모양의 오류 상자 |
-| 12-03 | 에이전트 통합(사용자 승인): 에이전트는 서버만 부르고 화면은 `/api`만 부른다. 후보 비교 보고서 패널 · B 전략 판단 · 「판단 피드백」 메뉴를 더한다(보이는 화면 원칙의 예외) |
-| 12-03 | 실행이 끝나면 에이전트 보고서를 기다리지 않고 후보를 보이고 확정할 수 있게 한다(보고서는 의사결정 보조) |
 
 ## PR
 

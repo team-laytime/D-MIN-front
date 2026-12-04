@@ -13,9 +13,7 @@ import { activePlan, cancelPlan, fixPlan, logActivity, useWorkspace, ws } from '
 import { comparisonContext, solverDiagnosticContext } from '../lib/precedentComparison.js'
 import { decisionScope, decisionsFor, newDecisionId } from '../lib/precedentDecision.js'
 import { changeText } from '../lib/incidents.js'
-import { evidenceLabel, selectionText } from '../lib/agent.js'
 import SimilarCases from './SimilarCases.jsx'
-import AgentReport from './AgentReport.jsx'
 import { useApp } from '../state/app.jsx'
 import { Panel, Screen, St } from '../ui/kit.jsx'
 import { StackSkeleton } from '../ui/Skeleton.jsx'
@@ -51,26 +49,6 @@ function DecisionHistory({ scenarioId }) {
   </details>
 }
 
-/**
- * 12-03 후보 B 산출 근거: 서버가 고른 안과 이유(preset.why), B 전략 판단(preset.selection — 에이전트가 고른 안 · 규칙 기본안 · 폴백 사유).
- * 에이전트는 안 이름만 고르고 엔진 설정은 서버가 만든다(에이전트 통합 계약 §1).
- */
-function CandidateBasis({ sim }) {
-  const { preset } = sim
-  const sel = preset.selection
-  const agent = sel?.source === 'AGENT' ? sel.agent : null
-  return <Callout className="cmp-basis" icon="info-sign" title={`${sim.label} 산출 근거 · ${preset.label}`}>
-    {preset.desc && <p className="small">{preset.desc}</p>}
-    {preset.why && <p className="small">적용 기준: {preset.why}</p>}
-    {sel && <p className="small"><b>B 전략 판단:</b> {selectionText(sel)}{' '}
-      {sel.source === 'AGENT' ? <span className="chip violet">AI 선택</span> : <span className="chip">규칙</span>}</p>}
-    {agent?.uncertainty && <p className="small muted">불확실성: {agent.uncertainty}</p>}
-    {agent && sel.rule?.variant !== agent.variant && sel.rule?.reason && <p className="small muted">규칙 기본안 이유: {sel.rule.reason}</p>}
-    {agent?.evidenceIds?.length > 0 && <p className="ab-sources">{agent.evidenceIds.map((id) => <span key={id} className="chip" title={id}>{evidenceLabel(id)}</span>)}</p>}
-    {sel && (agent?.model || sel.elapsedMs > 0) && <p className="small muted">{agent?.model ? `모델 ${agent.model}` : ''}{agent?.model && sel.elapsedMs > 0 ? ' · ' : ''}{sel.elapsedMs > 0 ? `판단 ${(sel.elapsedMs / 1000).toFixed(1)}초` : ''}</p>}
-  </Callout>
-}
-
 const CANDIDATE_LABELS = [['후보 A', '기본'], ['후보 B', '상황형'], ['후보 C', '도착 · 작업 지연 대비']]
 
 function CandidateStatus({ children }) {
@@ -100,7 +78,7 @@ function CountMoney({ cents }) {
 
 export default function Compare() {
   const { scen, result, all, recalc, focusId, setFocusId, openVessel, version, current, isScheduler, checks, setCheck, risks, scenarioId,
-    whatIf, whatIfKey, pendingIncs, mailDecision, decideMails, undoMailDecision, openFeedback } = useApp()
+    whatIf, whatIfKey, pendingIncs, mailDecision, decideMails, undoMailDecision } = useApp()
   useWorkspace() // 확정, 취소, 보낸 메일이 바로 보이게 구독
   const [draft, setDraft] = useState(null)
   const [decisionError, setDecisionError] = useState('')
@@ -175,10 +153,7 @@ export default function Compare() {
     const fixApplied = plan.appliedChanges ?? null // 전에 확정한 기록에는 없음 → 그 칸은 「기록 없음」
     const fixChecked = plan.checkedRisks ?? null
     return (
-      <Screen tab="compare" title="접안 계획 확정됨" bodyClass="plan-stack cmp-fixed" actions={<>
-        {isScheduler && plan.serverDecisionId != null && <Button icon="learning" onClick={() => openFeedback(plan.serverDecisionId)}>실적과 비교 · 피드백</Button>}
-        <Button icon="comparison" onClick={() => { attempt.current = null; setDecisionError(''); setShowCands(true) }}>후보 비교 다시 보기</Button>
-      </>}>
+      <Screen tab="compare" title="접안 계획 확정됨" bodyClass="plan-stack cmp-fixed" actions={<Button icon="comparison" onClick={() => { attempt.current = null; setDecisionError(''); setShowCands(true) }}>후보 비교 다시 보기</Button>}>
         <div className="cmp-banner">
           <div className="cmp-banner-mark">확정</div>
           <div>
@@ -301,8 +276,6 @@ export default function Compare() {
   const pendingCells = pend.map(([id]) => <td key={id} className="muted">—</td>)
   const riskWait = focusRisk.state === 'running'
   const context = comparisonContext(scen, focusSim, all, currentRisks)
-  // B 전략 판단이 있는 후보(B). 예전 서버 응답이면 이유(why)만 있는 후보
-  const basisSim = all.find((s) => s.preset?.selection) ?? all.find((s) => s.preset?.why)
   const reference = currentDraft.reference && (!currentDraft.reference.currentRiskId ||
     riskOf(currentDraft.reference.currentRiskSlot).data?.risks?.some((r) => r.id === currentDraft.reference.currentRiskId)) ? currentDraft.reference : null
   const fix = (force) => {
@@ -370,9 +343,7 @@ export default function Compare() {
               <table className="dt cmp-report">
                 <colgroup><col className="cmp-c-label" />{cols.map((s) => <col key={s.id} />)}{pend.map(([id]) => <col key={id} />)}</colgroup>
                 <thead><tr><th />{cols.map((sim) => <th key={sim.id} className={sim.id === focusSim.id ? 'on' : ''} onClick={() => pick(sim.id)}>
-                  <button type="button" className="cmp-col"><span className="plan-radio" aria-hidden="true" />{sim.label}<span className="cmp-col-sub">{sim.preset?.label}</span>{sim.total === minTotal && <span className="chip green">최저</span>}{sim.sameAsA && <span className="chip" title="이 후보의 조건으로 풀어도 후보 A와 배치가 같습니다">A와 같음</span>}{sim.preset?.selection && (sim.preset.selection.source === 'AGENT'
-                    ? <span className="chip violet" title={selectionText(sim.preset.selection)}>AI 선택</span>
-                    : <span className="chip" title={selectionText(sim.preset.selection)}>규칙 선택</span>)}</button>
+                  <button type="button" className="cmp-col"><span className="plan-radio" aria-hidden="true" />{sim.label}<span className="cmp-col-sub">{sim.preset?.label}</span>{sim.total === minTotal && <span className="chip green">최저</span>}{sim.sameAsA && <span className="chip" title="이 후보의 조건으로 풀어도 후보 A와 배치가 같습니다">A와 같음</span>}</button>
                   {result.running && !waitBC ? <CandidateStatus>계산 중</CandidateStatus>
                     : riskOf(sim.id).state === 'running' && <CandidateStatus>리스크 계산 중</CandidateStatus>}
                 </th>)}{pend.map(([id, sub]) => <th key={id}><span className="cmp-col">{id}<span className="cmp-col-sub">{sub}</span></span><CandidateStatus>계산 중</CandidateStatus></th>)}</tr></thead>
@@ -404,9 +375,6 @@ export default function Compare() {
 
           <DemList title={`${focusSim.label} 체선 발생 선박`} focusVid={focus.vid} onPick={toGantt}
             items={demOf(focusSim).sort((a, b) => b.dem.cents - a.dem.cents).map((p) => ({ vid: p.vid, name: vname(p.vid), berth: shortBerth(bById[p.bid], p.bid), etb: p.etb, cents: p.dem.cents, min: p.dem.excessMin }))} />
-          {/* 12-03 B 전략 판단(에이전트 · 규칙)과 후보 비교 보고서(AGENT-01, 쓰는 동안은 상태만) */}
-          {isScheduler && basisSim && <CandidateBasis sim={basisSim} />}
-          {isScheduler && !result.running && result.runId && <AgentReport runId={result.runId} status={result.agentReport} stale={result.stale} />}
           {isScheduler && !incomplete && <SimilarCases key={scope} context={context} reference={reference} blocked={blocked}
             onReference={(record) => updateDraft({ reference: record ? { ...record, scope } : null })} />}
 

@@ -6,7 +6,6 @@
 //   - 데이터는 스케줄러 로그인 뒤에만 읽는다(서버 계획 API는 스케줄러 전용).
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { DONE, addServerNote, cancelRun, editChanges, loadAlerts, loadConfirmedSchedule, loadHistory, loadNotes, recordMail, removeServerNote, setAlertRead, loadTanks, loadRunResult, loadRates, withRates, loadServerIndex, latestRun, loadServerScen, loadWhatIfs, openPlanInput, saveEdits, setRiskCheck, submitRun, toServerPlan, watchRun } from '../lib/serverPlan.js'
-import { reportFinished } from '../lib/agent.js'
 import { post } from '../lib/api.js'
 import { applyChange } from '../lib/incidents.js'
 import { diffScen } from '../lib/scenDiff.js'
@@ -23,8 +22,7 @@ const TOUR = TOUR_ALL.filter((s) => groupOf(s.tab === 'risk' ? 'compare' : s.tab
 const Ctx = createContext(null)
 export const useApp = () => useContext(Ctx)
 const EMPTY_DRAFT = { selId: null, judgment: null, mail: {} }
-// agentReport = 실행(RUN-02)의 에이전트 보고서 상태 {status, source, fallbackReason, finishedAt}. 실행이 끝난 뒤에도 보고서가 끝날 때까지 SSE로 바뀐다
-const EMPTY_CALC = { sims: [], version: 0, error: null, running: false, pending: 0, at: null, runId: null, agentReport: null }
+const EMPTY_CALC = { sims: [], version: 0, error: null, running: false, pending: 0, at: null, runId: null }
 const CANDIDATE_ERROR = 'A/B/C 후보 비교에 필요한 계획이 일부 산출되지 않았습니다.'
 
 /** 실행의 후보 진행 → 처음 열 때 진행 표시(boot) 단계 */
@@ -83,7 +81,7 @@ export function AppProvider({ children }) {
     const res = await loadRunResult(runId, s, signal)
     if (signal?.aborted) return
     const complete = res.availability.every((x) => x.available)
-    setCalc((c) => ({ sims: complete ? res.sims : [], version: v, availability: res.availability, error: complete ? null : CANDIDATE_ERROR, running: false, pending: 0, at: nowText().slice(0, 16), runId, agentReport: c.runId === runId ? c.agentReport : null }))
+    setCalc({ sims: complete ? res.sims : [], version: v, availability: res.availability, error: complete ? null : CANDIDATE_ERROR, running: false, pending: 0, at: nowText().slice(0, 16), runId })
     setRisks(res.risks)
     setChecks(Object.fromEntries(Object.entries(res.checks).map(([k, on]) => [`${v}:${k}`, on])))
     // 후보 칸 이름(B 자리)은 서버가 고른 안
@@ -93,12 +91,11 @@ export function AppProvider({ children }) {
   }, [replaceScen, fillRates])
 
   /** 실행을 끝까지 지켜본다(SSE). 후보가 하나 끝날 때마다 끝난 후보까지 먼저 보인다(서버 ADR 0039, 실행 중에도 끝난 후보를 줌).
-   *  나머지 후보는 「계산 중」(pending)이고, 확정 · 리스크는 실행이 다 끝난 뒤에.
-   *  12-03 실행이 끝나면 에이전트 보고서를 기다리지 않고 바로 후보 · 리스크를 받는다. 보고서 상태(agentReport)는 SSE가 닫힐 때까지 따라간다 */
+   *  나머지 후보는 「계산 중」(pending)이고, 확정 · 리스크는 실행이 다 끝난 뒤에 */
   const followRun = useCallback(async (runId, v) => {
     runCtlRef.current?.abort()
     const ctl = new AbortController(); runCtlRef.current = ctl
-    setCalc((c) => ({ ...c, running: true, error: null, availability: null, runId, agentReport: null }))
+    setCalc((c) => ({ ...c, running: true, error: null, availability: null, runId }))
     let shown = 0 // 지금 화면에 보인 끝난 후보 수
     const showSoFar = async (r) => {
       const done = (r?.candidates ?? []).filter((c) => c.status === 'DONE').length
@@ -109,9 +106,13 @@ export function AppProvider({ children }) {
       if (ctl.signal.aborted || !res?.sims.length || runCtlRef.current !== ctl) return
       setCalc((c) => ({ ...c, sims: res.sims, version: v, running: true, pending: Math.max(0, 3 - res.sims.length), runId }))
     }
-    // 실행이 끝난 결과를 한 번만 받는다(끝난 이벤트에서 바로, 또는 SSE가 닫힌 뒤)
-    let finished = null
-    const finishRun = (run) => (finished ??= (async () => {
+    try {
+      const run = await watchRun(runId, (r) => {
+        const step = bootStep(r); setBoot(step ? { step, since: Date.now() } : null)
+        showSoFar(r)
+        // 하역 속도가 나오자마자(RATES 끝) 갈 수 있는 부두를 채운다. 후보는 실행이 끝날 때
+        if ((r?.steps ?? []).some((x) => x.name === 'RATES' && x.status === 'SUCCEEDED')) fillRates(ctl.signal)
+      }, ctl.signal)
       setBoot(null)
       if (ctl.signal.aborted) return
       if (run.status === 'FAILED' || run.status === 'CANCELLED') {
@@ -119,36 +120,13 @@ export function AppProvider({ children }) {
         return
       }
       await applyRun(runId, v, ctl.signal)
-      if (ctl.signal.aborted) return
       logActivity('계산', run.status === 'PARTIAL' ? '일부 후보 미산출' : '다시 계산 완료', scenRef.current.scen?.name ?? '', `실행 ${runId}`)
-    })())
-    try {
-      const run = await watchRun(runId, (r) => {
-        setCalc((c) => (c.runId === runId ? { ...c, agentReport: r.agentReport ?? null } : c))
-        if (DONE.includes(r.status)) { finishRun(r).catch(() => { /* 아래 await에서 처리 */ }); return }
-        const step = bootStep(r); setBoot(step ? { step, since: Date.now() } : null)
-        showSoFar(r)
-        // 하역 속도가 나오자마자(RATES 끝) 갈 수 있는 부두를 채운다. 후보는 실행이 끝날 때
-        if ((r?.steps ?? []).some((x) => x.name === 'RATES' && x.status === 'SUCCEEDED')) fillRates(ctl.signal)
-      }, ctl.signal)
-      await finishRun(run)
     } catch (e) {
       setBoot(null)
       if (ctl.signal.aborted || e.name === 'AbortError') return
       setCalc((c) => ({ ...c, running: false, pending: 0, error: `후보를 계산하지 못했습니다: ${e.message}` }))
     } finally { if (runCtlRef.current === ctl) runCtlRef.current = null }
   }, [applyRun, fillRates])
-
-  /** 이미 끝난 실행을 이어 받았을 때: 에이전트 보고서가 아직 쓰는 중이면 끝날 때까지 상태만 따라간다 */
-  const followReport = useCallback((runId, agentReport) => {
-    setCalc((c) => (c.runId === runId ? { ...c, agentReport: agentReport ?? null } : c))
-    if (reportFinished(agentReport)) return
-    runCtlRef.current?.abort()
-    const ctl = new AbortController(); runCtlRef.current = ctl
-    watchRun(runId, (r) => setCalc((c) => (c.runId === runId ? { ...c, agentReport: r.agentReport ?? null } : c)), ctl.signal)
-      .catch(() => { /* 보고서 상태를 못 받아도 후보는 그대로 */ })
-      .finally(() => { if (runCtlRef.current === ctl) runCtlRef.current = null })
-  }, [])
 
   const open = useCallback(async (id) => {
     // 앞 기준 시각에서 고친 계획 조건을 먼저 보낸다
@@ -196,7 +174,6 @@ export function AppProvider({ children }) {
         setBoot(null)
         setCalc((c) => ({ ...c, running: true }))
         await applyRun(run.id, v, ctl.signal)
-        if (!ctl.signal.aborted) followReport(run.id, run.agentReport)
       } else if (run && !DONE.includes(run.status)) {
         followRun(run.id, v)
       } else {
@@ -208,7 +185,7 @@ export function AppProvider({ children }) {
       setBoot(null)
       setCalc((c) => ({ ...c, running: false, error: `후보를 계산하지 못했습니다: ${e.message}` }))
     }
-  }, [replaceScen, applyRun, followRun, followReport]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [replaceScen, applyRun, followRun]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const datasetsRef = useRef(datasets)
   datasetsRef.current = datasets
@@ -300,8 +277,6 @@ export function AppProvider({ children }) {
     running: calc.running, pending: calc.pending ?? 0, calcError: calc.error, calcAt: calc.at,
     availability: calc.version === version ? calc.availability : null,
     baseline: null,
-    // 12-03 에이전트 보고서: 후보를 계산한 실행과 그 보고서 상태(AGENT-01 본문은 화면이 읽음)
-    runId: calc.runId, agentReport: calc.agentReport,
   }), [calc, scen, version, loadError, boot])
   const all = result.candidates
 
@@ -380,9 +355,6 @@ export function AppProvider({ children }) {
     const g = groupOf(next)
     setTab(ws.roleId && g && !canUse(ws.roleId, g) ? ROLES[ws.roleId].home : next)
   }, [])
-  // 12-03 판단 피드백: 확정 화면에서 「실적과 비교」를 누르면 그 확정(서버 decision id)을 연다
-  const [feedbackDecisionId, setFeedbackDecisionId] = useState(null)
-  const openFeedback = useCallback((decisionId) => { setFeedbackDecisionId(decisionId ?? null); go('feedback') }, [go])
 
   // 리스크 확인 체크(스케줄러). 키는 `${version}:${candId}:${riskId}`. 서버(RISK-02)에 남기고, 실패하면 되돌린다.
   const setCheck = useCallback((key, on) => {
@@ -608,7 +580,7 @@ export function AppProvider({ children }) {
     drawer, drawerSim, openVessel, closeDrawer,
     checks, setCheck, current, tour, reportDraft, setReportDraft, risks,
     whatIf, whatIfKey, pendingIncs, mailDecision: mailDecision?.scenarioId === scenarioId ? mailDecision : null, decideMails, undoMailDecision,
-    mailFilter, setMailFilter, applyIncident, serverAlerts, feedbackDecisionId, setFeedbackDecisionId, openFeedback,
+    mailFilter, setMailFilter, applyIncident, serverAlerts,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
