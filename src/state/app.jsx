@@ -14,8 +14,7 @@ import { setUnauthorizedHandler } from '../lib/api.js'
 import { fetchMe, signIn, signOut } from '../lib/auth.js'
 import { loadTeams } from '../lib/accounts.js'
 import { TOUR as TOUR_ALL } from '../tour.js'
-import { resetContract } from './useContract.js'
-import { resetDemurrage } from './useDemurrage.js'
+import { resetDemoStores } from './demoReset.js'
 
 const TOUR = TOUR_ALL.filter((s) => groupOf(s.tab === 'risk' ? 'compare' : s.tab)).map((s) => (s.tab === 'risk' ? { ...s, tab: 'compare' } : s))
 
@@ -564,8 +563,7 @@ export function AppProvider({ children }) {
     setBoot(null)
     setCalc(EMPTY_CALC)
     resetWorkspace()
-    resetContract() // 11-26 계약 문서 담당 화면(문서 등록 · 추출값 검토)도 처음으로
-    resetDemurrage() // 11-27 체선료 청구 화면(고치기 · 저장 시나리오)도 처음으로
+    resetDemoStores() // 이미 열린 업무 저장소만 동기 초기화. 안 연 화면은 첫 진입 때 기본값으로 시작한다.
     setChecks({})
     setRisks({})
     setMailDecision(null)
