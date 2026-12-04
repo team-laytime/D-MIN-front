@@ -1,7 +1,8 @@
-import { pageCount } from "../../hooks/useContract.js";
+import { CONTRACT_SERVER, pageCount } from "../../hooks/useContract.js";
 import { KIND, REASON } from "../contract.js";
 const PAGE_RATIO = 1.414;
-const DATE_HINT = '시연용으로 날짜를 옮겨, 화면 값과 원본(2028년)의 날짜가 다릅니다.';
+// 목업만 시연용으로 날짜를 옮겼다. 서버는 원본 날짜 그대로다
+const DATE_HINT = CONTRACT_SERVER ? null : '시연용으로 날짜를 옮겨, 화면 값과 원본(2028년)의 날짜가 다릅니다.';
 const CONFIRM = {
   scan: '변경 조항 없음 확인',
   unread: '원본 확인함'
