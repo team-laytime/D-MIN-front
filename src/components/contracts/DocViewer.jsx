@@ -167,7 +167,7 @@ function DocViewer({
           })} /></CtViewerScroll>
           </>}
         {!file && <NonIdealState icon="document" title="원본 파일이 없습니다" description="시연 데이터에 이 문서의 원본은 넣지 않았습니다." />}
-        <CtViewerNote className={"faint tiny ct-viewer-note"}>{DATE_HINT}</CtViewerNote>
+        {DATE_HINT && <CtViewerNote className={"faint tiny ct-viewer-note"}>{DATE_HINT}</CtViewerNote>}
       </CtViewerBody>
     </Drawer>;
 }

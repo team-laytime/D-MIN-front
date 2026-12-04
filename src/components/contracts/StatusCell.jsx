@@ -10,7 +10,7 @@ function StatusCell({
   if (rv) {
     return <CtRv className={"ct-rv"}>
         {rv.from ? <Chip className={"chip blue"}>{rv.from} 값 적용</Chip> : 'value' in rv ? <Chip className={"chip blue"}>직접 수정</Chip> : <St tone="ok">{row.reason === 'scan' ? '변경 조항 없음' : '원문과 일치'}</St>}
-        <span className={"faint tiny"}>{rv.by} · <span className={"num"}>{rv.at.slice(11)}</span></span>
+        <span className={"faint tiny"}>{rv.by}{rv.at && <> · <span className={"num"}>{rv.at.slice(11)}</span></>}</span>
         {row.memory && <MemoryChip />}
       </CtRv>;
   }

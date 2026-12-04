@@ -66,7 +66,7 @@ function ContractTermsView({
           <CtDocbar className={"ct-docbar"}>
             <span className={"faint small"}>원본</span>
             {view.docs.map(d => <Button key={d.doc_id} size="small" variant="outlined" icon="document-open" onClick={() => openDoc(d.doc_id, null, null)} text={<>{KIND[d.kind]} <span className={"num"}>{d.doc_id}</span></>} disabled={!docFile(d.doc_id)} />)}
-            <CtDocbarNote className={"faint tiny ct-docbar-note"}>{DATE_HINT}</CtDocbarNote>
+            {DATE_HINT && <CtDocbarNote className={"faint tiny ct-docbar-note"}>{DATE_HINT}</CtDocbarNote>}
           </CtDocbar>
           <CtForms className={"ct-forms"} aria-label="맞춘 양식">
             {view.docs.map(d => <FormLine key={d.doc_id} doc={d} chosen={s.forms[d.doc_id]} ids={formIds()} by={role.name} />)}
