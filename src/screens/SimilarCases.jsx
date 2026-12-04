@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { Button, Checkbox } from '@blueprintjs/core'
 import { checksForConstraint, searchPrecedents } from '../lib/precedent.js'
 import { precedentConfirmation, precedentQuery, situationQuery } from '../lib/precedentComparison.js'
-import { candidateCosts, finite, precedentRecommendation } from '../lib/precedentSituation.js'
+import { candidateCosts, finite } from '../lib/precedentSituation.js'
 import { KIND, SEV } from '../lib/risk.js'
 import { money } from '../lib/time.js'
 import { Panel } from '../ui/kit.jsx'
@@ -86,7 +86,9 @@ export default function SimilarCases({ context, reference, onReference, blocked,
   const result = blocked ? null : runSearch ?? (resource.index ? searchPrecedents(resource.index, query) : null)
   const matches = result?.matches ?? []
   const showRecommendation = !blocked && whole && !context.diagnosisOnly && Boolean(onReference)
-  const recommendation = showRecommendation ? precedentRecommendation(matches, context.candidates, query.capabilities) : null
+  const recommendation = showRecommendation ? review?.recommendation : null
+  const recommended = recommendation?.status === 'done' ? context.candidates.find((c) => c.slot === recommendation.slot) : null
+  const sourceCase = recommended && review.bySlot?.[recommended.slot]?.search?.matches?.find((card) => card.caseId === recommendation.caseId)
   const unavailable = result?.status === 'unavailable' || (!result && resource.status === 'unavailable')
   const message = blocked ? '후보를 다시 계산한 뒤 사례를 비교할 수 있습니다.'
     : unavailable ? '이 환경에서 사례 데이터가 준비되지 않았습니다.'
@@ -113,12 +115,12 @@ export default function SimilarCases({ context, reference, onReference, blocked,
           <PrecedentCandidates candidates={context.candidates} selectedSlot={context.selectedSlot} selectedLabel="검토 중" caption="현재 후보" />
         </details>}
       </div>}
-      {recommendation ? <div className="sc-current-checks" role="status">
-        <p><b>참고 추천: 후보 {recommendation.current.slot}</b> ({recommendation.current.presetLabel}, 예상 체선료 {money(recommendation.current.expectedDemurrageCents)})</p>
-        <p>{recommendation.card.asOf.slice(0, 10)} {recommendation.card.title}에서 같은 프리셋의 {recommendation.past.slot}안을 선택했습니다. {recommendation.card.reasoning}</p>
-        <p className="sc-footnote">AI 모의 판단을 참고한 추천입니다. 차이점과 확인 항목을 검토한 뒤 스케줄러가 확정합니다.</p>
-      </div> : showRecommendation && result?.status === 'matched' &&
-        <p className="sc-footnote" role="status">추천 보류: 현재 후보의 리스크 평가를 마치고, 적용 가능한 사례와 후보가 확인돼야 추천할 수 있습니다.</p>}
+      {recommended && sourceCase ? <div className="sc-current-checks" role="status">
+        <p><b>LLM 참고 추천: 후보 {recommended.slot}</b> ({recommended.presetLabel}, 예상 체선료 {money(recommended.expectedDemurrageCents)})</p>
+        <p>{recommendation.reason}</p>
+        <p className="sc-footnote">근거: {sourceCase.asOf.slice(0, 10)} {sourceCase.title} (당시 모의 선택: {sourceCase.selected.slot}안). 최종 결정은 스케줄러가 합니다.</p>
+      </div> : recommendation?.status === 'abstained' &&
+        <p className="sc-footnote" role="status">추천 보류: {recommendation.reason}</p>}
       {currentChecks.length > 0 && <p className="sc-current-checks"><b>이번 확인</b> {currentChecks.join(' ')}</p>}
       {message && <p className="sc-message" role="status">{message}</p>}
       {matches.length > 0 && (

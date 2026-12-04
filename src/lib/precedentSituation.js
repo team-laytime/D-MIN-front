@@ -56,25 +56,6 @@ export function candidateSummary(candidate, risk) {
   }
 }
 
-/** 전체 상황 검색의 순서를 유지하면서 현재 적용 가능한 모의 선택 한 건만 제시한다. */
-export function precedentRecommendation(matches, candidates, capabilities) {
-  if (candidates?.length !== 3 || candidates.some((c) => !c.available || c.riskState !== 'done')) return null
-  for (const card of matches) {
-    if (card.provenance !== 'ai_simulated_scheduler_review' || card.intent !== 'selection'
-        || card.decision !== 'select' || !card.candidateSetComplete
-        || !card.requires.every((key) => capabilities[key] === true)) continue
-    const past = card.candidates?.find((c) => c.slot === card.selected?.slot)
-    if (!past?.eligible || !past.appliedPreset) continue
-    const same = candidates.filter((c) => c.appliedPreset === past.appliedPreset)
-    if (same.length !== 1) continue
-    const [current] = same
-    if (!current.eligible || !finite(current.expectedDemurrageCents) || current.expectedDemurrageCents < 0
-        || current.risks.some((risk) => risk.severity === 'HIGH')) continue
-    return { card, past, current }
-  }
-  return null
-}
-
 export function candidateCosts(candidates = []) {
   const comparable = candidates.filter((c) => c.eligible && finite(c.expectedDemurrageCents) && c.expectedDemurrageCents >= 0)
   const minimum = comparable.length ? Math.min(...comparable.map((c) => c.expectedDemurrageCents)) : null

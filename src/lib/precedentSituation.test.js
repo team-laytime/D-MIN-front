@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { candidateCosts, candidateSummary, compareSituations, precedentRecommendation, situationFromScenario } from './precedentSituation.js'
+import { candidateCosts, candidateSummary, compareSituations, situationFromScenario } from './precedentSituation.js'
 import { searchPrecedents } from './precedent.js'
 import { comparisonContext, situationQuery } from './precedentComparison.js'
 
@@ -46,34 +46,6 @@ test('retrieval still excludes future windows, held-out and current groups; read
   assert.equal(result.matches[0].score, permitted.matches[0].score)
   const spoofed = { ...query(), caseId: 'valid', caseGroupId: 'fake' }
   assert.equal(searchPrecedents(index, spoofed).matches.some((c) => c.caseGroupId === source.caseGroupId), false)
-})
-
-const recommendationCandidate = (slot, appliedPreset, overrides = {}) => ({
-  slot, appliedPreset, available: true, eligible: true, riskState: 'done', risks: [],
-  expectedDemurrageCents: 5000, ...overrides,
-})
-const recommendationCase = card('historical', {
-  decision: 'select', candidateSetComplete: true, selected: { slot: 'A' },
-  candidates: [recommendationCandidate('A', 'tank')],
-})
-
-test('recommendation follows the applied preset rather than the historical displayed letter', () => {
-  const candidates = [recommendationCandidate('A', 'base'), recommendationCandidate('B', 'tank'), recommendationCandidate('C', 'vessel_buffer')]
-  const index = { formatVersion: 2, cases: [recommendationCase] }
-  const permitted = { reassignBerth: true }
-  const matches = searchPrecedents(index, { ...query(), capabilities: permitted }).matches
-  assert.equal(precedentRecommendation(matches, candidates, permitted)?.current.slot, 'B')
-  assert.equal(precedentRecommendation(matches, candidates, {}), null)
-})
-
-test('recommendation abstains on incomplete, high-risk, or ambiguous current candidates', () => {
-  const a = recommendationCandidate('A', 'base')
-  const c = recommendationCandidate('C', 'vessel_buffer')
-  const recommend = (b, aCandidate = a) => precedentRecommendation([recommendationCase], [aCandidate, b, c], { reassignBerth: true })
-  assert.equal(recommend(recommendationCandidate('B', 'tank', { riskState: 'running' })), null)
-  assert.equal(recommend(recommendationCandidate('B', 'tank', { risks: [{ severity: 'HIGH' }] })), null)
-  assert.equal(recommend(recommendationCandidate('B', 'tank'), recommendationCandidate('A', 'tank')), null)
-  assert.equal(recommend(recommendationCandidate('B', 'wind')), null)
 })
 
 test('no evidence is invented for an old index, unrecorded forecast, or missing inventory', () => {

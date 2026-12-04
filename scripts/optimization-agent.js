@@ -14,6 +14,7 @@ import { memoryDir, memoryRoute, searchMemory } from './decision-memory.js'
 import { buildFeedback } from './feedback-agent.js'
 import { json, readBody } from './http.js'
 import { reviewCandidates } from './optimization-precedents.js'
+import { recommendCandidate } from './recommendation-agent.js'
 import { selectBStrategy } from './strategy-agent.js'
 
 const services = {
@@ -135,9 +136,14 @@ async function execute(run, input, root) {
     }
     return reply(reviewCandidates(index, reviewInput, run.results))
   })
-  server.registerTool('brief_candidates', { description: 'Review Agent가 계산된 후보와 근거·사례로 스케줄러용 브리핑을 씁니다.' }, async () =>
-    reply(await briefCandidates({ results: run.results, review: run.review, asOf: snapshot.start, signal, history,
-      notified: input.notified ?? null, tankOf: (vid) => scenOf().vessels.find(v => v.id === vid)?.tank ?? null })))
+  server.registerTool('brief_candidates', { description: 'Review Agent가 브리핑을 쓰고, 추천 에이전트가 유사 사례를 바탕으로 후보 한 개를 검토합니다.' }, async () => {
+    const [briefing, recommendation] = await Promise.all([
+      briefCandidates({ results: run.results, review: run.review, asOf: snapshot.start, signal, history,
+        notified: input.notified ?? null, tankOf: (vid) => scenOf().vessels.find(v => v.id === vid)?.tank ?? null }),
+      recommendCandidate({ results: run.results, review: run.review, signal }),
+    ])
+    return reply({ briefing, recommendation })
+  })
   server.registerTool('cancel_plan_job', { description: '긴 계산을 엔진에서 취소합니다.' }, async () => {
     await api('engine', `/plan-jobs/${encodeURIComponent(job.data.job_id)}`, 'DELETE')
     return reply({ cancelled: true })
@@ -192,7 +198,9 @@ async function execute(run, input, root) {
       run.results.push(candidate)
     }
     run.review = await call('review_candidates')
-    run.briefing = await call('brief_candidates')
+    const { briefing, recommendation } = await call('brief_candidates')
+    run.briefing = briefing
+    run.review.recommendation = recommendation
     run.status = 'done'
   } catch (e) {
     endpointError = e

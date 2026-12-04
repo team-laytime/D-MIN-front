@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { briefCandidates } from './briefing-agent.js'
 import { reviewCandidates } from './optimization-precedents.js'
+import { recommendCandidate } from './recommendation-agent.js'
 import { selectBStrategy } from './strategy-agent.js'
 import { bOptions, presetsFor } from '../src/lib/presets.js'
 
@@ -76,6 +77,49 @@ test('briefing marks claims whose sources or amounts did not come from the tools
   assert.deepEqual(briefing.points.map(p => p.verified), [true, false, false])
   assert.match(briefing.points[1].issues[0], /\$1\.00/)
   assert.deepEqual(briefing.points[2].sources, [])
+})
+
+function recommendationInput() {
+  const results = ['A', 'B', 'C'].map((slot, i) => ({ slot, preset: { id: ['base', 'tank', 'buffer'][i] },
+    response: { status: 'OPTIMAL', plan: { total_cents: 5000 + i * 500 } },
+    risk: { state: 'done', data: { risks: i === 2 ? [{ kind: 'LAYTIME', severity: 'HIGH', title: 'sensitive' }] : [] } } }))
+  const card = { caseId: 'past', referenceAllowed: true, provenance: 'ai_simulated_scheduler_review',
+    decision: 'select', candidateSetComplete: true, selected: { slot: 'A' },
+    candidates: ['A', 'B', 'C'].map((slot) => ({ slot, eligible: true, expectedDemurrageCents: 6000, risks: [] })) }
+  const bySlot = Object.fromEntries(results.map(({ slot }) => [slot, { evidence: { calculatedSlot: slot },
+    search: { matches: [slot === 'A' ? { ...card, caseId: 'other' } : card] } }]))
+  return { results, review: { bySlot }, available: true }
+}
+
+test('LLM compares both triplets and can recommend a different slot from the one chosen in the historical case', async () => {
+  const result = await recommendCandidate({ ...recommendationInput(), agent: async ({ task, schema }) => {
+    const { current, cases } = JSON.parse(task)
+    assert.deepEqual(current.map((c) => c.slot), ['A', 'B', 'C'])
+    assert.deepEqual(cases[0].candidates.map((c) => c.slot), ['A', 'B', 'C'])
+    assert.equal(cases[0].selectedSlot, 'A')
+    assert.deepEqual(schema.properties.slot.enum, ['A', 'B', null])
+    assert.doesNotMatch(task, /sensitive/)
+    return { output: { slot: 'B', caseId: 'past', reason: '과거 사례의 재고 여유를 참고하면 현재는 B안이 적합합니다.' } }
+  } })
+  assert.equal(result.status, 'done')
+  assert.equal(result.slot, 'B')
+  assert.equal(result.caseId, 'past')
+})
+
+test('LLM does not turn unsupported outputs, unavailable evaluation, or service failure into a recommendation', async () => {
+  const input = recommendationInput()
+  for (const [slot, caseId, reason] of [['A', 'past', '다른 후보의 근거'], ['C', 'past', '높은 위험'], ['B', 'unknown', '없는 근거'],
+    ['B', 'past', '비용은 $10입니다.'], [null, null, '근거 부족']]) {
+    const result = await recommendCandidate({ ...input, agent: async () => ({ output: { slot, caseId, reason } }) })
+    assert.equal(result.status, 'abstained')
+  }
+  const failed = await recommendCandidate({ ...input, agent: async () => { throw Error('timeout') } })
+  assert.equal(failed.status, 'abstained')
+  input.results[0].risk.state = 'error'
+  let called = false
+  const incomplete = await recommendCandidate({ ...input, agent: async () => { called = true } })
+  assert.equal(incomplete.status, 'abstained')
+  assert.equal(called, false)
 })
 
 test('what-if presets reuse the B strategy chosen in the run', () => {
