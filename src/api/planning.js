@@ -1,4 +1,4 @@
-import { get, patch, post, put, del, listAll } from "./client.js";
+import { BASE, get, patch, post, put, del, listAll, readCookie } from "./client.js";
 import { setTimeBase, toIso, toMin } from "../utils/time.js";
 import { BIZ, berthCode, berthName, cargoName, isIn, pierName } from "../utils/dataset.js";
 import { BASE_PRESET, C_PRESET } from "../utils/presets.js";
@@ -606,6 +606,18 @@ export const getRun = (runId, signal) => get(`/runs/${runId}`, {
   signal
 });
 export const cancelRun = runId => post(`/runs/${runId}/cancel`).catch(() => null);
+/** 화면을 닫을 때 실행 취소. 페이지가 사라져도 요청이 끝까지 가게 keepalive로 보낸다(응답은 보지 않는다). */
+export function cancelRunOnLeave(runId) {
+  const token = readCookie('XSRF-TOKEN');
+  fetch(`${BASE}/runs/${runId}/cancel`, {
+    method: 'POST',
+    keepalive: true,
+    credentials: 'same-origin',
+    headers: token ? {
+      'X-XSRF-TOKEN': token
+    } : {}
+  }).catch(() => null);
+}
 export const DONE = ['SUCCEEDED', 'PARTIAL', 'FAILED', 'CANCELLED'];
 
 /**

@@ -15,6 +15,7 @@ import SkelGantt from "../skeleton/SkelGantt.jsx";
 function LivePreview({
   slot,
   computing,
+  queued,
   waitFor,
   runId: runIdProp
 }) {
@@ -61,7 +62,9 @@ function LivePreview({
   }, [vessels, scen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!computing) {
-    return <LiveWait className={"live-wait muted"}><Icon icon="time" size={14} /> {waitFor ? `${waitFor} 계산이 끝나면 이어서 계산합니다` : '계산을 기다리는 중입니다'}</LiveWait>;
+    // 12-04 대기 중이면 실행기가 앞선 계산을 끝내야 시작한다(숫자 · 타이머는 보이지 않는다)
+    const waitText = queued ? '대기 중 · 앞선 계산이 끝나면 시작합니다' : waitFor ? `${waitFor} 계산이 끝나면 이어서 계산합니다` : '계산을 기다리는 중입니다';
+    return <LiveWait className={"live-wait muted"} role="status"><Icon icon="time" size={14} /> {waitText}</LiveWait>;
   }
   const fee = snap?.totalDemurrageCents;
   if (fee != null && firstFee.current == null) firstFee.current = fee;
@@ -81,7 +84,7 @@ function LivePreview({
           {fee != null ? <FeeTicker cents={fee} /> : <LiveFeeValue className={"num live-fee-value muted"}>—</LiveFeeValue>}
           {saved > 0 && <LiveFeeSaved className={"num live-fee-saved"}>처음보다 −{money(saved)}</LiveFeeSaved>}
         </LiveStat>
-        <LiveMeta className={"live-meta num"}><LiveSpin icon="refresh" size={12} className={"live-spin"} /> 실시간 계산 · <Elapsed seconds={snap?.elapsedSeconds ?? 0} counting /></LiveMeta>
+        <LiveMeta className={"live-meta num"}><LiveSpin icon="refresh" size={12} className={"live-spin"} /> 실시간 계산 · {snap ? <Elapsed seconds={snap.elapsedSeconds ?? 0} counting /> : '—'}</LiveMeta>
       </LiveFee>
       {shownSim ? <LiveGantt sim={shownSim} scen={scen} range={range} /> : <><LiveWait className={"live-wait muted"}>첫 배치를 찾는 중입니다…</LiveWait><SkelGantt /></>}
     </LivePanel>;
