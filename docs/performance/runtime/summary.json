@@ -1,0 +1,473 @@
+{
+  "unit": "milliseconds except initialJs byte metrics",
+  "conditions": {
+    "synthetic": true,
+    "viewport": "1440x1000",
+    "cpu": 4,
+    "latencyMs": 100,
+    "downloadBytesPerSecond": 200000,
+    "cache": "disabled; new browser per sample",
+    "teamsDelayMs": 1200,
+    "authDelayMs": 300,
+    "apiDelayMs": 100,
+    "tankDelayMs": 250,
+    "tiles": "blocked; measure overlays separately",
+    "browser": "local Chrome headless",
+    "repeats": 3
+  },
+  "before": {
+    "anonymousFirstUI": {
+      "median": 2443.2,
+      "min": 2437.6,
+      "max": 2449.3,
+      "samples": [
+        2449.3,
+        2437.6,
+        2443.2
+      ]
+    },
+    "anonymousLogin": {
+      "median": 3163,
+      "min": 3158.6,
+      "max": 3213.2,
+      "samples": [
+        3213.2,
+        3163,
+        3158.6
+      ]
+    },
+    "sessionResponseToLogin": {
+      "median": 29.1,
+      "min": 28,
+      "max": 33.2,
+      "samples": [
+        33.2,
+        28,
+        29.1
+      ]
+    },
+    "restoredShell": {
+      "median": 3192.9,
+      "min": 3157.8,
+      "max": 3194.1,
+      "samples": [
+        3192.9,
+        3157.8,
+        3194.1
+      ]
+    },
+    "restoredMap": {
+      "median": 5681.7,
+      "min": 5654.8,
+      "max": 5683.3,
+      "samples": [
+        5681.7,
+        5654.8,
+        5683.3
+      ]
+    },
+    "restoredGraph": {
+      "median": 5681.7,
+      "min": 5654.8,
+      "max": 5683.4,
+      "samples": [
+        5681.7,
+        5654.8,
+        5683.4
+      ]
+    },
+    "restoredTable": {
+      "median": 5719.5,
+      "min": 5681.6,
+      "max": 5719.9,
+      "samples": [
+        5719.9,
+        5681.6,
+        5719.5
+      ]
+    },
+    "restoredTableSwitch": {
+      "median": 21.8,
+      "min": 7.9,
+      "max": 23.3,
+      "samples": [
+        23.3,
+        7.9,
+        21.8
+      ]
+    },
+    "restoredCandidates": {
+      "median": 7805.2,
+      "min": 7766.4,
+      "max": 7812.6,
+      "samples": [
+        7805.2,
+        7766.4,
+        7812.6
+      ]
+    },
+    "sessionResponseToShell": {
+      "median": 26.7,
+      "min": 26.7,
+      "max": 28.2,
+      "samples": [
+        26.7,
+        26.7,
+        28.2
+      ]
+    },
+    "payloadResponseToMap": {
+      "median": 71.7,
+      "min": 68.5,
+      "max": 74,
+      "samples": [
+        68.5,
+        74,
+        71.7
+      ]
+    },
+    "loginSubmitToShell": {
+      "median": 891,
+      "min": 881.7,
+      "max": 891.1,
+      "samples": [
+        891.1,
+        881.7,
+        891
+      ]
+    },
+    "loginSubmitToMap": {
+      "median": 3172.9,
+      "min": 3168,
+      "max": 3192.6,
+      "samples": [
+        3192.6,
+        3172.9,
+        3168
+      ]
+    },
+    "loginSubmitToTable": {
+      "median": 3206.2,
+      "min": 3201,
+      "max": 3225.7,
+      "samples": [
+        3225.7,
+        3206.2,
+        3201
+      ]
+    },
+    "tanks": {
+      "median": 269.4,
+      "min": 269.3,
+      "max": 269.8,
+      "samples": [
+        269.4,
+        269.8,
+        269.3
+      ]
+    },
+    "anonymousScriptMs": {
+      "median": 93.8,
+      "min": 90.1,
+      "max": 93.8,
+      "samples": [
+        93.8,
+        93.8,
+        90.1
+      ]
+    },
+    "initialJsDecoded": {
+      "median": 849300,
+      "min": 849300,
+      "max": 849300,
+      "samples": [
+        849300,
+        849300,
+        849300
+      ]
+    },
+    "initialJsTransfer": {
+      "median": 216835,
+      "min": 216835,
+      "max": 216835,
+      "samples": [
+        216835,
+        216835,
+        216835
+      ]
+    },
+    "runtime": {
+      "samples": [
+        {
+          "work": {
+            "ScriptDuration": 150.532,
+            "TaskDuration": 402.5519999999999,
+            "LayoutDuration": 85.393,
+            "RecalcStyleDuration": 25.338
+          },
+          "mutations": 775,
+          "replayElapsed": 1995.5,
+          "clock": "+5h\n11/09 14:00 (일)"
+        },
+        {
+          "work": {
+            "ScriptDuration": 146.86099999999996,
+            "TaskDuration": 399.047,
+            "LayoutDuration": 86.79899999999999,
+            "RecalcStyleDuration": 22.769000000000013
+          },
+          "mutations": 775,
+          "replayElapsed": 1983.3999996185303,
+          "clock": "+5h\n11/09 14:00 (일)"
+        },
+        {
+          "work": {
+            "ScriptDuration": 153.086,
+            "TaskDuration": 406.386,
+            "LayoutDuration": 93.134,
+            "RecalcStyleDuration": 20.99699999999999
+          },
+          "mutations": 775,
+          "replayElapsed": 1983.8000001907349,
+          "clock": "+5h\n11/09 14:00 (일)"
+        }
+      ],
+      "scriptMs": 150.5,
+      "taskMs": 402.6,
+      "mutations": 775,
+      "tableToggleMs": 33.5,
+      "candidatePickMs": 33.1
+    }
+  },
+  "after": {
+    "anonymousFirstUI": {
+      "median": 2181.6,
+      "min": 2181.2,
+      "max": 2186,
+      "samples": [
+        2181.2,
+        2181.6,
+        2186
+      ]
+    },
+    "anonymousLogin": {
+      "median": 2899.4,
+      "min": 2893.4,
+      "max": 2942.3,
+      "samples": [
+        2899.4,
+        2893.4,
+        2942.3
+      ]
+    },
+    "sessionResponseToLogin": {
+      "median": 27.1,
+      "min": 26.6,
+      "max": 27.4,
+      "samples": [
+        26.6,
+        27.4,
+        27.1
+      ]
+    },
+    "restoredShell": {
+      "median": 2898.4,
+      "min": 2892.4,
+      "max": 2899.9,
+      "samples": [
+        2892.4,
+        2898.4,
+        2899.9
+      ]
+    },
+    "restoredMap": {
+      "median": 5206.8,
+      "min": 5126.9,
+      "max": 5218.6,
+      "samples": [
+        5206.8,
+        5126.9,
+        5218.6
+      ]
+    },
+    "restoredGraph": {
+      "median": 5206.8,
+      "min": 5126.9,
+      "max": 5218.6,
+      "samples": [
+        5206.8,
+        5126.9,
+        5218.6
+      ]
+    },
+    "restoredTable": {
+      "median": 5234.2,
+      "min": 5151.4,
+      "max": 5246.8,
+      "samples": [
+        5234.2,
+        5151.4,
+        5246.8
+      ]
+    },
+    "restoredTableSwitch": {
+      "median": 6.9,
+      "min": 5.9,
+      "max": 8.8,
+      "samples": [
+        8.8,
+        5.9,
+        6.9
+      ]
+    },
+    "restoredCandidates": {
+      "median": 7159.8,
+      "min": 7081.7,
+      "max": 7161.5,
+      "samples": [
+        7161.5,
+        7081.7,
+        7159.8
+      ]
+    },
+    "sessionResponseToShell": {
+      "median": 26.1,
+      "min": 25.6,
+      "max": 26.4,
+      "samples": [
+        26.4,
+        26.1,
+        25.6
+      ]
+    },
+    "payloadResponseToMap": {
+      "median": 67.4,
+      "min": 66.6,
+      "max": 68,
+      "samples": [
+        66.6,
+        67.4,
+        68
+      ]
+    },
+    "loginSubmitToShell": {
+      "median": 839.5,
+      "min": 828,
+      "max": 845.8,
+      "samples": [
+        839.5,
+        845.8,
+        828
+      ]
+    },
+    "loginSubmitToMap": {
+      "median": 2479.1,
+      "min": 2475.8,
+      "max": 2526.3,
+      "samples": [
+        2479.1,
+        2475.8,
+        2526.3
+      ]
+    },
+    "loginSubmitToTable": {
+      "median": 2511.5,
+      "min": 2509.2,
+      "max": 2560.1,
+      "samples": [
+        2511.5,
+        2509.2,
+        2560.1
+      ]
+    },
+    "tanks": {
+      "median": 271,
+      "min": 271,
+      "max": 271.7,
+      "samples": [
+        271.7,
+        271,
+        271
+      ]
+    },
+    "anonymousScriptMs": {
+      "median": 93.7,
+      "min": 93.4,
+      "max": 93.8,
+      "samples": [
+        93.7,
+        93.8,
+        93.4
+      ]
+    },
+    "initialJsDecoded": {
+      "median": 498351,
+      "min": 498351,
+      "max": 498351,
+      "samples": [
+        498351,
+        498351,
+        498351
+      ]
+    },
+    "initialJsTransfer": {
+      "median": 166429,
+      "min": 166429,
+      "max": 166429,
+      "samples": [
+        166429,
+        166429,
+        166429
+      ]
+    },
+    "runtime": {
+      "samples": [
+        {
+          "work": {
+            "ScriptDuration": 125.98700000000001,
+            "TaskDuration": 371.93,
+            "LayoutDuration": 85.145,
+            "RecalcStyleDuration": 22.153000000000006
+          },
+          "mutations": 619,
+          "replayElapsed": 1992.5,
+          "clock": "+5h\n11/09 14:00 (일)"
+        },
+        {
+          "work": {
+            "ScriptDuration": 141.654,
+            "TaskDuration": 395.006,
+            "LayoutDuration": 83.81700000000001,
+            "RecalcStyleDuration": 19.18500000000001
+          },
+          "mutations": 619,
+          "replayElapsed": 1992.2000007629395,
+          "clock": "+5h\n11/09 14:00 (일)"
+        },
+        {
+          "work": {
+            "ScriptDuration": 133.93300000000002,
+            "TaskDuration": 383.708,
+            "LayoutDuration": 82.22099999999999,
+            "RecalcStyleDuration": 20.54500000000001
+          },
+          "mutations": 631,
+          "replayElapsed": 1992.1999998092651,
+          "clock": "+5h\n11/09 14:00 (일)"
+        }
+      ],
+      "scriptMs": 133.9,
+      "taskMs": 383.7,
+      "mutations": 619,
+      "tableToggleMs": 33.2,
+      "candidatePickMs": 33.3
+    }
+  },
+  "provenance": {
+    "dateKst": "2026-12-04",
+    "baseline": "6658dd7",
+    "improved": "9b2ac7b",
+    "syntheticOnly": true,
+    "backendModified": false
+  }
+}

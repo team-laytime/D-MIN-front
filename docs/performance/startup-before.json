@@ -1,0 +1,4865 @@
+{
+  "conditions": {
+    "synthetic": true,
+    "viewport": "1440x1000",
+    "cpu": 4,
+    "latencyMs": 100,
+    "downloadBytesPerSecond": 200000,
+    "cache": "disabled; new browser per sample",
+    "teamsDelayMs": 1200,
+    "authDelayMs": 300,
+    "apiDelayMs": 100,
+    "tankDelayMs": 250,
+    "tiles": "blocked; measure overlays separately",
+    "browser": "local Chrome headless",
+    "repeats": 3
+  },
+  "runs": [
+    {
+      "marks": {
+        "firstUI": 4665.699999809265,
+        "login": 4665.699999809265
+      },
+      "longTasks": [
+        {
+          "start": 3270.5,
+          "duration": 130
+        }
+      ],
+      "paint": [
+        {
+          "name": "first-paint",
+          "start": 2536
+        },
+        {
+          "name": "first-contentful-paint",
+          "start": 4688
+        }
+      ],
+      "resources": [
+        {
+          "name": "/assets/index-twXDE80Z.js",
+          "start": 110.30000019073486,
+          "ttfb": 41.39999961853027,
+          "duration": 3152.8999996185303,
+          "transfer": 381957,
+          "decoded": 1442767
+        },
+        {
+          "name": "/assets/index-TeR_LJHV.css",
+          "start": 111,
+          "ttfb": 18.699999809265137,
+          "duration": 2372.4000005722046,
+          "transfer": 227308,
+          "decoded": 1028924
+        },
+        {
+          "name": "/api/auth/me",
+          "start": 3412,
+          "ttfb": 301.19999980926514,
+          "duration": 316.4000005722046,
+          "transfer": 326,
+          "decoded": 26
+        },
+        {
+          "name": "/api/auth/teams",
+          "start": 3412,
+          "ttfb": 1201.1999998092651,
+          "duration": 1208.1000003814697,
+          "transfer": 421,
+          "decoded": 121
+        },
+        {
+          "name": "/brand/dmin-logo.png",
+          "start": 3414.5,
+          "ttfb": 1,
+          "duration": 335.1000003814697,
+          "transfer": 44337,
+          "decoded": 44004
+        }
+      ],
+      "fontStatus": "loading",
+      "fontFaces": {
+        "unloaded": 380,
+        "loading": 13
+      },
+      "bodyFont": "\"IBM Plex Sans KR\", \"Apple SD Gothic Neo\", sans-serif",
+      "execution": {
+        "metrics": [
+          {
+            "name": "Timestamp",
+            "value": 6810136.170063
+          },
+          {
+            "name": "AudioHandlers",
+            "value": 0
+          },
+          {
+            "name": "AudioWorkletProcessors",
+            "value": 0
+          },
+          {
+            "name": "Documents",
+            "value": 4
+          },
+          {
+            "name": "Frames",
+            "value": 4
+          },
+          {
+            "name": "JSEventListeners",
+            "value": 154
+          },
+          {
+            "name": "LayoutObjects",
+            "value": 55
+          },
+          {
+            "name": "MediaKeySessions",
+            "value": 0
+          },
+          {
+            "name": "MediaKeys",
+            "value": 0
+          },
+          {
+            "name": "Nodes",
+            "value": 94
+          },
+          {
+            "name": "Resources",
+            "value": 795
+          },
+          {
+            "name": "ContextLifecycleStateObservers",
+            "value": 10
+          },
+          {
+            "name": "V8PerContextDatas",
+            "value": 2
+          },
+          {
+            "name": "WorkerGlobalScopes",
+            "value": 0
+          },
+          {
+            "name": "UACSSResources",
+            "value": 0
+          },
+          {
+            "name": "RTCPeerConnections",
+            "value": 0
+          },
+          {
+            "name": "ResourceFetchers",
+            "value": 4
+          },
+          {
+            "name": "AdSubframes",
+            "value": 0
+          },
+          {
+            "name": "DetachedScriptStates",
+            "value": 1
+          },
+          {
+            "name": "ArrayBufferContents",
+            "value": 1
+          },
+          {
+            "name": "LayoutCount",
+            "value": 3
+          },
+          {
+            "name": "RecalcStyleCount",
+            "value": 12
+          },
+          {
+            "name": "LayoutDuration",
+            "value": 0.027853
+          },
+          {
+            "name": "RecalcStyleDuration",
+            "value": 0.022789
+          },
+          {
+            "name": "DevToolsCommandDuration",
+            "value": 0.002071
+          },
+          {
+            "name": "ScriptDuration",
+            "value": 0.153003
+          },
+          {
+            "name": "V8CompileDuration",
+            "value": 0
+          },
+          {
+            "name": "TaskDuration",
+            "value": 0.271449
+          },
+          {
+            "name": "TaskOtherDuration",
+            "value": 0.065733
+          },
+          {
+            "name": "ThreadTime",
+            "value": 3.645087
+          },
+          {
+            "name": "ProcessTime",
+            "value": 3.946721
+          },
+          {
+            "name": "JSHeapUsedSize",
+            "value": 4090208
+          },
+          {
+            "name": "JSHeapTotalSize",
+            "value": 6291456
+          },
+          {
+            "name": "FirstMeaningfulPaint",
+            "value": 0
+          },
+          {
+            "name": "DomContentLoaded",
+            "value": 6810134.748235
+          },
+          {
+            "name": "NavigationStart",
+            "value": 6810131.348761
+          }
+        ]
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/153.0.8010.48",
+        "revision": "@199a3a541d76237379e353b348e64045584db057",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36",
+        "jsVersion": "15.3.76.12"
+      },
+      "mode": "anonymous",
+      "iteration": 1,
+      "errors": []
+    },
+    {
+      "marks": {
+        "firstUI": 4678.800000190735,
+        "login": 4678.800000190735
+      },
+      "longTasks": [
+        {
+          "start": 3275.300000190735,
+          "duration": 136
+        }
+      ],
+      "paint": [
+        {
+          "name": "first-paint",
+          "start": 2528
+        },
+        {
+          "name": "first-contentful-paint",
+          "start": 4696
+        }
+      ],
+      "resources": [
+        {
+          "name": "/assets/index-twXDE80Z.js",
+          "start": 117.30000019073486,
+          "ttfb": 0.19999980926513672,
+          "duration": 3151,
+          "transfer": 381957,
+          "decoded": 1442767
+        },
+        {
+          "name": "/assets/index-TeR_LJHV.css",
+          "start": 117.39999961853027,
+          "ttfb": 0.2999992370605469,
+          "duration": 2371,
+          "transfer": 227308,
+          "decoded": 1028924
+        },
+        {
+          "name": "/api/auth/me",
+          "start": 3424.199999809265,
+          "ttfb": 301.4000005722046,
+          "duration": 317.9000005722046,
+          "transfer": 326,
+          "decoded": 26
+        },
+        {
+          "name": "/api/auth/teams",
+          "start": 3424.3999996185303,
+          "ttfb": 1201.1999998092651,
+          "duration": 1209.8000001907349,
+          "transfer": 421,
+          "decoded": 121
+        },
+        {
+          "name": "/brand/dmin-logo.png",
+          "start": 3426.6000003814697,
+          "ttfb": 0.19999980926513672,
+          "duration": 337.19999980926514,
+          "transfer": 44337,
+          "decoded": 44004
+        }
+      ],
+      "fontStatus": "loading",
+      "fontFaces": {
+        "unloaded": 380,
+        "loading": 13
+      },
+      "bodyFont": "\"IBM Plex Sans KR\", \"Apple SD Gothic Neo\", sans-serif",
+      "execution": {
+        "metrics": [
+          {
+            "name": "Timestamp",
+            "value": 6810141.57095
+          },
+          {
+            "name": "AudioHandlers",
+            "value": 0
+          },
+          {
+            "name": "AudioWorkletProcessors",
+            "value": 0
+          },
+          {
+            "name": "Documents",
+            "value": 4
+          },
+          {
+            "name": "Frames",
+            "value": 4
+          },
+          {
+            "name": "JSEventListeners",
+            "value": 154
+          },
+          {
+            "name": "LayoutObjects",
+            "value": 55
+          },
+          {
+            "name": "MediaKeySessions",
+            "value": 0
+          },
+          {
+            "name": "MediaKeys",
+            "value": 0
+          },
+          {
+            "name": "Nodes",
+            "value": 94
+          },
+          {
+            "name": "Resources",
+            "value": 795
+          },
+          {
+            "name": "ContextLifecycleStateObservers",
+            "value": 10
+          },
+          {
+            "name": "V8PerContextDatas",
+            "value": 2
+          },
+          {
+            "name": "WorkerGlobalScopes",
+            "value": 0
+          },
+          {
+            "name": "UACSSResources",
+            "value": 0
+          },
+          {
+            "name": "RTCPeerConnections",
+            "value": 0
+          },
+          {
+            "name": "ResourceFetchers",
+            "value": 4
+          },
+          {
+            "name": "AdSubframes",
+            "value": 0
+          },
+          {
+            "name": "DetachedScriptStates",
+            "value": 1
+          },
+          {
+            "name": "ArrayBufferContents",
+            "value": 1
+          },
+          {
+            "name": "LayoutCount",
+            "value": 3
+          },
+          {
+            "name": "RecalcStyleCount",
+            "value": 13
+          },
+          {
+            "name": "LayoutDuration",
+            "value": 0.027142
+          },
+          {
+            "name": "RecalcStyleDuration",
+            "value": 0.022588
+          },
+          {
+            "name": "DevToolsCommandDuration",
+            "value": 0.004222
+          },
+          {
+            "name": "ScriptDuration",
+            "value": 0.15777
+          },
+          {
+            "name": "V8CompileDuration",
+            "value": 0
+          },
+          {
+            "name": "TaskDuration",
+            "value": 0.281054
+          },
+          {
+            "name": "TaskOtherDuration",
+            "value": 0.069332
+          },
+          {
+            "name": "ThreadTime",
+            "value": 3.653481
+          },
+          {
+            "name": "ProcessTime",
+            "value": 3.950733
+          },
+          {
+            "name": "JSHeapUsedSize",
+            "value": 4079352
+          },
+          {
+            "name": "JSHeapTotalSize",
+            "value": 6553600
+          },
+          {
+            "name": "FirstMeaningfulPaint",
+            "value": 0
+          },
+          {
+            "name": "DomContentLoaded",
+            "value": 6810140.147479
+          },
+          {
+            "name": "NavigationStart",
+            "value": 6810136.736539
+          }
+        ]
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/153.0.8010.48",
+        "revision": "@199a3a541d76237379e353b348e64045584db057",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36",
+        "jsVersion": "15.3.76.12"
+      },
+      "mode": "anonymous",
+      "iteration": 2,
+      "errors": []
+    },
+    {
+      "marks": {
+        "firstUI": 4658,
+        "login": 4658
+      },
+      "longTasks": [
+        {
+          "start": 3270.1000003814697,
+          "duration": 131
+        }
+      ],
+      "paint": [
+        {
+          "name": "first-paint",
+          "start": 2536
+        },
+        {
+          "name": "first-contentful-paint",
+          "start": 4676
+        }
+      ],
+      "resources": [
+        {
+          "name": "/assets/index-twXDE80Z.js",
+          "start": 112.10000038146973,
+          "ttfb": 0.3000001907348633,
+          "duration": 3151.8999996185303,
+          "transfer": 381957,
+          "decoded": 1442767
+        },
+        {
+          "name": "/assets/index-TeR_LJHV.css",
+          "start": 112.20000076293945,
+          "ttfb": 0.3000001907348633,
+          "duration": 2380,
+          "transfer": 227308,
+          "decoded": 1028924
+        },
+        {
+          "name": "/api/auth/me",
+          "start": 3412.2000007629395,
+          "ttfb": 300.6000003814697,
+          "duration": 309.19999980926514,
+          "transfer": 326,
+          "decoded": 26
+        },
+        {
+          "name": "/api/auth/teams",
+          "start": 3412.7000007629395,
+          "ttfb": 1200.6999998092651,
+          "duration": 1201,
+          "transfer": 421,
+          "decoded": 121
+        },
+        {
+          "name": "/brand/dmin-logo.png",
+          "start": 3414.800000190735,
+          "ttfb": 0.09999942779541016,
+          "duration": 337.19999980926514,
+          "transfer": 44337,
+          "decoded": 44004
+        }
+      ],
+      "fontStatus": "loading",
+      "fontFaces": {
+        "unloaded": 380,
+        "loading": 13
+      },
+      "bodyFont": "\"IBM Plex Sans KR\", \"Apple SD Gothic Neo\", sans-serif",
+      "execution": {
+        "metrics": [
+          {
+            "name": "Timestamp",
+            "value": 6810146.876897
+          },
+          {
+            "name": "AudioHandlers",
+            "value": 0
+          },
+          {
+            "name": "AudioWorkletProcessors",
+            "value": 0
+          },
+          {
+            "name": "Documents",
+            "value": 4
+          },
+          {
+            "name": "Frames",
+            "value": 4
+          },
+          {
+            "name": "JSEventListeners",
+            "value": 154
+          },
+          {
+            "name": "LayoutObjects",
+            "value": 55
+          },
+          {
+            "name": "MediaKeySessions",
+            "value": 0
+          },
+          {
+            "name": "MediaKeys",
+            "value": 0
+          },
+          {
+            "name": "Nodes",
+            "value": 94
+          },
+          {
+            "name": "Resources",
+            "value": 795
+          },
+          {
+            "name": "ContextLifecycleStateObservers",
+            "value": 10
+          },
+          {
+            "name": "V8PerContextDatas",
+            "value": 2
+          },
+          {
+            "name": "WorkerGlobalScopes",
+            "value": 0
+          },
+          {
+            "name": "UACSSResources",
+            "value": 0
+          },
+          {
+            "name": "RTCPeerConnections",
+            "value": 0
+          },
+          {
+            "name": "ResourceFetchers",
+            "value": 4
+          },
+          {
+            "name": "AdSubframes",
+            "value": 0
+          },
+          {
+            "name": "DetachedScriptStates",
+            "value": 1
+          },
+          {
+            "name": "ArrayBufferContents",
+            "value": 1
+          },
+          {
+            "name": "LayoutCount",
+            "value": 3
+          },
+          {
+            "name": "RecalcStyleCount",
+            "value": 12
+          },
+          {
+            "name": "LayoutDuration",
+            "value": 0.028333
+          },
+          {
+            "name": "RecalcStyleDuration",
+            "value": 0.022774
+          },
+          {
+            "name": "DevToolsCommandDuration",
+            "value": 0.002202
+          },
+          {
+            "name": "ScriptDuration",
+            "value": 0.154527
+          },
+          {
+            "name": "V8CompileDuration",
+            "value": 0
+          },
+          {
+            "name": "TaskDuration",
+            "value": 0.264149
+          },
+          {
+            "name": "TaskOtherDuration",
+            "value": 0.056313
+          },
+          {
+            "name": "ThreadTime",
+            "value": 3.633587
+          },
+          {
+            "name": "ProcessTime",
+            "value": 3.911232
+          },
+          {
+            "name": "JSHeapUsedSize",
+            "value": 4085060
+          },
+          {
+            "name": "JSHeapTotalSize",
+            "value": 6291456
+          },
+          {
+            "name": "FirstMeaningfulPaint",
+            "value": 0
+          },
+          {
+            "name": "DomContentLoaded",
+            "value": 6810145.461423
+          },
+          {
+            "name": "NavigationStart",
+            "value": 6810142.060886
+          }
+        ]
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/153.0.8010.48",
+        "revision": "@199a3a541d76237379e353b348e64045584db057",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36",
+        "jsVersion": "15.3.76.12"
+      },
+      "mode": "anonymous",
+      "iteration": 3,
+      "errors": []
+    },
+    {
+      "marks": {
+        "firstUI": 4644,
+        "homeShell": 4644,
+        "mapData": 7129.89999961853,
+        "scheduleData": 7129.89999961853,
+        "tableClick": 7148.89999961853,
+        "tableData": 7171.699999809265,
+        "candidates": 9573.099999427795
+      },
+      "longTasks": [
+        {
+          "start": 3275,
+          "duration": 131
+        },
+        {
+          "start": 7060.099999427795,
+          "duration": 69
+        }
+      ],
+      "paint": [
+        {
+          "name": "first-paint",
+          "start": 2532
+        },
+        {
+          "name": "first-contentful-paint",
+          "start": 4696
+        }
+      ],
+      "resources": [
+        {
+          "name": "/assets/index-twXDE80Z.js",
+          "start": 116.79999923706055,
+          "ttfb": 0.19999980926513672,
+          "duration": 3151.9000005722046,
+          "transfer": 381957,
+          "decoded": 1442767
+        },
+        {
+          "name": "/assets/index-TeR_LJHV.css",
+          "start": 117,
+          "ttfb": 0.10000038146972656,
+          "duration": 2371.699999809265,
+          "transfer": 227308,
+          "decoded": 1028924
+        },
+        {
+          "name": "/api/auth/me",
+          "start": 3417,
+          "ttfb": 301,
+          "duration": 308.8999996185303,
+          "transfer": 398,
+          "decoded": 98
+        },
+        {
+          "name": "/api/auth/teams",
+          "start": 3417.0999994277954,
+          "ttfb": 1200.6999998092651,
+          "duration": 1201.1999998092651,
+          "transfer": 421,
+          "decoded": 121
+        },
+        {
+          "name": "/brand/dmin-logo.png",
+          "start": 3419.5,
+          "ttfb": 0.10000038146972656,
+          "duration": 337.8999996185303,
+          "transfer": 44337,
+          "decoded": 44004
+        },
+        {
+          "name": "/api/datasets",
+          "start": 4639.299999237061,
+          "ttfb": 101.59999942779541,
+          "duration": 106.70000076293945,
+          "transfer": 362,
+          "decoded": 62
+        },
+        {
+          "name": "/api/schedule/confirmed",
+          "start": 4640,
+          "ttfb": 101,
+          "duration": 113.79999923706055,
+          "transfer": 319,
+          "decoded": 19
+        },
+        {
+          "name": "/api/alerts?limit=100",
+          "start": 4640.39999961853,
+          "ttfb": 100.5,
+          "duration": 121.5,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/brand/dmin-logo.png",
+          "start": 4643.299999237061,
+          "ttfb": 0.10000038146972656,
+          "duration": 1130.5,
+          "transfer": 44337,
+          "decoded": 44004
+        },
+        {
+          "name": "/assets/splitPathsBySizeLoader-Dp7RUoPf.js",
+          "start": 4643.5,
+          "ttfb": 0.09999942779541016,
+          "duration": 132.79999923706055,
+          "transfer": 602,
+          "decoded": 487
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-400-normal-Bc7vhvxM.woff2",
+          "start": 4654,
+          "ttfb": 0.20000076293945312,
+          "duration": 414.69999980926514,
+          "transfer": 15435,
+          "decoded": 15112
+        },
+        {
+          "name": "/assets/ibm-plex-mono-latin-600-normal-BgSNZQsw.woff2",
+          "start": 4660.39999961853,
+          "ttfb": 0.6999998092651367,
+          "duration": 626.8000001907349,
+          "transfer": 15943,
+          "decoded": 15620
+        },
+        {
+          "name": "/assets/ibm-plex-mono-latin-400-normal-DMJ8VG8y.woff2",
+          "start": 4661.099999427795,
+          "ttfb": 0.5,
+          "duration": 617.6999998092651,
+          "transfer": 15031,
+          "decoded": 14708
+        },
+        {
+          "name": "/assets/ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2",
+          "start": 4661.099999427795,
+          "ttfb": 0.5,
+          "duration": 655.1000003814697,
+          "transfer": 15211,
+          "decoded": 14888
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-115-600-normal-CokKDsRY.woff2",
+          "start": 4661.199999809265,
+          "ttfb": 0.20000076293945312,
+          "duration": 909.5,
+          "transfer": 16139,
+          "decoded": 15816
+        },
+        {
+          "name": "/assets/blueprint-icons-20-CqbLMW_C.ttf?8a42899bf641f1f36c7b28f1b7afa75e",
+          "start": 4661.199999809265,
+          "ttfb": 0.19999980926513672,
+          "duration": 1930.3000001907349,
+          "transfer": 69124,
+          "decoded": 146040
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-400-normal-CPvF_U24.woff2",
+          "start": 4672.699999809265,
+          "ttfb": 0.19999980926513672,
+          "duration": 1064.8000001907349,
+          "transfer": 12259,
+          "decoded": 11936
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-400-normal-Bqi1rgUh.woff2",
+          "start": 4672.699999809265,
+          "ttfb": 0.20000076293945312,
+          "duration": 1093.3000001907349,
+          "transfer": 13251,
+          "decoded": 12928
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-115-400-normal-6-qa9Uj4.woff2",
+          "start": 4672.699999809265,
+          "ttfb": 2.700000762939453,
+          "duration": 1311.5999994277954,
+          "transfer": 14591,
+          "decoded": 14268
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-113-400-normal-CEDRAc_f.woff2",
+          "start": 4672.799999237061,
+          "ttfb": 2.5,
+          "duration": 1137.9000005722046,
+          "transfer": 15067,
+          "decoded": 14744
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-400-normal-CF0EWuft.woff2",
+          "start": 4673.89999961853,
+          "ttfb": 0.20000076293945312,
+          "duration": 1564.8999996185303,
+          "transfer": 13079,
+          "decoded": 12756
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-111-400-normal-DaCXFUcH.woff2",
+          "start": 4674.199999809265,
+          "ttfb": 2.6000003814697266,
+          "duration": 1647.8000001907349,
+          "transfer": 15199,
+          "decoded": 14876
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-400-normal-CPQAppG5.woff2",
+          "start": 4674.299999237061,
+          "ttfb": 0.10000038146972656,
+          "duration": 1594.4000005722046,
+          "transfer": 14671,
+          "decoded": 14348
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-400-normal-Bpqw4_PX.woff2",
+          "start": 4675.89999961853,
+          "ttfb": 0.6999998092651367,
+          "duration": 1532.8000001907349,
+          "transfer": 14707,
+          "decoded": 14384
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-600-normal-n-2PV5Ut.woff2",
+          "start": 4682.099999427795,
+          "ttfb": 0.6999998092651367,
+          "duration": 1819.9000005722046,
+          "transfer": 16920,
+          "decoded": 16592
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-600-normal-SYUuQfwq.woff2",
+          "start": 4682.099999427795,
+          "ttfb": 0.10000038146972656,
+          "duration": 1923.8000001907349,
+          "transfer": 13011,
+          "decoded": 12688
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-600-normal-CVV1AoIy.woff2",
+          "start": 4682.099999427795,
+          "ttfb": 0.20000076293945312,
+          "duration": 1985.3000001907349,
+          "transfer": 14511,
+          "decoded": 14188
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-600-normal-pwYieqoq.woff2",
+          "start": 4685.5,
+          "ttfb": 0.8000001907348633,
+          "duration": 2018.1999998092651,
+          "transfer": 15779,
+          "decoded": 15456
+        },
+        {
+          "name": "/api/datasets/1/snapshots",
+          "start": 4747.199999809265,
+          "ttfb": 101,
+          "duration": 1716.6999998092651,
+          "transfer": 470,
+          "decoded": 170
+        },
+        {
+          "name": "/assets/paths-B2CN4KkL.js",
+          "start": 4778.099999427795,
+          "ttfb": 11.899999618530273,
+          "duration": 3021.300000190735,
+          "transfer": 103016,
+          "decoded": 305159
+        },
+        {
+          "name": "/api/plan-inputs?datasetId=1&limit=100",
+          "start": 6465.89999961853,
+          "ttfb": 100.19999980926514,
+          "duration": 169.89999961853027,
+          "transfer": 464,
+          "decoded": 164
+        },
+        {
+          "name": "/api/plan-inputs/current",
+          "start": 6637.599999427795,
+          "ttfb": 100.80000019073486,
+          "duration": 126.19999980926514,
+          "transfer": 302,
+          "decoded": 2
+        },
+        {
+          "name": "/api/plan-inputs/1/payload",
+          "start": 6765.39999961853,
+          "ttfb": 100.69999980926514,
+          "duration": 291.6000003814697,
+          "transfer": 15347,
+          "decoded": 15047
+        },
+        {
+          "name": "/api/plan-inputs/1/operating-conditions",
+          "start": 6766.299999237061,
+          "ttfb": 100,
+          "duration": 118,
+          "transfer": 338,
+          "decoded": 38
+        },
+        {
+          "name": "/api/berths",
+          "start": 6766.39999961853,
+          "ttfb": 100,
+          "duration": 125.89999961853027,
+          "transfer": 665,
+          "decoded": 365
+        },
+        {
+          "name": "/api/incidents?planInputId=1",
+          "start": 6766.39999961853,
+          "ttfb": 99.80000019073486,
+          "duration": 132.39999961853027,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/plan-inputs/1/requirements",
+          "start": 6766.39999961853,
+          "ttfb": 99.80000019073486,
+          "duration": 140.69999980926514,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/plan-inputs/1/history?limit=100",
+          "start": 7060,
+          "ttfb": 100.30000019073486,
+          "duration": 108.89999961853027,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/runs/latest?planInputId=1&planInputVersion=1",
+          "start": 7060,
+          "ttfb": 100.30000019073486,
+          "duration": 115.79999923706055,
+          "transfer": 428,
+          "decoded": 128
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-700-normal-CIbXnLaA.woff2",
+          "start": 7078.89999961853,
+          "ttfb": 0.19999980926513672,
+          "duration": 509.80000019073486,
+          "transfer": 15667,
+          "decoded": 15344
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-112-400-normal-BJLUyYDo.woff2",
+          "start": 7082,
+          "ttfb": 2.3999996185302734,
+          "duration": 476.69999980926514,
+          "transfer": 14399,
+          "decoded": 14076
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-700-normal-Cwb_HiV8.woff2",
+          "start": 7087.89999961853,
+          "ttfb": 0.10000038146972656,
+          "duration": 449.5,
+          "transfer": 13055,
+          "decoded": 12732
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-700-normal-J2K8ygE7.woff2",
+          "start": 7087.89999961853,
+          "ttfb": 0.8000001907348633,
+          "duration": 590.8000001907349,
+          "transfer": 16115,
+          "decoded": 15792
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-600-normal-CjRp-Iz4.woff2",
+          "start": 7089.299999237061,
+          "ttfb": 0.6000003814697266,
+          "duration": 597.9000005722046,
+          "transfer": 16375,
+          "decoded": 16052
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-700-normal-B_WqVFu8.woff2",
+          "start": 7116,
+          "ttfb": 4.299999237060547,
+          "duration": 884.6999998092651,
+          "transfer": 14379,
+          "decoded": 14056
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-700-normal-DvZpuW9q.woff2",
+          "start": 7134.199999809265,
+          "ttfb": 0.10000038146972656,
+          "duration": 844.5999994277954,
+          "transfer": 13395,
+          "decoded": 13072
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-112-700-normal-NT-G-2lC.woff2",
+          "start": 7134.299999237061,
+          "ttfb": 0.8000001907348633,
+          "duration": 934.4000005722046,
+          "transfer": 16239,
+          "decoded": 15916
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-500-normal-bGPKLk2B.woff2",
+          "start": 7160.599999427795,
+          "ttfb": 0.7000007629394531,
+          "duration": 938.1000003814697,
+          "transfer": 13083,
+          "decoded": 12760
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-500-normal-CJJ-meqF.woff2",
+          "start": 7160.89999961853,
+          "ttfb": 0.5999994277954102,
+          "duration": 991.3999996185303,
+          "transfer": 14151,
+          "decoded": 13828
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-500-normal-BARxh3Ni.woff2",
+          "start": 7163.099999427795,
+          "ttfb": 2.59999942779541,
+          "duration": 1115.6000003814697,
+          "transfer": 15999,
+          "decoded": 15676
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-500-normal-D4nP60kj.woff2",
+          "start": 7163.099999427795,
+          "ttfb": 0.8000001907348633,
+          "duration": 1340.6000003814697,
+          "transfer": 16607,
+          "decoded": 16284
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-115-500-normal-HzYFTBDK.woff2",
+          "start": 7163.799999237061,
+          "ttfb": 0.6999998092651367,
+          "duration": 1324.9000005722046,
+          "transfer": 15635,
+          "decoded": 15312
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-500-normal-B8S6P0qk.woff2",
+          "start": 7163.89999961853,
+          "ttfb": 0.7000007629394531,
+          "duration": 1423.3000001907349,
+          "transfer": 14467,
+          "decoded": 14144
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-500-normal-2SdHzE3p.woff2",
+          "start": 7163.89999961853,
+          "ttfb": 2.6000003814697266,
+          "duration": 1444.8999996185303,
+          "transfer": 16627,
+          "decoded": 16304
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-700-normal-JtZooioR.woff2",
+          "start": 7165.699999809265,
+          "ttfb": 0.7000007629394531,
+          "duration": 1488.0999994277954,
+          "transfer": 16335,
+          "decoded": 16012
+        },
+        {
+          "name": "/api/runs/1/candidates",
+          "start": 7184.699999809265,
+          "ttfb": 101,
+          "duration": 1582.6999998092651,
+          "transfer": 20056,
+          "decoded": 19756
+        },
+        {
+          "name": "/api/runs/1/risks",
+          "start": 7184.799999237061,
+          "ttfb": 101.20000076293945,
+          "duration": 1454,
+          "transfer": 550,
+          "decoded": 250
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-600-normal-CWNURXbv.woff2",
+          "start": 7254.599999427795,
+          "ttfb": 0.10000038146972656,
+          "duration": 1437.6999998092651,
+          "transfer": 14067,
+          "decoded": 13744
+        },
+        {
+          "name": "/api/runs/1/candidates/A/tanks",
+          "start": 8768.199999809265,
+          "ttfb": 251.10000038146973,
+          "duration": 252.80000019073486,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/runs/1/candidates/B/tanks",
+          "start": 9022.599999427795,
+          "ttfb": 251.10000038146973,
+          "duration": 253.60000038146973,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/runs/1/candidates/C/tanks",
+          "start": 9277.39999961853,
+          "ttfb": 250,
+          "duration": 253.5,
+          "transfer": 312,
+          "decoded": 12
+        }
+      ],
+      "fontStatus": "loading",
+      "fontFaces": {
+        "unloaded": 355,
+        "loading": 3,
+        "loaded": 35
+      },
+      "bodyFont": "\"IBM Plex Sans KR\", \"Apple SD Gothic Neo\", sans-serif",
+      "execution": {
+        "metrics": [
+          {
+            "name": "Timestamp",
+            "value": 6810157.105463
+          },
+          {
+            "name": "AudioHandlers",
+            "value": 0
+          },
+          {
+            "name": "AudioWorkletProcessors",
+            "value": 0
+          },
+          {
+            "name": "Documents",
+            "value": 1
+          },
+          {
+            "name": "Frames",
+            "value": 1
+          },
+          {
+            "name": "JSEventListeners",
+            "value": 346
+          },
+          {
+            "name": "LayoutObjects",
+            "value": 2255
+          },
+          {
+            "name": "MediaKeySessions",
+            "value": 0
+          },
+          {
+            "name": "MediaKeys",
+            "value": 0
+          },
+          {
+            "name": "Nodes",
+            "value": 2634
+          },
+          {
+            "name": "Resources",
+            "value": 791
+          },
+          {
+            "name": "ContextLifecycleStateObservers",
+            "value": 13
+          },
+          {
+            "name": "V8PerContextDatas",
+            "value": 1
+          },
+          {
+            "name": "WorkerGlobalScopes",
+            "value": 0
+          },
+          {
+            "name": "UACSSResources",
+            "value": 0
+          },
+          {
+            "name": "RTCPeerConnections",
+            "value": 0
+          },
+          {
+            "name": "ResourceFetchers",
+            "value": 1
+          },
+          {
+            "name": "AdSubframes",
+            "value": 0
+          },
+          {
+            "name": "DetachedScriptStates",
+            "value": 1
+          },
+          {
+            "name": "ArrayBufferContents",
+            "value": 1
+          },
+          {
+            "name": "LayoutCount",
+            "value": 50
+          },
+          {
+            "name": "RecalcStyleCount",
+            "value": 204
+          },
+          {
+            "name": "LayoutDuration",
+            "value": 0.145363
+          },
+          {
+            "name": "RecalcStyleDuration",
+            "value": 0.181881
+          },
+          {
+            "name": "DevToolsCommandDuration",
+            "value": 0.010941
+          },
+          {
+            "name": "ScriptDuration",
+            "value": 0.277664
+          },
+          {
+            "name": "V8CompileDuration",
+            "value": 0
+          },
+          {
+            "name": "TaskDuration",
+            "value": 0.872649
+          },
+          {
+            "name": "TaskOtherDuration",
+            "value": 0.2568
+          },
+          {
+            "name": "ThreadTime",
+            "value": 7.523028
+          },
+          {
+            "name": "ProcessTime",
+            "value": 7.997307
+          },
+          {
+            "name": "JSHeapUsedSize",
+            "value": 6568936
+          },
+          {
+            "name": "JSHeapTotalSize",
+            "value": 12845056
+          },
+          {
+            "name": "FirstMeaningfulPaint",
+            "value": 0
+          },
+          {
+            "name": "DomContentLoaded",
+            "value": 6810150.770798
+          },
+          {
+            "name": "NavigationStart",
+            "value": 6810147.366076
+          }
+        ]
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/153.0.8010.48",
+        "revision": "@199a3a541d76237379e353b348e64045584db057",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36",
+        "jsVersion": "15.3.76.12"
+      },
+      "mode": "restored",
+      "iteration": 1,
+      "errors": [],
+      "smoke": [
+        "candidate B selection updates Gantt",
+        "demurrage row focuses vessel",
+        "recalculate via POST /runs and SSE returns A/B/C",
+        "scenario switch reloads map and schedule"
+      ]
+    },
+    {
+      "marks": {
+        "firstUI": 4651.199999809265,
+        "homeShell": 4651.199999809265,
+        "mapData": 7129.39999961853,
+        "scheduleData": 7129.39999961853,
+        "tableClick": 7149.5,
+        "tableData": 7156.299999237061,
+        "candidates": 9581.599999427795
+      },
+      "longTasks": [
+        {
+          "start": 3276,
+          "duration": 134
+        },
+        {
+          "start": 7055.799999237061,
+          "duration": 72
+        }
+      ],
+      "paint": [
+        {
+          "name": "first-paint",
+          "start": 2540
+        },
+        {
+          "name": "first-contentful-paint",
+          "start": 4704
+        }
+      ],
+      "resources": [
+        {
+          "name": "/assets/index-twXDE80Z.js",
+          "start": 116.79999923706055,
+          "ttfb": 0.5,
+          "duration": 3152.9000005722046,
+          "transfer": 381957,
+          "decoded": 1442767
+        },
+        {
+          "name": "/assets/index-TeR_LJHV.css",
+          "start": 117,
+          "ttfb": 0.3000001907348633,
+          "duration": 2371.199999809265,
+          "transfer": 227308,
+          "decoded": 1028924
+        },
+        {
+          "name": "/api/auth/me",
+          "start": 3421.699999809265,
+          "ttfb": 301.0999994277954,
+          "duration": 313.19999980926514,
+          "transfer": 398,
+          "decoded": 98
+        },
+        {
+          "name": "/api/auth/teams",
+          "start": 3422.5,
+          "ttfb": 1200.8000001907349,
+          "duration": 1203.5,
+          "transfer": 421,
+          "decoded": 121
+        },
+        {
+          "name": "/brand/dmin-logo.png",
+          "start": 3424.699999809265,
+          "ttfb": 0.10000038146972656,
+          "duration": 331.19999980926514,
+          "transfer": 44337,
+          "decoded": 44004
+        },
+        {
+          "name": "/api/datasets",
+          "start": 4647.299999237061,
+          "ttfb": 100.79999923706055,
+          "duration": 106.20000076293945,
+          "transfer": 362,
+          "decoded": 62
+        },
+        {
+          "name": "/api/schedule/confirmed",
+          "start": 4647.39999961853,
+          "ttfb": 100.69999980926514,
+          "duration": 114.10000038146973,
+          "transfer": 319,
+          "decoded": 19
+        },
+        {
+          "name": "/api/alerts?limit=100",
+          "start": 4648.199999809265,
+          "ttfb": 100.09999942779541,
+          "duration": 121.19999980926514,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/brand/dmin-logo.png",
+          "start": 4650.299999237061,
+          "ttfb": 0.19999980926513672,
+          "duration": 1130.5,
+          "transfer": 44337,
+          "decoded": 44004
+        },
+        {
+          "name": "/assets/splitPathsBySizeLoader-Dp7RUoPf.js",
+          "start": 4651.099999427795,
+          "ttfb": 0.10000038146972656,
+          "duration": 132.10000038146973,
+          "transfer": 602,
+          "decoded": 487
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-400-normal-Bc7vhvxM.woff2",
+          "start": 4661.099999427795,
+          "ttfb": 0.09999942779541016,
+          "duration": 414.69999980926514,
+          "transfer": 15435,
+          "decoded": 15112
+        },
+        {
+          "name": "/assets/ibm-plex-mono-latin-600-normal-BgSNZQsw.woff2",
+          "start": 4668.599999427795,
+          "ttfb": 0.19999980926513672,
+          "duration": 626.1000003814697,
+          "transfer": 15943,
+          "decoded": 15620
+        },
+        {
+          "name": "/assets/ibm-plex-mono-latin-400-normal-DMJ8VG8y.woff2",
+          "start": 4668.699999809265,
+          "ttfb": 0.19999980926513672,
+          "duration": 617.3000001907349,
+          "transfer": 15031,
+          "decoded": 14708
+        },
+        {
+          "name": "/assets/ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2",
+          "start": 4668.699999809265,
+          "ttfb": 0.09999942779541016,
+          "duration": 656.0999994277954,
+          "transfer": 15211,
+          "decoded": 14888
+        },
+        {
+          "name": "/assets/blueprint-icons-20-CqbLMW_C.ttf?8a42899bf641f1f36c7b28f1b7afa75e",
+          "start": 4668.699999809265,
+          "ttfb": 0.20000076293945312,
+          "duration": 1922.1999998092651,
+          "transfer": 69124,
+          "decoded": 146040
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-115-600-normal-CokKDsRY.woff2",
+          "start": 4668.799999237061,
+          "ttfb": 0.09999942779541016,
+          "duration": 909.4000005722046,
+          "transfer": 16139,
+          "decoded": 15816
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-400-normal-CPvF_U24.woff2",
+          "start": 4679.89999961853,
+          "ttfb": 0.19999980926513672,
+          "duration": 1063.8000001907349,
+          "transfer": 12259,
+          "decoded": 11936
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-400-normal-Bqi1rgUh.woff2",
+          "start": 4679.89999961853,
+          "ttfb": 0.10000038146972656,
+          "duration": 1094.6000003814697,
+          "transfer": 13251,
+          "decoded": 12928
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-115-400-normal-6-qa9Uj4.woff2",
+          "start": 4680,
+          "ttfb": 0.3000001907348633,
+          "duration": 1139.5999994277954,
+          "transfer": 14591,
+          "decoded": 14268
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-113-400-normal-CEDRAc_f.woff2",
+          "start": 4680,
+          "ttfb": 0.20000076293945312,
+          "duration": 1311.1999998092651,
+          "transfer": 15067,
+          "decoded": 14744
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-400-normal-CF0EWuft.woff2",
+          "start": 4681.699999809265,
+          "ttfb": 0.3000001907348633,
+          "duration": 1489.1999998092651,
+          "transfer": 13079,
+          "decoded": 12756
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-111-400-normal-DaCXFUcH.woff2",
+          "start": 4681.699999809265,
+          "ttfb": 0.19999980926513672,
+          "duration": 1624.0999994277954,
+          "transfer": 15199,
+          "decoded": 14876
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-400-normal-CPQAppG5.woff2",
+          "start": 4681.799999237061,
+          "ttfb": 0.10000038146972656,
+          "duration": 1594,
+          "transfer": 14671,
+          "decoded": 14348
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-400-normal-Bpqw4_PX.woff2",
+          "start": 4683.799999237061,
+          "ttfb": 0.3000001907348633,
+          "duration": 1637.2000007629395,
+          "transfer": 14707,
+          "decoded": 14384
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-600-normal-n-2PV5Ut.woff2",
+          "start": 4690.299999237061,
+          "ttfb": 0.10000038146972656,
+          "duration": 1818.6000003814697,
+          "transfer": 16920,
+          "decoded": 16592
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-600-normal-SYUuQfwq.woff2",
+          "start": 4690.39999961853,
+          "ttfb": 0.19999980926513672,
+          "duration": 1878.1999998092651,
+          "transfer": 13011,
+          "decoded": 12688
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-600-normal-CVV1AoIy.woff2",
+          "start": 4690.39999961853,
+          "ttfb": 0.3000001907348633,
+          "duration": 1990.3999996185303,
+          "transfer": 14511,
+          "decoded": 14188
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-600-normal-pwYieqoq.woff2",
+          "start": 4693.099999427795,
+          "ttfb": 0.19999980926513672,
+          "duration": 2026.5,
+          "transfer": 15779,
+          "decoded": 15456
+        },
+        {
+          "name": "/api/datasets/1/snapshots",
+          "start": 4755.799999237061,
+          "ttfb": 101.10000038146973,
+          "duration": 1709,
+          "transfer": 470,
+          "decoded": 170
+        },
+        {
+          "name": "/assets/paths-B2CN4KkL.js",
+          "start": 4784.39999961853,
+          "ttfb": 0.09999942779541016,
+          "duration": 3060.300000190735,
+          "transfer": 103016,
+          "decoded": 305159
+        },
+        {
+          "name": "/api/plan-inputs?datasetId=1&limit=100",
+          "start": 6466.799999237061,
+          "ttfb": 100.5,
+          "duration": 169.70000076293945,
+          "transfer": 464,
+          "decoded": 164
+        },
+        {
+          "name": "/api/plan-inputs/current",
+          "start": 6639.799999237061,
+          "ttfb": 100.89999961853027,
+          "duration": 116.10000038146973,
+          "transfer": 302,
+          "decoded": 2
+        },
+        {
+          "name": "/api/plan-inputs/1/payload",
+          "start": 6758.299999237061,
+          "ttfb": 100.90000057220459,
+          "duration": 290.6000003814697,
+          "transfer": 15347,
+          "decoded": 15047
+        },
+        {
+          "name": "/api/plan-inputs/1/operating-conditions",
+          "start": 6758.39999961853,
+          "ttfb": 100.89999961853027,
+          "duration": 117.60000038146973,
+          "transfer": 338,
+          "decoded": 38
+        },
+        {
+          "name": "/api/berths",
+          "start": 6758.39999961853,
+          "ttfb": 100.89999961853027,
+          "duration": 125,
+          "transfer": 665,
+          "decoded": 365
+        },
+        {
+          "name": "/api/incidents?planInputId=1",
+          "start": 6758.5,
+          "ttfb": 100.89999961853027,
+          "duration": 133.69999980926514,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/plan-inputs/1/requirements",
+          "start": 6758.599999427795,
+          "ttfb": 100.69999980926514,
+          "duration": 139.69999980926514,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/plan-inputs/1/history?limit=100",
+          "start": 7052.89999961853,
+          "ttfb": 99.80000019073486,
+          "duration": 116.69999980926514,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/runs/latest?planInputId=1&planInputVersion=1",
+          "start": 7053,
+          "ttfb": 99.90000057220459,
+          "duration": 123,
+          "transfer": 428,
+          "decoded": 128
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-700-normal-CIbXnLaA.woff2",
+          "start": 7075.5,
+          "ttfb": 0.19999980926513672,
+          "duration": 514.2999992370605,
+          "transfer": 15667,
+          "decoded": 15344
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-112-400-normal-BJLUyYDo.woff2",
+          "start": 7078.599999427795,
+          "ttfb": 0.20000076293945312,
+          "duration": 480.6000003814697,
+          "transfer": 14399,
+          "decoded": 14076
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-700-normal-Cwb_HiV8.woff2",
+          "start": 7084.89999961853,
+          "ttfb": 0.10000038146972656,
+          "duration": 451.3999996185303,
+          "transfer": 13055,
+          "decoded": 12732
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-700-normal-J2K8ygE7.woff2",
+          "start": 7084.89999961853,
+          "ttfb": 0.19999980926513672,
+          "duration": 594.8999996185303,
+          "transfer": 16115,
+          "decoded": 15792
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-600-normal-CjRp-Iz4.woff2",
+          "start": 7087.099999427795,
+          "ttfb": 0.09999942779541016,
+          "duration": 598.8000001907349,
+          "transfer": 16375,
+          "decoded": 16052
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-700-normal-B_WqVFu8.woff2",
+          "start": 7114.89999961853,
+          "ttfb": 0.19999980926513672,
+          "duration": 885.8999996185303,
+          "transfer": 14379,
+          "decoded": 14056
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-700-normal-DvZpuW9q.woff2",
+          "start": 7134,
+          "ttfb": 0.19999980926513672,
+          "duration": 844.0999994277954,
+          "transfer": 13395,
+          "decoded": 13072
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-112-700-normal-NT-G-2lC.woff2",
+          "start": 7134,
+          "ttfb": 0.20000076293945312,
+          "duration": 935.5,
+          "transfer": 16239,
+          "decoded": 15916
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-500-normal-bGPKLk2B.woff2",
+          "start": 7159,
+          "ttfb": 0.10000038146972656,
+          "duration": 939.8999996185303,
+          "transfer": 13083,
+          "decoded": 12760
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-500-normal-CJJ-meqF.woff2",
+          "start": 7159,
+          "ttfb": 0.10000038146972656,
+          "duration": 993,
+          "transfer": 14151,
+          "decoded": 13828
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-500-normal-BARxh3Ni.woff2",
+          "start": 7161,
+          "ttfb": 0.40000057220458984,
+          "duration": 1162.7999992370605,
+          "transfer": 15999,
+          "decoded": 15676
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-115-500-normal-HzYFTBDK.woff2",
+          "start": 7161.599999427795,
+          "ttfb": 0.19999980926513672,
+          "duration": 1326.9000005722046,
+          "transfer": 15635,
+          "decoded": 15312
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-500-normal-D4nP60kj.woff2",
+          "start": 7161.599999427795,
+          "ttfb": 0.3000001907348633,
+          "duration": 1341.6000003814697,
+          "transfer": 16607,
+          "decoded": 16284
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-500-normal-B8S6P0qk.woff2",
+          "start": 7161.699999809265,
+          "ttfb": 0.09999942779541016,
+          "duration": 1424.0999994277954,
+          "transfer": 14467,
+          "decoded": 14144
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-500-normal-2SdHzE3p.woff2",
+          "start": 7161.699999809265,
+          "ttfb": 0.19999980926513672,
+          "duration": 1446.3000001907349,
+          "transfer": 16627,
+          "decoded": 16304
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-700-normal-JtZooioR.woff2",
+          "start": 7163.099999427795,
+          "ttfb": 0.19999980926513672,
+          "duration": 1490.6999998092651,
+          "transfer": 16335,
+          "decoded": 16012
+        },
+        {
+          "name": "/api/runs/1/candidates",
+          "start": 7182,
+          "ttfb": 100,
+          "duration": 1592.6999998092651,
+          "transfer": 20056,
+          "decoded": 19756
+        },
+        {
+          "name": "/api/runs/1/risks",
+          "start": 7182.099999427795,
+          "ttfb": 101.39999961853027,
+          "duration": 1457.6999998092651,
+          "transfer": 550,
+          "decoded": 250
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-600-normal-CWNURXbv.woff2",
+          "start": 7258.799999237061,
+          "ttfb": 0.19999980926513672,
+          "duration": 1447.1000003814697,
+          "transfer": 14067,
+          "decoded": 13744
+        },
+        {
+          "name": "/api/runs/1/candidates/A/tanks",
+          "start": 8776.099999427795,
+          "ttfb": 250.9000005722046,
+          "duration": 252.19999980926514,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/runs/1/candidates/B/tanks",
+          "start": 9029.699999809265,
+          "ttfb": 250.89999961853027,
+          "duration": 253.5999994277954,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/runs/1/candidates/C/tanks",
+          "start": 9283.79999923706,
+          "ttfb": 250.5,
+          "duration": 254.60000038146973,
+          "transfer": 312,
+          "decoded": 12
+        }
+      ],
+      "fontStatus": "loading",
+      "fontFaces": {
+        "unloaded": 355,
+        "loading": 3,
+        "loaded": 35
+      },
+      "bodyFont": "\"IBM Plex Sans KR\", \"Apple SD Gothic Neo\", sans-serif",
+      "execution": {
+        "metrics": [
+          {
+            "name": "Timestamp",
+            "value": 6810171.457631
+          },
+          {
+            "name": "AudioHandlers",
+            "value": 0
+          },
+          {
+            "name": "AudioWorkletProcessors",
+            "value": 0
+          },
+          {
+            "name": "Documents",
+            "value": 1
+          },
+          {
+            "name": "Frames",
+            "value": 1
+          },
+          {
+            "name": "JSEventListeners",
+            "value": 248
+          },
+          {
+            "name": "LayoutObjects",
+            "value": 1105
+          },
+          {
+            "name": "MediaKeySessions",
+            "value": 0
+          },
+          {
+            "name": "MediaKeys",
+            "value": 0
+          },
+          {
+            "name": "Nodes",
+            "value": 1214
+          },
+          {
+            "name": "Resources",
+            "value": 794
+          },
+          {
+            "name": "ContextLifecycleStateObservers",
+            "value": 13
+          },
+          {
+            "name": "V8PerContextDatas",
+            "value": 1
+          },
+          {
+            "name": "WorkerGlobalScopes",
+            "value": 0
+          },
+          {
+            "name": "UACSSResources",
+            "value": 0
+          },
+          {
+            "name": "RTCPeerConnections",
+            "value": 0
+          },
+          {
+            "name": "ResourceFetchers",
+            "value": 1
+          },
+          {
+            "name": "AdSubframes",
+            "value": 0
+          },
+          {
+            "name": "DetachedScriptStates",
+            "value": 1
+          },
+          {
+            "name": "ArrayBufferContents",
+            "value": 1
+          },
+          {
+            "name": "LayoutCount",
+            "value": 50
+          },
+          {
+            "name": "RecalcStyleCount",
+            "value": 203
+          },
+          {
+            "name": "LayoutDuration",
+            "value": 0.146899
+          },
+          {
+            "name": "RecalcStyleDuration",
+            "value": 0.187662
+          },
+          {
+            "name": "DevToolsCommandDuration",
+            "value": 0.007237
+          },
+          {
+            "name": "ScriptDuration",
+            "value": 0.283375
+          },
+          {
+            "name": "V8CompileDuration",
+            "value": 0
+          },
+          {
+            "name": "TaskDuration",
+            "value": 0.892117
+          },
+          {
+            "name": "TaskOtherDuration",
+            "value": 0.266944
+          },
+          {
+            "name": "ThreadTime",
+            "value": 7.5344
+          },
+          {
+            "name": "ProcessTime",
+            "value": 8.013133
+          },
+          {
+            "name": "JSHeapUsedSize",
+            "value": 6698988
+          },
+          {
+            "name": "JSHeapTotalSize",
+            "value": 11534336
+          },
+          {
+            "name": "FirstMeaningfulPaint",
+            "value": 0
+          },
+          {
+            "name": "DomContentLoaded",
+            "value": 6810165.123824
+          },
+          {
+            "name": "NavigationStart",
+            "value": 6810161.714089
+          }
+        ]
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/153.0.8010.48",
+        "revision": "@199a3a541d76237379e353b348e64045584db057",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36",
+        "jsVersion": "15.3.76.12"
+      },
+      "mode": "restored",
+      "iteration": 2,
+      "errors": []
+    },
+    {
+      "marks": {
+        "firstUI": 4651.60000038147,
+        "homeShell": 4651.60000038147,
+        "mapData": 7130.800000190735,
+        "scheduleData": 7130.800000190735,
+        "tableClick": 7149.800000190735,
+        "tableData": 7157.39999961853,
+        "candidates": 9584.60000038147
+      },
+      "longTasks": [
+        {
+          "start": 3273.5,
+          "duration": 133
+        },
+        {
+          "start": 7059,
+          "duration": 71
+        }
+      ],
+      "paint": [
+        {
+          "name": "first-paint",
+          "start": 2536
+        },
+        {
+          "name": "first-contentful-paint",
+          "start": 4704
+        }
+      ],
+      "resources": [
+        {
+          "name": "/assets/index-twXDE80Z.js",
+          "start": 116.80000019073486,
+          "ttfb": 0.3000001907348633,
+          "duration": 3150.5999994277954,
+          "transfer": 381957,
+          "decoded": 1442767
+        },
+        {
+          "name": "/assets/index-TeR_LJHV.css",
+          "start": 116.89999961853027,
+          "ttfb": 0.19999980926513672,
+          "duration": 2371.5,
+          "transfer": 227308,
+          "decoded": 1028924
+        },
+        {
+          "name": "/api/auth/me",
+          "start": 3418.1000003814697,
+          "ttfb": 299.5,
+          "duration": 307.5,
+          "transfer": 398,
+          "decoded": 98
+        },
+        {
+          "name": "/api/auth/teams",
+          "start": 3418.1000003814697,
+          "ttfb": 1201.4000005722046,
+          "duration": 1207.5,
+          "transfer": 421,
+          "decoded": 121
+        },
+        {
+          "name": "/brand/dmin-logo.png",
+          "start": 3420.5,
+          "ttfb": 0.19999980926513672,
+          "duration": 335,
+          "transfer": 44337,
+          "decoded": 44004
+        },
+        {
+          "name": "/api/datasets",
+          "start": 4647.39999961853,
+          "ttfb": 100.79999923706055,
+          "duration": 105.40000057220459,
+          "transfer": 362,
+          "decoded": 62
+        },
+        {
+          "name": "/api/schedule/confirmed",
+          "start": 4647.800000190735,
+          "ttfb": 100.5,
+          "duration": 113.19999980926514,
+          "transfer": 319,
+          "decoded": 19
+        },
+        {
+          "name": "/api/alerts?limit=100",
+          "start": 4647.89999961853,
+          "ttfb": 100.39999961853027,
+          "duration": 119.80000019073486,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/brand/dmin-logo.png",
+          "start": 4650.800000190735,
+          "ttfb": 0.2999992370605469,
+          "duration": 1129.6999998092651,
+          "transfer": 44337,
+          "decoded": 44004
+        },
+        {
+          "name": "/assets/splitPathsBySizeLoader-Dp7RUoPf.js",
+          "start": 4651,
+          "ttfb": 0.19999980926513672,
+          "duration": 133.39999961853027,
+          "transfer": 602,
+          "decoded": 487
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-400-normal-Bc7vhvxM.woff2",
+          "start": 4662.5,
+          "ttfb": 0.10000038146972656,
+          "duration": 412.8999996185303,
+          "transfer": 15435,
+          "decoded": 15112
+        },
+        {
+          "name": "/assets/ibm-plex-mono-latin-600-normal-BgSNZQsw.woff2",
+          "start": 4669.699999809265,
+          "ttfb": 0.19999980926513672,
+          "duration": 624.3000001907349,
+          "transfer": 15943,
+          "decoded": 15620
+        },
+        {
+          "name": "/assets/ibm-plex-mono-latin-400-normal-DMJ8VG8y.woff2",
+          "start": 4669.800000190735,
+          "ttfb": 0.09999942779541016,
+          "duration": 615.6999998092651,
+          "transfer": 15031,
+          "decoded": 14708
+        },
+        {
+          "name": "/assets/ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2",
+          "start": 4669.800000190735,
+          "ttfb": 0.19999980926513672,
+          "duration": 653.8999996185303,
+          "transfer": 15211,
+          "decoded": 14888
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-115-600-normal-CokKDsRY.woff2",
+          "start": 4670.199999809265,
+          "ttfb": 0.19999980926513672,
+          "duration": 908.3000001907349,
+          "transfer": 16139,
+          "decoded": 15816
+        },
+        {
+          "name": "/assets/blueprint-icons-20-CqbLMW_C.ttf?8a42899bf641f1f36c7b28f1b7afa75e",
+          "start": 4670.199999809265,
+          "ttfb": 0.19999980926513672,
+          "duration": 1920.1999998092651,
+          "transfer": 69124,
+          "decoded": 146040
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-400-normal-CPvF_U24.woff2",
+          "start": 4680.199999809265,
+          "ttfb": 0.19999980926513672,
+          "duration": 1064,
+          "transfer": 12259,
+          "decoded": 11936
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-400-normal-Bqi1rgUh.woff2",
+          "start": 4680.199999809265,
+          "ttfb": 0.09999942779541016,
+          "duration": 1093.5,
+          "transfer": 13251,
+          "decoded": 12928
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-115-400-normal-6-qa9Uj4.woff2",
+          "start": 4680.300000190735,
+          "ttfb": 0.19999980926513672,
+          "duration": 1138.0999994277954,
+          "transfer": 14591,
+          "decoded": 14268
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-113-400-normal-CEDRAc_f.woff2",
+          "start": 4680.300000190735,
+          "ttfb": 0.09999942779541016,
+          "duration": 1310.1999998092651,
+          "transfer": 15067,
+          "decoded": 14744
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-400-normal-CF0EWuft.woff2",
+          "start": 4681.699999809265,
+          "ttfb": 0.09999942779541016,
+          "duration": 1488.8000001907349,
+          "transfer": 13079,
+          "decoded": 12756
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-400-normal-CPQAppG5.woff2",
+          "start": 4681.699999809265,
+          "ttfb": 0.09999942779541016,
+          "duration": 1593.8000001907349,
+          "transfer": 14671,
+          "decoded": 14348
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-111-400-normal-DaCXFUcH.woff2",
+          "start": 4681.699999809265,
+          "ttfb": 0.09999942779541016,
+          "duration": 1623.9000005722046,
+          "transfer": 15199,
+          "decoded": 14876
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-400-normal-Bpqw4_PX.woff2",
+          "start": 4683.800000190735,
+          "ttfb": 0.10000038146972656,
+          "duration": 1636.6999998092651,
+          "transfer": 14707,
+          "decoded": 14384
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-600-normal-n-2PV5Ut.woff2",
+          "start": 4689.699999809265,
+          "ttfb": 0.19999980926513672,
+          "duration": 1819.4000005722046,
+          "transfer": 16920,
+          "decoded": 16592
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-600-normal-SYUuQfwq.woff2",
+          "start": 4689.699999809265,
+          "ttfb": 0.3000001907348633,
+          "duration": 1878.6999998092651,
+          "transfer": 13011,
+          "decoded": 12688
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-600-normal-CVV1AoIy.woff2",
+          "start": 4690.300000190735,
+          "ttfb": 0.09999942779541016,
+          "duration": 1990.1999998092651,
+          "transfer": 14511,
+          "decoded": 14188
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-600-normal-pwYieqoq.woff2",
+          "start": 4692.699999809265,
+          "ttfb": 0.09999942779541016,
+          "duration": 2025.6999998092651,
+          "transfer": 15779,
+          "decoded": 15456
+        },
+        {
+          "name": "/api/datasets/1/snapshots",
+          "start": 4754.199999809265,
+          "ttfb": 101.30000019073486,
+          "duration": 1708.5,
+          "transfer": 470,
+          "decoded": 170
+        },
+        {
+          "name": "/assets/paths-B2CN4KkL.js",
+          "start": 4787.699999809265,
+          "ttfb": 0.19999980926513672,
+          "duration": 3054.9000005722046,
+          "transfer": 103016,
+          "decoded": 305159
+        },
+        {
+          "name": "/api/plan-inputs?datasetId=1&limit=100",
+          "start": 6464.699999809265,
+          "ttfb": 100.79999923706055,
+          "duration": 170.9000005722046,
+          "transfer": 464,
+          "decoded": 164
+        },
+        {
+          "name": "/api/plan-inputs/current",
+          "start": 6637.89999961853,
+          "ttfb": 101.40000057220459,
+          "duration": 124.70000076293945,
+          "transfer": 302,
+          "decoded": 2
+        },
+        {
+          "name": "/api/plan-inputs/1/payload",
+          "start": 6764.89999961853,
+          "ttfb": 100.69999980926514,
+          "duration": 290.6000003814697,
+          "transfer": 15347,
+          "decoded": 15047
+        },
+        {
+          "name": "/api/plan-inputs/1/operating-conditions",
+          "start": 6765,
+          "ttfb": 100.69999980926514,
+          "duration": 119.39999961853027,
+          "transfer": 338,
+          "decoded": 38
+        },
+        {
+          "name": "/api/berths",
+          "start": 6765.39999961853,
+          "ttfb": 100.29999923706055,
+          "duration": 125.10000038146973,
+          "transfer": 665,
+          "decoded": 365
+        },
+        {
+          "name": "/api/incidents?planInputId=1",
+          "start": 6765.5,
+          "ttfb": 100.39999961853027,
+          "duration": 133.19999980926514,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/plan-inputs/1/requirements",
+          "start": 6765.5,
+          "ttfb": 100.30000019073486,
+          "duration": 140.10000038146973,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/plan-inputs/1/history?limit=100",
+          "start": 7058.300000190735,
+          "ttfb": 100.19999980926514,
+          "duration": 109.39999961853027,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/runs/latest?planInputId=1&planInputVersion=1",
+          "start": 7059,
+          "ttfb": 99.80000019073486,
+          "duration": 117.10000038146973,
+          "transfer": 428,
+          "decoded": 128
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-700-normal-CIbXnLaA.woff2",
+          "start": 7078.5,
+          "ttfb": 0.2999992370605469,
+          "duration": 510,
+          "transfer": 15667,
+          "decoded": 15344
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-112-400-normal-BJLUyYDo.woff2",
+          "start": 7081.300000190735,
+          "ttfb": 0.09999942779541016,
+          "duration": 476.3999996185303,
+          "transfer": 14399,
+          "decoded": 14076
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-700-normal-Cwb_HiV8.woff2",
+          "start": 7087.60000038147,
+          "ttfb": 0.10000038146972656,
+          "duration": 447.8999996185303,
+          "transfer": 13055,
+          "decoded": 12732
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-700-normal-J2K8ygE7.woff2",
+          "start": 7087.60000038147,
+          "ttfb": 0.09999942779541016,
+          "duration": 590.6999998092651,
+          "transfer": 16115,
+          "decoded": 15792
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-600-normal-CjRp-Iz4.woff2",
+          "start": 7088.89999961853,
+          "ttfb": 0.09999942779541016,
+          "duration": 596.6000003814697,
+          "transfer": 16375,
+          "decoded": 16052
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-700-normal-B_WqVFu8.woff2",
+          "start": 7117.10000038147,
+          "ttfb": 0.19999980926513672,
+          "duration": 883.8999996185303,
+          "transfer": 14379,
+          "decoded": 14056
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-700-normal-DvZpuW9q.woff2",
+          "start": 7135.300000190735,
+          "ttfb": 0.09999942779541016,
+          "duration": 843,
+          "transfer": 13395,
+          "decoded": 13072
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-112-700-normal-NT-G-2lC.woff2",
+          "start": 7135.5,
+          "ttfb": 0.19999980926513672,
+          "duration": 933.5,
+          "transfer": 16239,
+          "decoded": 15916
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-500-normal-bGPKLk2B.woff2",
+          "start": 7159.800000190735,
+          "ttfb": 0.19999980926513672,
+          "duration": 939.3999996185303,
+          "transfer": 13083,
+          "decoded": 12760
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-500-normal-CJJ-meqF.woff2",
+          "start": 7159.800000190735,
+          "ttfb": 0.09999942779541016,
+          "duration": 990.6999998092651,
+          "transfer": 14151,
+          "decoded": 13828
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-500-normal-BARxh3Ni.woff2",
+          "start": 7161.699999809265,
+          "ttfb": 0.10000038146972656,
+          "duration": 1162.4000005722046,
+          "transfer": 15999,
+          "decoded": 15676
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-115-500-normal-HzYFTBDK.woff2",
+          "start": 7162.39999961853,
+          "ttfb": 0.39999961853027344,
+          "duration": 1326,
+          "transfer": 15635,
+          "decoded": 15312
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-500-normal-D4nP60kj.woff2",
+          "start": 7162.39999961853,
+          "ttfb": 0.39999961853027344,
+          "duration": 1340.1000003814697,
+          "transfer": 16607,
+          "decoded": 16284
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-500-normal-2SdHzE3p.woff2",
+          "start": 7162.39999961853,
+          "ttfb": 0.19999980926513672,
+          "duration": 1445.8000001907349,
+          "transfer": 16627,
+          "decoded": 16304
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-500-normal-B8S6P0qk.woff2",
+          "start": 7162.800000190735,
+          "ttfb": 0.3000001907348633,
+          "duration": 1422.8999996185303,
+          "transfer": 14467,
+          "decoded": 14144
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-700-normal-JtZooioR.woff2",
+          "start": 7164.10000038147,
+          "ttfb": 0.2999992370605469,
+          "duration": 1489.3999996185303,
+          "transfer": 16335,
+          "decoded": 16012
+        },
+        {
+          "name": "/api/runs/1/risks",
+          "start": 7183.300000190735,
+          "ttfb": 101.79999923706055,
+          "duration": 1455.5999994277954,
+          "transfer": 550,
+          "decoded": 250
+        },
+        {
+          "name": "/api/runs/1/candidates",
+          "start": 7183.300000190735,
+          "ttfb": 100.69999980926514,
+          "duration": 1590.8000001907349,
+          "transfer": 20056,
+          "decoded": 19756
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-600-normal-CWNURXbv.woff2",
+          "start": 7256.60000038147,
+          "ttfb": 0.19999980926513672,
+          "duration": 1448.7999992370605,
+          "transfer": 14067,
+          "decoded": 13744
+        },
+        {
+          "name": "/api/runs/1/candidates/A/tanks",
+          "start": 8774.89999961853,
+          "ttfb": 251.19999980926514,
+          "duration": 252.9000005722046,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/runs/1/candidates/B/tanks",
+          "start": 9029.5,
+          "ttfb": 250.30000019073486,
+          "duration": 253.5,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/runs/1/candidates/C/tanks",
+          "start": 9283.60000038147,
+          "ttfb": 251.5,
+          "duration": 254.19999980926514,
+          "transfer": 312,
+          "decoded": 12
+        }
+      ],
+      "fontStatus": "loading",
+      "fontFaces": {
+        "unloaded": 355,
+        "loading": 3,
+        "loaded": 35
+      },
+      "bodyFont": "\"IBM Plex Sans KR\", \"Apple SD Gothic Neo\", sans-serif",
+      "execution": {
+        "metrics": [
+          {
+            "name": "Timestamp",
+            "value": 6810181.79741
+          },
+          {
+            "name": "AudioHandlers",
+            "value": 0
+          },
+          {
+            "name": "AudioWorkletProcessors",
+            "value": 0
+          },
+          {
+            "name": "Documents",
+            "value": 1
+          },
+          {
+            "name": "Frames",
+            "value": 1
+          },
+          {
+            "name": "JSEventListeners",
+            "value": 346
+          },
+          {
+            "name": "LayoutObjects",
+            "value": 2255
+          },
+          {
+            "name": "MediaKeySessions",
+            "value": 0
+          },
+          {
+            "name": "MediaKeys",
+            "value": 0
+          },
+          {
+            "name": "Nodes",
+            "value": 2634
+          },
+          {
+            "name": "Resources",
+            "value": 791
+          },
+          {
+            "name": "ContextLifecycleStateObservers",
+            "value": 13
+          },
+          {
+            "name": "V8PerContextDatas",
+            "value": 1
+          },
+          {
+            "name": "WorkerGlobalScopes",
+            "value": 0
+          },
+          {
+            "name": "UACSSResources",
+            "value": 0
+          },
+          {
+            "name": "RTCPeerConnections",
+            "value": 0
+          },
+          {
+            "name": "ResourceFetchers",
+            "value": 1
+          },
+          {
+            "name": "AdSubframes",
+            "value": 0
+          },
+          {
+            "name": "DetachedScriptStates",
+            "value": 1
+          },
+          {
+            "name": "ArrayBufferContents",
+            "value": 1
+          },
+          {
+            "name": "LayoutCount",
+            "value": 49
+          },
+          {
+            "name": "RecalcStyleCount",
+            "value": 202
+          },
+          {
+            "name": "LayoutDuration",
+            "value": 0.149456
+          },
+          {
+            "name": "RecalcStyleDuration",
+            "value": 0.179738
+          },
+          {
+            "name": "DevToolsCommandDuration",
+            "value": 0.009612
+          },
+          {
+            "name": "ScriptDuration",
+            "value": 0.284029
+          },
+          {
+            "name": "V8CompileDuration",
+            "value": 0
+          },
+          {
+            "name": "TaskDuration",
+            "value": 0.899784
+          },
+          {
+            "name": "TaskOtherDuration",
+            "value": 0.276949
+          },
+          {
+            "name": "ThreadTime",
+            "value": 7.535067
+          },
+          {
+            "name": "ProcessTime",
+            "value": 8.012507
+          },
+          {
+            "name": "JSHeapUsedSize",
+            "value": 6567488
+          },
+          {
+            "name": "JSHeapTotalSize",
+            "value": 12845056
+          },
+          {
+            "name": "FirstMeaningfulPaint",
+            "value": 0
+          },
+          {
+            "name": "DomContentLoaded",
+            "value": 6810175.455404
+          },
+          {
+            "name": "NavigationStart",
+            "value": 6810172.049549
+          }
+        ]
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/153.0.8010.48",
+        "revision": "@199a3a541d76237379e353b348e64045584db057",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36",
+        "jsVersion": "15.3.76.12"
+      },
+      "mode": "restored",
+      "iteration": 3,
+      "errors": []
+    },
+    {
+      "marks": {
+        "firstUI": 4667,
+        "login": 4667,
+        "loginSubmit": 4736.699999809265,
+        "homeShell": 6048.199999809265,
+        "mapData": 7806.300000190735,
+        "scheduleData": 7806.800000190735,
+        "tableClick": 7822.800000190735,
+        "tableData": 7843.800000190735,
+        "candidates": 9818.199999809265
+      },
+      "longTasks": [
+        {
+          "start": 3272.3999996185303,
+          "duration": 134
+        },
+        {
+          "start": 7731.199999809265,
+          "duration": 70
+        }
+      ],
+      "paint": [
+        {
+          "name": "first-paint",
+          "start": 2536
+        },
+        {
+          "name": "first-contentful-paint",
+          "start": 4684
+        }
+      ],
+      "resources": [
+        {
+          "name": "/assets/index-twXDE80Z.js",
+          "start": 112.80000019073486,
+          "ttfb": 0.6999998092651367,
+          "duration": 3152.8999996185303,
+          "transfer": 381957,
+          "decoded": 1442767
+        },
+        {
+          "name": "/assets/index-TeR_LJHV.css",
+          "start": 113.5,
+          "ttfb": 0.2999992370605469,
+          "duration": 2372.199999809265,
+          "transfer": 227308,
+          "decoded": 1028924
+        },
+        {
+          "name": "/api/auth/me",
+          "start": 3417.5999994277954,
+          "ttfb": 301,
+          "duration": 313.20000076293945,
+          "transfer": 326,
+          "decoded": 26
+        },
+        {
+          "name": "/api/auth/teams",
+          "start": 3418.300000190735,
+          "ttfb": 1200.8000001907349,
+          "duration": 1204.5,
+          "transfer": 421,
+          "decoded": 121
+        },
+        {
+          "name": "/brand/dmin-logo.png",
+          "start": 3420.800000190735,
+          "ttfb": 0.10000038146972656,
+          "duration": 332.79999923706055,
+          "transfer": 44337,
+          "decoded": 44004
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-700-normal-CIbXnLaA.woff2",
+          "start": 4632.699999809265,
+          "ttfb": 0.3000001907348633,
+          "duration": 538.1000003814697,
+          "transfer": 15667,
+          "decoded": 15344
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-600-normal-SYUuQfwq.woff2",
+          "start": 4633.300000190735,
+          "ttfb": 0.3000001907348633,
+          "duration": 469,
+          "transfer": 13011,
+          "decoded": 12688
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-400-normal-CF0EWuft.woff2",
+          "start": 4633.300000190735,
+          "ttfb": 0.40000057220458984,
+          "duration": 483.69999980926514,
+          "transfer": 13079,
+          "decoded": 12756
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-400-normal-Bc7vhvxM.woff2",
+          "start": 4633.39999961853,
+          "ttfb": 0.19999980926513672,
+          "duration": 552.3000001907349,
+          "transfer": 15435,
+          "decoded": 15112
+        },
+        {
+          "name": "/assets/blueprint-icons-20-CqbLMW_C.ttf?8a42899bf641f1f36c7b28f1b7afa75e",
+          "start": 4633.39999961853,
+          "ttfb": 0.3000001907348633,
+          "duration": 1565.1999998092651,
+          "transfer": 69124,
+          "decoded": 146040
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-700-normal-DvZpuW9q.woff2",
+          "start": 4650.5,
+          "ttfb": 0.10000038146972656,
+          "duration": 498.0999994277954,
+          "transfer": 13395,
+          "decoded": 13072
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-700-normal-Cwb_HiV8.woff2",
+          "start": 4650.599999427795,
+          "ttfb": 0.10000038146972656,
+          "duration": 850.1000003814697,
+          "transfer": 13055,
+          "decoded": 12732
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-600-normal-CWNURXbv.woff2",
+          "start": 4652.800000190735,
+          "ttfb": 0,
+          "duration": 938,
+          "transfer": 14067,
+          "decoded": 13744
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-600-normal-CVV1AoIy.woff2",
+          "start": 4652.800000190735,
+          "ttfb": 0.10000038146972656,
+          "duration": 998,
+          "transfer": 14511,
+          "decoded": 14188
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-400-normal-CPvF_U24.woff2",
+          "start": 4654.599999427795,
+          "ttfb": 0.09999942779541016,
+          "duration": 988.2000007629395,
+          "transfer": 12259,
+          "decoded": 11936
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-400-normal-Bqi1rgUh.woff2",
+          "start": 4654.599999427795,
+          "ttfb": 0.19999980926513672,
+          "duration": 1004,
+          "transfer": 13251,
+          "decoded": 12928
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-400-normal-CPQAppG5.woff2",
+          "start": 4654.599999427795,
+          "ttfb": 0.09999942779541016,
+          "duration": 1214.1000003814697,
+          "transfer": 14671,
+          "decoded": 14348
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-115-600-normal-CokKDsRY.woff2",
+          "start": 4655.89999961853,
+          "ttfb": 0.19999980926513672,
+          "duration": 1354.9000005722046,
+          "transfer": 16139,
+          "decoded": 15816
+        },
+        {
+          "name": "/brand/dmin-logo.png",
+          "start": 4665,
+          "ttfb": 0.09999942779541016,
+          "duration": 2065.699999809265,
+          "transfer": 44337,
+          "decoded": 44004
+        },
+        {
+          "name": "/assets/splitPathsBySizeLoader-Dp7RUoPf.js",
+          "start": 4665.099999427795,
+          "ttfb": 0.19999980926513672,
+          "duration": 1105.7000007629395,
+          "transfer": 602,
+          "decoded": 487
+        },
+        {
+          "name": "/api/auth/login",
+          "start": 4741,
+          "ttfb": 301,
+          "duration": 1254.8000001907349,
+          "transfer": 398,
+          "decoded": 98
+        },
+        {
+          "name": "/assets/paths-B2CN4KkL.js",
+          "start": 5772.5,
+          "ttfb": 0.10000038146972656,
+          "duration": 1708.1999998092651,
+          "transfer": 103016,
+          "decoded": 305159
+        },
+        {
+          "name": "/api/datasets",
+          "start": 6015.300000190735,
+          "ttfb": 99.69999980926514,
+          "duration": 130.5999994277954,
+          "transfer": 362,
+          "decoded": 62
+        },
+        {
+          "name": "/api/schedule/confirmed",
+          "start": 6015.699999809265,
+          "ttfb": 100.40000057220459,
+          "duration": 136.69999980926514,
+          "transfer": 319,
+          "decoded": 19
+        },
+        {
+          "name": "/api/alerts?limit=100",
+          "start": 6016.199999809265,
+          "ttfb": 99.90000057220459,
+          "duration": 143.69999980926514,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/assets/ibm-plex-mono-latin-600-normal-BgSNZQsw.woff2",
+          "start": 6024.5,
+          "ttfb": 0.3000001907348633,
+          "duration": 684.0999994277954,
+          "transfer": 15943,
+          "decoded": 15620
+        },
+        {
+          "name": "/assets/ibm-plex-mono-latin-400-normal-DMJ8VG8y.woff2",
+          "start": 6024.599999427795,
+          "ttfb": 0.10000038146972656,
+          "duration": 669.1000003814697,
+          "transfer": 15031,
+          "decoded": 14708
+        },
+        {
+          "name": "/assets/ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2",
+          "start": 6024.599999427795,
+          "ttfb": 0.19999980926513672,
+          "duration": 699.1000003814697,
+          "transfer": 15211,
+          "decoded": 14888
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-115-400-normal-6-qa9Uj4.woff2",
+          "start": 6033.599999427795,
+          "ttfb": 0.19999980926513672,
+          "duration": 703.5,
+          "transfer": 14591,
+          "decoded": 14268
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-113-400-normal-CEDRAc_f.woff2",
+          "start": 6033.599999427795,
+          "ttfb": 0.09999942779541016,
+          "duration": 1123.6000003814697,
+          "transfer": 15067,
+          "decoded": 14744
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-111-400-normal-DaCXFUcH.woff2",
+          "start": 6034.800000190735,
+          "ttfb": 0.10000038146972656,
+          "duration": 1213.2999992370605,
+          "transfer": 15199,
+          "decoded": 14876
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-400-normal-Bpqw4_PX.woff2",
+          "start": 6036.599999427795,
+          "ttfb": 0.10000038146972656,
+          "duration": 1204.1000003814697,
+          "transfer": 14707,
+          "decoded": 14384
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-600-normal-n-2PV5Ut.woff2",
+          "start": 6039.39999961853,
+          "ttfb": 0.19999980926513672,
+          "duration": 1267.8000001907349,
+          "transfer": 16920,
+          "decoded": 16592
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-600-normal-pwYieqoq.woff2",
+          "start": 6042.800000190735,
+          "ttfb": 0.20000076293945312,
+          "duration": 1258,
+          "transfer": 15779,
+          "decoded": 15456
+        },
+        {
+          "name": "/api/datasets/1/snapshots",
+          "start": 6146.89999961853,
+          "ttfb": 100.5,
+          "duration": 1139.4000005722046,
+          "transfer": 470,
+          "decoded": 170
+        },
+        {
+          "name": "/api/plan-inputs?datasetId=1&limit=100",
+          "start": 7289.699999809265,
+          "ttfb": 100.80000019073486,
+          "duration": 116.10000038146973,
+          "transfer": 464,
+          "decoded": 164
+        },
+        {
+          "name": "/api/plan-inputs/current",
+          "start": 7407.300000190735,
+          "ttfb": 100.5,
+          "duration": 110.69999980926514,
+          "transfer": 302,
+          "decoded": 2
+        },
+        {
+          "name": "/api/plan-inputs/1/payload",
+          "start": 7520.199999809265,
+          "ttfb": 100.19999980926514,
+          "duration": 207.69999980926514,
+          "transfer": 15347,
+          "decoded": 15047
+        },
+        {
+          "name": "/api/plan-inputs/1/operating-conditions",
+          "start": 7520.599999427795,
+          "ttfb": 101.10000038146973,
+          "duration": 110.20000076293945,
+          "transfer": 338,
+          "decoded": 38
+        },
+        {
+          "name": "/api/berths",
+          "start": 7520.599999427795,
+          "ttfb": 101.10000038146973,
+          "duration": 116.60000038146973,
+          "transfer": 665,
+          "decoded": 365
+        },
+        {
+          "name": "/api/incidents?planInputId=1",
+          "start": 7520.599999427795,
+          "ttfb": 100.90000057220459,
+          "duration": 125.20000076293945,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/plan-inputs/1/requirements",
+          "start": 7520.599999427795,
+          "ttfb": 100.90000057220459,
+          "duration": 131.9000005722046,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/plan-inputs/1/history?limit=100",
+          "start": 7731,
+          "ttfb": 100.30000019073486,
+          "duration": 101.19999980926514,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/runs/latest?planInputId=1&planInputVersion=1",
+          "start": 7731,
+          "ttfb": 100.30000019073486,
+          "duration": 109.80000019073486,
+          "transfer": 428,
+          "decoded": 128
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-112-400-normal-BJLUyYDo.woff2",
+          "start": 7752.699999809265,
+          "ttfb": 0.19999980926513672,
+          "duration": 448,
+          "transfer": 14399,
+          "decoded": 14076
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-700-normal-J2K8ygE7.woff2",
+          "start": 7756.39999961853,
+          "ttfb": 0.19999980926513672,
+          "duration": 504.4000005722046,
+          "transfer": 16115,
+          "decoded": 15792
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-600-normal-CjRp-Iz4.woff2",
+          "start": 7760.5,
+          "ttfb": 0.10000038146972656,
+          "duration": 506.8999996185303,
+          "transfer": 16375,
+          "decoded": 16052
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-700-normal-B_WqVFu8.woff2",
+          "start": 7788.39999961853,
+          "ttfb": 0.20000076293945312,
+          "duration": 502.4000005722046,
+          "transfer": 14379,
+          "decoded": 14056
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-112-700-normal-NT-G-2lC.woff2",
+          "start": 7805.5,
+          "ttfb": 0.19999980926513672,
+          "duration": 521.8999996185303,
+          "transfer": 16239,
+          "decoded": 15916
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-500-normal-bGPKLk2B.woff2",
+          "start": 7833.199999809265,
+          "ttfb": 0.10000038146972656,
+          "duration": 471.69999980926514,
+          "transfer": 13083,
+          "decoded": 12760
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-500-normal-CJJ-meqF.woff2",
+          "start": 7833.199999809265,
+          "ttfb": 0.19999980926513672,
+          "duration": 645.3999996185303,
+          "transfer": 14151,
+          "decoded": 13828
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-500-normal-BARxh3Ni.woff2",
+          "start": 7835.199999809265,
+          "ttfb": 0.19999980926513672,
+          "duration": 927,
+          "transfer": 15999,
+          "decoded": 15676
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-500-normal-D4nP60kj.woff2",
+          "start": 7835.89999961853,
+          "ttfb": 0.09999942779541016,
+          "duration": 987.3000001907349,
+          "transfer": 16607,
+          "decoded": 16284
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-115-500-normal-HzYFTBDK.woff2",
+          "start": 7835.89999961853,
+          "ttfb": 0.09999942779541016,
+          "duration": 994.8000001907349,
+          "transfer": 15635,
+          "decoded": 15312
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-500-normal-2SdHzE3p.woff2",
+          "start": 7836.39999961853,
+          "ttfb": 0.10000038146972656,
+          "duration": 1031.3000001907349,
+          "transfer": 16627,
+          "decoded": 16304
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-500-normal-B8S6P0qk.woff2",
+          "start": 7836.5,
+          "ttfb": 0.09999942779541016,
+          "duration": 1009.1999998092651,
+          "transfer": 14467,
+          "decoded": 14144
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-700-normal-JtZooioR.woff2",
+          "start": 7837.599999427795,
+          "ttfb": 0,
+          "duration": 1083.1000003814697,
+          "transfer": 16335,
+          "decoded": 16012
+        },
+        {
+          "name": "/api/runs/1/risks",
+          "start": 7856.199999809265,
+          "ttfb": 100.5,
+          "duration": 1079.6000003814697,
+          "transfer": 550,
+          "decoded": 250
+        },
+        {
+          "name": "/api/runs/1/candidates",
+          "start": 7856.199999809265,
+          "ttfb": 100.89999961853027,
+          "duration": 1154.5,
+          "transfer": 20056,
+          "decoded": 19756
+        },
+        {
+          "name": "/api/runs/1/candidates/A/tanks",
+          "start": 9011.5,
+          "ttfb": 252,
+          "duration": 253.30000019073486,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/runs/1/candidates/B/tanks",
+          "start": 9266.300000190735,
+          "ttfb": 251.0999994277954,
+          "duration": 253.79999923706055,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/runs/1/candidates/C/tanks",
+          "start": 9520.699999809265,
+          "ttfb": 251.19999980926514,
+          "duration": 254.60000038146973,
+          "transfer": 312,
+          "decoded": 12
+        }
+      ],
+      "fontStatus": "loading",
+      "fontFaces": {
+        "unloaded": 355,
+        "loading": 3,
+        "loaded": 35
+      },
+      "bodyFont": "\"IBM Plex Sans KR\", \"Apple SD Gothic Neo\", sans-serif",
+      "execution": {
+        "metrics": [
+          {
+            "name": "Timestamp",
+            "value": 6810192.374724
+          },
+          {
+            "name": "AudioHandlers",
+            "value": 0
+          },
+          {
+            "name": "AudioWorkletProcessors",
+            "value": 0
+          },
+          {
+            "name": "Documents",
+            "value": 4
+          },
+          {
+            "name": "Frames",
+            "value": 4
+          },
+          {
+            "name": "JSEventListeners",
+            "value": 745
+          },
+          {
+            "name": "LayoutObjects",
+            "value": 2764
+          },
+          {
+            "name": "MediaKeySessions",
+            "value": 0
+          },
+          {
+            "name": "MediaKeys",
+            "value": 0
+          },
+          {
+            "name": "Nodes",
+            "value": 2959
+          },
+          {
+            "name": "Resources",
+            "value": 829
+          },
+          {
+            "name": "ContextLifecycleStateObservers",
+            "value": 19
+          },
+          {
+            "name": "V8PerContextDatas",
+            "value": 2
+          },
+          {
+            "name": "WorkerGlobalScopes",
+            "value": 0
+          },
+          {
+            "name": "UACSSResources",
+            "value": 0
+          },
+          {
+            "name": "RTCPeerConnections",
+            "value": 0
+          },
+          {
+            "name": "ResourceFetchers",
+            "value": 4
+          },
+          {
+            "name": "AdSubframes",
+            "value": 0
+          },
+          {
+            "name": "DetachedScriptStates",
+            "value": 1
+          },
+          {
+            "name": "ArrayBufferContents",
+            "value": 1
+          },
+          {
+            "name": "LayoutCount",
+            "value": 47
+          },
+          {
+            "name": "RecalcStyleCount",
+            "value": 171
+          },
+          {
+            "name": "LayoutDuration",
+            "value": 0.14399
+          },
+          {
+            "name": "RecalcStyleDuration",
+            "value": 0.146678
+          },
+          {
+            "name": "DevToolsCommandDuration",
+            "value": 0.010448
+          },
+          {
+            "name": "ScriptDuration",
+            "value": 0.302886
+          },
+          {
+            "name": "V8CompileDuration",
+            "value": 0
+          },
+          {
+            "name": "TaskDuration",
+            "value": 0.834637
+          },
+          {
+            "name": "TaskOtherDuration",
+            "value": 0.230635
+          },
+          {
+            "name": "ThreadTime",
+            "value": 7.695842
+          },
+          {
+            "name": "ProcessTime",
+            "value": 8.157513
+          },
+          {
+            "name": "JSHeapUsedSize",
+            "value": 8492708
+          },
+          {
+            "name": "JSHeapTotalSize",
+            "value": 12582912
+          },
+          {
+            "name": "FirstMeaningfulPaint",
+            "value": 0
+          },
+          {
+            "name": "DomContentLoaded",
+            "value": 6810185.799947
+          },
+          {
+            "name": "NavigationStart",
+            "value": 6810182.394262
+          }
+        ]
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/153.0.8010.48",
+        "revision": "@199a3a541d76237379e353b348e64045584db057",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36",
+        "jsVersion": "15.3.76.12"
+      },
+      "mode": "login",
+      "iteration": 1,
+      "errors": [],
+      "smoke": [
+        "candidate B selection updates Gantt",
+        "demurrage row focuses vessel",
+        "recalculate via POST /runs and SSE returns A/B/C",
+        "scenario switch reloads map and schedule"
+      ]
+    },
+    {
+      "marks": {
+        "firstUI": 4680.5,
+        "login": 4680.5,
+        "loginSubmit": 4741.800000190735,
+        "homeShell": 6048.300000190735,
+        "mapData": 7836.099999427795,
+        "scheduleData": 7836.099999427795,
+        "tableClick": 7853.199999809265,
+        "tableData": 7874.39999961853,
+        "candidates": 9840
+      },
+      "longTasks": [
+        {
+          "start": 3278.3999996185303,
+          "duration": 138
+        },
+        {
+          "start": 7747.89999961853,
+          "duration": 81
+        }
+      ],
+      "paint": [
+        {
+          "name": "first-paint",
+          "start": 2532
+        },
+        {
+          "name": "first-contentful-paint",
+          "start": 4700
+        }
+      ],
+      "resources": [
+        {
+          "name": "/assets/index-TeR_LJHV.css",
+          "start": 117.80000019073486,
+          "ttfb": 0.19999980926513672,
+          "duration": 2372.8999996185303,
+          "transfer": 227308,
+          "decoded": 1028924
+        },
+        {
+          "name": "/assets/index-twXDE80Z.js",
+          "start": 117.80000019073486,
+          "ttfb": 0.3000001907348633,
+          "duration": 3153,
+          "transfer": 381957,
+          "decoded": 1442767
+        },
+        {
+          "name": "/api/auth/me",
+          "start": 3428.5999994277954,
+          "ttfb": 301.6000003814697,
+          "duration": 315.1000003814697,
+          "transfer": 326,
+          "decoded": 26
+        },
+        {
+          "name": "/api/auth/teams",
+          "start": 3429,
+          "ttfb": 1200,
+          "duration": 1206.5999994277954,
+          "transfer": 421,
+          "decoded": 121
+        },
+        {
+          "name": "/brand/dmin-logo.png",
+          "start": 3434.699999809265,
+          "ttfb": 0.3000001907348633,
+          "duration": 331,
+          "transfer": 44337,
+          "decoded": 44004
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-700-normal-CIbXnLaA.woff2",
+          "start": 4646.300000190735,
+          "ttfb": 0.3000001907348633,
+          "duration": 514.5,
+          "transfer": 15667,
+          "decoded": 15344
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-600-normal-SYUuQfwq.woff2",
+          "start": 4646.39999961853,
+          "ttfb": 0.3000001907348633,
+          "duration": 461.9000005722046,
+          "transfer": 13011,
+          "decoded": 12688
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-400-normal-CF0EWuft.woff2",
+          "start": 4646.5,
+          "ttfb": 0.3000001907348633,
+          "duration": 469.30000019073486,
+          "transfer": 13079,
+          "decoded": 12756
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-400-normal-Bc7vhvxM.woff2",
+          "start": 4647,
+          "ttfb": 0.10000038146972656,
+          "duration": 543.8000001907349,
+          "transfer": 15435,
+          "decoded": 15112
+        },
+        {
+          "name": "/assets/blueprint-icons-20-CqbLMW_C.ttf?8a42899bf641f1f36c7b28f1b7afa75e",
+          "start": 4647,
+          "ttfb": 0.09999942779541016,
+          "duration": 1563.8000001907349,
+          "transfer": 69124,
+          "decoded": 146040
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-700-normal-DvZpuW9q.woff2",
+          "start": 4665.199999809265,
+          "ttfb": 0.19999980926513672,
+          "duration": 488.19999980926514,
+          "transfer": 13395,
+          "decoded": 13072
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-700-normal-Cwb_HiV8.woff2",
+          "start": 4665.199999809265,
+          "ttfb": 0.10000038146972656,
+          "duration": 862.6000003814697,
+          "transfer": 13055,
+          "decoded": 12732
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-600-normal-CWNURXbv.woff2",
+          "start": 4667.39999961853,
+          "ttfb": 0.19999980926513672,
+          "duration": 920.9000005722046,
+          "transfer": 14067,
+          "decoded": 13744
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-600-normal-CVV1AoIy.woff2",
+          "start": 4667.39999961853,
+          "ttfb": 0.19999980926513672,
+          "duration": 979.6000003814697,
+          "transfer": 14511,
+          "decoded": 14188
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-400-normal-CPvF_U24.woff2",
+          "start": 4669.800000190735,
+          "ttfb": 0.10000038146972656,
+          "duration": 963,
+          "transfer": 12259,
+          "decoded": 11936
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-400-normal-Bqi1rgUh.woff2",
+          "start": 4669.800000190735,
+          "ttfb": 0.10000038146972656,
+          "duration": 986,
+          "transfer": 13251,
+          "decoded": 12928
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-400-normal-CPQAppG5.woff2",
+          "start": 4669.800000190735,
+          "ttfb": 0.19999980926513672,
+          "duration": 1217.3999996185303,
+          "transfer": 14671,
+          "decoded": 14348
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-115-600-normal-CokKDsRY.woff2",
+          "start": 4671,
+          "ttfb": 0.10000038146972656,
+          "duration": 1343.5,
+          "transfer": 16139,
+          "decoded": 15816
+        },
+        {
+          "name": "/brand/dmin-logo.png",
+          "start": 4679.699999809265,
+          "ttfb": 0.09999942779541016,
+          "duration": 2056.1000003814697,
+          "transfer": 44337,
+          "decoded": 44004
+        },
+        {
+          "name": "/assets/splitPathsBySizeLoader-Dp7RUoPf.js",
+          "start": 4679.800000190735,
+          "ttfb": 0.19999980926513672,
+          "duration": 1081,
+          "transfer": 602,
+          "decoded": 487
+        },
+        {
+          "name": "/api/auth/login",
+          "start": 4745.89999961853,
+          "ttfb": 301.30000019073486,
+          "duration": 1247.4000005722046,
+          "transfer": 398,
+          "decoded": 98
+        },
+        {
+          "name": "/assets/paths-B2CN4KkL.js",
+          "start": 5762.699999809265,
+          "ttfb": 0.2999992370605469,
+          "duration": 1723.1999998092651,
+          "transfer": 103016,
+          "decoded": 305159
+        },
+        {
+          "name": "/api/datasets",
+          "start": 6013.5,
+          "ttfb": 101.89999961853027,
+          "duration": 129.89999961853027,
+          "transfer": 362,
+          "decoded": 62
+        },
+        {
+          "name": "/api/schedule/confirmed",
+          "start": 6013.599999427795,
+          "ttfb": 101.89999961853027,
+          "duration": 136.20000076293945,
+          "transfer": 319,
+          "decoded": 19
+        },
+        {
+          "name": "/api/alerts?limit=100",
+          "start": 6014.300000190735,
+          "ttfb": 101.20000076293945,
+          "duration": 143.29999923706055,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/assets/ibm-plex-mono-latin-600-normal-BgSNZQsw.woff2",
+          "start": 6023.099999427795,
+          "ttfb": 0.19999980926513672,
+          "duration": 675.1000003814697,
+          "transfer": 15943,
+          "decoded": 15620
+        },
+        {
+          "name": "/assets/ibm-plex-mono-latin-400-normal-DMJ8VG8y.woff2",
+          "start": 6023.199999809265,
+          "ttfb": 0.10000038146972656,
+          "duration": 667.6999998092651,
+          "transfer": 15031,
+          "decoded": 14708
+        },
+        {
+          "name": "/assets/ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2",
+          "start": 6023.199999809265,
+          "ttfb": 0.19999980926513672,
+          "duration": 697.6999998092651,
+          "transfer": 15211,
+          "decoded": 14888
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-115-400-normal-6-qa9Uj4.woff2",
+          "start": 6032.699999809265,
+          "ttfb": 0.3000001907348633,
+          "duration": 710.5,
+          "transfer": 14591,
+          "decoded": 14268
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-113-400-normal-CEDRAc_f.woff2",
+          "start": 6033.5,
+          "ttfb": 0.40000057220458984,
+          "duration": 1137.3000001907349,
+          "transfer": 15067,
+          "decoded": 14744
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-111-400-normal-DaCXFUcH.woff2",
+          "start": 6034.5,
+          "ttfb": 0.2999992370605469,
+          "duration": 1196.3999996185303,
+          "transfer": 15199,
+          "decoded": 14876
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-400-normal-Bpqw4_PX.woff2",
+          "start": 6036.5,
+          "ttfb": 0.3000001907348633,
+          "duration": 1209.3000001907349,
+          "transfer": 14707,
+          "decoded": 14384
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-600-normal-n-2PV5Ut.woff2",
+          "start": 6039.099999427795,
+          "ttfb": 0.20000076293945312,
+          "duration": 1274.2000007629395,
+          "transfer": 16920,
+          "decoded": 16592
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-600-normal-pwYieqoq.woff2",
+          "start": 6042.699999809265,
+          "ttfb": 0.2999992370605469,
+          "duration": 1248.1000003814697,
+          "transfer": 15779,
+          "decoded": 15456
+        },
+        {
+          "name": "/api/datasets/1/snapshots",
+          "start": 6145.89999961853,
+          "ttfb": 101,
+          "duration": 1152.5,
+          "transfer": 470,
+          "decoded": 170
+        },
+        {
+          "name": "/api/plan-inputs?datasetId=1&limit=100",
+          "start": 7300.300000190735,
+          "ttfb": 100.89999961853027,
+          "duration": 110.59999942779541,
+          "transfer": 464,
+          "decoded": 164
+        },
+        {
+          "name": "/api/plan-inputs/current",
+          "start": 7412.599999427795,
+          "ttfb": 100.79999923706055,
+          "duration": 117.30000019073486,
+          "transfer": 302,
+          "decoded": 2
+        },
+        {
+          "name": "/api/plan-inputs/1/payload",
+          "start": 7531.800000190735,
+          "ttfb": 101.09999942779541,
+          "duration": 209.0999994277954,
+          "transfer": 15347,
+          "decoded": 15047
+        },
+        {
+          "name": "/api/plan-inputs/1/operating-conditions",
+          "start": 7532.5,
+          "ttfb": 100.60000038146973,
+          "duration": 111,
+          "transfer": 338,
+          "decoded": 38
+        },
+        {
+          "name": "/api/berths",
+          "start": 7532.5,
+          "ttfb": 100.60000038146973,
+          "duration": 118.5,
+          "transfer": 665,
+          "decoded": 365
+        },
+        {
+          "name": "/api/incidents?planInputId=1",
+          "start": 7532.5,
+          "ttfb": 100.60000038146973,
+          "duration": 126.19999980926514,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/plan-inputs/1/requirements",
+          "start": 7532.5,
+          "ttfb": 100.59999942779541,
+          "duration": 133.5999994277954,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/plan-inputs/1/history?limit=100",
+          "start": 7744.5,
+          "ttfb": 100,
+          "duration": 109.09999942779541,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/runs/latest?planInputId=1&planInputVersion=1",
+          "start": 7745.099999427795,
+          "ttfb": 99.5,
+          "duration": 115.70000076293945,
+          "transfer": 428,
+          "decoded": 128
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-112-400-normal-BJLUyYDo.woff2",
+          "start": 7773.099999427795,
+          "ttfb": 0.3000001907348633,
+          "duration": 432.6000003814697,
+          "transfer": 14399,
+          "decoded": 14076
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-700-normal-J2K8ygE7.woff2",
+          "start": 7778.599999427795,
+          "ttfb": 0.3000001907348633,
+          "duration": 494.70000076293945,
+          "transfer": 16115,
+          "decoded": 15792
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-600-normal-CjRp-Iz4.woff2",
+          "start": 7782.599999427795,
+          "ttfb": 0.40000057220458984,
+          "duration": 513.1000003814697,
+          "transfer": 16375,
+          "decoded": 16052
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-700-normal-B_WqVFu8.woff2",
+          "start": 7814.599999427795,
+          "ttfb": 0.40000057220458984,
+          "duration": 495.5,
+          "transfer": 14379,
+          "decoded": 14056
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-112-700-normal-NT-G-2lC.woff2",
+          "start": 7834.699999809265,
+          "ttfb": 0.3000001907348633,
+          "duration": 521,
+          "transfer": 16239,
+          "decoded": 15916
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-500-normal-bGPKLk2B.woff2",
+          "start": 7864.099999427795,
+          "ttfb": 0.19999980926513672,
+          "duration": 461.6000003814697,
+          "transfer": 13083,
+          "decoded": 12760
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-500-normal-CJJ-meqF.woff2",
+          "start": 7864.199999809265,
+          "ttfb": 0.19999980926513672,
+          "duration": 649.1999998092651,
+          "transfer": 14151,
+          "decoded": 13828
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-500-normal-BARxh3Ni.woff2",
+          "start": 7866.800000190735,
+          "ttfb": 0.2999992370605469,
+          "duration": 871.5,
+          "transfer": 15999,
+          "decoded": 15676
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-500-normal-D4nP60kj.woff2",
+          "start": 7866.89999961853,
+          "ttfb": 0.19999980926513672,
+          "duration": 983.8000001907349,
+          "transfer": 16607,
+          "decoded": 16284
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-115-500-normal-HzYFTBDK.woff2",
+          "start": 7867.39999961853,
+          "ttfb": 0.10000038146972656,
+          "duration": 975.3000001907349,
+          "transfer": 15635,
+          "decoded": 15312
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-500-normal-2SdHzE3p.woff2",
+          "start": 7867.39999961853,
+          "ttfb": 0.19999980926513672,
+          "duration": 1028.4000005722046,
+          "transfer": 16627,
+          "decoded": 16304
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-500-normal-B8S6P0qk.woff2",
+          "start": 7867.5,
+          "ttfb": 0.3000001907348633,
+          "duration": 998.3999996185303,
+          "transfer": 14467,
+          "decoded": 14144
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-700-normal-JtZooioR.woff2",
+          "start": 7868.599999427795,
+          "ttfb": 0.3000001907348633,
+          "duration": 1087.1000003814697,
+          "transfer": 16335,
+          "decoded": 16012
+        },
+        {
+          "name": "/api/runs/1/candidates",
+          "start": 7890.099999427795,
+          "ttfb": 100.40000057220459,
+          "duration": 1140.6000003814697,
+          "transfer": 20056,
+          "decoded": 19756
+        },
+        {
+          "name": "/api/runs/1/risks",
+          "start": 7890.199999809265,
+          "ttfb": 102.19999980926514,
+          "duration": 1073.1999998092651,
+          "transfer": 550,
+          "decoded": 250
+        },
+        {
+          "name": "/api/runs/1/candidates/A/tanks",
+          "start": 9031.800000190735,
+          "ttfb": 250.80000019073486,
+          "duration": 253.0999994277954,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/runs/1/candidates/B/tanks",
+          "start": 9286.699999809265,
+          "ttfb": 250.9000005722046,
+          "duration": 252.89999961853027,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/runs/1/candidates/C/tanks",
+          "start": 9540.599999427795,
+          "ttfb": 251.19999980926514,
+          "duration": 253.9000005722046,
+          "transfer": 312,
+          "decoded": 12
+        }
+      ],
+      "fontStatus": "loading",
+      "fontFaces": {
+        "unloaded": 355,
+        "loading": 3,
+        "loaded": 35
+      },
+      "bodyFont": "\"IBM Plex Sans KR\", \"Apple SD Gothic Neo\", sans-serif",
+      "execution": {
+        "metrics": [
+          {
+            "name": "Timestamp",
+            "value": 6810206.920941
+          },
+          {
+            "name": "AudioHandlers",
+            "value": 0
+          },
+          {
+            "name": "AudioWorkletProcessors",
+            "value": 0
+          },
+          {
+            "name": "Documents",
+            "value": 4
+          },
+          {
+            "name": "Frames",
+            "value": 4
+          },
+          {
+            "name": "JSEventListeners",
+            "value": 745
+          },
+          {
+            "name": "LayoutObjects",
+            "value": 2764
+          },
+          {
+            "name": "MediaKeySessions",
+            "value": 0
+          },
+          {
+            "name": "MediaKeys",
+            "value": 0
+          },
+          {
+            "name": "Nodes",
+            "value": 2959
+          },
+          {
+            "name": "Resources",
+            "value": 829
+          },
+          {
+            "name": "ContextLifecycleStateObservers",
+            "value": 19
+          },
+          {
+            "name": "V8PerContextDatas",
+            "value": 2
+          },
+          {
+            "name": "WorkerGlobalScopes",
+            "value": 0
+          },
+          {
+            "name": "UACSSResources",
+            "value": 0
+          },
+          {
+            "name": "RTCPeerConnections",
+            "value": 0
+          },
+          {
+            "name": "ResourceFetchers",
+            "value": 4
+          },
+          {
+            "name": "AdSubframes",
+            "value": 0
+          },
+          {
+            "name": "DetachedScriptStates",
+            "value": 1
+          },
+          {
+            "name": "ArrayBufferContents",
+            "value": 1
+          },
+          {
+            "name": "LayoutCount",
+            "value": 49
+          },
+          {
+            "name": "RecalcStyleCount",
+            "value": 175
+          },
+          {
+            "name": "LayoutDuration",
+            "value": 0.166034
+          },
+          {
+            "name": "RecalcStyleDuration",
+            "value": 0.188535
+          },
+          {
+            "name": "DevToolsCommandDuration",
+            "value": 0.015734
+          },
+          {
+            "name": "ScriptDuration",
+            "value": 0.322675
+          },
+          {
+            "name": "V8CompileDuration",
+            "value": 0
+          },
+          {
+            "name": "TaskDuration",
+            "value": 1.00698
+          },
+          {
+            "name": "TaskOtherDuration",
+            "value": 0.314002
+          },
+          {
+            "name": "ThreadTime",
+            "value": 7.722641
+          },
+          {
+            "name": "ProcessTime",
+            "value": 8.239274
+          },
+          {
+            "name": "JSHeapUsedSize",
+            "value": 8638296
+          },
+          {
+            "name": "JSHeapTotalSize",
+            "value": 12320768
+          },
+          {
+            "name": "FirstMeaningfulPaint",
+            "value": 0
+          },
+          {
+            "name": "DomContentLoaded",
+            "value": 6810200.334997
+          },
+          {
+            "name": "NavigationStart",
+            "value": 6810196.919322
+          }
+        ]
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/153.0.8010.48",
+        "revision": "@199a3a541d76237379e353b348e64045584db057",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36",
+        "jsVersion": "15.3.76.12"
+      },
+      "mode": "login",
+      "iteration": 2,
+      "errors": []
+    },
+    {
+      "marks": {
+        "firstUI": 4705.89999961853,
+        "login": 4705.89999961853,
+        "loginSubmit": 4775.300000190735,
+        "homeShell": 6091.099999427795,
+        "mapData": 7852,
+        "scheduleData": 7852,
+        "tableClick": 7868.599999427795,
+        "tableData": 7888.800000190735,
+        "candidates": 9852.5
+      },
+      "longTasks": [
+        {
+          "start": 3279.800000190735,
+          "duration": 156
+        },
+        {
+          "start": 6030.699999809265,
+          "duration": 55
+        },
+        {
+          "start": 7767.5,
+          "duration": 78
+        }
+      ],
+      "paint": [
+        {
+          "name": "first-paint",
+          "start": 2532
+        },
+        {
+          "name": "first-contentful-paint",
+          "start": 4724
+        }
+      ],
+      "resources": [
+        {
+          "name": "/assets/index-twXDE80Z.js",
+          "start": 118.59999942779541,
+          "ttfb": 0.5,
+          "duration": 3150.4000005722046,
+          "transfer": 381957,
+          "decoded": 1442767
+        },
+        {
+          "name": "/assets/index-TeR_LJHV.css",
+          "start": 118.89999961853027,
+          "ttfb": 0.39999961853027344,
+          "duration": 2370.9000005722046,
+          "transfer": 227308,
+          "decoded": 1028924
+        },
+        {
+          "name": "/api/auth/me",
+          "start": 3448.699999809265,
+          "ttfb": 300.19999980926514,
+          "duration": 316.19999980926514,
+          "transfer": 326,
+          "decoded": 26
+        },
+        {
+          "name": "/api/auth/teams",
+          "start": 3448.800000190735,
+          "ttfb": 1201,
+          "duration": 1207.7999992370605,
+          "transfer": 421,
+          "decoded": 121
+        },
+        {
+          "name": "/brand/dmin-logo.png",
+          "start": 3451.5,
+          "ttfb": 0.10000038146972656,
+          "duration": 336.19999980926514,
+          "transfer": 44337,
+          "decoded": 44004
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-700-normal-CIbXnLaA.woff2",
+          "start": 4668.39999961853,
+          "ttfb": 0.39999961853027344,
+          "duration": 536.6000003814697,
+          "transfer": 15667,
+          "decoded": 15344
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-600-normal-SYUuQfwq.woff2",
+          "start": 4668.89999961853,
+          "ttfb": 0.10000038146972656,
+          "duration": 468.9000005722046,
+          "transfer": 13011,
+          "decoded": 12688
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-400-normal-CF0EWuft.woff2",
+          "start": 4668.89999961853,
+          "ttfb": 0.19999980926513672,
+          "duration": 484.19999980926514,
+          "transfer": 13079,
+          "decoded": 12756
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-400-normal-Bc7vhvxM.woff2",
+          "start": 4669,
+          "ttfb": 0.3000001907348633,
+          "duration": 543.5999994277954,
+          "transfer": 15435,
+          "decoded": 15112
+        },
+        {
+          "name": "/assets/blueprint-icons-20-CqbLMW_C.ttf?8a42899bf641f1f36c7b28f1b7afa75e",
+          "start": 4669,
+          "ttfb": 0.3000001907348633,
+          "duration": 1562.5,
+          "transfer": 69124,
+          "decoded": 146040
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-700-normal-DvZpuW9q.woff2",
+          "start": 4687.39999961853,
+          "ttfb": 0.09999942779541016,
+          "duration": 495.69999980926514,
+          "transfer": 13395,
+          "decoded": 13072
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-700-normal-Cwb_HiV8.woff2",
+          "start": 4687.39999961853,
+          "ttfb": 0.2999992370605469,
+          "duration": 855.6000003814697,
+          "transfer": 13055,
+          "decoded": 12732
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-600-normal-CWNURXbv.woff2",
+          "start": 4689.800000190735,
+          "ttfb": 0.19999980926513672,
+          "duration": 934.5,
+          "transfer": 14067,
+          "decoded": 13744
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-600-normal-CVV1AoIy.woff2",
+          "start": 4689.89999961853,
+          "ttfb": 0.20000076293945312,
+          "duration": 994.4000005722046,
+          "transfer": 14511,
+          "decoded": 14188
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-400-normal-CPvF_U24.woff2",
+          "start": 4692.39999961853,
+          "ttfb": 0.20000076293945312,
+          "duration": 977.6999998092651,
+          "transfer": 12259,
+          "decoded": 11936
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-400-normal-Bqi1rgUh.woff2",
+          "start": 4692.39999961853,
+          "ttfb": 0.19999980926513672,
+          "duration": 1000.5,
+          "transfer": 13251,
+          "decoded": 12928
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-400-normal-CPQAppG5.woff2",
+          "start": 4692.39999961853,
+          "ttfb": 0.10000038146972656,
+          "duration": 1209.1000003814697,
+          "transfer": 14671,
+          "decoded": 14348
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-115-600-normal-CokKDsRY.woff2",
+          "start": 4693.199999809265,
+          "ttfb": 0.19999980926513672,
+          "duration": 1351.5,
+          "transfer": 16139,
+          "decoded": 15816
+        },
+        {
+          "name": "/brand/dmin-logo.png",
+          "start": 4702.699999809265,
+          "ttfb": 0.10000038146972656,
+          "duration": 2062.1000003814697,
+          "transfer": 44337,
+          "decoded": 44004
+        },
+        {
+          "name": "/assets/splitPathsBySizeLoader-Dp7RUoPf.js",
+          "start": 4703.699999809265,
+          "ttfb": 0,
+          "duration": 1093.6000003814697,
+          "transfer": 602,
+          "decoded": 487
+        },
+        {
+          "name": "/api/auth/login",
+          "start": 4781,
+          "ttfb": 300.5,
+          "duration": 1249.3999996185303,
+          "transfer": 398,
+          "decoded": 98
+        },
+        {
+          "name": "/assets/paths-B2CN4KkL.js",
+          "start": 5798.800000190735,
+          "ttfb": 0.10000038146972656,
+          "duration": 1715.8999996185303,
+          "transfer": 103016,
+          "decoded": 305159
+        },
+        {
+          "name": "/api/datasets",
+          "start": 6050.099999427795,
+          "ttfb": 100.30000019073486,
+          "duration": 129.60000038146973,
+          "transfer": 362,
+          "decoded": 62
+        },
+        {
+          "name": "/api/schedule/confirmed",
+          "start": 6050.800000190735,
+          "ttfb": 100.90000057220459,
+          "duration": 136,
+          "transfer": 319,
+          "decoded": 19
+        },
+        {
+          "name": "/api/alerts?limit=100",
+          "start": 6051,
+          "ttfb": 100.70000076293945,
+          "duration": 143.89999961853027,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/assets/ibm-plex-mono-latin-400-normal-DMJ8VG8y.woff2",
+          "start": 6059.800000190735,
+          "ttfb": 0.09999942779541016,
+          "duration": 667.3999996185303,
+          "transfer": 15031,
+          "decoded": 14708
+        },
+        {
+          "name": "/assets/ibm-plex-mono-latin-600-normal-BgSNZQsw.woff2",
+          "start": 6059.800000190735,
+          "ttfb": 0.3000001907348633,
+          "duration": 681.6999998092651,
+          "transfer": 15943,
+          "decoded": 15620
+        },
+        {
+          "name": "/assets/ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2",
+          "start": 6059.800000190735,
+          "ttfb": 0.19999980926513672,
+          "duration": 697.5999994277954,
+          "transfer": 15211,
+          "decoded": 14888
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-115-400-normal-6-qa9Uj4.woff2",
+          "start": 6074.699999809265,
+          "ttfb": 0.20000076293945312,
+          "duration": 697.8000001907349,
+          "transfer": 14591,
+          "decoded": 14268
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-113-400-normal-CEDRAc_f.woff2",
+          "start": 6074.699999809265,
+          "ttfb": 0.19999980926513672,
+          "duration": 1118.1000003814697,
+          "transfer": 15067,
+          "decoded": 14744
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-111-400-normal-DaCXFUcH.woff2",
+          "start": 6075.599999427795,
+          "ttfb": 0.3000001907348633,
+          "duration": 1207.5,
+          "transfer": 15199,
+          "decoded": 14876
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-400-normal-Bpqw4_PX.woff2",
+          "start": 6078.199999809265,
+          "ttfb": 0.3000001907348633,
+          "duration": 1196.5,
+          "transfer": 14707,
+          "decoded": 14384
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-600-normal-n-2PV5Ut.woff2",
+          "start": 6080.800000190735,
+          "ttfb": 0.19999980926513672,
+          "duration": 1260.5999994277954,
+          "transfer": 16920,
+          "decoded": 16592
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-600-normal-pwYieqoq.woff2",
+          "start": 6084.199999809265,
+          "ttfb": 0.3000001907348633,
+          "duration": 1251.1999998092651,
+          "transfer": 15779,
+          "decoded": 15456
+        },
+        {
+          "name": "/api/datasets/1/snapshots",
+          "start": 6181,
+          "ttfb": 100.40000057220459,
+          "duration": 1139.3999996185303,
+          "transfer": 470,
+          "decoded": 170
+        },
+        {
+          "name": "/api/plan-inputs?datasetId=1&limit=100",
+          "start": 7322.300000190735,
+          "ttfb": 101.30000019073486,
+          "duration": 109.19999980926514,
+          "transfer": 464,
+          "decoded": 164
+        },
+        {
+          "name": "/api/plan-inputs/current",
+          "start": 7432.5,
+          "ttfb": 101.09999942779541,
+          "duration": 119,
+          "transfer": 302,
+          "decoded": 2
+        },
+        {
+          "name": "/api/plan-inputs/1/operating-conditions",
+          "start": 7553.699999809265,
+          "ttfb": 100.80000019073486,
+          "duration": 112.10000038146973,
+          "transfer": 338,
+          "decoded": 38
+        },
+        {
+          "name": "/api/berths",
+          "start": 7553.699999809265,
+          "ttfb": 100.69999980926514,
+          "duration": 119.10000038146973,
+          "transfer": 665,
+          "decoded": 365
+        },
+        {
+          "name": "/api/plan-inputs/1/payload",
+          "start": 7553.699999809265,
+          "ttfb": 100.80000019073486,
+          "duration": 209.5,
+          "transfer": 15347,
+          "decoded": 15047
+        },
+        {
+          "name": "/api/incidents?planInputId=1",
+          "start": 7554.39999961853,
+          "ttfb": 100.10000038146973,
+          "duration": 125.90000057220459,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/plan-inputs/1/requirements",
+          "start": 7554.39999961853,
+          "ttfb": 100.10000038146973,
+          "duration": 132.60000038146973,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/plan-inputs/1/history?limit=100",
+          "start": 7766.699999809265,
+          "ttfb": 100,
+          "duration": 108.10000038146973,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/runs/latest?planInputId=1&planInputVersion=1",
+          "start": 7766.800000190735,
+          "ttfb": 100,
+          "duration": 114.59999942779541,
+          "transfer": 428,
+          "decoded": 128
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-112-400-normal-BJLUyYDo.woff2",
+          "start": 7791.300000190735,
+          "ttfb": 0.20000076293945312,
+          "duration": 428.3999996185303,
+          "transfer": 14399,
+          "decoded": 14076
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-700-normal-J2K8ygE7.woff2",
+          "start": 7795.39999961853,
+          "ttfb": 0.19999980926513672,
+          "duration": 484.69999980926514,
+          "transfer": 16115,
+          "decoded": 15792
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-600-normal-CjRp-Iz4.woff2",
+          "start": 7799.599999427795,
+          "ttfb": 0.19999980926513672,
+          "duration": 502.20000076293945,
+          "transfer": 16375,
+          "decoded": 16052
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-700-normal-B_WqVFu8.woff2",
+          "start": 7832.699999809265,
+          "ttfb": 0.19999980926513672,
+          "duration": 491.8999996185303,
+          "transfer": 14379,
+          "decoded": 14056
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-112-700-normal-NT-G-2lC.woff2",
+          "start": 7851.199999809265,
+          "ttfb": 0.3000001907348633,
+          "duration": 519.3999996185303,
+          "transfer": 16239,
+          "decoded": 15916
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-118-500-normal-bGPKLk2B.woff2",
+          "start": 7878.800000190735,
+          "ttfb": 0.3000001907348633,
+          "duration": 461,
+          "transfer": 13083,
+          "decoded": 12760
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-119-500-normal-CJJ-meqF.woff2",
+          "start": 7878.89999961853,
+          "ttfb": 0.19999980926513672,
+          "duration": 670.6999998092651,
+          "transfer": 14151,
+          "decoded": 13828
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-116-500-normal-BARxh3Ni.woff2",
+          "start": 7881.099999427795,
+          "ttfb": 0.20000076293945312,
+          "duration": 872.1000003814697,
+          "transfer": 15999,
+          "decoded": 15676
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-500-normal-D4nP60kj.woff2",
+          "start": 7881.800000190735,
+          "ttfb": 0.19999980926513672,
+          "duration": 967,
+          "transfer": 16607,
+          "decoded": 16284
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-115-500-normal-HzYFTBDK.woff2",
+          "start": 7881.89999961853,
+          "ttfb": 0.2999992370605469,
+          "duration": 982.9000005722046,
+          "transfer": 15635,
+          "decoded": 15312
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-117-500-normal-B8S6P0qk.woff2",
+          "start": 7881.89999961853,
+          "ttfb": 0.19999980926513672,
+          "duration": 991.1999998092651,
+          "transfer": 14467,
+          "decoded": 14144
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-latin-500-normal-2SdHzE3p.woff2",
+          "start": 7881.89999961853,
+          "ttfb": 0.3000001907348633,
+          "duration": 1019.8000001907349,
+          "transfer": 16627,
+          "decoded": 16304
+        },
+        {
+          "name": "/assets/ibm-plex-sans-kr-114-700-normal-JtZooioR.woff2",
+          "start": 7882.800000190735,
+          "ttfb": 0.19999980926513672,
+          "duration": 1102.1999998092651,
+          "transfer": 16335,
+          "decoded": 16012
+        },
+        {
+          "name": "/api/runs/1/risks",
+          "start": 7903.89999961853,
+          "ttfb": 101.69999980926514,
+          "duration": 1066.6999998092651,
+          "transfer": 550,
+          "decoded": 250
+        },
+        {
+          "name": "/api/runs/1/candidates",
+          "start": 7903.89999961853,
+          "ttfb": 100.5,
+          "duration": 1141.4000005722046,
+          "transfer": 20056,
+          "decoded": 19756
+        },
+        {
+          "name": "/api/runs/1/candidates/A/tanks",
+          "start": 9046.599999427795,
+          "ttfb": 250.60000038146973,
+          "duration": 252.30000019073486,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/runs/1/candidates/B/tanks",
+          "start": 9300.599999427795,
+          "ttfb": 250.69999980926514,
+          "duration": 253.70000076293945,
+          "transfer": 312,
+          "decoded": 12
+        },
+        {
+          "name": "/api/runs/1/candidates/C/tanks",
+          "start": 9555.89999961853,
+          "ttfb": 249.89999961853027,
+          "duration": 253.60000038146973,
+          "transfer": 312,
+          "decoded": 12
+        }
+      ],
+      "fontStatus": "loading",
+      "fontFaces": {
+        "unloaded": 355,
+        "loading": 3,
+        "loaded": 35
+      },
+      "bodyFont": "\"IBM Plex Sans KR\", \"Apple SD Gothic Neo\", sans-serif",
+      "execution": {
+        "metrics": [
+          {
+            "name": "Timestamp",
+            "value": 6810217.693182
+          },
+          {
+            "name": "AudioHandlers",
+            "value": 0
+          },
+          {
+            "name": "AudioWorkletProcessors",
+            "value": 0
+          },
+          {
+            "name": "Documents",
+            "value": 4
+          },
+          {
+            "name": "Frames",
+            "value": 4
+          },
+          {
+            "name": "JSEventListeners",
+            "value": 745
+          },
+          {
+            "name": "LayoutObjects",
+            "value": 2764
+          },
+          {
+            "name": "MediaKeySessions",
+            "value": 0
+          },
+          {
+            "name": "MediaKeys",
+            "value": 0
+          },
+          {
+            "name": "Nodes",
+            "value": 2959
+          },
+          {
+            "name": "Resources",
+            "value": 829
+          },
+          {
+            "name": "ContextLifecycleStateObservers",
+            "value": 19
+          },
+          {
+            "name": "V8PerContextDatas",
+            "value": 2
+          },
+          {
+            "name": "WorkerGlobalScopes",
+            "value": 0
+          },
+          {
+            "name": "UACSSResources",
+            "value": 0
+          },
+          {
+            "name": "RTCPeerConnections",
+            "value": 0
+          },
+          {
+            "name": "ResourceFetchers",
+            "value": 4
+          },
+          {
+            "name": "AdSubframes",
+            "value": 0
+          },
+          {
+            "name": "DetachedScriptStates",
+            "value": 1
+          },
+          {
+            "name": "ArrayBufferContents",
+            "value": 1
+          },
+          {
+            "name": "LayoutCount",
+            "value": 49
+          },
+          {
+            "name": "RecalcStyleCount",
+            "value": 174
+          },
+          {
+            "name": "LayoutDuration",
+            "value": 0.168764
+          },
+          {
+            "name": "RecalcStyleDuration",
+            "value": 0.17672
+          },
+          {
+            "name": "DevToolsCommandDuration",
+            "value": 0.017944
+          },
+          {
+            "name": "ScriptDuration",
+            "value": 0.326848
+          },
+          {
+            "name": "V8CompileDuration",
+            "value": 0
+          },
+          {
+            "name": "TaskDuration",
+            "value": 0.984459
+          },
+          {
+            "name": "TaskOtherDuration",
+            "value": 0.294183
+          },
+          {
+            "name": "ThreadTime",
+            "value": 7.755102
+          },
+          {
+            "name": "ProcessTime",
+            "value": 8.270772
+          },
+          {
+            "name": "JSHeapUsedSize",
+            "value": 8527928
+          },
+          {
+            "name": "JSHeapTotalSize",
+            "value": 12582912
+          },
+          {
+            "name": "FirstMeaningfulPaint",
+            "value": 0
+          },
+          {
+            "name": "DomContentLoaded",
+            "value": 6810211.113821
+          },
+          {
+            "name": "NavigationStart",
+            "value": 6810207.679297
+          }
+        ]
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/153.0.8010.48",
+        "revision": "@199a3a541d76237379e353b348e64045584db057",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36",
+        "jsVersion": "15.3.76.12"
+      },
+      "mode": "login",
+      "iteration": 3,
+      "errors": []
+    }
+  ]
+}

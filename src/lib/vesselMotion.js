@@ -44,30 +44,32 @@ export function along(path, f) {
  */
 export function poseAt({ p, v }, t, spot, anchId, berth) {
   const eta = p.eta ?? v.eta
-  // 11-25 세 구간 모두 미리 구한 물길(seaRoutes.js)만 따른다: 육지 금지
-  const arrive = arriveRoute(spot)
-  const toBerth = seaRoute(spot, anchId, berth)
-  const leave = leaveRoute(berth)
-  const lastArriveCog = bearing(arrive.at(-2), arrive.at(-1))
-  const lastApproachCog = bearing(toBerth.at(-2), toBerth.at(-1))
+  // 아직 멀거나 출항한 배에는 경로를 만들지 않는다. 보이는 구간에 필요한 물길만 읽는다.
+  if (t < eta - ARRIVE || t >= p.etu + DEPART) return null
   // 입항
   if (t < eta) {
     if (t < eta - ARRIVE) return null
-    const r = along(arrive, (t - (eta - ARRIVE)) / ARRIVE)
+    const r = along(arriveRoute(spot), (t - (eta - ARRIVE)) / ARRIVE)
     return { ...r, moving: 'in' }
   }
   // 정박지 대기 → 선석으로 이동
   if (t < p.etb) {
     const span = Math.min(APPROACH, p.etb - eta)
-    if (t < p.etb - span) return { pos: spot, cog: lastArriveCog, moving: null }
-    const r = along(toBerth, (t - (p.etb - span)) / Math.max(1, span))
+    if (t < p.etb - span) {
+      const arrive = arriveRoute(spot)
+      return { pos: spot, cog: bearing(arrive.at(-2), arrive.at(-1)), moving: null }
+    }
+    const r = along(seaRoute(spot, anchId, berth), (t - (p.etb - span)) / Math.max(1, span))
     return { ...r, moving: 'approach' }
   }
   // 접안 중
-  if (t < p.etu) return { pos: berth.moor, cog: lastApproachCog, moving: null }
+  if (t < p.etu) {
+    const path = seaRoute(spot, anchId, berth)
+    return { pos: berth.moor, cog: bearing(path.at(-2), path.at(-1)), moving: null }
+  }
   // 이안 뒤 바다로
   if (t < p.etu + DEPART) {
-    const r = along(leave, (t - p.etu) / DEPART)
+    const r = along(leaveRoute(berth), (t - p.etu) / DEPART)
     return { ...r, moving: 'out' }
   }
   return null

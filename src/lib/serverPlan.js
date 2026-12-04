@@ -350,6 +350,10 @@ export async function loadRunResult(runId, scen, signal) {
     get(`/runs/${runId}/candidates`, { signal }),
     get(`/runs/${runId}/risks`, { signal }).catch(() => ({ candidates: [] })),
   ])
+  // 후보별 탱크 조회는 서로 독립적이다. A → B → C 직렬 대기 대신 함께 받아 순서는 그대로 유지한다.
+  const tanksByKey = Object.fromEntries(await Promise.all(cands.candidates
+    .filter((c) => (c.vessels ?? []).length > 0 || c.totalDemurrageCents != null)
+    .map(async (c) => [c.key, await get(`/runs/${runId}/candidates/${c.key}/tanks`, { signal }).then((r) => r.items ?? []).catch(() => [])])))
   const counts = Object.fromEntries(scen.tanks.map((t) => [t.name, t.count]))
   const sims = []
   const availability = []
@@ -357,7 +361,7 @@ export async function loadRunResult(runId, scen, signal) {
     const hasPlan = (c.vessels ?? []).length > 0 || c.totalDemurrageCents != null
     availability.push({ slot: c.key, available: hasPlan, status: c.searchStatus ?? null, timeLimit: null, reason: c.reason ?? null })
     if (!hasPlan) continue
-    const tanks = await get(`/runs/${runId}/candidates/${c.key}/tanks`, { signal }).then((r) => r.items ?? []).catch(() => [])
+    const tanks = tanksByKey[c.key]
     const preset = presetOf(c.preset, c.key)
     const params = merge(preset.params ?? {}, scen.params ?? {})
     const placements = (c.vessels ?? []).map(placement).sort((a, b) => a.etb - b.etb)

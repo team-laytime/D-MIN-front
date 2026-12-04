@@ -10,7 +10,7 @@ import { suspendFontZoom } from '../state/theme.js'
 import './login.css'
 
 export default function Login() {
-  const { login, auth } = useApp()
+  const { login, auth, teamsReady } = useApp()
   // 세션이 끝나 로그인 화면으로 왔으면 그 안내를 기존 오류 자리에 보인다(화면 모양은 그대로)
   useEffect(() => suspendFontZoom(), [])
   // 11-20 피드백: 역할을 고르는 카드를 없앴다. 들어온 아이디가 곧 역할이다.
@@ -57,7 +57,7 @@ export default function Login() {
           {err && <Callout intent="danger" icon="error" compact className="login-err">{err}</Callout>}
           <Button type="submit" intent="primary" fill size="large" text="로그인" endIcon="arrow-right" />
           <div className="login-alt" aria-hidden="true" />
-          <Button className="login-signup-btn" fill size="large" text="회원가입" onClick={() => setMode('signup')} />
+          <Button className="login-signup-btn" disabled={!teamsReady} fill size="large" text="회원가입" onClick={() => setMode('signup')} />
         </div>
       </form>
       ) : <Signup sent={mode === 'sent'} onSent={() => setMode('sent')} onBack={() => setMode('login')} />}

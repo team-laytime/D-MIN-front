@@ -1,6 +1,7 @@
 // 콘솔 틀: 상단 명령 바 · 왼쪽 레일 · 작업 영역 · 하단 상태 바. 화면 내용은 children.
 import { Button, HTMLSelect, Icon, Menu, MenuDivider, MenuItem, Popover, Tooltip } from '@blueprintjs/core'
 import { useEffect, useRef, useState } from 'react'
+import { preloadScreen } from '../screens/screenRegistry.js'
 import { useApp } from '../state/app.jsx'
 import { useInbox } from '../state/useInbox.js'
 import { NAV, canUse, groupOf } from '../lib/workspace.js'
@@ -101,7 +102,7 @@ export function Shell({ children }) {
           <div key={g.key} className={`rail-group ${group?.key === g.key ? 'on' : ''}`}>
             {g.items.length > 1 && <div className="rail-head">{g.label}</div>}
             {g.items.map((it) => (
-              <button key={it.id} className={`rail-item ${tab === it.id ? 'on' : ''}`} aria-current={tab === it.id ? 'page' : undefined} onClick={() => go(it.id)}>
+              <button key={it.id} className={`rail-item ${tab === it.id ? 'on' : ''}`} aria-current={tab === it.id ? 'page' : undefined} onMouseEnter={() => preloadScreen(it.id)} onFocus={() => preloadScreen(it.id)} onClick={() => go(it.id)}>
                 {it.no ? <span className="rail-no num">{it.no}</span> : <Icon icon={it.icon} size={14} />}
                 <span>{it.label}</span>
                 {it.id === 'inbox' && unread > 0 && <span className="rail-badge num" aria-label={`안 읽은 메일 ${unread}통`}>{unread}</span>}
