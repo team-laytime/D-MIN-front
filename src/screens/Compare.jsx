@@ -5,10 +5,10 @@
 //  - 배치 그림에서 배를 누르면 산출 근거가 뜨고, 거기서 그 배정을 고정하면 계획 조건이 바뀐다 → 다시 계산하면 엔진이 그 고정을 지킨다.
 //  - 확정한 뒤에는 후보 정보를 빼고 확정 일정 · 모니터링(지금 시각 기준) · 판단 근거 · 체선 발생 선박을 위에서 아래로.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Button, Callout, Checkbox, Dialog, SegmentedControl, Spinner, TextArea } from '@blueprintjs/core'
+import { Button, Callout, Checkbox, SegmentedControl, Spinner, TextArea } from '@blueprintjs/core'
 import { NOW, fmt, fmtDur, money, toMin } from '../lib/time.js'
 import { spanOf, stateAt } from '../lib/plan.js'
-import { SEV, KIND, checkRisks, riskLabel, riskShip, sortRisks } from '../lib/risk.js'
+import { SEV, KIND, checkRisks, riskLabel, riskShip } from '../lib/risk.js'
 import { activePlan, cancelPlan, fixPlan, logActivity, useWorkspace, ws } from '../lib/workspace.js'
 import { comparisonContext, solverDiagnosticContext } from '../lib/precedentComparison.js'
 import { decisionScope, decisionsFor, newDecisionId } from '../lib/precedentDecision.js'
@@ -18,6 +18,12 @@ import { useApp } from '../state/app.jsx'
 import { Panel, Screen, St } from '../ui/kit.jsx'
 import { StackSkeleton } from '../ui/Skeleton.jsx'
 import PlanGantt, { demCentsOf, hm } from './PlanGantt.jsx'
+import GanttLegend from './compare/GanttLegend.jsx'
+import DemList from './compare/DemList.jsx'
+import RiskDialog from './compare/RiskDialog.jsx'
+import FixList from './compare/FixList.jsx'
+import CandidateStatus from './compare/CandidateStatus.jsx'
+import CompareLoading from './compare/CompareLoading.jsx'
 import './plan.css'
 import './decide.css'
 
@@ -50,10 +56,6 @@ function DecisionHistory({ scenarioId }) {
 }
 
 const CANDIDATE_LABELS = [['후보 A', '기본'], ['후보 B', '상황형'], ['후보 C', '도착 · 작업 지연 대비']]
-
-function CandidateStatus({ children }) {
-  return <span className="chip blue cmp-status" role="status">{children}</span>
-}
 
 /** 금액이 바뀌면 이전 값에서 새 값으로 0.65초 동안 세어 올라간다 */
 function CountMoney({ cents }) {
@@ -110,7 +112,7 @@ export default function Compare() {
       : <StackSkeleton panels={[['후보 비교', 5, 4], ['배치 결과', 'gantt', 8]]} />}</Screen>
   }
   if (!all.length && (result.boot || result.running)) { // 처음 계산 중이거나, 처음 계산을 버리고 다시 계산 중(아직 A 없음)
-    return <Screen tab="compare" title="후보 비교·확정"><CompareLoading /></Screen>
+    return <Screen tab="compare" title="후보 비교·확정"><CompareLoading labels={CANDIDATE_LABELS} /></Screen>
   }
   const scenarioKey = scen.id ?? scen.name
   const vById = Object.fromEntries(scen.vessels.map((v) => [v.id, v]))
@@ -292,7 +294,6 @@ export default function Compare() {
   }
   const pick = (id) => { setAsking(false); setDecisionError(''); setFocusId(id) }
   const pickRisk = (simId, r) => { pick(simId); toGantt(riskShip(r), r, simId) }
-
 
   const minTotal = Math.min(...all.map((s) => s.total))
   // 배치 그림: 「반영하면?」 열을 고르면 그 계획을, 기준은 그 계획을 만든 후보
@@ -485,92 +486,5 @@ function MailDecide({ scen, all, mails, decision, onDecide, onUndo, canEdit, run
         <Button size="small" intent="primary" icon="tick" disabled={!canEdit || running} onClick={() => { onDecide(picked); setSel(new Set()) }}>{label}</Button>
       </div>
     </Panel>
-  )
-}
-
-/** 배치 그림 범례 */
-function GanttLegend({ keys, refLabel = '후보 A' }) {
-  const L = {
-    bar: ['', '접안 ~ 이안'], dem: ['dem', '체선 구간'], wait: ['wait', '정박지 대기 중 체선 시작'], pin: ['pin', '고정한 배'],
-    chg: ['chg', `${refLabel}와 부두가 다른 배`], night: ['night', '야간 20~06시'],
-  }
-  return <div className="pg-legend">{keys.map((k) => <span key={k}><i className={L[k][0]} />{L[k][1]}</span>)}</div>
-}
-
-/** 체선 발생 선박 (큰 순). 누르면 배치 그림에서 짚는다 */
-function DemList({ title, items, focusVid, onPick }) {
-  const sum = items.reduce((s, x) => s + x.cents, 0)
-  return (
-    <Panel code="DEMURRAGE" title={title} desc={`${items.length}척 · ${money(sum)}`} pad={false}>
-      {items.length === 0 ? <p className="cmp-none">체선이 생기는 선박이 없습니다.</p> : (
-        <div className="cmp-scroll short">
-          <table className="dt cmp-dem">
-            <tbody>{items.map((x) => (
-              <tr key={x.vid} className={`click ${focusVid === x.vid ? 'on' : ''}`} onClick={() => onPick(x.vid)}>
-                <td><span className="strong">{x.name}</span><span className="tiny muted">{x.berth} · {fmt(x.etb)} 접안</span></td>
-                <td className="r num"><span className="c-red">{money(x.cents)}</span>{x.min ? <span className="tiny muted">{hm(x.min)}</span> : null}</td>
-              </tr>
-            ))}</tbody>
-          </table>
-        </div>
-      )}
-    </Panel>
-  )
-}
-
-/** 리스크 전체 보기 창: 심각도 탭, 한 줄을 누르면 배치 그림에서 그 배를 짚는다 */
-function RiskDialog({ sim, rk, tab, setTab, vname, onClose, onPick }) {
-  const data = rk?.data
-  const list = data ? sortRisks(data.risks) : []
-  const shown = tab === 'ALL' ? list : list.filter((r) => r.severity === tab)
-  return (
-    <Dialog isOpen={Boolean(sim && data)} onClose={onClose} title={sim ? `${sim.label} 리스크 · 전체 ${list.length}건` : ''} className="cmp-risk-dialog">
-      {data && <>
-        <div className="cmp-rd-tabs">
-          <SegmentedControl size="small" value={tab} onValueChange={setTab} options={[
-            { value: 'ALL', label: `전체 ${list.length}` }, { value: 'HIGH', label: `높음 ${data.counts.HIGH}` }, { value: 'MEDIUM', label: `중간 ${data.counts.MEDIUM}` }, { value: 'LOW', label: `낮음 ${data.counts.LOW}` },
-          ]} />
-        </div>
-        <ul className="cmp-rd-list">{shown.map((r) => (
-          <li key={r.id} title={r.title} className="click" onClick={() => onPick(r)}>
-            <span className={`sev ${SEV[r.severity].tone}`}>{SEV[r.severity].text}</span>
-            <span className="cmp-rd-body">{riskLabel(r, vname)}<small>{KIND[r.kind] ?? r.kind} · {fmt(toMin(r.start))} ~ {fmt(toMin(r.end))}</small></span>
-          </li>
-        ))}</ul>
-        {data.notes?.length > 0 && <p className="cmp-rd-note">{data.notes.join(' · ')}</p>}
-      </>}
-    </Dialog>
-  )
-}
-
-/** 11-26 확정 판단 근거의 한 묶음 (반영함 · 확인하지 않음 등). items가 null이면 그 확정 때는 기록하지 않던 항목 */
-function FixList({ title, note, items, tone, empty }) {
-  return (
-    <div className={`fix-list ${tone}`}>
-      <div className="fix-list-h"><b>{title}</b> <span className="num">{items ? `${items.length}건` : '기록 없음'}</span>{note && items?.length > 0 && <span className="tiny muted"> · {note}</span>}</div>
-      {items?.length ? <ul>{items.map((r, i) => <li key={i}>{r}</li>)}</ul> : items && <p className="tiny muted">{empty}</p>}
-    </div>
-  )
-}
-
-function CompareLoading() {
-  return (
-    <div className="stack">
-      <div className="cmp-top">
-        <Panel code="CAND-REPORT" title="후보 비교">
-          <table className="dt cmp-report">
-            <colgroup><col className="cmp-c-label" />{CANDIDATE_LABELS.map(([id]) => <col key={id} />)}</colgroup>
-            <thead><tr><th />{CANDIDATE_LABELS.map(([id, sub]) => <th key={id}><span className="cmp-col">{id}<span className="cmp-col-sub">{sub}</span></span><CandidateStatus>계산 중</CandidateStatus></th>)}</tr></thead>
-            <tbody>
-              {['총 예상 체선료', '최저안 대비', '체선 발생', '고정한 배', '리스크'].map((row) => (
-                <tr key={row}><th>{row}</th>{CANDIDATE_LABELS.map(([id]) => <td key={id} className="muted">—</td>)}</tr>
-              ))}
-            </tbody>
-          </table>
-        </Panel>
-      </div>
-      <Panel code="BERTH PLAN" title="배치 결과" />
-      <Panel code="PLAN-DECIDE" title="이 안으로 확정" />
-    </div>
   )
 }
