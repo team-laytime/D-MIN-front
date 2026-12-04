@@ -131,7 +131,7 @@ const VtBt = styled.div`
     }
   }
   & {
-    grid-template-columns: minmax(300px, 0.7fr) minmax(0, 1.3fr);
+    grid-template-columns: minmax(360px, 0.7fr) minmax(0, 1.3fr);
   }
 `;
 const VtTableBtTable = styled.table`
@@ -175,18 +175,21 @@ const VtTableBtTable = styled.table`
     height: 44px;
   }
   & .bt-c-st {
-    width: 22%;
+    width: 76px;
+  }
+  & thead th {
+    white-space: nowrap;
   }
   & thead th.r {
+    padding: 0 8px;
     text-align: right;
-    white-space: nowrap;
   }
 `;
 const BtCSt = styled.col`
-  width: 34%;
+  width: 76px;
 `;
 const BtCSh = styled.col`
-  width: 23%;
+  width: 88px;
 `;
 const BtPier = styled.tr`
   & th {
@@ -214,8 +217,11 @@ const BtSh = styled.td`
   color: var(--fg-2);
   white-space: nowrap;
 
+  &:where(&) {
+    padding: 0 8px;
+  }
   & .pin-in {
-    width: 54px;
+    width: 50px;
     height: 28px;
     padding: 0 6px;
     font-size: calc(13px * var(--fs));
