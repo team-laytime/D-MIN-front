@@ -83,8 +83,7 @@ function Shell({
 
       <Workspace className={"work"}>{children}</Workspace>
 
-      {/* 11-25 아래 상태 줄의 데이터셋, 엔진, 금액 표시를 빼고 임시 문구만 (나중에 바꿈) */}
-      <StatusBar className={"statusbar"}><StatusbarCredit className={"statusbar-credit"}>Made by Minkyu</StatusbarCredit></StatusBar>
+      <StatusBar className={"statusbar"} />
     </AppGrid>;
 }
 export default Shell;
@@ -291,9 +290,4 @@ const StatusBar = styled.footer`
   & {
     justify-content: center;
   }
-`;
-const StatusbarCredit = styled.span`
-  color: var(--fg-3);
-  font-size: calc(11px * var(--fs));
-  letter-spacing: 0.02em;
 `;
