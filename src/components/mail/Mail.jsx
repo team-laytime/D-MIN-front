@@ -89,6 +89,9 @@ function Mail() {
   // 12-05 보낸 기록은 기준 시각(날짜)마다 따로 본다. 시간이나 날짜를 바꾸면 같은 확정 계획이어도 다시 모두 보낼 수 있다
   const sentOf = g => locked ? null : ws.sent.filter(s => s.kind === 'notice' && s.planNo === plan.no && s.groupId === g.id && s.scenarioId === scenarioId).at(-1);
   const sentCount = groups.filter(g => sentOf(g)).length;
+  // 12-05 이 확정안으로 보낸 적이 있는 곳(기준 시각과 상관없이). 다시 보낼 때 「이미 보낸 이력」을 한 번 더 묻는다
+  const sentBefore = g => !locked && ws.sent.some(s => s.kind === 'notice' && s.planNo === plan.no && s.groupId === g.id);
+  const resend = Boolean(asking?.some(sentBefore));
   const editorKey = `${group.id}:${draft.tpl}:${resetNo}`;
   const chooseTpl = id => {
     setDraft({
@@ -151,6 +154,6 @@ function Mail() {
   const usedTags = new Set([...`${draft.subject}${draft.body}`.matchAll(/\{\{(.+?)\}\}/g)].map(m => m[1]));
   const bodyTags = new Set([...draft.body.matchAll(/\{\{(.+?)\}\}/g)].map(m => m[1]));
   const sent = sentOf(group);
-  return <MailView asking={asking} bodyApi={bodyApi} bodyTags={bodyTags} chooseTpl={chooseTpl} confirmSend={confirmSend} copied={copied} copy={copy} done={done} draft={draft} drafts={drafts} editorKey={editorKey} go={go} group={group} groups={groups} isScheduler={isScheduler} justSent={justSent} locked={locked} open={open} out={out} resetDraft={resetDraft} sent={sent} sentCount={sentCount} sentOf={sentOf} setAsking={setAsking} setDone={setDone} setDraft={setDraft} setGroupId={setGroupId} setOpen={setOpen} setViewing={setViewing} shown={shown} usedTags={usedTags} viewing={viewing} />;
+  return <MailView resend={resend} asking={asking} bodyApi={bodyApi} bodyTags={bodyTags} chooseTpl={chooseTpl} confirmSend={confirmSend} copied={copied} copy={copy} done={done} draft={draft} drafts={drafts} editorKey={editorKey} go={go} group={group} groups={groups} isScheduler={isScheduler} justSent={justSent} locked={locked} open={open} out={out} resetDraft={resetDraft} sent={sent} sentCount={sentCount} sentOf={sentOf} setAsking={setAsking} setDone={setDone} setDraft={setDraft} setGroupId={setGroupId} setOpen={setOpen} setViewing={setViewing} shown={shown} usedTags={usedTags} viewing={viewing} />;
 }
 export default Mail;
