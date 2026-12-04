@@ -32,7 +32,7 @@ try {
  await b.evaluate("[...document.querySelectorAll('.rail-item')].find(b=>b.textContent.includes('후보 비교·확정')).click()")
  await b.waitFor('document.querySelectorAll(".cmp-report .cmp-money").length===3')
  console.log('PASS: intent preload completes before navigation and candidates remain available')
- // An API failure must keep the previous candidates and show a recoverable error.
+ // Latest main clears old candidates on recalc. An API failure must show a recoverable error.
  const nav = label => b.evaluate(`[...document.querySelectorAll('.rail-item')].find(x=>x.textContent.includes(${JSON.stringify(label)})).click()`)
  await nav('계획 조건');await b.waitFor('!!document.querySelector("input[type=datetime-local]")')
  await b.input('input[type=datetime-local]','2025-11-09T06:00')
@@ -42,14 +42,14 @@ try {
  const apiRequest=await unavailable
  await b.send('Fetch.fulfillRequest',{requestId:apiRequest.requestId,responseCode:503,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify({detail:'fixture temporary candidate failure'})).toString('base64')})
  await nav('후보 비교·확정')
- await b.waitFor("!!document.querySelector('.cmp-report') && document.body.textContent.includes('fixture temporary candidate failure')")
- assert.equal(await b.evaluate('document.querySelectorAll(".cmp-report .cmp-money").length'),3)
+ await b.waitFor("document.querySelector('.rail-item[aria-current=page]')?.textContent.includes('후보 비교') && document.body.textContent.includes('fixture temporary candidate failure')")
+ assert.equal(await b.evaluate('document.querySelectorAll(".cmp-report .cmp-money").length'),0)
  await b.send('Fetch.disable')
  await nav('계획 조건');await b.waitFor('!!document.querySelector("input[type=datetime-local]")')
  await b.click('다시 계산')
  await nav('후보 비교·확정')
  await b.waitFor('document.querySelectorAll(".cmp-report .cmp-money").length===3 && !document.querySelector(".cmp-stale") && !document.querySelector(".cmp-status")')
  assert.equal(await b.evaluate("document.body.textContent.includes('fixture temporary candidate failure')"),false)
- console.log('PASS: candidate API 503 preserves old A/B/C; explicit recalculation restores current results')
+ console.log('PASS: candidate API 503 shows recoverable error after clearing old candidates per main; recalculation restores results')
 
 } catch(error) {console.error(await b.evaluate('document.body.innerText'));console.error(b.errors);throw error} finally { await b.close() }

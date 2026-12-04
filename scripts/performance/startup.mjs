@@ -16,6 +16,7 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost'), path = url.pathname
   if (path.startsWith('/api/')) {
     const p = path.slice(4)
+    if (p === '/runs/1/live') { res.writeHead(204, { 'Cache-Control': 'no-store' }); res.end(); return }
     if (p === '/runs/1/events') { res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' }); res.end(`event: run\ndata: ${JSON.stringify(response('/runs/1', 'GET'))}\n\n`); return }
     const anonymous = !req.headers.cookie?.includes('perf-mode=restored') && p === '/auth/me'
     try {
