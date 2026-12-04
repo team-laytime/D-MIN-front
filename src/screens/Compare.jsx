@@ -299,7 +299,9 @@ export default function Compare() {
   const gSim = focusSim
   const gRef = best
 
-  const dim = blocked ? 'stale' : ''
+  // 흐리게: 조건이 바뀌었거나, 다시 계산 중이라 보이는 후보가 앞 계산 값일 때만. B · C를 계산하는 동안 이미 끝난 후보(이번 계산)는 선명하게
+  const shownStale = result.stale || (result.running && !waitBC)
+  const dim = shownStale ? 'stale' : ''
   const td = (sim, children, extra = '') => <td key={sim.id} className={`${extra} ${sim.id === focusSim.id ? 'on' : ''}`} onClick={() => pick(sim.id)}>{children}</td>
   const riskCell = (sim) => {
     const rk = riskOf(sim.id)
@@ -364,12 +366,12 @@ export default function Compare() {
           </div>}
         </div>
 
-          <Panel code="BERTH PLAN" title={`배치 결과 · ${gSim.label}${gSim.preset ? ` (${gSim.preset.label})` : ''}${blocked ? ' · 다시 계산 전 값' : ''}`} bodyClass="pg-body" data-tour="order" ref={ganttRef}
+          <Panel code="BERTH PLAN" title={`배치 결과 · ${gSim.label}${gSim.preset ? ` (${gSim.preset.label})` : ''}${shownStale ? ' · 다시 계산 전 값' : ''}`} bodyClass="pg-body" data-tour="order" ref={ganttRef}
             actions={<>
               <SegmentedControl size="small" value={gSim.id} options={cols.map((s) => ({ value: s.id, label: s.label }))} onValueChange={pick} />
             </>}>
             <GanttLegend keys={['bar', 'dem', 'wait', 'pin', 'night']} />
-            <PlanGantt sim={gSim} sims={cols} refId={gRef.id} scen={scen} range={range} focus={focus} onFocus={onGanttFocus} loading={blocked}
+            <PlanGantt sim={gSim} sims={cols} refId={gRef.id} scen={scen} range={range} focus={focus} onFocus={onGanttFocus} loading={shownStale}
               risks={riskOf(gSim.id).data?.risks ?? []} onOpenCard={(vid) => openVessel(focusSim.id, vid, { mode: 'evidence' })} />
           </Panel>
 
