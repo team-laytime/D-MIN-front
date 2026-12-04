@@ -239,3 +239,6 @@ input, textarea, select, button { font-family: inherit; }
 .skel-card { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-1); }
 .skel-card-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .skel { animation: none !important; } }
+
+/* 세션 확인 중에도 진행 상태를 표시한다. 역할별 화면은 인증 뒤에만 연다. */
+.session-loading { min-height: 100dvh; display: grid; place-items: center; color: var(--fg-3); font-family: var(--sans); }

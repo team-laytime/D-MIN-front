@@ -338,9 +338,13 @@ export function AppProvider({ children }) {
   // 12-02 로그인 상태는 서버 세션이다. 처음 열 때 GET /api/auth/me로 이어 받고(새로고침해도 로그인 유지),
   //   어느 요청이든 401(세션 만료 · 비활성화 · 역할 변경)이면 로그인 화면으로 보낸다.
   const [auth, setAuth] = useState({ ready: false, notice: null })
+  const [teamsReady, setTeamsReady] = useState(false)
   useEffect(() => {
     let alive = true
-    Promise.all([fetchMe(), loadTeams()]).then(([account]) => account)
+    const ctl = new AbortController()
+    // 팀 목록은 가입/권한 선택지다. 세션 확인과 업무 데이터 시작을 막지 않는다.
+    loadTeams(ctl.signal).then(() => { if (alive) setTeamsReady(true) })
+    fetchMe(ctl.signal)
       .then((account) => { if (!alive) return; if (account) { setAccount(account); setTab(ROLES[account.roleId].home ?? 'home') } setAuth({ ready: true, notice: null }) })
       .catch((e) => { if (alive) setAuth({ ready: true, notice: `서버에 연결하지 못했습니다: ${e.message}` }) })
     setUnauthorizedHandler(() => {
@@ -348,7 +352,7 @@ export function AppProvider({ children }) {
       setAccount(null); setDrawer(null); setTourIdx(null)
       setAuth({ ready: true, notice: '로그인이 끝났습니다. 다시 로그인해 주세요.' })
     })
-    return () => { alive = false; setUnauthorizedHandler(null) }
+    return () => { alive = false; ctl.abort(); setUnauthorizedHandler(null) }
   }, [])
 
   // 권한 밖 화면을 가리키면 그 계정의 첫 화면으로 보낸다.
@@ -576,7 +580,7 @@ export function AppProvider({ children }) {
   }, [open])
 
   const value = {
-    wsRev, role, isScheduler, auth, login, logout, resetDemo, resetKey,
+    wsRev, role, isScheduler, auth, teamsReady, login, logout, resetDemo, resetKey,
     datasets, dataset: null, scenarioId, setScenarioId, scen, scenInput: scen, editScen, version, result, all, recalc,
     tab, go, focusId, setFocusId,
     drawer, drawerSim, openVessel, closeDrawer,

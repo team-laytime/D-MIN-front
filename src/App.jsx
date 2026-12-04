@@ -25,8 +25,8 @@ const NEEDS_RESULT = ['home', 'compare', 'mail']
 
 export default function App() {
   const { role, auth, logout, tab, result, resetKey, drawer, drawerSim, tour } = useApp()
-  // 12-02 서버 세션을 확인하는 동안은 빈 화면(로그인 화면이 잠깐 보였다 사라지지 않게)
-  if (!auth.ready) return null
+  // 역할을 확인하기 전에는 업무 화면이나 로그인 폼 대신 중립적인 진행 상태를 보인다.
+  if (!auth.ready) return <div className="session-loading" role="status" aria-live="polite">로그인 상태를 확인하고 있습니다…</div>
   if (!role) return <Login />
   // 시스템 관리자(서버 ADMIN)는 업무 화면 없이 관리자 화면만 연다. (예전 ?view=admin 주소는 로그인 없이 열려 지웠다)
   if (role.id === 'admin') return <Admin onLogout={logout} />

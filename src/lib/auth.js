@@ -13,8 +13,8 @@ export function toAccount(me) {
 }
 
 /** 지금 세션의 계정. 로그인 전이거나 세션이 끝났으면 null. */
-export async function fetchMe() {
-  try { return toAccount(await get('/auth/me')) } catch (e) { if (e.status === 401) return null; throw e }
+export async function fetchMe(signal) {
+  try { return toAccount(await get('/auth/me', { signal })) } catch (e) { if (e.status === 401) return null; throw e }
 }
 
 export async function signIn(loginId, password) {
