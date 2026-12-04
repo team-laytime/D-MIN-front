@@ -6,7 +6,7 @@
 //   - 목록은 {items, nextCursor}(최신순, limit 기본 20 · 최대 100). listAll이 끝까지 읽는다.
 // 서버 규칙: D-MIN-server README 「API 규칙」 · 「인증 · 권한」 · 「숫자·시간 규칙」.
 
-const BASE = '/api';
+export const BASE = '/api';
 export class ApiError extends Error {
   constructor(status, problem, fallback) {
     super(problem?.detail || problem?.title || fallback || `서버 오류 (${status})`);
@@ -22,7 +22,7 @@ let onUnauthorized = null;
 export const setUnauthorizedHandler = fn => {
   onUnauthorized = fn;
 };
-const readCookie = name => {
+export const readCookie = name => {
   const hit = document.cookie.split('; ').find(c => c.startsWith(`${name}=`));
   return hit ? decodeURIComponent(hit.slice(name.length + 1)) : null;
 };

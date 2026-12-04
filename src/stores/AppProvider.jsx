@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { DONE, addServerNote, cancelRun, editChanges, loadAlerts, loadConfirmedSchedule, loadHistory, loadNotes, recordMail, removeServerNote, setAlertRead, loadTanks, loadRunResult, loadRates, withRates, loadServerIndex, latestRun, loadServerScen, openPlanInput, saveEdits, setRiskCheck, submitRun, toServerPlan, watchRun } from "../api/planning.js";
+import { DONE, addServerNote, cancelRun, cancelRunOnLeave, editChanges, loadAlerts, loadConfirmedSchedule, loadHistory, loadNotes, recordMail, removeServerNote, setAlertRead, loadTanks, loadRunResult, loadRates, withRates, loadServerIndex, latestRun, loadServerScen, openPlanInput, saveEdits, setRiskCheck, submitRun, toServerPlan, watchRun } from "../api/planning.js";
 import { post, setUnauthorizedHandler } from "../api/client.js";
 import { applyChange } from "../utils/incidents.js";
 import { diffScen } from "../utils/scenDiff.js";
@@ -8,6 +8,7 @@ import { fetchMe, signIn, signOut } from "../api/auth.js";
 import { loadTeams } from "../api/accounts.js";
 import { TOUR as TOUR_ALL } from "../constants/tour.js";
 import { resetDemoStores } from "./demoReset.js";
+import { isQueued, openPlan } from "../utils/runPlan.js";
 const TOUR = TOUR_ALL.filter(s => groupOf(s.tab === 'risk' ? 'compare' : s.tab)).map(s => s.tab === 'risk' ? {
   ...s,
   tab: 'compare'
@@ -33,7 +34,9 @@ const CANDIDATE_ERROR = '후보 A · B · C 모두 배치를 찾지 못했습니
 /** 실행의 후보 진행 → 처음 열 때 진행 표시(boot) 단계 */
 const bootStep = run => {
   if (!run || DONE.includes(run.status)) return null;
-  if (run.status === 'QUEUED' || !(run.steps ?? []).some(s => s.name === 'RATES')) return 'rates';
+  // 12-04 대기 중은 따로(BootCallout이 「계산 대기 중」, 경과 시간 없이)
+  if (run.status === 'QUEUED') return 'queued';
+  if (!(run.steps ?? []).some(s => s.name === 'RATES')) return 'rates';
   const a = run.candidates?.find(c => c.key === 'A');
   return a && a.status !== 'DONE' && a.status !== 'FAILED' ? 'A' : 'BC';
 };
@@ -73,6 +76,17 @@ export function AppProvider({
   const [boot, setBoot] = useState(null);
   const bootRef = useRef(null);
   const runCtlRef = useRef(null); // 지금 지켜보는 실행(SSE)의 AbortController
+  // 12-04 계산은 후보 비교에 들어갈 때만, 늘 하나만(utils/runPlan.js).
+  const ownRunRef = useRef(null); // 이 화면이 접수한 실행 id. 기준 시각 · 계획 조건이 바뀌거나 화면을 닫으면 이것만 취소한다
+  const openingRef = useRef(false); // 기준 시각을 여는 중(최근 실행을 아직 모름)
+  const submittingRef = useRef(false); // 접수 요청 중(연달아 불려도 POST /runs는 한 번)
+  const ensureRunRef = useRef(null);
+  const tabRef = useRef('home');
+  const cancelOwnRun = () => {
+    const id = ownRunRef.current;
+    ownRunRef.current = null;
+    if (id != null) cancelRun(id); // 이미 끝났으면 서버가 409를 주고 cancelRun이 삼킨다
+  };
 
   /** 처음 계산한 입력이면 하역 속도(갈 수 있는 부두)를 서버에서 받아 넣는다. 실행의 RATES 단계가 끝나면 바로(1~2초) 있다.
    *  고치는 중인 칸은 두고 하역 속도만 넣는다 */
@@ -109,7 +123,8 @@ export function AppProvider({
       running: false,
       pending: 0,
       at: nowText().slice(0, 16),
-      runId
+      runId,
+      runVersion: v
     });
     setRisks(res.risks);
     setChecks(Object.fromEntries(Object.entries(res.checks).map(([k, on]) => [`${v}:${k}`, on])));
@@ -128,7 +143,7 @@ export function AppProvider({
 
   /** 실행을 끝까지 지켜본다(SSE). 후보가 하나 끝날 때마다 끝난 후보까지 먼저 보인다(서버 ADR 0039, 실행 중에도 끝난 후보를 줌).
    *  나머지 후보는 「계산 중」(pending)이고, 확정 · 리스크는 실행이 다 끝난 뒤에 */
-  const followRun = useCallback(async (runId, v) => {
+  const followRun = useCallback(async (runId, v, queued = false) => {
     runCtlRef.current?.abort();
     const ctl = new AbortController();
     runCtlRef.current = ctl;
@@ -140,7 +155,11 @@ export function AppProvider({
       running: true,
       error: null,
       availability: null,
-      runId
+      runId,
+      // 12-04 이 실행이 어느 화면 버전(계획 조건)의 계산인지. 후보 비교에 다시 들어올 때 같은 버전이면 새로 접수하지 않는다
+      runVersion: v,
+      idle: false,
+      queued
     }));
     setRisks({});
     let shown = 0; // 지금 화면에 반영한 끝난 단계(후보 계산 · 그 후보 리스크) 수
@@ -164,10 +183,16 @@ export function AppProvider({
     try {
       const run = await watchRun(runId, r => {
         const step = bootStep(r);
-        setBoot(step ? {
+        // 12-04 같은 단계면 시작 시각을 그대로 둔다(이벤트마다 새로 잡으면 경과 시간이 0으로 돌아가 「처음부터 다시 도는」 것처럼 보였다)
+        setBoot(b => step ? b?.step === step ? b : {
           step,
           since: Date.now()
         } : null);
+        // 대기 중(QUEUED)이면 화면은 「대기 중」이라고만 보인다(실행기는 계산을 하나씩 돌린다)
+        if (runCtlRef.current === ctl) setCalc(c => c.runId === runId && c.queued !== isQueued(r) ? {
+          ...c,
+          queued: isQueued(r)
+        } : c);
         showSoFar(r);
         // 하역 속도가 나오자마자(RATES 끝) 갈 수 있는 부두를 채운다. 후보는 실행이 끝날 때
         if ((r?.steps ?? []).some(x => x.name === 'RATES' && x.status === 'SUCCEEDED')) fillRates(ctl.signal);
@@ -201,6 +226,9 @@ export function AppProvider({
   const open = useCallback(async id => {
     // 앞 기준 시각에서 고친 계획 조건을 먼저 보낸다
     if (scenarioIdRef.current && scenarioIdRef.current !== id) await flushRef.current?.();
+    // 12-04 기준 시각이 바뀌면 이 화면이 접수한 앞 계산은 취소한다(따라만 간 다른 사람 계산은 두기)
+    if (scenarioIdRef.current && scenarioIdRef.current !== id) cancelOwnRun();
+    openingRef.current = true; // 여는 동안은 후보 비교 진입(ensureRun)이 접수하지 않는다
     setLoadError(null);
     bootRef.current?.abort();
     runCtlRef.current?.abort();
@@ -238,6 +266,7 @@ export function AppProvider({
       });
     } catch (e) {
       if (ctl.signal.aborted) return;
+      openingRef.current = false;
       setBoot(null);
       throw e;
     }
@@ -256,25 +285,35 @@ export function AppProvider({
     });
     savedRef.current = scen;
     syncHistoryRef.current(scen);
-    // 이 입력 버전의 실행: 서버의 최근 실행(GET /runs/latest)을 이어 받고, 없거나 실패 · 취소였으면 접수한다(같은 조건이면 서버가 결과를 다시 쓴다)
+    // 12-04 이 입력 버전의 실행: 서버의 최근 실행(GET /runs/latest)을 보기만 한다. 끝났으면 보이고, 기다리거나 돌면 따라간다.
+    //   없거나 실패 · 취소면 접수하지 않는다(계산 전). 접수는 후보 비교에 들어갈 때(ensureRun)와 「다시 계산」에서만.
     try {
       const run = await latestRun(scen.server, ctl.signal);
       if (ctl.signal.aborted) return;
-      if (run && (run.status === 'SUCCEEDED' || run.status === 'PARTIAL')) {
+      const plan = openPlan(run);
+      openingRef.current = false;
+      if (plan === 'show') {
         setBoot(null);
         setCalc(c => ({
           ...c,
-          running: true
+          running: true,
+          runVersion: v
         }));
         await applyRun(run.id, v, ctl.signal);
-      } else if (run && !DONE.includes(run.status)) {
-        followRun(run.id, v);
+      } else if (plan === 'follow') {
+        followRun(run.id, v, isQueued(run));
       } else {
-        const next = await submitRun(scen.server, ctl.signal);
-        followRun(next.id, v);
+        setBoot(null);
+        setCalc({
+          ...EMPTY_CALC,
+          idle: true
+        });
+        // 이미 후보 비교 화면에 있으면 지금 접수한다
+        if (tabRef.current === 'compare') ensureRunRef.current?.();
       }
     } catch (e) {
       if (ctl.signal.aborted) return;
+      openingRef.current = false;
       setBoot(null);
       setCalc(c => ({
         ...c,
@@ -385,13 +424,25 @@ export function AppProvider({
 
   // 다시 계산: 지금 계획 조건(서버 최신 버전)으로 서버 실행을 접수하고 끝까지 지켜본다.
   const recalc = useCallback(async () => {
-    await flushEdits();
+    // 12-04 접수 요청 중이면 다시 보내지 않는다(연타로 같은 계산이 둘 생기지 않게)
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    try {
+      await flushEdits();
+    } catch (e) {
+      submittingRef.current = false;
+      throw e;
+    }
     const {
       scen: s,
       version: v
     } = scenRef.current;
-    if (!s?.server) return;
-    if (calcRef.current.runId && calcRef.current.running) cancelRun(calcRef.current.runId);
+    if (!s?.server) {
+      submittingRef.current = false;
+      return;
+    }
+    // 12-04 이 화면이 접수한 앞 계산만 취소한다(따라만 간 다른 사람 계산은 두기)
+    cancelOwnRun();
     conditionCtlRef.current?.abort();
     setConditionView(null);
     setCalc(c => ({
@@ -406,7 +457,13 @@ export function AppProvider({
     setRisks({});
     logActivity('계산', '다시 계산 요청', s.name, `계획 조건 v${s.server.version}`);
     try {
-      const run = await submitRun(s.server);
+      let run;
+      try {
+        run = await submitRun(s.server);
+      } finally {
+        submittingRef.current = false;
+      }
+      ownRunRef.current = run.id;
       setWhatIf({});
       await followRun(run.id, v);
     } catch (e) {
@@ -418,7 +475,77 @@ export function AppProvider({
         error: e.message
       }));
     }
-  }, [followRun, flushEdits]);
+  }, [followRun, flushEdits]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /**
+   * 12-04 후보 비교에 들어갈 때 계산을 맞춘다. 계산을 접수하는 곳은 여기와 「다시 계산」뿐이다.
+   * 지금 화면 버전의 결과를 보이거나 그 계산을 따라가는 중이면 아무것도 안 한다. 아니면(계획 조건을 고쳤거나 계산 전) 이 화면이 접수한
+   * 앞 계산을 취소하고, 바로 직전에 최근 실행을 다시 본 뒤(다른 사람이 막 접수했을 수 있음) 끝났으면 보이고 · 돌면 따라가고 · 없으면 접수한다.
+   */
+  const ensureRun = useCallback(async () => {
+    if (submittingRef.current || openingRef.current || ws.roleId !== 'scheduler') return;
+    if (!scenRef.current.scen?.server) return;
+    submittingRef.current = true;
+    try {
+      await flushEdits();
+      const {
+        scen: s,
+        version: v
+      } = scenRef.current;
+      if (!s?.server) return;
+      const c = calcRef.current;
+      // 지금 화면 버전의 계산을 보이거나 · 따라가거나 · 그 계산이 실패했으면 그대로 둔다(실패를 다시 돌리는 것은 「다시 계산」만)
+      if (c.settling || !c.idle && c.runVersion === v && (c.running || c.sims.length > 0 || c.error)) return;
+      cancelOwnRun();
+      const run = await latestRun(s.server);
+      const plan = openPlan(run);
+      if (plan === 'show') {
+        setCalc(x => ({
+          ...x,
+          running: true,
+          runVersion: v,
+          idle: false
+        }));
+        await applyRun(run.id, v);
+        return;
+      }
+      if (plan === 'follow') {
+        followRun(run.id, v, isQueued(run));
+        return;
+      }
+      setBoot({
+        step: 'rates',
+        since: Date.now()
+      });
+      setCalc(x => ({
+        ...x,
+        sims: [],
+        running: true,
+        pending: 3,
+        availability: null,
+        error: null,
+        runId: null,
+        idle: false
+      }));
+      setRisks({});
+      logActivity('계산', '후보 비교에서 계산 접수', s.name, `계획 조건 v${s.server.version}`);
+      const next = await submitRun(s.server);
+      ownRunRef.current = next.id;
+      followRun(next.id, v, isQueued(next));
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+      setBoot(null);
+      setCalc(x => ({
+        ...x,
+        running: false,
+        pending: 0,
+        error: `후보를 계산하지 못했습니다: ${e.message}`
+      }));
+    } finally {
+      submittingRef.current = false;
+    }
+  }, [applyRun, followRun, flushEdits]); // eslint-disable-line react-hooks/exhaustive-deps
+  ensureRunRef.current = ensureRun;
   const result = useMemo(() => ({
     candidates: calc.sims,
     error: loadError ?? (scen ? null : '데이터셋을 불러오는 중입니다'),
@@ -433,7 +560,10 @@ export function AppProvider({
     calcError: calc.error,
     calcAt: calc.at,
     availability: calc.version === version ? calc.availability : null,
-    baseline: null
+    baseline: null,
+    // 12-04 따라가는 실행이 아직 실행기에 들어가지 않음(앞선 계산이 끝나면 시작) · 계산 전(후보 비교에 들어가면 접수)
+    queued: Boolean(calc.running && calc.queued),
+    idle: Boolean(calc.idle)
   }), [calc, scen, version, loadError, boot]);
   const all = result.candidates;
 
@@ -586,11 +716,28 @@ export function AppProvider({
     setCondSel([]);
   }, [calc.runId, scenarioId]);
   const [tab, setTab] = useState('home');
+  tabRef.current = tab;
   const prevTabRef = useRef(tab);
   useEffect(() => {
     if (prevTabRef.current === 'input' && tab !== 'input') flushRef.current();
     prevTabRef.current = tab;
   }, [tab]);
+  // 12-04 후보 비교에 들어가면 그때 계산을 맞춘다(ensureRun). 기준 시각을 여는 중이면 open이 끝날 때 부른다.
+  const scenLoaded = Boolean(scen?.server);
+  useEffect(() => {
+    if (tab === 'compare' && scenLoaded) ensureRunRef.current?.();
+  }, [tab, scenLoaded]);
+  // 화면을 닫을 때 이 화면이 접수한 계산이 아직 대기 중이면 취소한다(돌고 있으면 다른 사람이 같이 볼 수 있어 둔다)
+  useEffect(() => {
+    const onLeave = e => {
+      if (e.persisted) return; // 뒤로 가기 캐시에 남는 화면은 다시 보일 수 있어 취소하지 않는다
+      const id = ownRunRef.current;
+      const c = calcRef.current;
+      if (id != null && c.runId === id && c.running && c.queued) cancelRunOnLeave(id);
+    };
+    window.addEventListener('pagehide', onLeave);
+    return () => window.removeEventListener('pagehide', onLeave);
+  }, []);
   const [focusId, setFocusId] = useState('A');
   // 메일함에서 처음 펼칠 분류(왼쪽 메뉴의 「돌발 상황」을 누르면 'incident')
   const [mailFilter, setMailFilter] = useState('all');
@@ -904,7 +1051,8 @@ export function AppProvider({
         version: v,
         running: false,
         pending: 0,
-        settling: true
+        settling: true,
+        runVersion: v // 12-04 서버가 접수한 이 계산이 지금 버전의 것(후보 비교 진입이 따로 접수하지 않게)
       });
       setRisks(restore.risks);
       try {
@@ -1118,6 +1266,7 @@ export function AppProvider({
     result,
     all,
     recalc,
+    ensureRun,
     tab,
     go,
     focusId,
