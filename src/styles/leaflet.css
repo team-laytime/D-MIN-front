@@ -1,0 +1,11 @@
+.leaflet-container { background: var(--map-bg); font-family: var(--sans); }
+.leaflet-control-zoom a { background: var(--bg-3) !important; color: var(--fg) !important; border-color: var(--line-2) !important; }
+.leaflet-control-attribution { background: var(--scrim) !important; color: var(--fg-3) !important; font-size: calc(10px * var(--fs)); }
+.leaflet-control-attribution a { color: var(--fg-2) !important; }
+
+/* 11-25 Blueprint 기본 부품(14px 고정)도 같은 배율로 키운다 */
+.bp6-input, .bp6-button, .bp6-html-select select, .bp6-menu, .bp6-menu-item, .bp6-tab,
+.bp6-callout, .bp6-tag, .bp6-popover-content, .bp6-tooltip .bp6-popover-content,
+.bp6-control, .bp6-form-helper-text, .bp6-dialog-body, .bp6-heading { font-size: calc(14px * var(--fs)); }
+.bp6-button.bp6-large, .bp6-large .bp6-button, .bp6-input.bp6-large { font-size: calc(16px * var(--fs)); }
+.bp6-button.bp6-small, .bp6-small .bp6-button, .bp6-tag.bp6-minimal { font-size: calc(12px * var(--fs)); }

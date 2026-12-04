@@ -5,9 +5,9 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { delimiter, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
-import { buildRequest, buildScen, kstIso, rankSims, vesselIdOf } from '../../src/lib/dataset.js'
-import { BASE_PRESET, C_PRESET, chooseB } from '../../src/lib/presets.js'
-import { setTimeBase } from '../../src/lib/time.js'
+import { buildRequest, buildScen, kstIso, rankSims, vesselIdOf } from '../../src/utils/dataset.js'
+import { BASE_PRESET, C_PRESET, chooseB } from '../../src/utils/presets.js'
+import { setTimeBase } from '../../src/utils/time.js'
 import { scenarioConstraint, variants, withScenarioConstraint } from './precedent_constraints.mjs'
 
 const args = process.argv.slice(2)

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { buildRequest, buildScen, candidateAvailability, rankSims } from '../../src/lib/dataset.js'
-import { searchPrecedents, checksForConstraint } from '../../src/lib/precedent.js'
-import { comparisonContext, precedentQuery, solverDiagnosticContext } from '../../src/lib/precedentComparison.js'
-import { setTimeBase } from '../../src/lib/time.js'
+import { buildRequest, buildScen, candidateAvailability, rankSims } from '../../src/utils/dataset.js'
+import { searchPrecedents, checksForConstraint } from '../../src/utils/precedent.js'
+import { comparisonContext, precedentQuery, solverDiagnosticContext } from '../../src/utils/precedentComparison.js'
+import { setTimeBase } from '../../src/utils/time.js'
 
 const [corpusPath, indexPath, browserPath] = process.argv.slice(2)
 if (!corpusPath || !indexPath || !browserPath) {

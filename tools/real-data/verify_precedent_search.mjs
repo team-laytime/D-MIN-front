@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { searchPrecedents } from '../../src/lib/precedent.js'
+import { searchPrecedents } from '../../src/utils/precedent.js'
 
 const [path] = process.argv.slice(2)
 if (!path) throw new Error('Usage: node verify_precedent_search.mjs SEARCH_INDEX')

@@ -5,10 +5,10 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
-import { buildScen, toSim } from '../../src/lib/dataset.js'
-import { searchPrecedents } from '../../src/lib/precedent.js'
-import { comparisonContext } from '../../src/lib/precedentComparison.js'
-import { setTimeBase } from '../../src/lib/time.js'
+import { buildScen, toSim } from '../../src/utils/dataset.js'
+import { searchPrecedents } from '../../src/utils/precedent.js'
+import { comparisonContext } from '../../src/utils/precedentComparison.js'
+import { setTimeBase } from '../../src/utils/time.js'
 
 // Reference sets score reuse of a decision or diagnosis under the documented constraints.
 // No production judgments, search scores, or card ordering are used as labels.

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { buildScen } from '../../src/lib/dataset.js'
-import { setTimeBase } from '../../src/lib/time.js'
-import { candidateCosts, situationFromScenario } from '../../src/lib/precedentSituation.js'
-import { searchPrecedents } from '../../src/lib/precedent.js'
+import { buildScen } from '../../src/utils/dataset.js'
+import { setTimeBase } from '../../src/utils/time.js'
+import { candidateCosts, situationFromScenario } from '../../src/utils/precedentSituation.js'
+import { searchPrecedents } from '../../src/utils/precedent.js'
 
 const [corpusPath, indexPath, browserPath] = process.argv.slice(2)
 if (!browserPath) throw new Error('Usage: node verify_precedent_situation.mjs CORPUS FULL_INDEX BROWSER_INDEX')

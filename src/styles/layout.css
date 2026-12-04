@@ -1,0 +1,3 @@
+/* 그리드 도우미 */
+.grid { display: grid; gap: 10px; min-height: 0; }
+.stack { display: flex; flex-direction: column; gap: 10px; min-height: 0; }

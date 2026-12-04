@@ -1,9 +1,9 @@
 // Read audited local snapshots, sharing browser situation/cost normalization.
 // Used by build_precedent_search.py; no solver or remote service is invoked.
 import { readFileSync } from 'node:fs'
-import { buildScen } from '../../src/lib/dataset.js'
-import { setTimeBase } from '../../src/lib/time.js'
-import { candidateCosts, candidateSummary, situationFromScenario } from '../../src/lib/precedentSituation.js'
+import { buildScen } from '../../src/utils/dataset.js'
+import { setTimeBase } from '../../src/utils/time.js'
+import { candidateCosts, candidateSummary, situationFromScenario } from '../../src/utils/precedentSituation.js'
 
 const items = JSON.parse(readFileSync(0, 'utf8'))
 const result = items.map(({ path, forecast }) => {
