@@ -21,7 +21,9 @@ export function riskLabel(r, name) {
   }
   switch (r.kind) {
     case 'WORK_GAP': return `${r.berth} ${e.ships}척 연속 접안 (${a} → … → ${name(r.vessel_ids.at(-1))})${perHour(r)}`
-    case 'WEATHER': return `${r.berth} ${a} 접안 중 ${(e.causes ?? []).join(', ')} ${Number(e.max_wind_ms).toFixed(1)}m/s (${t(r.start)}~)`
+    case 'WEATHER': return e.margin_ms != null // 12-03부터 배 접안 중 최대 풍속의 하역 중단 풍속까지 여유(σ, 서버 ADR 0042). 그 전 것은 원인 목록
+      ? `${r.berth} ${a} 접안 중 최대 ${e.max_wind_ms}m/s, 하역 중단 ${e.stop_ms}m/s까지 여유 ${e.margin_ms}m/s (${t(r.start)}~)`
+      : `${r.berth} ${a} 접안 중 ${(e.causes ?? []).join(', ')} ${Number(e.max_wind_ms).toFixed(1)}m/s (${t(r.start)}~)`
     case 'TANK': return e.gap_pct != null
       ? `${r.tank} ${e.side === 'SHORT' ? '최저' : '최고'} ${e.worst_pct}%, ${e.gap_pct < 0 ? `마지노선 ${e.limit_pct}% 벗어남` : `마지노선 ${e.limit_pct}%까지 ${e.gap_pct}%p`} (${t(r.start)}~)`
       : `${r.tank} ${e.side === 'SHORT' ? '하한' : '상한'} ${r.severity === 'HIGH' ? '벗어남' : '근접'} (${t(r.start)}~)`
@@ -40,3 +42,10 @@ const RANK = { HIGH: 0, MEDIUM: 1, LOW: 2 }
 export const sortRisks = (list) => [...list].sort((x, y) => RANK[x.severity] - RANK[y.severity] || (x.kind === 'DELAY' ? 0 : 1) - (y.kind === 'DELAY' ? 0 : 1))
 export const checkRisks = (data) => sortRisks((data?.risks ?? []).filter((r) => CHECK_SEV.includes(r.severity)))
 
+
+// 12-04 엔진은 탱크 안전 범위를 먼저 지키려 하고, 지킬 방법이 없을 때만 넘는 양을 가장 적게 하는 안을 낸다(소프트 모드).
+//   그래서 계획 재고가 안전 범위를 벗어난 후보는 「지킬 방법이 없어 최소한으로 넘긴 안」이다. 벗어난 탱크 이름을 준다.
+export const TANK_SOFT_NOTE = '안전 범위를 지킬 방법이 없어 최소한으로 넘기는 안'
+export function tanksOverSafe(sim) {
+  return (sim?.tanks ?? []).filter((t) => t.levels_t?.some((lv) => (t.safe_min_t != null && lv < t.safe_min_t - 1) || (t.safe_max_t != null && lv > t.safe_max_t + 1))).map((t) => t.tank)
+}

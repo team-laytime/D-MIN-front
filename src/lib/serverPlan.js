@@ -337,7 +337,7 @@ const toEngineTank = (t, counts) => ({
 /** 서버 리스크 → 예전 리스크 모델 모양(snake_case). 화면 문구(label)는 서버 것을 같이 둔다 */
 const toRisk = (r) => ({
   id: r.id, kind: r.kind, severity: r.severity, title: r.title, label: r.label, vessel_ids: r.vesselIds ?? [], focus_vessel_id: r.focusVesselId,
-  berth: r.berth, tank: r.tank, start: r.start, end: r.end, evidence: r.evidence, cost_per_hour: r.costPerHourCents != null ? r.costPerHourCents / 100 : null,
+  berth: r.berth, tank: r.tank, start: r.start, end: r.end, evidence: r.evidence, cost_per_hour: r.costPerHourCents != null ? { amount: r.costPerHourCents / 100, currency: 'USD' } : null, // 리스크 모델 모양({amount}) 그대로: 화면이 .amount로 읽는다
   checkable: r.checkable, checked: r.checked,
 })
 
@@ -499,3 +499,16 @@ export const recordMail = ({ kind, decisionId, groupId, subject, body, draftSubj
   kind: kind === 'notice' ? 'NOTICE' : 'MANUAL', decisionId: kind === 'notice' ? decisionId : null,
   items: [{ groupId, subject: (draftSubject ?? subject).slice(0, 200), body: (draftBody ?? body).slice(0, 5000) }],
 }, { idempotencyKey: requestKey })
+
+/** RUN-06 실시간 진행(서버 GET /runs/{id}/live) → 화면 후보 모양(배치 그림 · 총 체선료). 잠정이라 확정 · 리스크에 쓰지 않는다 */
+export function liveSim(snap, scen) {
+  if (!snap?.vessels?.length || !scen) return null
+  const etaOf = Object.fromEntries(scen.vessels.map((v) => [v.id, v.eta]))
+  const placements = snap.vessels.map((r) => {
+    const etb = toMin(r.etb), eta = etaOf[r.vesselId] ?? etb
+    return { vid: r.vesselId, bid: r.berth, eta, etb, etu: toMin(r.etu), waitMin: Math.max(0, etb - eta), dem: { cents: r.demurrageCents, excessMin: 0 } }
+  }).sort((a, b) => a.etb - b.etb)
+  return { id: 'LIVE', label: '계산 중', placements, total: snap.totalDemurrageCents, seq: snap.seq, elapsed: snap.elapsedSeconds, tanks: [], notes: [], dropped: [] }
+}
+/** RUN-06: 이 실행에서 지금 계산 중인 후보의 잠정 배정안. 엔진의 지금 계산이 이 실행 것이 아니면 null(204) */
+export const loadLive = (runId, signal) => get(`/runs/${runId}/live`, { signal })
