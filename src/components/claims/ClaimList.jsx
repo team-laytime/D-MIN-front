@@ -63,10 +63,7 @@ function ClaimList() {
     go('claim');
   };
   const files = list => {
-    if (list.length) receive([...list].map(f => ({
-      name: f.name,
-      size: f.size
-    })), role.name);
+    if (list.length) receive([...list], role.name);
     setDrag(false);
   };
   const paste = () => {

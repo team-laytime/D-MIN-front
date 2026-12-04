@@ -13,10 +13,7 @@ function DocsPanel({
 }) {
   const kinds = [...REQUIRED_DOCS, ...Object.keys(DOC_KIND).filter(k => !REQUIRED_DOCS.includes(k) && run.documents.some(d => d.kind === k))];
   const missing = REQUIRED_DOCS.filter(k => !run.documents.some(d => d.kind === k));
-  const upload = (kind, list) => list.length && receive([...list].map(f => ({
-    name: f.name,
-    size: f.size
-  })), by, {
+  const upload = (kind, list) => list.length && receive([...list], by, {
     claimId: run.claim_id,
     kind
   });

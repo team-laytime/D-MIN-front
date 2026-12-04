@@ -19,7 +19,7 @@ function Summary({
   const guesses = run.pipeline.blockers.filter(b => b.startsWith('not confirmed: ')).length;
   const blank = v => blocked ? '—' : v;
   return <>
-      <Panel code="CLAIM" title={`${run.claim_id} · ${run.vessel}`} desc={[run.owner, `${run.extract?.port ?? '항구 미상'} (${tz})`, `접수 ${timeText(run.received_at)}`, !blocked && r.laytime_expiry && `허용 시간 만료 ${timeText(r.laytime_expiry).slice(5)} KST${tz !== 'Asia/Seoul' ? `(현지 ${timeText(r.laytime_expiry, tz).slice(5)})` : ''}`].filter(Boolean).join(' · ')} actions={<><Chip className={"chip"}>SYNTHETIC</Chip><span title={rc.status}><St tone={STATUS[rc.status].tone}>{STATUS[rc.status].label}</St></span></>}>
+      <Panel code="CLAIM" title={`${run.claim_id} · ${run.vessel}`} desc={[run.owner, `${run.extract?.port ?? '항구 미상'} (${tz})`, `접수 ${timeText(run.received_at)}`, !blocked && r.laytime_expiry && `허용 시간 만료 ${timeText(r.laytime_expiry).slice(5)} KST${tz !== 'Asia/Seoul' ? `(현지 ${timeText(r.laytime_expiry, tz).slice(5)})` : ''}`].filter(Boolean).join(' · ')} actions={<>{run.synthetic && <Chip className={"chip"}>SYNTHETIC</Chip>}<span title={rc.status}><St tone={STATUS[rc.status].tone}>{STATUS[rc.status].label}</St></span></>}>
         {blocked && <ClaimCallout intent="danger" icon="error" title="대조할 수 없어 금액을 표시하지 않습니다" className={"dm-callout"}>
             {run.pipeline.blockers.length > 0 ? <ClaimList className={"dm-list"}>{run.pipeline.blockers.map(b => <li key={b}>{reasonText(b)}</li>)}</ClaimList> : <p className={"tiny"}>대조를 막는 이유는 해결됐습니다. 시연용 화면은 다시 대조하지 않아 금액이 비어 있습니다(서버가 연결되면 다시 계산할 때 대조합니다).</p>}
             {guesses > 0 && <p className={"tiny"}>모델이 근거 없이 채운 값이 {guesses}건 있습니다. 청구 내역에서 그 행의 「값 확인」이나 「값 수정」으로만 풀립니다. 설명만 수정하거나 문서 단위로 확인해서는 풀리지 않습니다.</p>}

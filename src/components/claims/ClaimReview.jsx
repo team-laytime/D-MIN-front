@@ -23,6 +23,7 @@ import EditsPanel from "./EditsPanel.jsx";
 import ScenarioPanel from "./ScenarioPanel.jsx";
 import Panel from "../common/Panel.jsx";
 import Screen from "../common/Screen.jsx";
+import { CLAIM_CONTRACT_SERVER } from "../../api/client.js";
 function ClaimReview() {
   const {
     role,
@@ -231,7 +232,7 @@ function ClaimReview() {
           </Panel>}
       </ClaimPage>;
   }
-  return <Screen tab="claim" title="청구 검토" desc="선주 청구를 우리 계산(SOF · 용선계약)과 대조하고 예상 지급액을 정합니다. 시연용 합성 청구입니다." actions={picker}>
+  return <Screen tab="claim" title="청구 검토" desc={`선주 청구를 우리 계산(SOF · 용선계약)과 대조하고 예상 지급액을 정합니다.${CLAIM_CONTRACT_SERVER ? '' : ' 시연용 합성 청구입니다.'}`} actions={picker}>
       {body}
     </Screen>;
 }

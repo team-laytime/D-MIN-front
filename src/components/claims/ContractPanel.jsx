@@ -5,10 +5,14 @@ import Panel from "../common/Panel.jsx";
 import St from "../common/St.jsx";
 import { CP, cpText } from "../../utils/views/ClaimReview.js";
 import { usd } from "../../utils/demurrage.js";
+import { CLAIM_CONTRACT_SERVER } from "../../api/client.js";
+// 서버는 run에 계약 담당 쪽 상태(contract_link)를 넣어 준다(지불 담당은 계약 문서 API 권한이 없어 직접 읽지 않는다).
+// 목업은 같은 화면 메모리의 계약 저장소를 읽는다. CLAIM_CONTRACT_SERVER는 빌드 상수라 훅 순서가 바뀌지 않는다
+const useContractLink = CLAIM_CONTRACT_SERVER ? run => run.contract_link : run => contractTermsOf(useContract(), run.vessel);
 function ContractPanel({
   run
 }) {
-  const link = contractTermsOf(useContract(), run.vessel);
+  const link = useContractLink(run);
   const cp = run.cp_terms;
   const claimRate = run.extract?.claim_totals?.rate_per_day_cents;
   const linkLine = link ? <>계약 담당 화면 C/P <span className={"num"}>{link.cps.join(' · ')}</span> · {link.left ? <span className={"c-amber"}>검토 남은 항목 {link.left}개</span> : '검토 완료'}</> : '계약 담당 화면에는 이 배의 C/P가 아직 없습니다.';
