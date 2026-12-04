@@ -18,6 +18,7 @@ import { useApp } from '../state/app.jsx'
 import { Panel, Screen, St } from '../ui/kit.jsx'
 import { StackSkeleton } from '../ui/Skeleton.jsx'
 import PlanGantt, { demCentsOf, hm } from './PlanGantt.jsx'
+import LivePreview from './LivePreview.jsx'
 import './plan.css'
 import './decide.css'
 
@@ -105,6 +106,12 @@ export default function Compare() {
   const focusVessel = useCallback((vid, scroll = false, risk = null, riskSim = null) => setFocus((f) => ({ vid, seq: f.seq + 1, scroll, risk, riskSim })), [])
   const onGanttFocus = useCallback((vid) => focusVessel(vid, false), [focusVessel])
   const ganttRef = useRef(null)
+  // 배치 결과에서 아직 안 끝난 후보 탭(실시간 계산)을 골랐으면 그 후보 글자. 그 후보가 끝나면 그 후보 배치로 넘어간다
+  const [liveSlot, setLiveSlot] = useState(null)
+  useEffect(() => {
+    if (!liveSlot) return
+    if (all.some((s) => s.id === liveSlot)) { setFocusId(liveSlot); setLiveSlot(null) } else if (!result.running) setLiveSlot(null)
+  }, [liveSlot, all, result.running, setFocusId])
 
   // 직전에 보인 금액과 비교해 바뀐 칸을 강조한다
   const shownTotals = useRef({})
@@ -121,7 +128,7 @@ export default function Compare() {
       : <StackSkeleton panels={[['후보 비교', 5, 4], ['배치 결과', 'gantt', 8]]} />}</Screen>
   }
   if (!all.length && (result.boot || result.running)) { // 처음 계산 중이거나, 처음 계산을 버리고 다시 계산 중(아직 A 없음)
-    return <Screen tab="compare" title="후보 비교·확정">{cv && <ConditionBar scen={scen} cv={cv} onBack={leaveConditionView} />}<CompareLoading /></Screen>
+    return <Screen tab="compare" title="후보 비교·확정">{cv && <ConditionBar scen={scen} cv={cv} onBack={leaveConditionView} />}<CompareLoading result={result} /></Screen>
   }
   const scenarioKey = scen.id ?? scen.name
   const vById = Object.fromEntries(scen.vessels.map((v) => [v.id, v]))
@@ -321,7 +328,10 @@ export default function Compare() {
       setAsking(false); setDraft(null); setShowCands(false)
     } catch (error) { setDecisionError(`확정 기록을 저장하지 못했습니다. ${error.message}`) }
   }
-  const pick = (id) => { setAsking(false); setDecisionError(''); setFocusId(id) }
+  const pick = (id) => { setAsking(false); setDecisionError(''); setLiveSlot(null); setFocusId(id) }
+  const computingSlot = result.running && pend.length ? pend[0][0].slice(-1) : null // 지금 푸는 후보(차례로 푼다)
+  const liveTabs = pend.map(([id], i) => ({ value: `live:${id.slice(-1)}`, label: `${id} · ${id.slice(-1) === computingSlot ? '계산 중' : '대기'}`, prev: i ? pend[i - 1][0] : null }))
+  const liveOn = liveSlot && pend.some(([id]) => id.slice(-1) === liveSlot)
   const pickRisk = (simId, r) => { pick(simId); toGantt(riskShip(r), r, simId) }
 
 
@@ -396,13 +406,20 @@ export default function Compare() {
           </div>}
         </div>
 
-          <Panel code="BERTH PLAN" title={`배치 결과 · ${gSim.label}${gSim.preset ? ` (${gSim.preset.label})` : ''}${shownStale ? ' · 다시 계산 전 값' : ''}`} bodyClass="pg-body" data-tour="order" ref={ganttRef}
+          <Panel code="BERTH PLAN" title={liveOn ? `배치 결과 · 후보 ${liveSlot} · ${liveSlot === computingSlot ? '실시간 계산 중' : '계산 대기'}`
+            : `배치 결과 · ${gSim.label}${gSim.preset ? ` (${gSim.preset.label})` : ''}${shownStale ? ' · 다시 계산 전 값' : ''}`} bodyClass="pg-body" data-tour="order" ref={ganttRef}
             actions={<>
-              <SegmentedControl size="small" value={gSim.id} options={cols.map((s) => ({ value: s.id, label: s.label }))} onValueChange={pick} />
+              <SegmentedControl size="small" value={liveOn ? `live:${liveSlot}` : gSim.id}
+                options={[...cols.map((s) => ({ value: s.id, label: s.label })), ...liveTabs.map(({ value, label }) => ({ value, label }))]}
+                onValueChange={(v) => (v.startsWith('live:') ? setLiveSlot(v.slice(5)) : pick(v))} />
             </>}>
-            <GanttLegend keys={['bar', 'dem', 'wait', 'pin', 'night']} />
-            <PlanGantt sim={gSim} sims={cols} refId={gRef.id} scen={scen} range={range} focus={focus} onFocus={onGanttFocus} loading={shownStale}
-              risks={riskOf(gSim.id).data?.risks ?? []} onOpenCard={(vid) => openVessel(focusSim.id, vid, { mode: 'evidence' })} />
+            {liveOn ? <LivePreview key={`${result.runId}-${liveSlot}`} runId={result.runId} slot={liveSlot} computing={liveSlot === computingSlot}
+              waitFor={liveTabs.find((t) => t.value === `live:${liveSlot}`)?.prev} />
+              : <>
+                <GanttLegend keys={['bar', 'dem', 'wait', 'pin', 'night']} />
+                <PlanGantt sim={gSim} sims={cols} refId={gRef.id} scen={scen} range={range} focus={focus} onFocus={onGanttFocus} loading={shownStale}
+                  risks={riskOf(gSim.id).data?.risks ?? []} onOpenCard={(vid) => openVessel(focusSim.id, vid, { mode: 'evidence' })} />
+              </>}
           </Panel>
 
           <DemList title={`${focusSim.label} 체선 발생 선박`} focusVid={focus.vid} onPick={toGantt}
@@ -606,7 +623,9 @@ function FixList({ title, note, items, tone, empty }) {
   )
 }
 
-function CompareLoading() {
+function CompareLoading({ result }) {
+  const [slot, setSlot] = useState('A') // 처음엔 A부터 푼다
+  const computing = result.running ? 'A' : null
   return (
     <div className="stack">
       <div className="cmp-top">
@@ -622,7 +641,12 @@ function CompareLoading() {
           </table>
         </Panel>
       </div>
-      <Panel code="BERTH PLAN" title="배치 결과" />
+      <Panel code="BERTH PLAN" title={`배치 결과 · 후보 ${slot} · ${slot === computing ? '실시간 계산 중' : '계산 대기'}`} bodyClass="pg-body"
+        actions={<SegmentedControl size="small" value={slot} onValueChange={setSlot}
+          options={CANDIDATE_LABELS.map(([id]) => ({ value: id.slice(-1), label: `${id} · ${id.slice(-1) === computing ? '계산 중' : '대기'}` }))} />}>
+        <LivePreview key={`${result.runId}-${slot}`} runId={result.runId} slot={slot} computing={slot === computing}
+          waitFor={CANDIDATE_LABELS[CANDIDATE_LABELS.findIndex(([id]) => id.endsWith(slot)) - 1]?.[0]} />
+      </Panel>
       <Panel code="PLAN-DECIDE" title="이 안으로 확정" />
     </div>
   )
