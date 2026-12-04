@@ -128,6 +128,8 @@ function MailView({
                 <MailLocked className={"ml-locked"}><Icon icon="lock" size={20} /><b>후보를 확정하면 미리보기가 나옵니다</b></MailLocked>
               </MailPaperMailPaperLocked> : <MailPaperArticle className={`ml-paper ${locked ? 'is-sample' : ''}`}>
               {locked && <MailSampleNote className={"ml-sample-note"}>미리보기용 예시 · 확정하면 확정한 일정으로 바뀝니다</MailSampleNote>}
+              {/* 12-05 날짜나 시간을 바꿔도 새로 확정하지 않았으면 마지막 확정안으로 보낸다. 무엇을 기준으로 보내는지 밝힌다 */}
+              {!locked && shown && <MailBasisNote className={"ml-basis-note"}>이 메일은 {shown.at} 확정한 접안 계획 v{shown.no}({shown.scenName}, {shown.label}) 기준입니다</MailBasisNote>}
               <MailHead className={"ml-head"}>
                 <dt>받는 사람</dt><dd>{group.name} &lt;{group.to}&gt;</dd>
                 <dt>제목</dt><dd className={"strong"}>{out.subject}</dd>
@@ -1082,6 +1084,13 @@ const MailSampleNote = styled.div`
   color: #cd4246;
   font-size: calc(11.5px * var(--fs));
   font-weight: 600;
+`;
+const MailBasisNote = styled.div`
+  margin: 0 0 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line-2);
+  color: var(--fg-2);
+  font-size: calc(11.5px * var(--fs));
 `;
 const MailConfirmList = styled.ul`
   margin: 10px 0 0;
