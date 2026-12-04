@@ -117,7 +117,11 @@ export default function SimilarCases({ context, reference, onReference, blocked,
       </div>}
       {recommended && sourceCase ? <div className="sc-current-checks" role="status">
         <p><b>LLM 참고 추천: 후보 {recommended.slot}</b> ({recommended.presetLabel}, 예상 체선료 {money(recommended.expectedDemurrageCents)})</p>
-        <p>{recommendation.reason}</p>
+        <p><b>LLM 판단:</b> {recommendation.reason}</p>
+        {recommendation.tradeoff && <p>
+          후보 {recommendation.tradeoff.cheapestSlot}(최저 비교 가능안)보다 {money(recommendation.tradeoff.extraCents)} 더 듭니다.
+          {' '}{KIND[recommendation.tradeoff.kind] ?? recommendation.tradeoff.kind} {SEV[recommendation.tradeoff.severity]?.text} 리스크는 {recommendation.tradeoff.before}건에서 {recommendation.tradeoff.after}건으로 줄었습니다.
+        </p>}
         <p className="sc-footnote">근거: {sourceCase.asOf.slice(0, 10)} {sourceCase.title} (당시 모의 선택: {sourceCase.selected.slot}안). 최종 결정은 스케줄러가 합니다.</p>
       </div> : recommendation?.status === 'abstained' &&
         <p className="sc-footnote" role="status">추천 보류: {recommendation.reason}</p>}
