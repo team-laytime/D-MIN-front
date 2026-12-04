@@ -21,8 +21,9 @@ const wait = v => new Promise(ok => setTimeout(() => ok(structuredClone(v)), LAT
 const fail = msg => new Promise((_, no) => setTimeout(() => no(new Error(msg)), LATENCY));
 
 // 시연 시계: 계약 화면과 같이 상단 기준 시각(2025-11-09 09:00 KST)에서 화면을 연 뒤 흐른 만큼
-const T0 = Date.parse('2025-11-09T09:00:00+09:00');
+// 목업은 합성 청구에 맞춘 기준 시각(2025-11-09)에서 흐르고, 서버 모드는 실제 지금이다(오늘 접수한 청구가 현황 기본 기간에 들게)
 const OPENED = Date.now();
+const T0 = SERVER ? OPENED : Date.parse('2025-11-09T09:00:00+09:00');
 export const nowIso = () => `${new Date(T0 + Date.now() - OPENED + 9 * 3600e3).toISOString().slice(0, 19)}+09:00`;
 let db;
 let gen = 0; // 시연 초기화 횟수: 초기화 전에 시작한 「추출 중」이 끝나도 새 저장소에 붙지 않게
