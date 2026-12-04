@@ -36,7 +36,8 @@ function Summary({
       }, {
         label: '선택한 시나리오',
         value: blank(scen ? usd(scen.amount_cents) : '…'),
-        sub: blocked ? '대조 불가' : `수용 ${scen?.choices.concede.length ?? 0} · 감액 주장 ${scen?.choices.claim_nego.length ?? 0}`,
+        // 선주가 덜 청구한 몫(낮게 적은 요율 등)은 지급액에 넣지 않고 따로 낸다 — 재계산 금액보다 낮은 까닭
+        sub: blocked ? '대조 불가' : `수용 ${scen?.choices.concede.length ?? 0} · 감액 주장 ${scen?.choices.claim_nego.length ?? 0}${scen?.exposure_cents > 0 ? ` · 덜 청구한 몫 ${usd(scen.exposure_cents)} 제외` : ''}`,
         tone: 'green'
       }, {
         label: '차액(청구 − 재계산)',
