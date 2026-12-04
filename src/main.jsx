@@ -15,6 +15,7 @@ import 'leaflet/dist/leaflet.css'
 import './theme.css'
 import './ui/shell.css'
 import './state/theme.js'
+import './ui/iconLoader.js'
 import App from './App.jsx'
 import { AppProvider } from './state/app.jsx'
 
