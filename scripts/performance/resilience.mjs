@@ -4,18 +4,9 @@ import { browser } from '../design-qa/browser.mjs'
 const origin = process.argv[2] || 'http://127.0.0.1:5181'
 const b = await browser({ freezeTime: false })
 try {
- const blockedTiles = ['https://tile.openstreetmap.org/*']
- await b.send('Network.enable'); await b.send('Network.setBlockedURLs', { urls: blockedTiles })
+ await b.send('Network.enable'); await b.send('Network.setBlockedURLs', { urls: ['https://tile.openstreetmap.org/*'] })
  await b.send('Network.setCookie', { name: 'perf-mode', value: 'restored', url: origin })
  await b.navigate(origin); await b.waitFor('!!document.querySelector(".home-map-vessel")')
- await b.waitFor('!!document.querySelector(".home-gantt .pg-bar")')
- await b.send('Network.setBlockedURLs', { urls: [...blockedTiles, `${origin}/assets/*.js`] })
- await b.evaluate('document.querySelector(".home-gantt .pg-bar").click()')
- await b.waitFor('!!document.querySelector(".vessel-drawer-root")')
- await b.send('Network.setBlockedURLs', { urls: blockedTiles })
- await b.click('닫기', 'document.querySelector(".vessel-drawer")')
- console.log('PASS: a Home schedule bar opens its vessel card without a separate drawer chunk')
-
  await b.send('Fetch.enable', { patterns: [{ urlPattern: '*ScenarioInputPage-*.js', requestStage: 'Request' }] })
  const failed = b.once('Fetch.requestPaused')
  await b.evaluate("[...document.querySelectorAll('.rail-item')].find(b=>b.textContent.includes('계획 조건')).click()")

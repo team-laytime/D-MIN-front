@@ -5,6 +5,8 @@ import { useInbox } from "../../hooks/useInbox.js";
 import Brand from "./Brand.jsx";
 import DatasetPicker from "./DatasetPicker.jsx";
 import Clock from "./Clock.jsx";
+import ScreenBoundary from "../common/ScreenBoundary.jsx";
+import VesselDrawer from "../vessels/VesselDrawer.jsx";
 import { Tooltip, Button, Popover, Menu, MenuItem, MenuDivider, Icon } from "@blueprintjs/core";
 import { preloadScreen } from "../../pages/screenRegistry.js";
 function Shell({
@@ -24,6 +26,8 @@ function Shell({
     current,
     version,
     result,
+    drawer,
+    drawerSim,
     tour
   } = useApp();
   const menus = NAV.filter(g => canUse(role.id, g));
@@ -37,7 +41,8 @@ function Shell({
   const {
     setMailFilter
   } = useApp();
-  return <AppGrid className={"app"}>
+  return <>
+    <AppGrid className={"app"}>
       <Topbar className={"topbar"}>
         <TopbarBrand className={"topbar-brand"} onClick={() => go(role.home)}>
           <Brand />
@@ -84,7 +89,9 @@ function Shell({
       <Workspace className={"work"}>{children}</Workspace>
 
       <StatusBar className={"statusbar"} />
-    </AppGrid>;
+    </AppGrid>
+    {drawer && drawerSim && <ScreenBoundary key={`${drawer.simId}-${drawer.vid}-${drawer.mode}`}><VesselDrawer /></ScreenBoundary>}
+  </>;
 }
 export default Shell;
 const AppGrid = styled.div`

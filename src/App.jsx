@@ -1,17 +1,16 @@
 import ScreenBody from "./components/common/ScreenBody.jsx";
 import styled from "@emotion/styled";
 import PlanInputPlanStack from "./components/planning/primitives/PlanInputPlanStack.jsx";
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { Callout } from "@blueprintjs/core";
 import { useApp } from "./stores/AppProvider.jsx";
-import Shell from "./components/layout/Shell.jsx";
+import { createAsyncScreen } from "./components/common/AsyncScreen.jsx";
 import Screen from "./components/common/Screen.jsx";
-import ScreenBoundary from "./components/common/ScreenBoundary.jsx";
 import HomeSkeleton from "./components/skeleton/HomeSkeleton.jsx";
 import StackSkeleton from "./components/skeleton/StackSkeleton.jsx";
-import VesselDrawer from "./components/vessels/VesselDrawer.jsx";
 import Login from "./pages/auth/LoginPage.jsx";
-import { SCREENS } from "./pages/screenRegistry.js";
+import { SCREENS, preloadScreen } from "./pages/screenRegistry.js";
+const Shell = createAsyncScreen(() => import("./components/layout/Shell.jsx"));
 const {
   admin: Admin,
   home: Home,
@@ -39,10 +38,13 @@ export default function App() {
     tab,
     result,
     resetKey,
-    drawer,
-    drawerSim,
     tour
   } = useApp();
+  const canOpenWorkspace = auth.ready && role != null && role.id !== 'admin';
+  useEffect(() => {
+    // 메뉴와 첫 업무 화면의 코드를 동시에 받는다.
+    if (canOpenWorkspace) preloadScreen(tab);
+  }, [canOpenWorkspace, tab]);
   // 역할을 확인하기 전에는 업무 화면이나 로그인 폼 대신 중립적인 진행 상태를 보인다.
   if (!auth.ready) return <CommonSessionLoading className="session-loading" role="status" aria-live="polite">로그인 상태를 확인하고 있습니다…</CommonSessionLoading>;
   if (!role) return <Login />;
@@ -77,8 +79,9 @@ export default function App() {
     }[tab];
   }
   return <>
-      <Shell><Suspense fallback={tab === 'home' ? <HomeSkeleton /> : <ScreenBody className="screen-body" role="status"><StackSkeleton panels={[['화면을 불러오는 중입니다', 5, 4]]} /></ScreenBody>}>{screen}</Suspense></Shell>
-      {drawer && drawerSim && <ScreenBoundary key={`${drawer.simId}-${drawer.vid}-${drawer.mode}`}><VesselDrawer /></ScreenBoundary>}
+      <Suspense fallback={<CommonSessionLoading className="session-loading" role="status">업무 화면을 불러오고 있습니다…</CommonSessionLoading>}>
+        <Shell><Suspense fallback={tab === 'home' ? <HomeSkeleton /> : <ScreenBody className="screen-body" role="status"><StackSkeleton panels={[['화면을 불러오는 중입니다', 5, 4]]} /></ScreenBody>}>{screen}</Suspense></Shell>
+      </Suspense>
       {tour.index !== null && <Suspense fallback={null}><Tour /></Suspense>}
     </>;
 }
