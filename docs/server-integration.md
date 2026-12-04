@@ -151,10 +151,11 @@ cd D-MIN-front && npm run dev                                     # http://local
 | 기능 | 화면 | 서버 API | 실패하면 |
 |---|---|---|---|
 | 후보 비교 보고서 | 후보 비교 · 확정, 「후보 비교 보고서」 패널(스케줄러) | `GET /runs/{id}/agent-report`(AGENT-01), 상태는 `GET /runs/{id}/events`의 `agentReport` | 서버 규칙 보고서(source RULE) + 「규칙 보고서」 칩 · 폴백 사유 |
-| B 전략 판단 | 후보 표 B 열 칩, 「후보 B 산출 근거」 | CAND-01 `preset.selection` `{source, rule, agent, fallback, elapsedMs}` | 규칙 기본안 + 폴백 사유(AGENT_TIMEOUT · AGENT_UNAVAILABLE · NOT_ALLOWED …) |
+| B 전략 판단 | 후보 표 B 열 칩, 「후보 B 산출 근거」 | CAND-01 `preset.selection` `{source, rule, agent, fallback, elapsedMs, attempts, finalAttempt}` | 규칙 기본안 + 폴백 사유(AGENT_TIMEOUT · AGENT_UNAVAILABLE · NOT_ALLOWED …) |
 
 - 글 속 숫자는 서버가 fact의 서식 값으로 채운 것이다. 화면은 숫자를 다시 만들지 않고, 글마다 근거 fact(이름 · 값 · 출처)를 칩으로 붙인다.
 - 보고서 · B 전략 판단은 의사결정 보조다. 계산과 확정은 그대로 엔진 · 스케줄러가 하고, 보고서를 기다리지 않고 확정할 수 있다.
+- B 점검 · 다시 고르기(12-04, 서버 ADR 0040): 서버가 B를 풀 때마다 점검(NO_PLAN 「계획 못 찾음」 · SAME_AS_A 「A와 같은 계획」 · TANK_NOT_IMPROVED 「탱크 여유 개선 없음」)하고, 걸리면 최대 2번 다른 안으로 다시 푼다. `selection.attempts`가 2개 이상이면 「후보 B 산출 근거」에 「다시 계산 1회: 안전재고 강화 → 탱크 여유 개선 없음 → 보수적 풍속 기준 채택」처럼 한 줄로 보이고, 모두 걸렸으면 「모두 점검에 걸려 걸린 항목이 가장 적은 ○○ 채택」. 에이전트 근거 `tried:<전략>`은 「앞선 시도 ○○」 칩. 실행 단계 순서(A → B → C → 리스크)와 진행 글은 그대로다.
 
 ## 막힌 것 · 다른 팀에 필요한 것
 

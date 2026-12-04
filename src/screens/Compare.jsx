@@ -13,7 +13,7 @@ import { activePlan, cancelPlan, fixPlan, logActivity, useWorkspace, ws } from '
 import { comparisonContext, solverDiagnosticContext } from '../lib/precedentComparison.js'
 import { decisionScope, decisionsFor, newDecisionId } from '../lib/precedentDecision.js'
 import { changeText } from '../lib/incidents.js'
-import { evidenceLabel, selectionText } from '../lib/agent.js'
+import { attemptsText, evidenceLabel, selectionText } from '../lib/agent.js'
 import SimilarCases from './SimilarCases.jsx'
 import AgentReport from './AgentReport.jsx'
 import { useApp } from '../state/app.jsx'
@@ -53,17 +53,20 @@ function DecisionHistory({ scenarioId }) {
 
 /**
  * 12-03 후보 B 산출 근거: 서버가 고른 안과 이유(preset.why), B 전략 판단(preset.selection — 에이전트가 고른 안 · 규칙 기본안 · 폴백 사유).
+ * 12-04 서버가 B를 점검해 다시 골랐으면(selection.attempts 2개 이상) 시도 순서와 걸린 항목을 한 줄로 보인다.
  * 에이전트는 안 이름만 고르고 엔진 설정은 서버가 만든다(에이전트 통합 계약 §1).
  */
 function CandidateBasis({ sim }) {
   const { preset } = sim
   const sel = preset.selection
   const agent = sel?.source === 'AGENT' ? sel.agent : null
+  const retry = attemptsText(sel)
   return <Callout className="cmp-basis" icon="info-sign" title={`${sim.label} 산출 근거 · ${preset.label}`}>
     {preset.desc && <p className="small">{preset.desc}</p>}
     {preset.why && <p className="small">적용 기준: {preset.why}</p>}
     {sel && <p className="small"><b>B 전략 판단:</b> {selectionText(sel)}{' '}
       {sel.source === 'AGENT' ? <span className="chip violet">AI 선택</span> : <span className="chip">규칙</span>}</p>}
+    {retry && <p className="small">{retry}</p>}
     {agent?.uncertainty && <p className="small muted">불확실성: {agent.uncertainty}</p>}
     {agent && sel.rule?.variant !== agent.variant && sel.rule?.reason && <p className="small muted">규칙 기본안 이유: {sel.rule.reason}</p>}
     {agent?.evidenceIds?.length > 0 && <p className="ab-sources">{agent.evidenceIds.map((id) => <span key={id} className="chip" title={id}>{evidenceLabel(id)}</span>)}</p>}

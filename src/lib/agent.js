@@ -63,6 +63,14 @@ export function toAgentReport(res) {
 /** 서버 B 안(PresetVariant) 이름. D-MIN-server planinput.PresetVariant와 같은 글 */
 export const B_VARIANT_LABEL = { TANK: '안전재고 강화', WIND: '보수적 풍속 기준', BUFFER_HALF: '도착 · 작업 지연 대비 절반' }
 const variantLabel = (v) => B_VARIANT_LABEL[v] ?? v ?? '-'
+/** 서버 B 전략(BStrategy) → 안(PresetVariant). D-MIN-server choice.BStrategy와 같은 짝 */
+export const B_STRATEGY_VARIANT = { SAFE_INVENTORY: 'TANK', CONSERVATIVE_WIND: 'WIND', HALF_BUFFER: 'BUFFER_HALF' }
+const strategyLabel = (s) => (B_STRATEGY_VARIANT[s] ? variantLabel(B_STRATEGY_VARIANT[s]) : s ?? '-')
+const attemptLabel = (a) => (a?.variant ? variantLabel(a.variant) : strategyLabel(a?.strategy))
+
+/** B 점검 항목 코드 → 화면 글(서버 BCheck). 모르는 코드는 코드 그대로 */
+export const B_ISSUE_TEXT = { NO_PLAN: '계획 못 찾음', SAME_AS_A: 'A와 같은 계획', TANK_NOT_IMPROVED: '탱크 여유 개선 없음' }
+const issuesText = (issues) => (issues ?? []).map((c) => B_ISSUE_TEXT[c] ?? c).join(' · ')
 
 /** 「Agent가 ○○ 선택 (규칙 기본안: △△)」 또는 「규칙 기본안 △△ · 폴백 사유」 */
 export function selectionText(selection) {
@@ -76,7 +84,23 @@ export function selectionText(selection) {
   return `규칙 기본안 ${variantLabel(rule)}${why ? ` · ${why}` : ''}`
 }
 
-/** 에이전트 근거 id(계약 §2 rule · a_summary · tank:* · wind:*) → 짧은 이름 */
+/**
+ * B 다시 고르기(preset.selection.attempts · finalAttempt) → 한 줄 글. 시도가 하나뿐이면 null.
+ * 통과한 시도를 채택했으면 「다시 계산 1회: 안전재고 강화 → 탱크 여유 개선 없음 → 보수적 풍속 기준 채택」,
+ * 모두 점검에 걸렸으면 시도마다 걸린 항목을 적고 「모두 점검에 걸려 걸린 항목이 가장 적은 ○○ 채택」.
+ */
+export function attemptsText(selection) {
+  const attempts = selection?.attempts ?? []
+  if (attempts.length < 2) return null
+  const at = Number.isInteger(selection.finalAttempt) && attempts[selection.finalAttempt] ? selection.finalAttempt : attempts.length - 1
+  const final = attempts[at]
+  const head = `다시 계산 ${attempts.length - 1}회: `
+  const step = (a) => { const why = issuesText(a.issues); return why ? `${attemptLabel(a)} → ${why}` : attemptLabel(a) }
+  if (!final.issues?.length) return `${head}${[...attempts.slice(0, at).map(step), `${attemptLabel(final)} 채택`].join(' → ')}`
+  return `${head}${attempts.map(step).join(' → ')} · 모두 점검에 걸려 걸린 항목이 가장 적은 ${attemptLabel(final)} 채택`
+}
+
+/** 에이전트 근거 id(계약 §2 rule · a_summary · tank:* · wind:* · tried:*) → 짧은 이름 */
 export function evidenceLabel(id) {
   if (id === 'rule') return '규칙 기본안'
   if (id === 'a_summary') return '후보 A 요약'
@@ -84,5 +108,6 @@ export function evidenceLabel(id) {
   const [kind, rest] = at < 0 ? [id, ''] : [id.slice(0, at), id.slice(at + 1)]
   if (kind === 'tank') return `탱크 ${rest}`
   if (kind === 'wind') return `풍속 ${rest}`
+  if (kind === 'tried') return `앞선 시도 ${strategyLabel(rest)}`
   return id
 }

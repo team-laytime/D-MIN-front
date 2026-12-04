@@ -2,7 +2,7 @@
 // 서버 · 에이전트와 붙인 흐름은 로컬 통합 환경에서 확인한다(docs/server-integration.md 6단계).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { evidenceLabel, fallbackText, reportFinished, selectionText, toAgentReport } from './agent.js'
+import { attemptsText, evidenceLabel, fallbackText, reportFinished, selectionText, toAgentReport } from './agent.js'
 
 const fact = (id, label, unit, value, display, toolCallId = 'input') => ({ id, label, unit, value, display, source: { toolCallId, pointer: `/candidates/0/${id}` } })
 
@@ -65,6 +65,20 @@ test('B 전략 판단 글: 에이전트 선택(규칙 기본안과 다름 · 같
 })
 
 test('에이전트 근거 id → 짧은 이름', () => {
-  assert.deepEqual(['rule', 'a_summary', 'tank:윤활유 반출', 'wind:#3~7', 'other'].map(evidenceLabel),
-    ['규칙 기본안', '후보 A 요약', '탱크 윤활유 반출', '풍속 #3~7', 'other'])
+  assert.deepEqual(['rule', 'a_summary', 'tank:윤활유 반출', 'wind:#3~7', 'tried:SAFE_INVENTORY', 'tried:HALF_BUFFER', 'tried:NEW', 'other'].map(evidenceLabel),
+    ['규칙 기본안', '후보 A 요약', '탱크 윤활유 반출', '풍속 #3~7', '앞선 시도 안전재고 강화', '앞선 시도 도착 · 작업 지연 대비 절반', '앞선 시도 NEW', 'other'])
+})
+
+test('B 다시 고르기 글: 시도 하나면 없음, 통과한 시도 채택, 모두 걸리면 가장 적은 것 채택', () => {
+  const tank = { strategy: 'SAFE_INVENTORY', variant: 'TANK', source: 'AGENT', issues: ['TANK_NOT_IMPROVED'], status: 'FEASIBLE' }
+  const wind = { strategy: 'CONSERVATIVE_WIND', variant: 'WIND', source: 'AGENT', issues: [], status: 'FEASIBLE' }
+  assert.equal(attemptsText(null), null)
+  assert.equal(attemptsText({ source: 'RULE' }), null)
+  assert.equal(attemptsText({ attempts: [wind], finalAttempt: 0 }), null)
+  assert.equal(attemptsText({ attempts: [tank, wind], finalAttempt: 1 }),
+    '다시 계산 1회: 안전재고 강화 → 탱크 여유 개선 없음 → 보수적 풍속 기준 채택')
+  const same = { strategy: 'CONSERVATIVE_WIND', variant: 'WIND', source: 'RULE', issues: ['SAME_AS_A', 'TANK_NOT_IMPROVED'] }
+  const none = { strategy: 'HALF_BUFFER', variant: 'BUFFER_HALF', source: 'RULE', issues: ['NO_PLAN', 'NEW_CODE'] }
+  assert.equal(attemptsText({ attempts: [tank, same, none], finalAttempt: 0 }),
+    '다시 계산 2회: 안전재고 강화 → 탱크 여유 개선 없음 → 보수적 풍속 기준 → A와 같은 계획 · 탱크 여유 개선 없음 → 도착 · 작업 지연 대비 절반 → 계획 못 찾음 · NEW_CODE · 모두 점검에 걸려 걸린 항목이 가장 적은 안전재고 강화 채택')
 })
