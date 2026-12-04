@@ -16,7 +16,11 @@ export function response(path, method) {
   if (path === '/datasets/1/snapshots') return { defaultStart: at, days: 3, range: { from: '2025-01-01', to: '2025-12-31' }, shortcuts: [at, iso(24)] }
   if (path === '/plan-inputs') return { items: [pi, { ...pi, id: 2, at: iso(24) }] }
   if (path === '/plan-inputs/current') return {}
-  if (/\/plan-inputs\/\d+\/payload$/.test(path)) return { version: 1, windowEnd: iso(72), vessels, berths, existingPlan: placements }
+  if (/^\/plan-inputs\/\d+$/.test(path) && method === 'PATCH') return { version: 2 }
+  if (/\/plan-inputs\/\d+\/payload$/.test(path)) {
+    const payload = { version: 1, windowEnd: iso(72), vessels, berths, existingPlan: placements }
+    return path.includes('/2/') ? JSON.parse(JSON.stringify(payload), (_, value) => typeof value === 'string' && /^2025-.*T/.test(value) ? new Date(Date.parse(value) + 86400e3).toISOString() : value) : payload
+  }
   if (/\/operating-conditions$/.test(path)) return { tanks: [], wind: [], nightPilot: {} }
   if (path === '/berths') return { items: berths }
   if (/\/requirements$/.test(path) || /\/history$/.test(path) || path === '/incidents' || path === '/alerts') return { items: [] }

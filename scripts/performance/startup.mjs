@@ -6,13 +6,16 @@ import { resolve, extname, join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { browser } from '../design-qa/browser.mjs'
 import { response, delay } from './fixture.mjs'
+import { smoke } from './smoke.mjs'
 const [distArg = 'dist', output = '/tmp/dmin-perf', repeatArg = '3'] = process.argv.slice(2)
 const dist = resolve(distArg), repeats = Number(repeatArg), resources = new Map(), runs = []
 await mkdir(output, { recursive: true })
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost'), path = url.pathname
   if (path.startsWith('/api/')) {
-    const p = path.slice(4), anonymous = req.headers.cookie?.includes('perf-mode=anonymous') && p === '/auth/me'
+    const p = path.slice(4)
+    if (p === '/runs/1/events') { res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' }); res.end(`event: run\ndata: ${JSON.stringify(response('/runs/1', 'GET'))}\n\n`); return }
+    const anonymous = req.headers.cookie?.includes('perf-mode=anonymous') && p === '/auth/me'
     try {
       const body = anonymous ? { detail: '로그인 전' } : response(p, req.method)
       setTimeout(() => { res.writeHead(anonymous ? 401 : 200, { 'Content-Type': 'application/json', 'Set-Cookie': 'XSRF-TOKEN=perf-only; Path=/', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)) }, delay(p))
@@ -67,7 +70,7 @@ try {
     await b.waitFor('!!document.querySelector(".cmp-report tbody") && document.querySelector(".cmp-report tbody").textContent.includes("$")')
    }
    await b.evaluate('new Promise(r=>setTimeout(r,150))')
-   const data = await b.evaluate(`({marks:perfQA.marks,longTasks:perfQA.longTasks,paint:performance.getEntriesByType('paint').map(e=>({name:e.name,start:e.startTime})),resources:performance.getEntriesByType('resource').filter(e=>!e.name.includes('tile.openstreetmap')).map(e=>({name:e.name.replace(location.origin,''),start:e.startTime,ttfb:e.responseStart-e.requestStart,duration:e.duration,transfer:e.transferSize,decoded:e.decodedBodySize})),mapMarkers:document.querySelectorAll('.home-map-vessel').length})`)
+   const data = await b.evaluate(`({marks:perfQA.marks,longTasks:perfQA.longTasks,paint:performance.getEntriesByType('paint').map(e=>({name:e.name,start:e.startTime})),resources:performance.getEntriesByType('resource').filter(e=>!e.name.includes('tile.openstreetmap')).map(e=>({name:e.name.replace(location.origin,''),start:e.startTime,ttfb:e.responseStart-e.requestStart,duration:e.duration,transfer:e.transferSize,decoded:e.decodedBodySize})),fontStatus:document.fonts.status,fontFaces:[...document.fonts].reduce((o,f)=>(o[f.status]=(o[f.status]||0)+1,o),{}),bodyFont:getComputedStyle(document.body).fontFamily})`)
    data.execution = await b.send('Performance.getMetrics')
    data.browser = await b.send('Browser.getVersion')
    const completed = b.once('Tracing.tracingComplete')
@@ -79,6 +82,7 @@ try {
    await writeFile(join(output, `${mode}-${n}.trace.json`), trace)
    data.mode = mode; data.iteration = n; data.errors = b.errors.filter(e=>typeof e === 'string')
    if (data.errors.length) throw Error(data.errors.join('\n'))
+   if (process.env.SMOKE === '1' && mode !== 'anonymous' && n===1) data.smoke = await smoke(b, output, mode)
    runs.push(data); await writeFile(join(output, `${mode}-${n}.json`), JSON.stringify(data, null, 2))
    console.log(JSON.stringify({ mode, n, marks: data.marks, scriptMs: data.execution.metrics.find(m=>m.name==='ScriptDuration')?.value * 1000 }))
   } catch (e) { console.error(await b.evaluate('({text:document.body.innerText,errors:performance.getEntriesByType("resource").filter(x=>x.name.includes("/api/")).map(x=>x.name)})')); console.error(b.errors); await b.screenshot(join(output, 'failure.png')); throw e } finally { await b.close() }
