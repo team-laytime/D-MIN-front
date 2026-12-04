@@ -10,6 +10,7 @@ import MailBody from "./MailBody.jsx";
 import AttachmentDialog from "./AttachmentDialog.jsx";
 function MailView({
   asking,
+  resend,
   bodyApi,
   bodyTags,
   chooseTpl,
@@ -80,7 +81,11 @@ function MailView({
           })}
           </MailSideBody>
           <MailSideFoot className={"ml-side-foot"}>
-            <Button fill icon={locked ? 'lock' : 'send-to'} disabled={locked || !isScheduler || sentCount === groups.length} onClick={() => setAsking(groups.filter(g => !sentOf(g)))}>{justSent === 'all' ? '모두 보냈습니다' : '안 보낸 곳 모두 보내기'}</Button>
+            <Button fill icon={locked ? 'lock' : 'send-to'} disabled={locked || !isScheduler} onClick={() => {
+              // 12-05 이 기준 시각에 다 보냈으면 전체를 다시 보낸다(보내기 전 「이미 보낸 이력」 확인 창)
+              const unsent = groups.filter(g => !sentOf(g));
+              setAsking(unsent.length ? unsent : groups);
+            }}>{justSent === 'all' ? '모두 보냈습니다' : sentCount === groups.length ? '다시 모두 보내기' : '안 보낸 곳 모두 보내기'}</Button>
           </MailSideFoot>
         </MailCardMailSide>
 
@@ -129,7 +134,7 @@ function MailView({
               </MailPaperMailPaperLocked> : <MailPaperArticle className={`ml-paper ${locked ? 'is-sample' : ''}`}>
               {locked && <MailSampleNote className={"ml-sample-note"}>미리보기용 예시 · 확정하면 확정한 일정으로 바뀝니다</MailSampleNote>}
               {/* 12-05 날짜나 시간을 바꿔도 새로 확정하지 않았으면 마지막 확정안으로 보낸다. 무엇을 기준으로 보내는지 밝힌다 */}
-              {!locked && shown && <MailBasisNote className={"ml-basis-note"}>이 메일은 {shown.at} 확정한 접안 계획 v{shown.no}({shown.scenName}, {shown.label}) 기준입니다</MailBasisNote>}
+              {!locked && shown && <MailBasisNote className={"ml-basis-note"}>이 메일은 {shown.at} 확정한 접안 계획 v{shown.no}({[shown.scenName, shown.label].filter(Boolean).join(', ')}) 기준입니다</MailBasisNote>}
               <MailHead className={"ml-head"}>
                 <dt>받는 사람</dt><dd>{group.name} &lt;{group.to}&gt;</dd>
                 <dt>제목</dt><dd className={"strong"}>{out.subject}</dd>
@@ -147,7 +152,8 @@ function MailView({
       </MailGrid3>
 
       <AttachmentDialog file={viewing} plan={shown} onClose={() => setViewing(null)} />
-      <MailConfirm isOpen={!!asking} icon="send-message" intent="primary" className={"ml-confirm"} confirmButtonText="예" cancelButtonText="아니오" onConfirm={confirmSend} onCancel={() => setAsking(null)} canEscapeKeyCancel>
+      <MailConfirm isOpen={!!asking} icon={resend ? 'warning-sign' : 'send-message'} intent={resend ? 'warning' : 'primary'} className={"ml-confirm"} confirmButtonText={resend ? '그래도 보내기' : '예'} cancelButtonText={resend ? '취소' : '아니오'} onConfirm={confirmSend} onCancel={() => setAsking(null)} canEscapeKeyCancel>
+        {asking && resend && <p><b>{asking.length === 1 ? '이미 보낸 이력이 있습니다.' : '이미 전체 이메일을 보낸 이력이 있습니다.'}</b> 정말 다시 보내겠습니까?</p>}
         {asking && (asking.length === 1 ? <p><b>{asking[0].name}</b>님께 진짜 보내시겠습니까?</p> : <><p>아래 {asking.length}곳 담당자님들께 진짜 보내시겠습니까?</p><MailConfirmList className={"ml-confirm-list"}>{asking.map(g => <li key={g.id}>{g.name}</li>)}</MailConfirmList></>)}
       </MailConfirm>
       <MailConfirmMailDone isOpen={!!done} icon="tick-circle" intent="success" className={"ml-confirm ml-done"} confirmButtonText="확인" onConfirm={() => setDone(null)} onClose={() => setDone(null)} canEscapeKeyCancel canOutsideClickCancel>
