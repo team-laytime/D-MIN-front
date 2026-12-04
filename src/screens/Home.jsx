@@ -83,6 +83,7 @@ function HomeMap() {
   const START = NOW
   // 11-26 운영 현황은 계속 바뀌므로 지금부터 72시간까지만 본다 (그래프 · 재생 막대)
   const end = Math.min(START + 72 * 60, Math.max(START + 24 * 60, span.end))
+  const ganttRange = useMemo(() => ({ start: START, end }), [START, end])
   const [t, setT] = useState(NOW)
   const [playing, setPlaying] = useState(false)
   const [selected, setSelected] = useState(null)
@@ -110,6 +111,7 @@ function HomeMap() {
   const clampRef = useRef(null) // 지도 위 상세(툴팁)를 보이는 영역 안으로 (지도 만들 때 채움)
   const markerLayer = useRef(null)
   const routeLayer = useRef(null)
+  const routeSignature = useRef(null)
   const markers = useRef(new Map())
   const states = useMemo(() => stateAt(plan, scen, t).sort((a, b) => a.v.eta - b.v.eta), [plan, scen, t])
   // 정박지 자리: 시간이 흘러도 배마다 같은 자리(정박지별 도착 순 번호로 고정)
@@ -150,7 +152,9 @@ function HomeMap() {
   const waitNow = states.filter((st) => st.phase === 'waiting').length
   const demCount = plan.placements.filter((p) => demCents(p) > 0).length
   const coming = states.filter((state) => state.phase === 'coming')
-  const berthStatus = (berth) => berthStatusOf(plan, scen, berth, t)
+  // 같은 프레임의 라벨·툴팁·탭이 공유한다. 선석마다 전체 계획을 반복 정렬하지 않는다.
+  const berthStatuses = useMemo(() => Object.fromEntries(scen.berths.map((berth) => [berth.id, berthStatusOf(plan, scen, berth, t)])), [plan, scen, t])
+  const berthStatus = (berth) => berthStatuses[berth.id]
   const pct = (minute) => (minute - START) / (end - START) * 100
   const bands = useMemo(() => {
     const out = []
@@ -237,6 +241,7 @@ function HomeMap() {
     return () => {
       resize.disconnect()
       markers.current.clear()
+      routeSignature.current = null
       markerLayer.current = null
       routeLayer.current = null
       mapRef.current = null
@@ -256,22 +261,28 @@ function HomeMap() {
         marker.getElement()?.setAttribute('aria-label', title)
         markers.current.set(key, marker)
       } else {
-        marker.setLatLng(pos).setZIndexOffset(zIndexOffset)
+        const before = marker.getLatLng()
+        if (before.lat !== pos[0] || before.lng !== pos[1]) marker.setLatLng(pos)
+        if (marker.options.zIndexOffset !== zIndexOffset) marker.setZIndexOffset(zIndexOffset)
         // 내용이 같으면 아이콘을 다시 만들지 않는다(마우스오버 중 깜빡임과 툴팁 닫힘 방지)
-        if (marker.options.icon?.options?.html !== icon.options.html) marker.setIcon(icon)
+        if (marker.options.icon?.options?.html !== icon.options.html) { marker.setIcon(icon); marker.getElement()?.setAttribute('aria-label', title) }
       }
-      marker.off('click')
-      if (onClick) marker.on('click', onClick)
+      // 클릭 시각과 대상은 최신 값으로 바꾸되 이벤트 자체는 한 번만 연결한다.
+      marker._homeClick = onClick
+      if (!marker._homeClickBound) { marker.on('click', () => marker._homeClick?.()); marker._homeClickBound = true }
       // 우리 마우스오버 처리만 떼고 붙인다(Leaflet 툴팁이 쓰는 mouseover/mouseout은 건드리지 않는다)
-      if (marker._hov) { marker.off('mouseover', marker._hov.on); marker.off('mouseout', marker._hov.off) }
-      marker._hov = null
-      if (hoverKey) {
-        marker._hov = { on: () => setHover(hoverKey), off: () => setHover((h) => (h === hoverKey ? null : h)) }
-        marker.on('mouseover', marker._hov.on)
-        marker.on('mouseout', marker._hov.off)
+      if (marker._homeHoverKey !== hoverKey) {
+        if (marker._hov) { marker.off('mouseover', marker._hov.on); marker.off('mouseout', marker._hov.off) }
+        marker._hov = null
+        marker._homeHoverKey = hoverKey
+        if (hoverKey) {
+          marker._hov = { on: () => setHover(hoverKey), off: () => setHover((h) => (h === hoverKey ? null : h)) }
+          marker.on('mouseover', marker._hov.on)
+          marker.on('mouseout', marker._hov.off)
+        }
       }
       if (tooltip) {
-        if (marker.getTooltip()) { marker.setTooltipContent(tooltip); if (marker.isTooltipOpen()) clampRef.current?.(marker.getTooltip()) } // 내용이 바뀌면 크기도 바뀐다
+        if (marker.getTooltip()) { if (marker.getTooltip().getContent() !== tooltip) { marker.setTooltipContent(tooltip); if (marker.isTooltipOpen()) clampRef.current?.(marker.getTooltip()) } } // 내용이 바뀌면 크기도 바뀐다
         else marker.bindTooltip(tooltip, { direction: 'auto', offset: [14, 0], className: 'home-map-tip', opacity: 1 })
       } else if (marker.getTooltip()) marker.unbindTooltip()
     }
@@ -433,6 +444,10 @@ function HomeMap() {
     //   배를 누르면 선박 카드(제원 등)는 그대로 열리고, 그 배가 배정된 선석으로 가는 길만 지도에 나타난다.
     //   색 지도 위에서도 보이게 흰 테두리를 깔고, 구간마다 진행 방향 화살표를 둔다.
     //   이름표는 접안이 빠른 순서로 몇 척만 쌓고 나머지는 「외 N척」으로 줄인다.
+    const routeStates = states.filter((state) => (state.v.id === selected || state.v.id === hoverVessel?.v.id) && (state.phase === 'waiting' || state.phase === 'coming'))
+    const signature = JSON.stringify([near ? [] : pierMarks, hotPier, selected, routeStates.map((state) => [state.v.id, state.phase, state.p.bid, spotOf[state.v.id]])])
+    if (routeSignature.current?.key === signature && routeSignature.current.plan === plan && routeSignature.current.scen === scen) return
+    routeSignature.current = { key: signature, plan, scen }
     routeLayer.current.clearLayers()
     for (const m of near ? [] : pierMarks) {
       const color = m.tone === 'busy' ? '#3ccf91' : m.tone === 'blocked' ? '#f2555d' : '#93a3b4'
@@ -466,7 +481,7 @@ function HomeMap() {
       L.polyline(path, { color, weight: sel ? 3 : 2, dashArray: '8 5', opacity: op, interactive: false, lineCap: 'round', lineJoin: 'round' }).addTo(routeLayer.current)
       for (let i = 0; i < path.length - 1; i++) if (i % 2 === 0) arrow(path[i], path[i + 1], color, op)
     }
-  }, [plan, scen, states, selected, t, openVessel, berthSel, near, piers, bById, zoom, viewTick, hover, spotOf]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [plan, scen, states, selected, t, openVessel, berthSel, near, piers, bById, zoom, viewTick, hover, spotOf, berthStatuses]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 마우스오버 강조는 표식 내용을 바꾸지 않고 클래스만 붙였다 뗀다(요소가 바뀌면 마우스가 벗어나도 툴팁이 안 닫힘)
   useEffect(() => {
@@ -570,7 +585,7 @@ function HomeMap() {
             </div>}
             <div className="home-gantt-body">
               {gView === 'graph'
-                ? <PlanGantt sim={plan} scen={scen} range={{ start: START, end }} fit cursor={t} activeVid={selected} onPick={openCard} berthIds={gTab === 'pier' ? gBerths : undefined} hlPier={hover?.startsWith('pier:') ? hover.slice(5) : null} hlBerth={hover?.startsWith('vessel:') ? states.find((st) => st.v.id === hover.slice(7))?.p.bid : null} />
+                ? <PlanGantt sim={plan} scen={scen} range={ganttRange} fit cursor={t} activeVid={selected} onPick={openCard} berthIds={gTab === 'pier' ? gBerths : undefined} hlPier={hover?.startsWith('pier:') ? hover.slice(5) : null} hlBerth={hover?.startsWith('vessel:') ? states.find((st) => st.v.id === hover.slice(7))?.p.bid : null} />
                 : <ScheduleTable plan={plan} scen={scen} t={t} bById={bById} selected={selected} onPick={openCard} showDem={isScheduler} berthIds={gTab === 'pier' ? gBerths : undefined} />}
             </div>
           </section>
