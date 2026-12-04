@@ -13,7 +13,6 @@ export const SCREENS = {
   claims: createAsyncScreen(() => import("./claims/ClaimListPage.jsx")),
   claim: createAsyncScreen(() => import("./claims/ClaimReviewPage.jsx")),
   board: createAsyncScreen(() => import("./claims/ClaimDashboardPage.jsx")),
-  drawer: createAsyncScreen(() => import("../components/vessels/VesselDrawer.jsx")),
   tour: createAsyncScreen(() => import("../components/tour/Tour.jsx"))
 };
 export const preloadScreen = name => SCREENS[name]?.preload();

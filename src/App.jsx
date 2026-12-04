@@ -6,8 +6,10 @@ import { Callout } from "@blueprintjs/core";
 import { useApp } from "./stores/AppProvider.jsx";
 import Shell from "./components/layout/Shell.jsx";
 import Screen from "./components/common/Screen.jsx";
+import ScreenBoundary from "./components/common/ScreenBoundary.jsx";
 import HomeSkeleton from "./components/skeleton/HomeSkeleton.jsx";
 import StackSkeleton from "./components/skeleton/StackSkeleton.jsx";
+import VesselDrawer from "./components/vessels/VesselDrawer.jsx";
 import Login from "./pages/auth/LoginPage.jsx";
 import { SCREENS } from "./pages/screenRegistry.js";
 const {
@@ -24,7 +26,6 @@ const {
   claims: ClaimList,
   claim: ClaimReview,
   board: ClaimDashboard,
-  drawer: VesselDrawer,
   tour: Tour
 } = SCREENS;
 
@@ -77,7 +78,7 @@ export default function App() {
   }
   return <>
       <Shell><Suspense fallback={tab === 'home' ? <HomeSkeleton /> : <ScreenBody className="screen-body" role="status"><StackSkeleton panels={[['화면을 불러오는 중입니다', 5, 4]]} /></ScreenBody>}>{screen}</Suspense></Shell>
-      {drawer && drawerSim && <Suspense fallback={null}><VesselDrawer key={`${drawer.simId}-${drawer.vid}-${drawer.mode}`} /></Suspense>}
+      {drawer && drawerSim && <ScreenBoundary key={`${drawer.simId}-${drawer.vid}-${drawer.mode}`}><VesselDrawer /></ScreenBoundary>}
       {tour.index !== null && <Suspense fallback={null}><Tour /></Suspense>}
     </>;
 }
