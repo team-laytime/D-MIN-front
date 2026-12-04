@@ -89,24 +89,28 @@ export function AppProvider({
     if (id != null) cancelRun(id); // 이미 끝났으면 서버가 409를 주고 cancelRun이 삼킨다
   };
 
-  /** 처음 계산한 입력이면 하역 속도(갈 수 있는 부두)를 서버에서 받아 넣는다. 실행의 RATES 단계가 끝나면 바로(1~2초) 있다.
-   *  고치는 중인 칸은 두고 하역 속도만 넣는다 */
-  const ratesLoadingRef = useRef(false);
-  const fillRates = useCallback(async signal => {
+  // 기준 시각이나 실행이 바뀌면 이전 응답은 버린다. 고치는 중인 계획 조건에는 하역 속도만 덧붙인다.
+  const ratesRequestRef = useRef(null);
+  const fillRates = useCallback(async (signal, planInputId = scenRef.current.scen?.server?.planInputId) => {
     const s = scenRef.current.scen;
-    if (!s || s.ratesReady || !s.server || ratesLoadingRef.current) return;
-    ratesLoadingRef.current = true;
-    try {
-      const ratesBy = await loadRates(s.server.planInputId, signal).catch(() => null);
-      if (signal?.aborted || !ratesBy || scenRef.current.scen?.server?.planInputId !== s.server.planInputId) return;
-      if (savedRef.current) savedRef.current = withRates(savedRef.current, ratesBy);
-      replaceScen({
-        scen: withRates(scenRef.current.scen, ratesBy),
-        version: scenRef.current.version
-      });
-    } finally {
-      ratesLoadingRef.current = false;
+    if (!s?.server || s.server.planInputId !== planInputId || s.ratesReady) return true;
+    let request = ratesRequestRef.current;
+    if (request?.planInputId !== planInputId || request.signal?.aborted) {
+      request = { planInputId, signal, response: loadRates(planInputId, signal).catch(() => null) };
+      ratesRequestRef.current = request;
     }
+    const response = await request.response;
+    if (ratesRequestRef.current === request) ratesRequestRef.current = null;
+    const current = scenRef.current;
+    if (signal?.aborted || current.scen?.server?.planInputId !== planInputId || current.scen.ratesReady) return true;
+    if (request.signal?.aborted) return false;
+    if (!response?.ready) return response?.legacy ?? false;
+    if (savedRef.current?.server?.planInputId === planInputId) savedRef.current = withRates(savedRef.current, response.rates);
+    replaceScen({
+      scen: withRates(current.scen, response.rates),
+      version: current.version
+    });
+    return true;
   }, [replaceScen]);
 
   /** 끝난 실행을 화면 후보 · 리스크 · 확인 표시로 */
@@ -353,6 +357,23 @@ export function AppProvider({
     scen,
     version
   } = scenState;
+  const ratePlanInputId = scen?.server?.planInputId;
+  const ratesReady = scen?.ratesReady;
+  useEffect(() => {
+    if (ratePlanInputId == null || ratesReady) return;
+    const ctl = new AbortController();
+    let timer;
+    let remaining = 8;
+    const poll = async () => {
+      if (await fillRates(ctl.signal, ratePlanInputId) || ctl.signal.aborted) return;
+      if (--remaining > 0) timer = setTimeout(poll, 1000);
+    };
+    poll();
+    return () => {
+      clearTimeout(timer);
+      ctl.abort();
+    };
+  }, [ratePlanInputId, ratesReady, fillRates]);
   // 계획 조건 고치기: 화면만 바로 바꾸고, 서버에는 모아서 보낸다(flushEdits). 서버는 보낼 때마다 계획 조건 전체 사본(버전)을 하나 쌓으므로
   //   칸마다 보내지 않는다. 보내는 때: 계획 조건 화면을 떠날 때 · 다시 계산 · 조건 변경 결정 · 되돌리기 · 다른 기준 시각 · 로그아웃.
   //   마지막으로 서버와 맞춘 계획 조건(savedRef)과 지금 화면의 차이만 보내므로, 같은 칸을 여러 번 고쳐도 변경 하나 · 버전 하나다.
