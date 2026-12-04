@@ -269,3 +269,15 @@
   .cmp-top-side { position: static; min-height: 0; }
   .cmp-top-side > .panel { position: static; max-height: 360px; }
 }
+
+/* 12-03 조건 반영(한 단계 들어감) 띠 */
+.cond-bar { display: flex; align-items: flex-start; gap: 14px; padding: 12px 14px; border: 1px solid var(--accent, #2d72d2); border-radius: 6px; background: color-mix(in srgb, var(--accent, #2d72d2) 7%, transparent); }
+.cond-bar-body { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cond-bar-list { margin: 2px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: calc(12.5px * var(--fs)); }
+.cmp-vs-base { display: block; margin-top: 2px; font-size: calc(11.5px * var(--fs)); font-weight: 600; }
+.md-list li.md-done { opacity: .75; }
+.md-list li.md-done.off > span { text-decoration: line-through; text-decoration-color: var(--line); }
+/* 12-04 배치를 못 찾은 후보 칸: 다섯 줄을 한 칸으로, 누를 수 없음 */
+.cmp-report td.cmp-failed { cursor: default; text-align: center; vertical-align: middle; color: var(--fg-3); }
+.cmp-report td.cmp-failed:hover, .cmp-report thead th.cmp-failed-h:hover { background: none; }
+.cmp-report thead th.cmp-failed-h { cursor: default; opacity: .6; }

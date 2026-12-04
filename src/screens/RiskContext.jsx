@@ -5,7 +5,7 @@
 //   그 밖     리스크 모델 문장과 근거 숫자
 // 숫자는 모두 엔진 응답 · 리스크 모델 evidence 그대로다.
 import { dayStart, fmt, hourOf, money, toMin } from '../lib/time.js'
-import { KIND, SEV, riskLabel } from '../lib/risk.js'
+import { KIND, SEV, TANK_SOFT_NOTE, riskLabel, tanksOverSafe } from '../lib/risk.js'
 import { hm } from './PlanGantt.jsx'
 
 const W = 420
@@ -62,6 +62,7 @@ function TankChart({ risk, sim, scen, name }) {
           </g>
         ))}
       </svg>
+      {tanksOverSafe(sim).includes(t.tank) && <p className="rc-note rc-soft">{TANK_SOFT_NOTE}입니다. 이 묶음 재고가 계획 안전 범위({Math.round(lo)}~{Math.round(hi)}%)를 벗어나는 구간은 다른 배치로도 피할 수 없어, 벗어나는 양이 가장 적은 배치를 골랐습니다.</p>}
       <p className="rc-note">빨간 점선 = 마지노선 20/80% · 옅은 띠 = 계획 안전 범위 {Math.round(lo)}~{Math.round(hi)}% · 주황 = 리스크 구간{ships.length ? ` · 아래 막대 = 관련 선박 작업(파랑 반입, 주황 반출)${all.length > ships.length ? `, 외 ${all.length - ships.length}척` : ''}` : ''}</p>
     </>
   )
