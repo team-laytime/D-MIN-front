@@ -11,7 +11,8 @@ function Mail() {
   const {
     go,
     isScheduler,
-    scen
+    scen,
+    scenarioId
   } = useApp();
   useWorkspace();
   const plan = activePlan();
@@ -85,7 +86,8 @@ function Mail() {
       ctl.abort();
     };
   }, [decisionId, group?.id, draft.subject, draft.body]); // eslint-disable-line react-hooks/exhaustive-deps
-  const sentOf = g => locked ? null : ws.sent.filter(s => s.kind === 'notice' && s.planNo === plan.no && s.groupId === g.id).at(-1);
+  // 12-05 보낸 기록은 기준 시각(날짜)마다 따로 본다. 시간이나 날짜를 바꾸면 같은 확정 계획이어도 다시 모두 보낼 수 있다
+  const sentOf = g => locked ? null : ws.sent.filter(s => s.kind === 'notice' && s.planNo === plan.no && s.groupId === g.id && s.scenarioId === scenarioId).at(-1);
   const sentCount = groups.filter(g => sentOf(g)).length;
   const editorKey = `${group.id}:${draft.tpl}:${resetNo}`;
   const chooseTpl = id => {
@@ -112,6 +114,7 @@ function Mail() {
     sendMail({
       kind: 'notice',
       planNo: plan.no,
+      scenarioId,
       groupId: g.id,
       toName: g.name,
       to: g.to,

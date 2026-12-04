@@ -6,6 +6,7 @@ import PinU from "./primitives/PinU.jsx";
 import PlanInputPlanStack from "./primitives/PlanInputPlanStack.jsx";
 import styled from "@emotion/styled";
 import Screen from "../common/Screen.jsx";
+import { useState } from "react";
 import { Button, Spinner, Icon, Callout } from "@blueprintjs/core";
 import MailChanges from "./MailChanges.jsx";
 import TabIcon from "./TabIcon.jsx";
@@ -64,22 +65,35 @@ function ScenarioInputView({
   windCur,
   windDef
 }) {
-  return <Screen tab="input" title="계획 조건" step={1} bodyClass="plan-input plan-stack" actions={<>
-        <Button intent={result.stale ? 'warning' : 'none'} icon={running ? <Spinner size={14} /> : 'refresh'} disabled={!canRecalc} title="후보 비교로 가서 지금 조건으로 계산합니다" onClick={() => go('compare')}>
-          {running ? '계산 중, 약 1분' : '다시 계산'}
-        </Button>
-        <Button intent="primary" endIcon="arrow-right" disabled={!scen?.server} title={pendingIncs.length ? '체크한 메일은 반영, 나머지는 반영 안 함으로 정하고 후보 비교로 갑니다' : undefined} onClick={() => {
-      if (pendingIncs.length) {
-        decideMails(pendingIncs.filter(i => mailPick[i.id]).map(i => i.id));
-        setMailPick({});
-      }
+  // 12-05 계산 단추는 「계산하기」 하나. 남은 조건 변경 메일은 체크한 것 반영 · 나머지 반영 안 함으로 정하고 후보 비교로 가서 계산한다.
+  //   메일 결정이 끝날 때까지 다시 누르지 못한다(결정마다 서버가 계산을 접수해 연타하면 계산이 쌓였다)
+  const [deciding, setDeciding] = useState(false);
+  const calculate = async () => {
+    if (deciding) return;
+    if (!pendingIncs.length) {
       go('compare');
-    }}>후보 비교</Button>
+      return;
+    }
+    setDeciding(true);
+    const picked = pendingIncs.filter(i => mailPick[i.id]).map(i => i.id);
+    setMailPick({});
+    go('compare');
+    try {
+      await decideMails(picked);
+    } finally {
+      setDeciding(false);
+    }
+  };
+  const calcTitle = pendingIncs.length ? '체크한 메일은 반영, 나머지는 반영 안 함으로 정하고 후보 비교에서 계산합니다' : '후보 비교로 가서 지금 조건으로 계산합니다';
+  return <Screen tab="input" title="계획 조건" step={1} bodyClass="plan-input plan-stack" actions={<>
+        <Button intent="primary" icon={running || deciding ? <Spinner size={14} /> : 'calculator'} endIcon="arrow-right" disabled={!scen?.server || errors.length > 0 || deciding} title={result.stale ? calcTitle : '계산된 후보를 후보 비교에서 봅니다'} onClick={calculate}>
+          {deciding ? '메일 반영 중' : running ? '계산 중' : '계산하기'}
+        </Button>
       </>} bodyAs={PlanInputPlanStack}>
 
       {calcState !== 'ok' && <PiCalc className={`pi-calc ${calcState}`} data-tour="recalc">
-        {calcState === 'run' ? <><Spinner size={14} /><b>계산 중, 약 1분</b><span className={"muted"}>후보 {scen.presets.length}개를 동시에 계산합니다.</span></> : calcState === 'bad' ? <><Icon icon="error" size={14} /><b>다시 계산하지 못했습니다</b><span>{result.calcError}</span></> : calcState === 'warn' ? <><Icon icon="warning-sign" size={14} /><b>계획 조건이 바뀌었습니다</b><span>현재 후보는 바뀌기 전 조건으로 계산한 것입니다. 「후보 비교」로 가면 바뀐 조건으로 계산합니다.</span></> : null}
-        {(calcState === 'warn' || calcState === 'bad') && <Button size="small" intent="warning" icon="refresh" disabled={!canRecalc} title="후보 비교로 가서 지금 조건으로 계산합니다" onClick={() => go('compare')}>다시 계산</Button>}
+        {calcState === 'run' ? <><Spinner size={14} /><b>계산 중, 약 1분</b><span className={"muted"}>후보 {scen.presets.length}개를 동시에 계산합니다.</span></> : calcState === 'bad' ? <><Icon icon="error" size={14} /><b>다시 계산하지 못했습니다</b><span>{result.calcError}</span></> : calcState === 'warn' ? <><Icon icon="warning-sign" size={14} /><b>계획 조건이 바뀌었습니다</b><span>현재 후보는 바뀌기 전 조건으로 계산한 것입니다. 「계산하기」를 누르면 바뀐 조건으로 계산합니다.</span></> : null}
+        {(calcState === 'warn' || calcState === 'bad') && <Button size="small" intent="warning" icon="calculator" disabled={!canRecalc || deciding} title={calcTitle} onClick={calculate}>계산하기</Button>}
       </PiCalc>}
 
       <MailChanges scen={scen} pick={mailPick} setPick={setMailPick} />
