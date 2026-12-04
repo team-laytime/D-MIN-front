@@ -1,13 +1,11 @@
+import styled from "@emotion/styled";
 import { useApp } from "../../stores/AppProvider.jsx";
 import { useDemurrage, setListStage, pickClaim } from "../../hooks/useDemurrage.js";
 import { useState, useRef, useEffect } from "react";
 import { listClaims, listReceipts, receive } from "../../api/demurrage.js";
 import { norm, SORTS } from "../../utils/views/ClaimList.js";
 import ClaimListView from "./ClaimListView.jsx";
-import { withStyles, useCssClassNames } from "../../styles/StyleScope.jsx";
-import styles from "./claims.module.css";
 function ClaimList() {
-  const cx = useCssClassNames([styles]);
   const {
     go,
     role
@@ -86,11 +84,34 @@ function ClaimList() {
     dir: 1
   } : null);
   // 함수로 부른다(컴포넌트로 두면 누를 때마다 다시 만들어져 키보드 초점이 사라짐)
-  const th = (k, children, r = false) => <th key={k} className={cx(r ? 'r' : '')} aria-sort={sort?.key === k ? sort.dir === 1 ? 'ascending' : 'descending' : 'none'}>
-      <button type="button" className={cx("dm-sort")} onClick={() => toggleSort(k)} title={`${SORTS[k]}으로 정렬`}>
-        {children}<span className={cx("dm-sort-mark")} aria-hidden>{sort?.key === k ? sort.dir === 1 ? '▲' : '▼' : '↕'}</span>
-      </button>
+  const th = (k, children, r = false) => <th key={k} className={r ? 'r' : ''} aria-sort={sort?.key === k ? sort.dir === 1 ? 'ascending' : 'descending' : 'none'}>
+      <ClaimSort type="button" className={"dm-sort"} onClick={() => toggleSort(k)} title={`${SORTS[k]}으로 정렬`}>
+        {children}<ClaimSortMark className={"dm-sort-mark"} aria-hidden>{sort?.key === k ? sort.dir === 1 ? '▲' : '▼' : '↕'}</ClaimSortMark>
+      </ClaimSort>
     </th>;
   return <ClaimListView adding={adding} all={all} busy={busy} drag={drag} fileRef={fileRef} files={files} open={open} paste={paste} port={port} q={q} receipts={receipts} res={res} rows={rows} setAdding={setAdding} setDrag={setDrag} setPort={setPort} setQ={setQ} setRetry={setRetry} setStage={setStage} setStatus={setStatus} setText={setText} sort={sort} stage={stage} status={status} text={text} th={th} />;
 }
-export default withStyles(ClaimList, [styles]);
+export default ClaimList;
+const ClaimSort = styled.button`
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+`;
+const ClaimSortMark = styled.span`
+  color: var(--fg-3);
+  font-size: 10px;
+
+  th[aria-sort='ascending'] & {
+    color: var(--accent);
+  }
+  th[aria-sort='descending'] & {
+    color: var(--accent);
+  }
+`;

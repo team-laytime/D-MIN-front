@@ -1,7 +1,0 @@
-/* 수치 칸 줄(요약). 라벨 위, 값 아래. 카드 대신 칸막이 한 줄. */
-.stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line); background: var(--bg-2); }
-.stat { padding: 9px 14px 10px; min-width: 0; }
-.stat + .stat { border-left: 1px solid var(--line); }
-.stat-label { font-size: calc(11px * var(--fs)); color: var(--fg-3); letter-spacing: 0.02em; white-space: nowrap; }
-.stat-value { margin-top: 2px; font-family: var(--mono); font-size: calc(18px * var(--fs)); font-weight: 500; color: var(--fg); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.stat-sub { margin-top: 1px; font-size: calc(11px * var(--fs)); color: var(--fg-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

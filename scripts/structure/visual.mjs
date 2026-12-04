@@ -12,6 +12,8 @@ const {
   response
 } = await import(pathToFileURL(join(repo, 'scripts/performance/fixture.mjs')));
 const out = resolve(output);
+const viewport = [Number(process.env.WIDTH || 1440), Number(process.env.HEIGHT || 1000)];
+const theme = process.env.THEME || 'light';
 await mkdir(out, {
   recursive: true
 });
@@ -92,13 +94,13 @@ for (const [label, dist] of [['before', resolve(baselineDist)], ['after', resolv
     await b.evaluate('document.querySelectorAll("*").forEach(e=>e.getAnimations().filter(a=>a.effect?.getComputedTiming().iterations===Infinity).forEach(a=>{a.pause();a.currentTime=0}))');
     await b.evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     await b.screenshot(join(out, `${label}-${key}.png`));
-    shots[key] = await b.evaluate(`(()=>{const props=['display','position','color','backgroundColor','fontSize','fontFamily','fontWeight','lineHeight','borderTopWidth','borderTopColor','borderRadius','paddingTop','paddingRight','paddingBottom','paddingLeft','gap','overflow','boxShadow'];return [...document.querySelectorAll('#root *, .bp6-portal *')].filter(e=>!['STYLE','SCRIPT','svg','path','g','rect','circle','line','polygon','polyline','defs','marker','stop'].includes(e.tagName)&&e.getBoundingClientRect().width&&e.getBoundingClientRect().height).map(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return{tag:e.tagName,cls:[...e.classList].filter(c=>!c.startsWith('_')).join(' '),rect:[r.x,r.y,r.width,r.height].map(x=>Math.round(x*100)/100),style:props.map(p=>s[p])}})})()`);
+    shots[key] = await b.evaluate(`(()=>{const props=['display','position','color','backgroundColor','fontSize','fontFamily','fontWeight','lineHeight','borderTopWidth','borderTopColor','borderRadius','paddingTop','paddingRight','paddingBottom','paddingLeft','gap','overflow','boxShadow'];return [...document.querySelectorAll('#root *, .bp6-portal *')].filter(e=>!['STYLE','SCRIPT','svg','path','g','rect','circle','line','polygon','polyline','defs','marker','stop'].includes(e.tagName)&&e.getBoundingClientRect().width&&e.getBoundingClientRect().height).map(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return{tag:e.tagName,cls:[...e.classList].filter(c=>!c.startsWith('_')&&!c.startsWith('css-')).join(' '),rect:[r.x,r.y,r.width,r.height].map(x=>Math.round(x*100)/100),style:props.map(p=>s[p])}})})()`);
     console.log(label, key, shots[key].length);
   }
   async function session(role, run) {
     const b = await browser();
     try {
-      await b.viewport(1440, 1000);
+      await b.viewport(...viewport);
       await b.send('Network.enable');
       await b.send('Network.setBlockedURLs', {
         urls: ['https://tile.openstreetmap.org/*']
@@ -108,7 +110,7 @@ for (const [label, dist] of [['before', resolve(baselineDist)], ['after', resolv
         value,
         url: origin
       });
-      await b.navigate(origin);
+      await b.navigate(`${origin}/?theme=${theme}`);
       await run(b);
       const errors = b.errors.filter(e => typeof e === 'string');
       if (errors.length) throw Error(errors.join('\n'));

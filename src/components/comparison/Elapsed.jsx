@@ -1,6 +1,4 @@
 import { useRef, useEffect } from "react";
-import { withStyles } from "../../styles/StyleScope.jsx";
-import styles from "./live-preview.module.css";
 /** 경과 시간: 엔진 값 사이도 매끄럽게 */
 function Elapsed({
   seconds,
@@ -29,4 +27,4 @@ function Elapsed({
 }
 
 // 배치 그림은 sim이 바뀔 때만 다시 그린다(숫자 애니메이션과 무관)
-export default withStyles(Elapsed, [styles]);
+export default Elapsed;

@@ -2,8 +2,6 @@ import { useApp } from "../../stores/AppProvider.jsx";
 import { useContract, dealViews, removeReg, registerFiles, registerText, pickDeal } from "../../hooks/useContract.js";
 import { useState, useRef } from "react";
 import ContractDocsView from "./ContractDocsView.jsx";
-import { withStyles } from "../../styles/StyleScope.jsx";
-import styles from "./contracts.module.css";
 function ContractDocs() {
   const {
     role,
@@ -38,4 +36,4 @@ function ContractDocs() {
   };
   return <ContractDocsView del={del} drag={drag} errCount={errCount} fileRef={fileRef} files={files} onlyErr={onlyErr} open={open} paste={paste} pasteRef={pasteRef} regs={regs} retry={retry} s={s} setDel={setDel} setDrag={setDrag} setOnlyErr={setOnlyErr} setText={setText} text={text} viewOf={viewOf} views={views} />;
 }
-export default withStyles(ContractDocs, [styles]);
+export default ContractDocs;

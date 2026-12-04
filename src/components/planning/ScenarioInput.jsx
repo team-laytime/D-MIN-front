@@ -1,3 +1,4 @@
+import PlanInputPlanStack from "./primitives/PlanInputPlanStack.jsx";
 import { useApp } from "../../stores/AppProvider.jsx";
 import { useState, useMemo } from "react";
 import { activePlan } from "../../stores/workspace.js";
@@ -9,8 +10,6 @@ import { getIn, PARAM_FIELDS, WIND_GROUPS, TANK_RULE, SHIFT_DEFAULT, SHIFT_MAX_H
 import { fromInput } from "../../utils/time.js";
 import { vesselIdOf } from "../../utils/dataset.js";
 import ScenarioInputView from "./ScenarioInputView.jsx";
-import { withStyles } from "../../styles/StyleScope.jsx";
-import styles from "./planning.module.css";
 function ScenarioInput() {
   const {
     scenInput: scen,
@@ -46,7 +45,7 @@ function ScenarioInput() {
     return list.sort((a, b) => ((a.eta ?? Infinity) - (b.eta ?? Infinity)) * (etaDesc ? -1 : 1));
   }, [scen, query, etaDesc]);
   if (!scen) {
-    return <Screen tab="input" title="계획 조건" step={1} bodyClass="plan-input plan-stack">
+    return <Screen tab="input" title="계획 조건" step={1} bodyClass="plan-input plan-stack" bodyAs={PlanInputPlanStack}>
         {result.error && !result.loading ? <Callout intent="danger" icon="error" title="데이터셋을 불러오지 못했습니다">{result.error}</Callout> : <StackSkeleton panels={[['선박', 12, 7]]} />}
       </Screen>;
   }
@@ -191,4 +190,4 @@ function ScenarioInput() {
   const calcState = running ? 'run' : result.calcError ? 'bad' : result.stale ? 'warn' : 'ok';
   return <ScenarioInputView addBlock={addBlock} berthById={berthById} blocksOf={blocksOf} calcState={calcState} canRecalc={canRecalc} decideMails={decideMails} editBlock={editBlock} errors={errors} etaDesc={etaDesc} fieldOf={fieldOf} go={go} mailPick={mailPick} maxWind={maxWind} mine={mine} pendingIncs={pendingIncs} piTab={piTab} piers={piers} planWind={planWind} pv={pv} query={query} rawOf={rawOf} recalc={recalc} removeBlock={removeBlock} resetParam={resetParam} result={result} running={running} scen={scen} setBlockTime={setBlockTime} setEta={setEta} setEtaDesc={setEtaDesc} setMailPick={setMailPick} setParam={setParam} setPiTab={setPiTab} setQuery={setQuery} setShift={setShift} setWind={setWind} shiftDef={shiftDef} shiftOf={shiftOf} tanks={tanks} vessels={vessels} wind={wind} windCur={windCur} windDef={windDef} />;
 }
-export default withStyles(ScenarioInput, [styles]);
+export default ScenarioInput;

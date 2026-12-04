@@ -1,8 +1,5 @@
 import { useState, useRef, useEffect } from "react";
 import { money } from "../../utils/time.js";
-import { withStyles } from "../../styles/StyleScope.jsx";
-import styles from "../planning/planning.module.css";
-import styles1 from "./comparison.module.css";
 /** 금액이 바뀌면 이전 값에서 새 값으로 0.65초 동안 세어 올라간다 */
 function CountMoney({
   cents
@@ -26,4 +23,4 @@ function CountMoney({
   }, [cents]);
   return money(shown);
 }
-export default withStyles(CountMoney, [styles, styles1]);
+export default CountMoney;

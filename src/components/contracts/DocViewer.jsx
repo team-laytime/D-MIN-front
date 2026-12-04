@@ -1,3 +1,4 @@
+import styled from "@emotion/styled";
 import { docFile, pageImage } from "../../hooks/useContract.js";
 import { useState, useRef, useLayoutEffect, useCallback } from "react";
 import { rowKeyOf, MARKS, ZOOM, DATE_HINT } from "../../utils/views/ContractTerms.js";
@@ -5,8 +6,6 @@ import { bodyOf, KIND } from "../../utils/contract.js";
 import { ButtonGroup, Button, Drawer, NonIdealState } from "@blueprintjs/core";
 import PopInfo from "./PopInfo.jsx";
 import TextDoc from "./TextDoc.jsx";
-import { withStyles, useCssClassNames } from "../../styles/StyleScope.jsx";
-import styles from "./contracts.module.css";
 function DocViewer({
   doc,
   page,
@@ -19,7 +18,6 @@ function DocViewer({
   onGoto,
   onClose
 }) {
-  const cx = useCssClassNames([styles]);
   const file = docFile(doc.doc_id);
   const [p, setP] = useState(page ?? 1);
   const [mode, setMode] = useState(field ? 'field' : 'all');
@@ -35,7 +33,7 @@ function DocViewer({
   const shown = onPage.filter(want);
   const textMarks = file?.text != null ? Object.entries(bodyOf(doc)).filter(([, c]) => c?.evidence?.quote).filter(want) : [];
   const modes = <>
-      <span className={cx("faint small")}>표시</span>
+      <span className={"faint small"}>표시</span>
       <ButtonGroup size="small">
         {MARKS.map(([m, t]) => <Button key={m} text={t} active={mode === m} disabled={m === 'field' && !field} aria-pressed={mode === m} onClick={() => {
         setMode(m);
@@ -114,25 +112,25 @@ function DocViewer({
     setSel(null);
   };
   const popBox = sel && bodyOf(doc)[sel.k]?.evidence?.boxes?.[sel.i];
-  return <Drawer isOpen position="right" size="760px" onClose={onClose} icon="document" title={`${KIND[doc.kind]} ${doc.doc_id} 원본`} className={cx("ct-viewer")}>
-      <div className={cx("ct-viewer-body")}>
+  return <Drawer isOpen position="right" size="760px" onClose={onClose} icon="document" title={`${KIND[doc.kind]} ${doc.doc_id} 원본`} className={"ct-viewer"}>
+      <CtViewerBody className={"ct-viewer-body"}>
         {file?.pages && <>
-            <div className={cx("ct-viewer-bar")}>
+            <CtViewerBar className={"ct-viewer-bar"}>
               <Button size="small" variant="minimal" icon="chevron-left" aria-label="앞 쪽" disabled={p <= 1} onClick={() => go(p - 1)} />
-              <span className={cx("small")}><span className={cx("num")}>{p} / {file.pages}</span>쪽</span>
+              <span className={"small"}><span className={"num"}>{p} / {file.pages}</span>쪽</span>
               <Button size="small" variant="minimal" icon="chevron-right" aria-label="다음 쪽" disabled={p >= file.pages} onClick={() => go(p + 1)} />
-              <span className={cx("ct-viewer-sep")} />
+              <CtViewerSep className={"ct-viewer-sep"} />
               {modes}
-              <span className={cx("ct-viewer-sep")} />
+              <CtViewerSep className={"ct-viewer-sep"} />
               <Button size="small" variant="minimal" icon="zoom-out" aria-label="축소" disabled={z <= ZOOM[0]} onClick={() => zoomTo(z - 0.5)} />
-              <Button size="small" variant="minimal" text={<span className={cx("num")}>{Math.round(z * 100)}%</span>} title="폭 맞춤" aria-label="폭에 맞추기" onClick={() => zoomTo(1)} />
+              <Button size="small" variant="minimal" text={<span className={"num"}>{Math.round(z * 100)}%</span>} title="폭 맞춤" aria-label="폭에 맞추기" onClick={() => zoomTo(1)} />
               <Button size="small" variant="minimal" icon="zoom-in" aria-label="확대" disabled={z >= ZOOM[1]} onClick={() => zoomTo(z + 0.5)} />
-            </div>
-            <p className={cx("faint small ct-viewer-hint")}>
+            </CtViewerBar>
+            <CtViewerHint className={"faint small ct-viewer-hint"}>
               {hint ?? (page ? `이 항목 근거는 ${page}쪽입니다.` : '이 항목은 근거 위치를 모릅니다.')} 이 쪽 표시 {shown.length}곳 / 추출 {onPage.length}곳 · 칠한 곳을 누르면 무엇인지 보입니다 · Ctrl/⌘ + 휠, 두 번 누르기로 확대
-            </p>
-            <div className={cx(`ct-viewer-scroll ${z > 1 ? 'zoomed' : ''}`)} ref={attach}>
-              <div className={cx("ct-viewer-page")} style={{
+            </CtViewerHint>
+            <CtViewerScroll className={`ct-viewer-scroll ${z > 1 ? 'zoomed' : ''}`} ref={attach}>
+              <CtViewerPage className={"ct-viewer-page"} style={{
             width: `${z * 100}%`
           }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={() => {
             drag.current = null;
@@ -140,7 +138,7 @@ function DocViewer({
             if (!e.target.closest('.ct-box, .ct-pop')) zoomTo(z < 2 ? 2 : 1, e.clientX, e.clientY);
           }}>
                 <img src={pageImage(doc.doc_id, p)} alt={`${doc.doc_id} 원본 ${p}쪽 스캔 이미지`} draggable={false} />
-                {shown.map(([k, c]) => c.evidence.boxes.map((b, i) => <button type="button" key={`${k}-${i}`} aria-label={`${rowOf(k)?.label ?? k} 근거 위치`} className={cx(`ct-box ${rowKeyOf(k) === field ? 'on' : 'other'} ${sel?.k === k ? 'sel' : ''}`)} style={{
+                {shown.map(([k, c]) => c.evidence.boxes.map((b, i) => <CtBoxButton type="button" key={`${k}-${i}`} aria-label={`${rowOf(k)?.label ?? k} 근거 위치`} className={`ct-box ${rowKeyOf(k) === field ? 'on' : 'other'} ${sel?.k === k ? 'sel' : ''}`} style={{
               left: `${b[0] * 100}%`,
               top: `${b[1] * 100}%`,
               width: `${(b[2] - b[0]) * 100}%`,
@@ -152,28 +150,151 @@ function DocViewer({
                 i
               });
             }} />))}
-                {popBox && <div className={cx("ct-pop")} role="dialog" aria-label="칠한 곳 설명" style={{
+                {popBox && <CtPop className={"ct-pop"} role="dialog" aria-label="칠한 곳 설명" style={{
               left: `${Math.min(popBox[0], 0.55) * 100}%`,
               top: `calc(${popBox[3] * 100}% + 6px)`
-            }}>{info}</div>}
-              </div>
-            </div>
+            }}>{info}</CtPop>}
+              </CtViewerPage>
+            </CtViewerScroll>
           </>}
-        {file?.pdf && <iframe className={cx("ct-pdf")} title={`${doc.doc_id} 원본 PDF`} src={`${file.pdf}#page=${page ?? 1}`} />}
+        {file?.pdf && <CtPdf className={"ct-pdf"} title={`${doc.doc_id} 원본 PDF`} src={`${file.pdf}#page=${page ?? 1}`} />}
         {file?.text != null && <>
-            <div className={cx("ct-viewer-bar")}>{modes}</div>
-            <p className={cx("faint small ct-viewer-hint")}>{hint ?? ''} 근거 문장 {textMarks.length}곳을 굵게 · 밑줄로 표시했습니다 · 누르면 무엇인지 보입니다</p>
-            {sel && <div className={cx("ct-pop ct-pop-bar")} role="dialog" aria-label="칠한 곳 설명">{info}</div>}
-            <div className={cx("ct-viewer-scroll")}><TextDoc text={file.text} marks={textMarks} field={field} sel={sel?.k} onSel={k => setSel({
+            <CtViewerBar className={"ct-viewer-bar"}>{modes}</CtViewerBar>
+            <CtViewerHint className={"faint small ct-viewer-hint"}>{hint ?? ''} 근거 문장 {textMarks.length}곳을 굵게 · 밑줄로 표시했습니다 · 누르면 무엇인지 보입니다</CtViewerHint>
+            {sel && <CtPopCtPopBar className={"ct-pop ct-pop-bar"} role="dialog" aria-label="칠한 곳 설명">{info}</CtPopCtPopBar>}
+            <CtViewerScroll className={"ct-viewer-scroll"}><TextDoc text={file.text} marks={textMarks} field={field} sel={sel?.k} onSel={k => setSel({
             k
-          })} /></div>
+          })} /></CtViewerScroll>
           </>}
         {!file && <NonIdealState icon="document" title="원본 파일이 없습니다" description="시연 데이터에 이 문서의 원본은 넣지 않았습니다." />}
-        <p className={cx("faint tiny ct-viewer-note")}>{DATE_HINT}</p>
-      </div>
+        <CtViewerNote className={"faint tiny ct-viewer-note"}>{DATE_HINT}</CtViewerNote>
+      </CtViewerBody>
     </Drawer>;
 }
 
 // 맞춘 양식: 파서가 문서 내용(지문)으로 맞춘 양식. 틀리면 「양식이 틀림」으로 새 양식 · 다른 양식을 고른다(파서 기록 _form).
 // 양식 기억은 다음 추출 때 다시 만들어지므로 고른 결과는 그때 반영된다. 화면에는 양식 번호 · 비슷한 정도 · 확인 문서 수만.
-export default withStyles(DocViewer, [styles]);
+export default DocViewer;
+const CtViewerBody = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+`;
+const CtViewerBar = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+`;
+const CtViewerSep = styled.span`
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--line-2);
+`;
+const CtViewerHint = styled.p`
+  margin: 0;
+`;
+const CtViewerScroll = styled.div`
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--line-3);
+
+  &.zoomed .ct-viewer-page {
+    cursor: grab;
+  }
+  &.zoomed .ct-viewer-page:active {
+    cursor: grabbing;
+  }
+`;
+const CtViewerPage = styled.div`
+  position: relative;
+  user-select: none;
+
+  & img {
+    display: block;
+    width: 100%;
+  }
+  & .ct-box {
+    padding: 0;
+    border: 0;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  & .ct-box.sel {
+    outline-width: 3px;
+    outline-style: solid;
+    outline-color: var(--accent);
+  }
+`;
+const CtBoxButton = styled.button`
+  position: absolute;
+  outline: 2px solid var(--accent);
+  background: var(--accent-wash);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+
+  &.other {
+    outline: 1px dashed var(--blue);
+    background: none;
+  }
+`;
+const CtPop = styled.div`
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 220px;
+  max-width: 320px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-2);
+  background: var(--bg-2);
+  color: var(--fg);
+  font-size: calc(12px * var(--fs));
+  cursor: auto;
+
+  & .bp6-button {
+    align-self: flex-start;
+    margin-top: 2px;
+  }
+`;
+const CtPdf = styled.iframe`
+  flex: 1;
+  min-height: 640px;
+  width: 100%;
+  border: 1px solid var(--line-3);
+  background: #fff;
+`;
+const CtPopCtPopBar = styled.div`
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 220px;
+  max-width: 320px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-2);
+  background: var(--bg-2);
+  color: var(--fg);
+  font-size: calc(12px * var(--fs));
+  cursor: auto;
+
+  & .bp6-button {
+    align-self: flex-start;
+    margin-top: 2px;
+  }
+  & {
+    position: static;
+    max-width: none;
+  }
+`;
+const CtViewerNote = styled.p`
+  margin: 0;
+`;

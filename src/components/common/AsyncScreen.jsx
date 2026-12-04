@@ -1,4 +1,4 @@
-import ScreenBoundary from './ScreenBoundary.jsx'
+import ScreenBoundary from './ScreenBoundary.jsx';
 import { Component, lazy, useMemo, useState } from "react";
 import { Button, Callout } from "@blueprintjs/core";
 import { createModuleLoader } from "../../utils/moduleLoader.js";

@@ -7,8 +7,6 @@ import { groupsFor, GROUPS, makeFill, attachmentsFor, TEMPLATES } from "../../ut
 import { defaultDraft } from "../../utils/views/Mail.js";
 import { plainBody } from "../../utils/views/MailBody.js";
 import MailView from "./MailView.jsx";
-import { withStyles } from "../../styles/StyleScope.jsx";
-import styles from "../reports/reports.module.css";
 function Mail() {
   const {
     go,
@@ -152,4 +150,4 @@ function Mail() {
   const sent = sentOf(group);
   return <MailView asking={asking} bodyApi={bodyApi} bodyTags={bodyTags} chooseTpl={chooseTpl} confirmSend={confirmSend} copied={copied} copy={copy} done={done} draft={draft} drafts={drafts} editorKey={editorKey} go={go} group={group} groups={groups} isScheduler={isScheduler} justSent={justSent} locked={locked} open={open} out={out} resetDraft={resetDraft} sent={sent} sentCount={sentCount} sentOf={sentOf} setAsking={setAsking} setDone={setDone} setDraft={setDraft} setGroupId={setGroupId} setOpen={setOpen} setViewing={setViewing} shown={shown} usedTags={usedTags} viewing={viewing} />;
 }
-export default withStyles(Mail, [styles]);
+export default Mail;

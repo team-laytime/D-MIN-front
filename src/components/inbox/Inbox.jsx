@@ -4,9 +4,6 @@ import { useInbox } from "../../hooks/useInbox.js";
 import { useState, useEffect } from "react";
 import { CHANNELS } from "../../stores/inbox.js";
 import InboxView from "./InboxView.jsx";
-import { withStyles } from "../../styles/StyleScope.jsx";
-import styles from "../reports/reports.module.css";
-import styles1 from "./inbox.module.css";
 function Inbox() {
   const {
     isScheduler,
@@ -39,4 +36,4 @@ function Inbox() {
   };
   return <InboxView chLabel={chLabel} composing={composing} doneTo={doneTo} folder={folder} inbox={inbox} isScheduler={isScheduler} list={list} pickFolder={pickFolder} role={role} sel={sel} sent={sent} setComposing={setComposing} setDoneTo={setDoneTo} setSelId={setSelId} setViewing={setViewing} unreadIn={unreadIn} viewing={viewing} />;
 }
-export default withStyles(Inbox, [styles, styles1]);
+export default Inbox;

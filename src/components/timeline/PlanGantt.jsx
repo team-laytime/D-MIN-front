@@ -1,11 +1,11 @@
+import { PgPopAnimation } from "../../styles/animations.js";
+import styled from "@emotion/styled";
 import { useRef, useState, useLayoutEffect, useMemo, useEffect, Fragment } from "react";
 import { LABEL_W, PX_PER_H, demCentsOf, demMinOf, WAIT_PX, hm } from "../../utils/views/PlanGantt.js";
 import { dayStart, hourOf, NOW, fmt, money } from "../../utils/time.js";
 import { Icon } from "@blueprintjs/core";
 import RiskContext from "../risks/RiskContext.jsx";
 import Detail from "./Detail.jsx";
-import { withStyles, useCssClassNames } from "../../styles/StyleScope.jsx";
-import styles from "./gantt.module.css";
 function PlanGantt({
   sim,
   sims,
@@ -27,7 +27,6 @@ function PlanGantt({
   hlBerth = null,
   fit = false
 }) {
-  const cx = useCssClassNames([styles]);
   // 11-26 fit: 영역 폭에 맞춰 1시간 폭을 정한다 (창 크기가 바뀌면 다시)
   const areaRef = useRef(null);
   const [areaW, setAreaW] = useState(0);
@@ -139,17 +138,17 @@ function PlanGantt({
   const showCursor = cursor != null && cursor > range.start && cursor <= range.end;
   const focusVid = onPick ? activeVid : focus?.vid;
   const bg = <>
-      {nights.map(n => <i key={n.key} className={cx("pg-night")} style={{
+      {nights.map(n => <GanttNight key={n.key} className={"pg-night"} style={{
       left: x(n.s),
       width: x(n.e) - x(n.s)
     }} />)}
-      {ticks.map(k => <i key={k.t} className={cx(`pg-vline ${k.day ? 'day' : ''}`)} style={{
+      {ticks.map(k => <GanttVline key={k.t} className={`pg-vline ${k.day ? 'day' : ''}`} style={{
       left: x(k.t)
     }} />)}
-      {NOW >= range.start && NOW <= range.end && <i className={cx("pg-now")} style={{
+      {NOW >= range.start && NOW <= range.end && <GanttNow className={"pg-now"} style={{
       left: x(NOW)
     }} />}
-      {showCursor && <i className={cx("pg-cursor")} style={{
+      {showCursor && <GanttCursor className={"pg-cursor"} style={{
       left: x(cursor)
     }} />}
     </>;
@@ -169,37 +168,37 @@ function PlanGantt({
       if (cents > 0 && p.le != null && p.hose != null) {
         const s = Math.max(p.le, p.etb),
           e = Math.min(p.hose, p.etu);
-        if (e > s) hatch = <i className={cx("pg-dem")} style={{
+        if (e > s) hatch = <GanttDem className={"pg-dem"} style={{
           left: x(s) - left - 1.5,
           width: x(e) - x(s)
         }} />;
         if (p.le < p.etb && p.etb > range.start) {
           const len = Math.min(WAIT_PX, left - prevEnd);
-          if (len >= 3) waits.push(<i key={`w-${p.vid}`} className={cx("pg-dem-wait")} style={{
+          if (len >= 3) waits.push(<GanttDemWait key={`w-${p.vid}`} className={"pg-dem-wait"} style={{
             left: left - len,
             width: len
           }} title={`${name(p.vid)} 정박지 대기 중 체선 시작 ${fmt(p.le)}`} />);
         }
       }
-      if (cents > 0) labels.push(<span key={`l-${p.vid}`} className={cx("pg-dem-label")} style={{
+      if (cents > 0) labels.push(<GanttDemLabel key={`l-${p.vid}`} className={"pg-dem-label"} style={{
         width: left + width
-      }}><span>{dmin ? `${hm(dmin)} · ` : ''}{money(cents)}</span></span>);
+      }}><span>{dmin ? `${hm(dmin)} · ` : ''}{money(cents)}</span></GanttDemLabel>);
       if (showWait) {
         const eta = p.eta ?? vById[p.vid]?.eta;
         if (eta != null && eta < p.etb && p.etb > range.start) {
           const a = x(eta),
             len = left - a;
-          if (len >= 4) waits.push(<span key={`q-${p.vid}`} className={cx("pg-wait")} style={{
+          if (len >= 4) waits.push(<GanttWait key={`q-${p.vid}`} className={"pg-wait"} style={{
             left: a,
             width: len - 1
-          }} title={`${name(p.vid)} 정박지 대기 ${fmt(eta)} ~ ${fmt(p.etb)}`}>{len >= 60 && <em>대기 {hm(p.etb - eta)}</em>}</span>);
+          }} title={`${name(p.vid)} 정박지 대기 ${fmt(eta)} ~ ${fmt(p.etb)}`}>{len >= 60 && <em>대기 {hm(p.etb - eta)}</em>}</GanttWait>);
         }
       }
       prevEnd = Math.max(prevEnd, left + width + 2);
       const on = focusVid === p.vid;
       const cls = ['pg-bar', p.fixed && 'pinned', cents > 0 && !hatch && 'dem', changed?.has(p.vid) && 'chg', on ? 'focus' : !onPick && focusVid ? 'dim' : ''].filter(Boolean).join(' ');
       const tip = `${vById[p.vid]?.fullName ?? name(p.vid)} · ${berth.label ?? berth.code} · ${fmt(p.etb)} ~ ${fmt(p.etu)}${cents ? ` · 체선 ${hm(dmin)} ${money(cents)}` : ''}${changed?.has(p.vid) ? ` · 후보 ${refId}와 부두가 다름` : ''}`;
-      return <button type="button" key={p.vid} data-vid={p.vid} className={cx(cls)} style={{
+      return <GanttBar type="button" key={p.vid} data-vid={p.vid} className={cls} style={{
         left,
         width
       }} title={tip} onClick={e => {
@@ -207,57 +206,447 @@ function PlanGantt({
         if (onPick) onPick(p.vid);else onFocus(on ? null : p.vid);
       }} aria-label={tip} aria-pressed={on}>
           {hatch}
-          <span className={cx("pg-bar-t")}>{p.fixed && <Icon icon="lock" size={11} />}{name(p.vid)}</span>
-        </button>;
+          <GanttBarT className={"pg-bar-t"}>{p.fixed && <Icon icon="lock" size={11} />}{name(p.vid)}</GanttBarT>
+        </GanttBar>;
     });
-    return <div className={cx(`pg-row ${labels.length ? 'has-dem' : ''} ${hlPier === berth.pier || hlBerth === berth.id ? 'hl' : ''}`)} key={berth.id}>
-        <div className={cx("pg-label")}><span className={cx("pg-berth")} title={`${berth.name}, 최대 ${berth.maxDwt?.toLocaleString() ?? '-'} DWT`}>{berth.label ?? berth.code}</span><span className={cx("pg-cnt")}>{bars.length || ''}</span></div>
-        <div className={cx("pg-track")} style={{
+    return <GanttRow className={`pg-row ${labels.length ? 'has-dem' : ''} ${hlPier === berth.pier || hlBerth === berth.id ? 'hl' : ''}`} key={berth.id}>
+        <GanttLabel className={"pg-label"}><GanttBerth className={"pg-berth"} title={`${berth.name}, 최대 ${berth.maxDwt?.toLocaleString() ?? '-'} DWT`}>{berth.label ?? berth.code}</GanttBerth><GanttCnt className={"pg-cnt"}>{bars.length || ''}</GanttCnt></GanttLabel>
+        <GanttTrack className={"pg-track"} style={{
         width: W
-      }}>{bg}{waits}{els}{labels}</div>
-      </div>;
+      }}>{bg}{waits}{els}{labels}</GanttTrack>
+      </GanttRow>;
   };
   const fp = !onPick && focus?.vid && sim.placements.find(p => p.vid === focus.vid);
   const rk = !onPick && focus?.risk && focus.riskSim === sim.id ? focus.risk : null; // 다른 후보로 바꾸면 그 리스크 카드는 닫는다
-  return <div className={cx("pg-area")} ref={areaRef}>
-      <div className={cx("pg-wrap")}>
-        <div className={cx(`pg ${loading ? 'loading' : ''}`)} ref={boxRef} style={{
+  return <GanttArea className={"pg-area"} ref={areaRef}>
+      <GanttWrap className={"pg-wrap"}>
+        <GanttCanvas className={`pg ${loading ? 'loading' : ''}`} ref={boxRef} style={{
         width: W + LABEL_W
       }} onClick={() => !onPick && focus?.vid && onFocus(null)}>
-          <div className={cx("pg-row pg-axis")}>
-            <div className={cx("pg-label")}><span className={cx("faint")}>KST</span></div>
-            <div className={cx("pg-track")} style={{
+          <GanttRowGanttAxis className={"pg-row pg-axis"}>
+            <GanttLabel className={"pg-label"}><span className={"faint"}>KST</span></GanttLabel>
+            <GanttTrack className={"pg-track"} style={{
             width: W
           }}>
-              {ticks.map(k => <span key={k.t} className={cx(`pg-tick ${k.day ? 'day' : ''}`)} style={{
+              {ticks.map(k => <GanttTick key={k.t} className={`pg-tick ${k.day ? 'day' : ''}`} style={{
               left: x(k.t)
-            }}>{k.day ? fmt(k.t).slice(0, 5) : String(hourOf(k.t)).padStart(2, '0')}</span>)}
-              {NOW >= range.start && NOW <= range.end && <span className={cx("pg-now-label")} style={{
+            }}>{k.day ? fmt(k.t).slice(0, 5) : String(hourOf(k.t)).padStart(2, '0')}</GanttTick>)}
+              {NOW >= range.start && NOW <= range.end && <GanttNowLabel className={"pg-now-label"} style={{
               left: x(NOW)
-            }}>현재</span>}
-              {showCursor && <span className={cx("pg-cursor-label")} style={{
+            }}>현재</GanttNowLabel>}
+              {showCursor && <GanttCursorLabel className={"pg-cursor-label"} style={{
               left: x(cursor)
-            }}>{fmt(cursor)}</span>}
-            </div>
-          </div>
+            }}>{fmt(cursor)}</GanttCursorLabel>}
+            </GanttTrack>
+          </GanttRowGanttAxis>
           {groups.map(g => <Fragment key={g.rows[0].berth.id}>
-              <div className={cx("pg-row pg-pier")}>
-                <div className={cx("pg-label")}><b>{g.name}</b><small>{g.rows.reduce((s, r) => s + r.bars.length, 0)}척</small></div>
-                <div className={cx("pg-track")} style={{
+              <GanttRowGanttPier className={"pg-row pg-pier"}>
+                <GanttLabel className={"pg-label"}><b>{g.name}</b><small>{g.rows.reduce((s, r) => s + r.bars.length, 0)}척</small></GanttLabel>
+                <GanttTrack className={"pg-track"} style={{
               width: W
             }} />
-              </div>
+              </GanttRowGanttPier>
               {g.rows.map(row)}
             </Fragment>)}
-        </div>
-      </div>
-      <aside className={cx(`pg-detail ${fp || rk ? 'open' : ''}`)} aria-hidden={!(fp || rk)}>
-        {(fp || rk) && <div className={cx("pg-detail-in")} key={`${focus.seq}`} onClick={e => e.stopPropagation()}>
+        </GanttCanvas>
+      </GanttWrap>
+      <GanttDetail className={`pg-detail ${fp || rk ? 'open' : ''}`} aria-hidden={!(fp || rk)}>
+        {(fp || rk) && <GanttDetailIn className={"pg-detail-in"} key={`${focus.seq}`} onClick={e => e.stopPropagation()}>
             {/* 11-25 리스크를 눌러 왔으면 그 리스크를 그림으로 먼저 보이고, 그 배의 산출 근거를 아래에 */}
             {rk && <RiskContext risk={rk} sim={sim} scen={scen} name={name} onClose={() => onFocus(null)} />}
             {fp && <Detail p={fp} v={vById[fp.vid]} bById={bById} name={name} risks={risks.filter(r => r.vessel_ids?.includes(fp.vid) && r.id !== rk?.id)} onClose={() => onFocus(null)} onOpenCard={onOpenCard} />}
-          </div>}
-      </aside>
-    </div>;
+          </GanttDetailIn>}
+      </GanttDetail>
+    </GanttArea>;
 }
-export default withStyles(PlanGantt, [styles]);
+export default PlanGantt;
+const GanttNight = styled.i`
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--night);
+  pointer-events: none;
+`;
+const GanttVline = styled.i`
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line);
+  pointer-events: none;
+
+  &.day {
+    background: var(--line-3);
+  }
+`;
+const GanttNow = styled.i`
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent);
+  z-index: 3;
+  pointer-events: none;
+`;
+const GanttCursor = styled.i`
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 2px dashed var(--accent);
+  z-index: 3;
+  pointer-events: none;
+`;
+const GanttDem = styled.i`
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--dem-hatch);
+  border-left: 2px solid var(--red);
+`;
+const GanttDemWait = styled.i`
+  position: absolute;
+  top: 6px;
+  height: 27px;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(to left, transparent 0 12px, var(--red) 12px 16px),
+    linear-gradient(var(--red), var(--red)) right center / 100% 2px no-repeat;
+`;
+const GanttDemLabel = styled.span`
+  position: absolute;
+  left: 0;
+  top: 37px;
+  z-index: 2;
+  display: flex;
+  justify-content: safe flex-end;
+  padding-left: 6px;
+  white-space: nowrap;
+  font: calc(11.5px * var(--fs)) var(--mono);
+  color: var(--red);
+  pointer-events: none;
+`;
+const GanttWait = styled.span`
+  position: absolute;
+  top: 19px;
+  height: 0;
+  border-top: 1.5px dashed var(--fg-3);
+  z-index: 1;
+
+  & em {
+    position: absolute;
+    left: 50%;
+    top: -8px;
+    transform: translateX(-50%);
+    padding: 0 4px;
+    background: var(--bg-2);
+    color: var(--fg-3);
+    font: calc(10.5px * var(--fs))/14px var(--sans);
+    font-style: normal;
+    white-space: nowrap;
+  }
+`;
+const GanttBar = styled.button`
+  position: absolute;
+  top: 6px;
+  height: 27px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border: 1.5px solid var(--fg-2);
+  border-radius: 0;
+  background: var(--bg-2);
+  color: var(--fg);
+  overflow: hidden;
+  font: 600 calc(12.5px * var(--fs))/1 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    box-shadow 0.12s,
+    opacity 0.15s;
+
+  &:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    z-index: 4;
+    border-color: var(--fg);
+  }
+  &.dem {
+    border-color: var(--red);
+  }
+  &.pinned {
+    border-style: dashed;
+    border-color: var(--fg);
+  }
+  &.chg {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  &.focus {
+    outline: 2px solid var(--fg);
+    outline-offset: 2px;
+    z-index: 5;
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--fg) 14%, transparent);
+  }
+  &.dim {
+    opacity: 0.35;
+  }
+  &.night {
+    box-shadow: inset 0 3px 0 var(--amber);
+  }
+  &.night.chg {
+    box-shadow:
+      inset 0 3px 0 var(--amber),
+      inset 0 0 0 1px var(--accent);
+  }
+`;
+const GanttBarT = styled.span`
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow:
+    0 0 2px var(--bg-2),
+    0 0 2px var(--bg-2),
+    0 0 3px var(--bg-2);
+`;
+const GanttRow = styled.div`
+  display: flex;
+  height: 40px;
+  border-bottom: 1px solid var(--line);
+
+  &.has-dem {
+    height: 58px;
+  }
+  &.hl .pg-label {
+    background: var(--accent-wash);
+  }
+  &.hl .pg-berth {
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  &.hl .pg-track {
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+  }
+`;
+const GanttLabel = styled.div`
+  position: sticky;
+  left: 0;
+  z-index: 6;
+  flex: 0 0 132px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 9px 10px 0;
+  background: var(--bg-2);
+  border-right: 1px solid var(--line-2);
+  font: calc(12px * var(--fs)) var(--mono);
+  color: var(--fg-2);
+  white-space: nowrap;
+`;
+const GanttBerth = styled.span`
+  border: 1px dashed var(--line-3);
+  padding: 1px 7px;
+  line-height: 18px;
+  color: var(--fg);
+`;
+const GanttCnt = styled.span`
+  line-height: 22px;
+  color: var(--fg-3);
+`;
+const GanttTrack = styled.div`
+  position: relative;
+  flex: 0 0 auto;
+`;
+const GanttArea = styled.div`
+  position: relative;
+  overflow: clip;
+`;
+const GanttWrap = styled.div`
+  overflow-x: auto;
+`;
+const GanttCanvas = styled.div`
+  position: relative;
+  --dem-hatch: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--red) 85%, transparent) 0 3px,
+    color-mix(in srgb, var(--red) 18%, transparent) 3px 7px
+  );
+
+  &.loading {
+    opacity: 0.45;
+    transition: opacity 0.2s;
+  }
+`;
+const GanttRowGanttAxis = styled.div`
+  display: flex;
+  height: 40px;
+  border-bottom: 1px solid var(--line);
+
+  &.has-dem {
+    height: 58px;
+  }
+  & {
+    height: 30px;
+    border-bottom-color: var(--line-2);
+    position: sticky;
+    top: 0;
+    z-index: 7;
+    background: var(--bg-2);
+  }
+  & .pg-label {
+    align-items: center;
+    padding-top: 0;
+  }
+  &.hl .pg-label {
+    background: var(--accent-wash);
+  }
+  &.hl .pg-berth {
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  &.hl .pg-track {
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+  }
+`;
+const GanttTick = styled.span`
+  position: absolute;
+  top: 8px;
+  transform: translateX(-50%);
+  font: calc(11.5px * var(--fs)) var(--mono);
+  color: var(--fg-3);
+  white-space: nowrap;
+
+  &.day {
+    transform: none;
+    top: 0;
+    bottom: 0;
+    padding: 7px 0 0 6px;
+    border-left: 1px solid var(--line-3);
+    color: var(--fg);
+    font-weight: 600;
+  }
+`;
+const GanttNowLabel = styled.span`
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid var(--accent);
+  padding: 7px 0 0 4px;
+  font: 600 calc(11px * var(--fs)) var(--sans);
+  color: var(--accent);
+`;
+const GanttCursorLabel = styled.span`
+  position: absolute;
+  top: 5px;
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  background: var(--accent);
+  color: #fff;
+  font: 600 calc(11px * var(--fs)) var(--mono);
+  white-space: nowrap;
+  z-index: 2;
+`;
+const GanttRowGanttPier = styled.div`
+  display: flex;
+  height: 40px;
+  border-bottom: 1px solid var(--line);
+
+  &.has-dem {
+    height: 58px;
+  }
+  & {
+    height: 24px;
+    background: var(--bg-3);
+    border-bottom-color: var(--line-2);
+  }
+  & .pg-label {
+    align-items: center;
+    padding-top: 0;
+    background: var(--bg-3);
+    font: 600 calc(12px * var(--fs)) var(--sans);
+    color: var(--fg);
+    justify-content: flex-start;
+  }
+  & .pg-label small {
+    font: calc(11px * var(--fs)) var(--mono);
+    color: var(--fg-3);
+  }
+  &.hl .pg-label {
+    background: var(--accent-wash);
+  }
+  &.hl .pg-berth {
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  &.hl .pg-track {
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+  }
+`;
+const GanttDetail = styled.aside`
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  width: min(460px, 94%);
+  padding: 10px;
+  pointer-events: none;
+
+  & h3 {
+    margin: 0 0 3px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: calc(14px * var(--fs));
+    font-weight: 600;
+  }
+  & dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px 14px;
+    margin: 0 0 8px;
+    padding: 10px 12px;
+    background: var(--bg-3);
+    border: 1px solid var(--line);
+  }
+  & dt {
+    font-size: calc(11px * var(--fs));
+    color: var(--fg-3);
+  }
+  & dd {
+    margin: 1px 0 0;
+    font: calc(12.5px * var(--fs)) var(--mono);
+  }
+  & dd.pg-range {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+`;
+const GanttDetailIn = styled.div`
+  & {
+    position: sticky;
+    top: 10px;
+    max-height: calc(100vh - 140px);
+    overflow-y: auto;
+    padding: 14px 14px 12px;
+    pointer-events: auto;
+    background: color-mix(in srgb, var(--bg-2) 90%, transparent);
+    -webkit-backdrop-filter: saturate(160%) blur(16px);
+    backdrop-filter: saturate(160%) blur(16px);
+    border: 1px solid var(--line-2);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+    animation: ${PgPopAnimation} 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+`;

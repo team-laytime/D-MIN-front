@@ -1,13 +1,11 @@
+import styled from "@emotion/styled";
 import { useApp } from "../../stores/AppProvider.jsx";
 import { useDarkClass } from "../../stores/theme.js";
 import { useRef, useState, useLayoutEffect, useEffect } from "react";
 import { PAD, sameRect, cardPosition } from "../../utils/views/Tour.js";
 import { createPortal } from "react-dom";
 import { Button, Icon } from "@blueprintjs/core";
-import { withStyles, useCssClassNames } from "../../styles/StyleScope.jsx";
-import styles from "../vessels/vessels.module.css";
 function Tour() {
-  const cx = useCssClassNames([styles]);
   const {
     tour
   } = useApp();
@@ -151,52 +149,190 @@ function Tour() {
   const last = tour.index === tour.steps.length - 1;
   const spot = layout.index === tour.index ? layout.spot : null;
   const ready = layout.index === tour.index;
-  return createPortal(<div className={cx(`tour-root ${dark}`)}>
+  return createPortal(<TourRoot className={`tour-root ${dark}`}>
       {spot ? <>
-        <div className={cx("tour-shade")} style={{
+        <TourShade className={"tour-shade"} style={{
         left: 0,
         top: 0,
         width: '100%',
         height: spot.top
       }} />
-        <div className={cx("tour-shade")} style={{
+        <TourShade className={"tour-shade"} style={{
         left: 0,
         top: spot.top,
         width: spot.left,
         height: spot.height
       }} />
-        <div className={cx("tour-shade")} style={{
+        <TourShade className={"tour-shade"} style={{
         left: spot.left + spot.width,
         top: spot.top,
         right: 0,
         height: spot.height
       }} />
-        <div className={cx("tour-shade")} style={{
+        <TourShade className={"tour-shade"} style={{
         left: 0,
         top: spot.top + spot.height,
         width: '100%',
         bottom: 0
       }} />
-        <div className={cx("tour-spot")} style={spot} />
-      </> : <div className={cx("tour-shade tour-dim")} />}
-      <section ref={cardRef} className={cx(`tour-card ${ready ? '' : 'tour-hidden'}`)} style={cardPosition(spot, layout, size)} tabIndex={-1} role="dialog" aria-labelledby="tour-title" aria-describedby="tour-body">
-        <div className={cx("tour-progress")} role="progressbar" aria-label="사용법 안내 진행" aria-valuemin={0} aria-valuemax={tour.steps.length} aria-valuenow={tour.index + 1}>
+        <TourSpot className={"tour-spot"} style={spot} />
+      </> : <TourShadeTourDim className={"tour-shade tour-dim"} />}
+      <TourCardTourHidden ref={cardRef} className={`tour-card ${ready ? '' : 'tour-hidden'}`} style={cardPosition(spot, layout, size)} tabIndex={-1} role="dialog" aria-labelledby="tour-title" aria-describedby="tour-body">
+        <TourProgress className={"tour-progress"} role="progressbar" aria-label="사용법 안내 진행" aria-valuemin={0} aria-valuemax={tour.steps.length} aria-valuenow={tour.index + 1}>
           <span style={{
           width: `${(tour.index + 1) / tour.steps.length * 100}%`
         }} />
-        </div>
-        <div className={cx("tour-heading")}><h3 id="tour-title">{step.title}</h3><span className={cx("num")}>{tour.index + 1} / {tour.steps.length}</span></div>
-        <p className={cx("tour-section")}>{step.section}</p>
-        <p id="tour-body" className={cx("tour-body")} aria-live="polite">{step.body}</p>
-        {step.try && <p className={cx("tour-try")}><b>직접 해 보기</b> {step.try}</p>}
-        <div className={cx("tour-actions")}>
+        </TourProgress>
+        <TourHeading className={"tour-heading"}><h3 id="tour-title">{step.title}</h3><span className={"num"}>{tour.index + 1} / {tour.steps.length}</span></TourHeading>
+        <TourSection className={"tour-section"}>{step.section}</TourSection>
+        <TourBody id="tour-body" className={"tour-body"} aria-live="polite">{step.body}</TourBody>
+        {step.try && <TourTry className={"tour-try"}><b>직접 해 보기</b> {step.try}</TourTry>}
+        <TourActions className={"tour-actions"}>
           <Button size="small" variant="minimal" text={last ? '닫기' : '건너뛰기'} onClick={tour.end} />
           <span />
           <Button size="small" variant="outlined" text="이전" icon="arrow-left" disabled={tour.index === 0} onClick={tour.prev} />
           <Button size="small" intent="primary" text={last ? '완료' : '다음'} endIcon={last ? 'tick' : 'arrow-right'} onClick={last ? tour.end : tour.next} />
-        </div>
-        <p className={cx("tour-keys")}><Icon icon="arrow-left" size={10} /><Icon icon="arrow-right" size={10} /> 이동 · <kbd>Esc</kbd> 닫기</p>
-      </section>
-    </div>, document.body);
+        </TourActions>
+        <TourKeys className={"tour-keys"}><Icon icon="arrow-left" size={10} /><Icon icon="arrow-right" size={10} /> 이동 · <kbd>Esc</kbd> 닫기</TourKeys>
+      </TourCardTourHidden>
+    </TourRoot>, document.body);
 }
-export default withStyles(Tour, [styles]);
+export default Tour;
+const TourRoot = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  pointer-events: none;
+  background: transparent;
+  font-family: var(--sans);
+`;
+const TourShade = styled.div`
+  position: fixed;
+  background: rgba(0, 0, 0, 0.56);
+  pointer-events: none;
+
+  html:root[data-theme='light'] & {
+    background: rgba(27, 33, 41, 0.38);
+  }
+`;
+const TourSpot = styled.div`
+  position: fixed;
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+  pointer-events: none;
+`;
+const TourShadeTourDim = styled.div`
+  position: fixed;
+  background: rgba(0, 0, 0, 0.56);
+  pointer-events: none;
+
+  html:root[data-theme='light'] & {
+    background: rgba(27, 33, 41, 0.38);
+  }
+  & {
+    inset: 0;
+  }
+`;
+const TourCardTourHidden = styled.section`
+  position: fixed;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 14px 16px 10px;
+  background: var(--bg-2);
+  border: 1px solid var(--line-3);
+  pointer-events: auto;
+  color: var(--fg);
+
+  &:focus {
+    outline: none;
+  }
+  &:where(.tour-hidden) {
+    visibility: hidden;
+  }
+`;
+const TourProgress = styled.div`
+  height: 2px;
+  background: var(--line-2);
+  overflow: hidden;
+  margin-bottom: 12px;
+
+  & > span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transition: width 180ms ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & > span {
+      transition: none;
+    }
+  }
+`;
+const TourHeading = styled.div`
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  justify-content: space-between;
+
+  & h3 {
+    font-size: calc(16px * var(--fs));
+    font-weight: 600;
+  }
+  & > span {
+    color: var(--accent);
+    font-size: calc(11px * var(--fs));
+    flex: none;
+  }
+`;
+const TourSection = styled.p`
+  margin-top: 3px;
+  color: var(--fg-2);
+  font-size: calc(11px * var(--fs));
+`;
+const TourBody = styled.p`
+  margin-top: 12px;
+  font-size: calc(12.5px * var(--fs));
+  line-height: 1.75;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+`;
+const TourTry = styled.p`
+  margin-top: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line-2);
+  color: var(--amber);
+  font-size: calc(11.5px * var(--fs));
+  line-height: 1.65;
+
+  & b {
+    font-weight: 600;
+    margin-right: 4px;
+  }
+`;
+const TourActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+
+  & > span {
+    flex: 1;
+  }
+`;
+const TourKeys = styled.p`
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 9px;
+  color: var(--fg-2);
+  font-size: calc(10px * var(--fs));
+
+  & kbd {
+    font-family: var(--mono);
+    font-size: calc(10px * var(--fs));
+  }
+`;

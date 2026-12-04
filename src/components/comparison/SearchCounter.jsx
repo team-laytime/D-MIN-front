@@ -1,6 +1,5 @@
+import styled from "@emotion/styled";
 import { useRef, useEffect } from "react";
-import { withStyles, useCssClassNames } from "../../styles/StyleScope.jsx";
-import styles from "./live-preview.module.css";
 /** 탐색 회차: 0부터 계산이 끝날 때까지 멈추지 않고 올라간다.
  *  엔진의 실제 누적 탐색 수(해를 찾을 때 · 단계가 끝날 때 옴)에 맞추고, 그 사이는 엔진이 잰 실제 탐색 속도(초당)로 이어 센다.
  *  추정이 실제보다 앞서 있으면 내리지 않고 거기서 이어 간다(줄지 않음) */
@@ -10,7 +9,6 @@ function SearchCounter({
   seq,
   counting
 }) {
-  const cx = useCssClassNames([styles]);
   const el = useRef(null);
   const shown = useRef(0);
   const base = useRef({
@@ -45,8 +43,19 @@ function SearchCounter({
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
   }, []);
-  return <b ref={el} className={cx("num live-count-value")}>0</b>;
+  return <LiveCountValue ref={el} className={"num live-count-value"}>0</LiveCountValue>;
 }
 
 /** 경과 시간: 엔진 값 사이도 매끄럽게 */
-export default withStyles(SearchCounter, [styles]);
+export default SearchCounter;
+const LiveCountValue = styled.b`
+  font-size: calc(30px * var(--fs));
+  letter-spacing: -0.01em;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+
+  & {
+    min-width: 9ch;
+    color: var(--accent, var(--fg));
+  }
+`;

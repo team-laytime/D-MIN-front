@@ -2,7 +2,6 @@ import { useState } from "react";
 import Legend from "./Legend.jsx";
 import Frame from "./Frame.jsx";
 import { usdShort } from "../../utils/views/dmCharts.js";
-import { useCssClassNames } from "../../styles/StyleScope.jsx";
 function StackedBars({
   labels,
   parts,
@@ -11,7 +10,6 @@ function StackedBars({
   onPick,
   selected = null
 }) {
-  const cx = useCssClassNames([]);
   const [hover, setHover] = useState(null);
   const totals = labels.map((_, i) => parts.reduce((n, p) => n + p.values[i], 0));
   const top = Math.max(1, ...totals);
@@ -20,7 +18,7 @@ function StackedBars({
       <Legend items={parts} />
       <Frame labels={labels} top={top} hover={hover} setHover={setHover} aria={aria} onPick={onPick} tip={i => <>{parts.map(p => <span key={p.label}><i style={{
           background: p.color
-        }} />{p.label} <b className={cx("num")}>{usdShort(p.values[i])}</b></span>)}{note?.(i)}</>}>
+        }} />{p.label} <b className={"num"}>{usdShort(p.values[i])}</b></span>)}{note?.(i)}</>}>
         {({
         x,
         y,

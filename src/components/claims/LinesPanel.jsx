@@ -1,4 +1,9 @@
-import EditorDialogs from './EditorDialogs.jsx'
+import ClaimChip from "./primitives/ClaimChip.jsx";
+import ClaimLines from "./primitives/ClaimLines.jsx";
+import ClaimNowrap from "./primitives/ClaimNowrap.jsx";
+import ClaimActs from "./primitives/ClaimActs.jsx";
+import styled from "@emotion/styled";
+import EditorDialogs from './EditorDialogs.jsx';
 import useEditor from "../../hooks/claims/useEditor.js";
 import Panel from "../common/Panel.jsx";
 import Checks from "./Checks.jsx";
@@ -7,8 +12,6 @@ import { adds, nextId, sourceText, LINE_EDIT, sets } from "../../utils/views/Cla
 import { isGuess, hoursText, isFormMemory } from "../../utils/demurrage.js";
 import When from "./When.jsx";
 import Rv from "./Rv.jsx";
-import { withStyles, useCssClassNames } from "../../styles/StyleScope.jsx";
-import styles from "./claims.module.css";
 function LinesPanel({
   run,
   edited,
@@ -16,7 +19,6 @@ function LinesPanel({
   onFocus,
   apply
 }) {
-  const cx = useCssClassNames([styles]);
   const ex = run.extract;
   const tz = ex.port_tz;
   const ed = useEditor(apply, tz);
@@ -30,26 +32,26 @@ function LinesPanel({
       },
       make: adds('add_line', nextId(ex.claim_lines, 'h'))
     })} /></>}>
-      <table className={cx("dt dm-lines")}>
-        <thead><tr><th>#</th><th>시작</th><th>끝</th><th className={cx("r")}>시간</th><th className={cx("r")}>산입</th><th className={cx("r")}>요율</th><th className={cx("r")}>산입 시간</th><th>설명</th><th>출처</th><th>확인 필요</th><th aria-label="동작" /></tr></thead>
+      <ClaimLines className={"dt dm-lines"}>
+        <thead><tr><th>#</th><th>시작</th><th>끝</th><th className={"r"}>시간</th><th className={"r"}>산입</th><th className={"r"}>요율</th><th className={"r"}>산입 시간</th><th>설명</th><th>출처</th><th>확인 필요</th><th aria-label="동작" /></tr></thead>
         <tbody>
-          {!ex.claim_lines.length && <tr><td colSpan={11} className={cx("faint")}>청구 내역이 없습니다. 행을 추가해 주세요.</td></tr>}
+          {!ex.claim_lines.length && <tr><td colSpan={11} className={"faint"}>청구 내역이 없습니다. 행을 추가해 주세요.</td></tr>}
           {ex.claim_lines.map(l => {
           const g = (l.review ?? []).filter(isGuess);
-          const guessed = k => g.some(r => r.startsWith(k)) && <span className={cx("chip red dm-chip")} title="모델 추정 — 확인 필요">추정</span>;
-          return <tr key={l.id} id={`dm-row-${l.id}`} className={cx(`click ${focusId === l.id ? 'on' : ''} ${g.length ? 'dm-guess' : ''}`)} onClick={() => onFocus(l)}>
-              <td className={cx("num")}>{l.line_no}<div className={cx("faint tiny")}>{l.id}</div></td>
+          const guessed = k => g.some(r => r.startsWith(k)) && <ClaimChip className={"chip red dm-chip"} title="모델 추정 — 확인 필요">추정</ClaimChip>;
+          return <tr key={l.id} id={`dm-row-${l.id}`} className={`click ${focusId === l.id ? 'on' : ''} ${g.length ? 'dm-guess' : ''}`} onClick={() => onFocus(l)}>
+              <td className={"num"}>{l.line_no}<div className={"faint tiny"}>{l.id}</div></td>
               <td><When iso={l.start} tz={tz} /></td>
               <td><When iso={l.end} tz={tz} /></td>
-              <td className={cx(`r num ${l.arith_mismatch ? 'c-amber' : ''}`)}>{hoursText(l.hours)}</td>
-              <td className={cx("r num")}>{l.counted_ratio == null ? '—' : `${l.counted_ratio * 100}%`} {guessed('ratio')}</td>
-              <td className={cx("r num")}>{(l.rate_factor ?? 1) * 100}%</td>
-              <td className={cx("r num")}>{hoursText(l.hours_counted)} {guessed('counted')}</td>
-              <td>{l.description} {edited.has(l.id) && <span className={cx("chip accent dm-chip")}>수정됨</span>}</td>
-              <td className={cx("tiny dm-nowrap")}>{sourceText(l.source ?? (l.review?.includes('from llm') ? 'llm' : l.review?.some(isFormMemory) ? 'form' : ex.source))}</td>
+              <td className={`r num ${l.arith_mismatch ? 'c-amber' : ''}`}>{hoursText(l.hours)}</td>
+              <td className={"r num"}>{l.counted_ratio == null ? '—' : `${l.counted_ratio * 100}%`} {guessed('ratio')}</td>
+              <td className={"r num"}>{(l.rate_factor ?? 1) * 100}%</td>
+              <td className={"r num"}>{hoursText(l.hours_counted)} {guessed('counted')}</td>
+              <td>{l.description} {edited.has(l.id) && <ClaimChip className={"chip accent dm-chip"}>수정됨</ClaimChip>}</td>
+              <ClaimNowrap className={"tiny dm-nowrap"}>{sourceText(l.source ?? (l.review?.includes('from llm') ? 'llm' : l.review?.some(isFormMemory) ? 'form' : ex.source))}</ClaimNowrap>
               <td><Rv row={l} /></td>
-              <td className={cx("dm-acts")} onClick={e => e.stopPropagation()}>
-                <div className={cx("dm-act-stack")}>
+              <ClaimActs className={"dm-acts"} onClick={e => e.stopPropagation()}>
+                <ClaimActStack className={"dm-act-stack"}>
                   <span>
                     <Button size="small" variant="minimal" icon="edit" aria-label={`${l.line_no}행 수정`} title="수정" onClick={() => ed.edit({
                     title: `${l.line_no}행 수정`,
@@ -80,13 +82,19 @@ function LinesPanel({
                   op: 'confirm',
                   id: l.id
                 }])} />}
-                </div>
-              </td>
+                </ClaimActStack>
+              </ClaimActs>
             </tr>;
         })}
         </tbody>
-      </table>
+      </ClaimLines>
       <EditorDialogs {...ed.dialogProps} tz={tz} />
     </Panel>;
 }
-export default withStyles(LinesPanel, [styles]);
+export default LinesPanel;
+const ClaimActStack = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+`;

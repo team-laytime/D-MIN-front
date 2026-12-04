@@ -5,8 +5,6 @@ import Screen from "../common/Screen.jsx";
 import { NonIdealState } from "@blueprintjs/core";
 import { norm, KIND } from "../../utils/contract.js";
 import ContractTermsView from "./ContractTermsView.jsx";
-import { withStyles } from "../../styles/StyleScope.jsx";
-import styles from "./contracts.module.css";
 function ContractTerms() {
   const {
     role
@@ -78,4 +76,4 @@ function ContractTerms() {
   const viewerDoc = viewer && view.docs.find(d => d.doc_id === viewer.docId);
   return <ContractTermsView choose={choose} confirm={confirm} confirmAll={confirmAll} cur={cur} emptyCount={emptyCount} focusNext={focusNext} open={open} openDoc={openDoc} peersOf={peersOf} pickValue={pickValue} role={role} rvOf={rvOf} s={s} save={save} setOpen={setOpen} setShowEmpty={setShowEmpty} setViewer={setViewer} showEmpty={showEmpty} view={view} viewer={viewer} viewerDoc={viewerDoc} views={views} visible={visible} />;
 }
-export default withStyles(ContractTerms, [styles]);
+export default ContractTerms;

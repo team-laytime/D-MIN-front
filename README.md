@@ -38,6 +38,7 @@ src/
     planning/            # 선박·부두·탱크·기상 입력 요소
     comparison/          # 후보 비교·확정·실시간 탐색 요소
     operations/          # 지도 화면·입항 목록·부두 현황
+      primitives/        # 여러 구성 요소가 함께 쓰는 styled 컴포넌트
     timeline/            # 간트·타임라인
     contracts/           # 문서·추출값·원문 검토
     claims/              # 청구 목록·쟁점·수정·시나리오
@@ -56,10 +57,10 @@ src/
 ### 컴포넌트와 CSS 경계
 
 - `pages`는 화면 진입과 조합을 담당한다. 폼·표·대화상자·차트·입력 요소는 `components`에, 재사용 상태·동작은 `hooks`에 둔다.
-- 업무별 스타일은 해당 컴포넌트 폴더의 `*.module.css`로 관리한다. 참고 저장소의 Emotion 대신 Vite가 지원하는 CSS Modules를 사용한다.
-- 전역 스타일은 `styles/index.css`에서 순서를 명시한다. 색상·글꼴 토큰, 기본 설정, 공통 UI, 외부 라이브러리 조정만 전역으로 남긴다.
-- 기존 투어·Leaflet·검증 스크립트가 사용하는 읽기 쉬운 클래스 이름은 DOM 훅으로 보존한다. 실제 업무 스타일은 모듈 클래스가 맡으며, 조합된 화면과 React 포털에도 해당 모듈 범위를 전달한다.
-- 서로 섞여 있던 후보 비교 규칙은 `comparison.module.css`로 옮겼다. 기존 적용 순서에 따른 화면 차이도 대조해 맞췄다.
+- 화면과 공통 요소의 스타일은 **Emotion `styled`**로 해당 `.jsx` 안에 둔다. 여러 파일에서 함께 쓰는 styled 요소는 업무 폴더의 `primitives/`나 `common/`으로 분리한다. CSS Modules와 전용 스타일 연결 래퍼는 사용하지 않는다.
+- 전역 스타일은 `styles/index.css`에서 순서를 명시한다. 색상·글꼴 토큰, 기본 설정, 작은 유틸리티, Blueprint/Leaflet 연동과 인쇄 등 문서 수준 규칙만 남긴다. 공통 패널·표·상태 표시도 Emotion 컴포넌트다.
+- 기존 투어·Leaflet·검증 스크립트가 사용하는 클래스 이름은 DOM 훅으로 보존한다. 실제 스타일은 Emotion이 생성한다. 지도 라이브러리가 만드는 HTML은 `MapCanvas`, 편집기의 태그 HTML은 `EditableContent` 내부에서만 스타일을 적용한다.
+- JavaScript/JSX를 유지한다. TypeScript나 별도 Babel 플러그인 없이 Vite와 Blueprint를 그대로 사용한다.
 
 ```bash
 bun run test
@@ -67,4 +68,4 @@ bun run check:structure
 bun run build
 ```
 
-구조 검사는 오래된 폴더 잔존, 화면 진입점의 역할, 일반 CSS의 숨은 주입, JSX가 섞인 유틸리티·훅, 소스와 운영 도구의 끊어진 상대 경로를 확인한다. 검증 기록은 `docs/refactor/component-style-verification.json`에 있다.
+구조 검사는 오래된 폴더·CSS 연결 래퍼 잔존, 화면 진입점의 역할, Emotion 스타일 소유, JSX가 섞인 유틸리티·훅, 끊어진 상대 경로를 확인한다. 최초 구조 변경 기록은 `docs/refactor/component-style-verification.json`, Emotion 전환 검증은 `docs/refactor/emotion-style-verification.json`에 있다.

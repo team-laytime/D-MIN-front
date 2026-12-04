@@ -1,10 +1,9 @@
-import { useCssClassNames } from "../../styles/StyleScope.jsx";
+import StatusIndicator from "./StatusIndicator.jsx";
 const St = ({
   tone,
   children,
   className = ''
 }) => {
-  const cx = useCssClassNames([]);
-  return <span className={cx(`st ${tone} ${className}`)}>{children}</span>;
+  return <StatusIndicator className={`st ${tone} ${className}`}>{children}</StatusIndicator>;
 };
 export default St;

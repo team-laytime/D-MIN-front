@@ -1,3 +1,5 @@
+import SchedulePage from "../comparison/primitives/SchedulePage.jsx";
+import styled from "@emotion/styled";
 import { useApp } from "../../stores/AppProvider.jsx";
 import { useWorkspace, activePlan } from "../../stores/workspace.js";
 import { myPier, teamOfPier, dayOf, pierRank, byBerth, phase } from "../../utils/views/Schedule.js";
@@ -9,10 +11,7 @@ import St from "../common/St.jsx";
 import { Callout } from "@blueprintjs/core";
 import Panel from "../common/Panel.jsx";
 import ScheduleView from "./ScheduleView.jsx";
-import { withStyles, useCssClassNames } from "../../styles/StyleScope.jsx";
-import styles from "../comparison/comparison.module.css";
 function Schedule() {
-  const cx = useCssClassNames([styles]);
   const {
     role
   } = useApp();
@@ -40,12 +39,12 @@ function Schedule() {
     }));
   }, [plan]);
   if (!plan) {
-    return <Screen tab="ops" title="확정 접안 일정" actions={<St tone="idle">확정 대기</St>} bodyClass="schedule-page">
-        <Callout className={cx("schedule-empty")} icon="info-sign" title="아직 확정된 접안 계획이 없습니다.">
+    return <Screen tab="ops" title="확정 접안 일정" actions={<St tone="idle">확정 대기</St>} bodyClass="schedule-page" bodyAs={SchedulePage}>
+        <ScheduleEmptyCallout className={"schedule-empty"} icon="info-sign" title="아직 확정된 접안 계획이 없습니다.">
           스케줄러가 계획을 확정하면 이 화면과 메일함으로 바로 알려 드립니다. 확정 전 후보 일정은 보여 드리지 않습니다.
-        </Callout>
+        </ScheduleEmptyCallout>
         <Panel code="MY-BERTH" title="내 담당" pad>
-          <p className={cx("small")}>{role.team}, {myTeam.lead}, 담당 부두 {pierName(MY_PIER)} (연락처 <span className={cx("num")}>{myTeam.tel}</span>, 가상)</p>
+          <p className={"small"}>{role.team}, {myTeam.lead}, 담당 부두 {pierName(MY_PIER)} (연락처 <span className={"num"}>{myTeam.tel}</span>, 가상)</p>
         </Panel>
       </Screen>;
   }
@@ -61,4 +60,17 @@ function Schedule() {
   const X = m => `${(m - t0) / (t1 - t0) * 100}%`;
   return <ScheduleView MY_PIER={MY_PIER} X={X} day={day} days={days} inDay={inDay} mine={mine} myNext={myNext} myNow={myNow} myTeam={myTeam} pierSel={pierSel} piers={piers} plan={plan} role={role} rows={rows} setDay={setDay} setPierSel={setPierSel} setView={setView} shownPiers={shownPiers} t0={t0} view={view} />;
 }
-export default withStyles(Schedule, [styles]);
+export default Schedule;
+const ScheduleEmptyCallout = styled(Callout)`
+  &.bp6-callout {
+    margin-top: 4px;
+    padding: 18px 18px 18px 44px;
+    border: 1px solid var(--line-2);
+    border-radius: 0;
+    background: var(--bg-2);
+  }
+  & .bp6-heading {
+    font-family: var(--sans);
+    font-size: calc(14px * var(--fs));
+  }
+`;

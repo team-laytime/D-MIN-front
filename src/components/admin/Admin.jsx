@@ -3,8 +3,6 @@ import { subscribeAccounts, getAccounts, accountTime, changeAccount } from "../.
 import useCompactLayout from "../../hooks/admin/useCompactLayout.js";
 import { PAGE_SIZE, today, restoreFocus, STATUS } from "../../utils/views/Admin.js";
 import AdminView from "./AdminView.jsx";
-import { withStyles } from "../../styles/StyleScope.jsx";
-import styles from "./admin.module.css";
 function Admin({
   onLogout
 }) {
@@ -134,4 +132,4 @@ function Admin({
   const title = view === 'accounts' ? '전체 계정' : view === 'history' ? '처리 이력' : '가입 신청';
   return <AdminView close={close} compact={compact} currentPage={currentPage} data={data} error={error} filtered={filtered} folded={folded} grouped={grouped} history={history} inspectedAccount={inspectedAccount} inspectionReturn={inspectionReturn} inspectionTrigger={inspectionTrigger} inspectorOpen={inspectorOpen} maxPage={maxPage} message={message} modal={modal} modalAccount={modalAccount} modalClosed={modalClosed} modalOpen={modalOpen} navigate={navigate} onLogout={onLogout} open={open} pending={pending} query={query} registered={registered} roleFilter={roleFilter} selectAccount={selectAccount} selected={selected} setError={setError} setFolded={setFolded} setInspectorId={setInspectorId} setInspectorOpen={setInspectorOpen} setMessage={setMessage} setPage={setPage} setQuery={setQuery} setRoleFilter={setRoleFilter} setSelectedId={setSelectedId} setStatus={setStatus} setTeamFilter={setTeamFilter} status={status} tabs={tabs} teamFilter={teamFilter} title={title} total={total} unavailable={unavailable} update={update} view={view} visible={visible} />;
 }
-export default withStyles(Admin, [styles]);
+export default Admin;

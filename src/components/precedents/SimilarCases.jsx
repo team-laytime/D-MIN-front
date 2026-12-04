@@ -3,8 +3,6 @@ import { precedentConfirmation, situationQuery, precedentQuery } from "../../uti
 import { checksForConstraint, searchPrecedents } from "../../utils/precedent.js";
 import { EMPTY_TEXT } from "../../utils/views/SimilarCases.js";
 import SimilarCasesView from "./SimilarCasesView.jsx";
-import { withStyles } from "../../styles/StyleScope.jsx";
-import styles from "./precedents.module.css";
 function SimilarCases({
   context,
   reference,
@@ -51,4 +49,4 @@ function SimilarCases({
   const message = blocked ? '후보를 다시 계산한 뒤 사례를 비교할 수 있습니다.' : resource.status === 'loading' ? '사례를 불러오는 중입니다.' : resource.status === 'unavailable' ? '이 환경에서 사례 데이터가 준비되지 않았습니다.' : EMPTY_TEXT[result?.status];
   return <SimilarCasesView blocked={blocked} confirmation={confirmation} confirmationKey={confirmationKey} confirmed={confirmed} context={context} currentChecks={currentChecks} diagnosis={diagnosis} message={message} onReference={onReference} option={option} query={query} reference={reference} result={result} selectId={selectId} setChoice={setChoice} setConfirmedOption={setConfirmedOption} setDiagnosis={setDiagnosis} whole={whole} />;
 }
-export default withStyles(SimilarCases, [styles]);
+export default SimilarCases;

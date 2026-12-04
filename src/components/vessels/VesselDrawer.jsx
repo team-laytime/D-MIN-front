@@ -5,10 +5,7 @@ import { stateAt } from "../../utils/plan.js";
 import { vesselIdOf } from "../../utils/dataset.js";
 import { money, fmtDur } from "../../utils/time.js";
 import VesselDrawerView from "./VesselDrawerView.jsx";
-import { withStyles, useCssClassNames } from "../../styles/StyleScope.jsx";
-import styles from "./vessels.module.css";
 function VesselDrawer() {
-  const cx = useCssClassNames([styles]);
   const {
     drawer,
     drawerSim: sim,
@@ -51,8 +48,8 @@ function VesselDrawer() {
   const berth = berthOf(p.bid);
   const live = drawer.at !== null && drawer.at !== undefined;
   const t = live ? drawer.at : p.etb;
-  const amt = cents => isScheduler ? <span className={cx("num")}>{money(cents)}</span> : '비공개';
-  const rateText = isScheduler ? <span className={cx("num")}>${v.contract.rateUsd.toLocaleString('en-US')}/일</span> : '비공개';
+  const amt = cents => isScheduler ? <span className={"num"}>{money(cents)}</span> : '비공개';
+  const rateText = isScheduler ? <span className={"num"}>${v.contract.rateUsd.toLocaleString('en-US')}/일</span> : '비공개';
   const tourActive = tour.index !== null;
 
   // 비교: 최저 체선료 후보(실제 접안 실적과는 비교하지 않는다, 11-25)
@@ -149,4 +146,4 @@ function VesselDrawer() {
   })();
   return <VesselDrawerView TICK_ROW_PX={TICK_ROW_PX} W={W} X={X} amt={amt} berth={berth} berthOf={berthOf} best={best} bestP={bestP} bname={bname} closeDrawer={closeDrawer} d={d} dark={dark} eta={eta} isScheduler={isScheduler} live={live} me={me} p={p} rateText={rateText} raw={raw} scenarioId={scenarioId} scrollRef={scrollRef} setView={setView} sim={sim} steps={steps} ticks={ticks} tourActive={tourActive} v={v} view={view} />;
 }
-export default withStyles(VesselDrawer, [styles]);
+export default VesselDrawer;

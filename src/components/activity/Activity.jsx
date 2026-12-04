@@ -1,4 +1,8 @@
-import ownedStyles from "../reports/reports.module.css";
+import Chip from "../common/Chip.jsx";
+import DataTable from "../common/DataTable.jsx";
+import ReportTools from "../reports/primitives/ReportTools.jsx";
+import InboxPage from "../inbox/primitives/InboxPage.jsx";
+import styled from "@emotion/styled";
 import { useApp } from "../../stores/AppProvider.jsx";
 import { useState, useMemo } from "react";
 import { ws } from "../../stores/workspace.js";
@@ -7,10 +11,7 @@ import Screen from "../common/Screen.jsx";
 import Stats from "../common/Stats.jsx";
 import Panel from "../common/Panel.jsx";
 import { InputGroup, Button, NonIdealState } from "@blueprintjs/core";
-import { withStyles, useCssClassNames } from "../../styles/StyleScope.jsx";
-import styles from "../inbox/inbox.module.css";
 function Activity() {
-  const cx = useCssClassNames([styles, ownedStyles]);
   const {
     wsRev
   } = useApp();
@@ -33,7 +34,7 @@ function Activity() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   const by = k => rows.filter(r => r.kind === k).length;
-  return <Screen tab="activity" title="활동 기록" desc="모든 조작을 누가 언제 했는지 남깁니다. 기록은 추가만 되고 고칠 수 없습니다." bodyClass="inbox-page">
+  return <Screen tab="activity" title="활동 기록" desc="모든 조작을 누가 언제 했는지 남깁니다. 기록은 추가만 되고 고칠 수 없습니다." bodyClass="inbox-page" bodyAs={InboxPage}>
       <Stats items={[{
       label: '전체 기록',
       value: rows.length
@@ -51,32 +52,80 @@ function Activity() {
       tone: 'accent'
     }, {
       label: '마지막 기록',
-      value: <span className={cx("act-prose")}>{rows[0]?.at ?? '-'}</span>,
+      value: <ActProse className={"act-prose"}>{rows[0]?.at ?? '-'}</ActProse>,
       sub: rows[0] ? `${rows[0].who} · ${rows[0].action}` : ''
     }]} />
-      <Panel code="AUDIT-LOG" title="기록" desc={`${shown.length}건 · 최신순`} data-tour="activity-log" actions={<div className={cx("rpt-tools")}>
-          <InputGroup size="small" leftIcon="search" placeholder="내용·대상·사용자 검색" value={q} onChange={e => setQ(e.target.value)} className={cx("act-search")} />
+      <Panel code="AUDIT-LOG" title="기록" desc={`${shown.length}건 · 최신순`} data-tour="activity-log" actions={<ReportTools className={"rpt-tools"}>
+          <ActSearch size="small" leftIcon="search" placeholder="내용·대상·사용자 검색" value={q} onChange={e => setQ(e.target.value)} className={"act-search"} />
           <Button size="small" icon="export" disabled={!shown.length} onClick={exportCsv}>CSV 내보내기</Button>
-        </div>}>
-        <div className={cx("act-kinds")}>
-          {KINDS.map(k => <button key={k} type="button" className={cx(`act-kind ${kind === k ? 'on' : ''}`)} onClick={() => setKind(k)}>
-              {k}{k !== '전체' && <span className={cx("num faint")}> {by(k)}</span>}
-            </button>)}
-        </div>
-        {shown.length === 0 ? <NonIdealState className={cx("inbox-empty")} icon="history" title="기록이 없습니다" description="입력을 고치거나 후보를 확정하면 여기에 남습니다." /> : <table className={cx("dt act-table")}>
+        </ReportTools>}>
+        <ActKinds className={"act-kinds"}>
+          {KINDS.map(k => <ActKind key={k} type="button" className={`act-kind ${kind === k ? 'on' : ''}`} onClick={() => setKind(k)}>
+              {k}{k !== '전체' && <span className={"num faint"}> {by(k)}</span>}
+            </ActKind>)}
+        </ActKinds>
+        {shown.length === 0 ? <InboxEmpty className={"inbox-empty"} icon="history" title="기록이 없습니다" description="입력을 고치거나 후보를 확정하면 여기에 남습니다." /> : <ActTable className={"dt act-table"}>
             <thead><tr><th>시각</th><th>사용자</th><th>구분</th><th>내용</th><th>대상</th><th>상세</th></tr></thead>
             <tbody>
               {shown.map(r => <tr key={r.id}>
-                  <td className={cx("num act-time")}>{r.at}</td>
-                  <td><span className={cx("strong")}>{r.who}</span><span className={cx("tiny muted")}> · {r.roleTitle}</span></td>
-                  <td><span className={cx(`chip ${KIND_TONE[r.kind] ?? ''}`)}>{r.kind}</span></td>
-                  <td className={cx("strong")}>{r.action}</td>
+                  <ActTime className={"num act-time"}>{r.at}</ActTime>
+                  <td><span className={"strong"}>{r.who}</span><span className={"tiny muted"}> · {r.roleTitle}</span></td>
+                  <td><Chip className={`chip ${KIND_TONE[r.kind] ?? ''}`}>{r.kind}</Chip></td>
+                  <td className={"strong"}>{r.action}</td>
                   <td>{r.target}</td>
-                  <td className={cx("muted act-detail")}>{r.detail}</td>
+                  <ActDetail className={"muted act-detail"}>{r.detail}</ActDetail>
                 </tr>)}
             </tbody>
-          </table>}
+          </ActTable>}
       </Panel>
     </Screen>;
 }
-export default withStyles(Activity, [styles, ownedStyles]);
+export default Activity;
+const ActProse = styled.span`
+  font-family: var(--sans);
+  font-size: calc(14px * var(--fs));
+`;
+const ActSearch = styled(InputGroup)`
+  width: 220px;
+`;
+const ActKinds = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+`;
+const ActKind = styled.button`
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--line-2);
+  background: var(--bg-2);
+  color: var(--fg-2);
+  font-size: calc(12px * var(--fs));
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--line-3);
+    color: var(--fg);
+  }
+  &.on {
+    border-color: var(--accent);
+    background: var(--accent-wash);
+    color: var(--fg);
+  }
+`;
+const InboxEmpty = styled(NonIdealState)`
+  padding: 48px 0;
+`;
+const ActTable = styled(DataTable)`
+  & .chip {
+    font-family: var(--sans);
+  }
+`;
+const ActTime = styled.td`
+  white-space: nowrap;
+`;
+const ActDetail = styled.td`
+  max-width: 520px;
+  line-height: 1.5;
+`;

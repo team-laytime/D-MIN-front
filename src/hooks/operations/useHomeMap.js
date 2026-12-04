@@ -10,10 +10,7 @@ import { MAP_VIEWS, MAP_FIT, WIND_ALERT_MS, BERTH_ZOOM, measureCtx, tipHtml, esc
 import { MAP_CONTEXT, anchorageFor } from "../../utils/vesselState.js";
 import { demCents } from "../../utils/views/Timeline.js";
 import { STEP_MIN, poseAt } from "../../utils/vesselMotion.js";
-import { useCssClassNames } from "../../styles/StyleScope.jsx";
-import styles from "../../components/operations/operations.module.css";
 function useHomeMap() {
-  const cx = useCssClassNames([styles]);
   const {
     result,
     scen,
@@ -186,7 +183,6 @@ function useHomeMap() {
   // 지도 수명과 선박 표식 갱신을 분리합니다. StrictMode 재마운트도 같은 정리 경로를 씁니다.
   usePortMap({
     clampRef,
-    cx,
     mapElement,
     mapRef,
     markerLayer,
@@ -203,7 +199,6 @@ function useHomeMap() {
     berthStatus,
     berthStatuses,
     clampRef,
-    cx,
     hover,
     mapElement,
     mapRef,

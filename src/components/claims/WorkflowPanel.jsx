@@ -2,8 +2,6 @@ import { useState } from "react";
 import { finishReview, getRun, voidLast, workflowAction } from "../../api/demurrage.js";
 import { ACTIONS, usd, lastLive, STAGE_FLOW } from "../../utils/demurrage.js";
 import WorkflowPanelView from "./WorkflowPanelView.jsx";
-import { withStyles } from "../../styles/StyleScope.jsx";
-import styles from "./claims.module.css";
 // 처리 상태: 접수 → 검토 중 → 협상 중 → 합의 → 지급 완료(+ 보류). 대조 결과와 따로 사람이 진행하는 단계이고, 기록은 덧붙이기만 한다(서버 저장).
 // 「선주에게 의견 보냄」은 검토를 끝낸 뒤(양식 줄의 「검토 끝내기」)에만. 금액 기본값: 제안 = 선택한 시나리오 예상 지급액, 역제안 = 청구액, 합의 = 마지막 역제안 · 제안, 지급 = 합의액.
 function WorkflowPanel({
@@ -101,4 +99,4 @@ function WorkflowPanel({
 }
 
 // 받은 서류: 검토에 필요한 서류(청구서 · laytime 계산서 · SOF · NOR)가 다 왔는지. 빠진 것은 그 자리에서 올린다.
-export default withStyles(WorkflowPanel, [styles]);
+export default WorkflowPanel;

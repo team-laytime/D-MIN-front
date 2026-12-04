@@ -1,14 +1,31 @@
-import ownedStyles1 from "../reports/reports.module.css";
-import ownedStyles from "../inbox/inbox.module.css";
+import styled from "@emotion/styled";
 import { Icon } from "@blueprintjs/core";
-import { useCssClassNames, withStyles } from "../../styles/StyleScope.jsx";
 function AttachmentButtons({
   files,
   onOpen
 }) {
-  const cx = useCssClassNames([ownedStyles, ownedStyles1]);
-  return files.map(f => <button type="button" key={f.name} className={cx("ml-file")} onClick={() => onOpen(f)} title="첨부 열어 보기">
+  return files.map(f => <MailFile type="button" key={f.name} className={"ml-file"} onClick={() => onOpen(f)} title="첨부 열어 보기">
       <Icon icon={f.kind === 'report' ? 'document' : 'th'} size={12} />{f.name}
-    </button>);
+    </MailFile>);
 }
-export default withStyles(AttachmentButtons, [ownedStyles, ownedStyles1]);
+export default AttachmentButtons;
+const MailFile = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--line-2);
+  background: var(--bg-2);
+  color: var(--fg);
+  font: calc(12px * var(--fs)) var(--sans);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  &.static {
+    cursor: default;
+  }
+`;

@@ -5,15 +5,12 @@ import { MAP_CONTEXT, anchorageFor } from "../../utils/vesselState.js";
 import { poseAt } from "../../utils/vesselMotion.js";
 import L from "leaflet";
 import { seaRoute, arriveRoute } from "../../utils/seaRoutes.js";
-import { scopeMarkup } from "../../styles/classNames.js";
-import styles from "../../components/operations/operations.module.css";
 function usePortMarkers({
   bById,
   berthSel,
   berthStatus,
   berthStatuses,
   clampRef,
-  cx,
   hover,
   mapElement,
   mapRef,
@@ -93,7 +90,7 @@ function usePortMarkers({
         else marker.bindTooltip(tooltip, {
           direction: 'auto',
           offset: [14, 0],
-          className: cx('home-map-tip'),
+          className: 'home-map-tip',
           opacity: 1
         });
       } else if (marker.getTooltip()) marker.unbindTooltip();
@@ -264,8 +261,8 @@ function usePortMarkers({
         })
       });
       update(`pier-${pier.id}`, at, L.divIcon({
-        className: cx('home-map-label-wrap'),
-        html: scopeMarkup([styles], `<span class="hud-tag st-${key}" style="${posStyle(pier.id)}"><i></i><b>${escapeHtml(pier.id === 'BUOY' ? '부이' : pier.id === 'GAS' ? '가스부두' : `${pier.id}부두`)}</b><em>${blocked ? '사용 불가' : busy ? `${busy}/${pier.berths.length} 작업` : '비어 있음'}</em></span>`),
+        className: 'home-map-label-wrap',
+        html: `<span class="hud-tag st-${key}" style="${posStyle(pier.id)}"><i></i><b>${escapeHtml(pier.id === 'BUOY' ? '부이' : pier.id === 'GAS' ? '가스부두' : `${pier.id}부두`)}</b><em>${blocked ? '사용 불가' : busy ? `${busy}/${pier.berths.length} 작업` : '비어 있음'}</em></span>`,
         iconSize: [0, 0]
       }), pier.name, tooltip, () => pickPier(pier.id), 500, `pier:${pier.id}`);
     }
@@ -281,8 +278,8 @@ function usePortMarkers({
           hint: berth.approxPos ? '위치는 근사값' : null
         });
         update(`berth-${berth.id}`, berth.pos, L.divIcon({
-          className: cx('home-map-label-wrap'),
-          html: scopeMarkup([styles], `<span class="home-map-berth st-${st.key}${berthSel === berth.id ? ' sel' : ''}">${escapeHtml(berth.label)}</span>`),
+          className: 'home-map-label-wrap',
+          html: `<span class="home-map-berth st-${st.key}${berthSel === berth.id ? ' sel' : ''}">${escapeHtml(berth.label)}</span>`,
           iconSize: [0, 0]
         }), berth.name, tooltip, () => setBerthSel(berth.id), 500);
       }
@@ -291,8 +288,8 @@ function usePortMarkers({
     for (const a of MAP_CONTEXT.anchorages) {
       const n = states.filter(st => st.phase === 'waiting' && anchorageFor(st.v).id === a.id).length;
       update(`anch-${a.id}`, [a.center[0] + 0.011, a.center[1]], L.divIcon({
-        className: cx('home-map-label-wrap'),
-        html: scopeMarkup([styles], `<span class="home-map-anchorage">${escapeHtml(a.label)} <b>${n ? `대기 ${n}척` : '대기 없음'}</b></span>`),
+        className: 'home-map-label-wrap',
+        html: `<span class="home-map-anchorage">${escapeHtml(a.label)} <b>${n ? `대기 ${n}척` : '대기 없음'}</b></span>`,
         iconSize: [0, 0]
       }), a.label, null, null, 300);
     }
@@ -389,8 +386,8 @@ function usePortMarkers({
         interactive: false,
         keyboard: false,
         icon: L.divIcon({
-          className: cx('home-route-arrow-wrap'),
-          html: scopeMarkup([styles], `<span class="home-route-arrow" style="transform:translate(-50%,-50%) rotate(${deg}deg);color:${color};opacity:${opacity}">▲</span>`),
+          className: 'home-route-arrow-wrap',
+          html: `<span class="home-route-arrow" style="transform:translate(-50%,-50%) rotate(${deg}deg);color:${color};opacity:${opacity}">▲</span>`,
           iconSize: [0, 0]
         })
       }).addTo(routeLayer.current);

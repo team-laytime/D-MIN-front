@@ -1,3 +1,6 @@
+import LiveFeeValue from "./primitives/LiveFeeValue.jsx";
+import { LiveSpinAnimation } from "../../styles/animations.js";
+import styled from "@emotion/styled";
 import { useApp } from "../../stores/AppProvider.jsx";
 import { useState, useRef, useEffect } from "react";
 import { loadLive, liveSim } from "../../api/planning.js";
@@ -9,15 +12,12 @@ import { money } from "../../utils/time.js";
 import Elapsed from "./Elapsed.jsx";
 import LiveGantt from "./LiveGantt.jsx";
 import SkelGantt from "../skeleton/SkelGantt.jsx";
-import { withStyles, useCssClassNames } from "../../styles/StyleScope.jsx";
-import styles from "./live-preview.module.css";
 function LivePreview({
   slot,
   computing,
   waitFor,
   runId: runIdProp
 }) {
-  const cx = useCssClassNames([styles]);
   const {
     scen,
     result
@@ -61,7 +61,7 @@ function LivePreview({
   }, [vessels, scen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!computing) {
-    return <div className={cx("live-wait muted")}><Icon icon="time" size={14} /> {waitFor ? `${waitFor} 계산이 끝나면 이어서 계산합니다` : '계산을 기다리는 중입니다'}</div>;
+    return <LiveWait className={"live-wait muted"}><Icon icon="time" size={14} /> {waitFor ? `${waitFor} 계산이 끝나면 이어서 계산합니다` : '계산을 기다리는 중입니다'}</LiveWait>;
   }
   const fee = snap?.totalDemurrageCents;
   if (fee != null && firstFee.current == null) firstFee.current = fee;
@@ -70,20 +70,81 @@ function LivePreview({
     start: Math.floor(Math.min(0, ...shownSim.placements.map(p => p.etb)) / 360) * 360,
     end: (scen.days ?? 3) * 1440 + 1440
   };
-  return <div className={cx("live-panel")}>
-      <div className={cx("live-fee")}>
-        <div className={cx("live-stat")}>
-          <span className={cx("live-fee-label")}>후보 {slot} 탐색 회차</span>
+  return <LivePanel className={"live-panel"}>
+      <LiveFee className={"live-fee"}>
+        <LiveStat className={"live-stat"}>
+          <LiveFeeLabel className={"live-fee-label"}>후보 {slot} 탐색 회차</LiveFeeLabel>
           <SearchCounter total={snap?.branches ?? 0} rate={snap?.branchesPerSecond ?? 0} seq={snap?.seq} counting />
-        </div>
-        <div className={cx("live-stat")}>
-          <span className={cx("live-fee-label")}>예상 체선료</span>
-          {fee != null ? <FeeTicker cents={fee} /> : <b className={cx("num live-fee-value muted")}>—</b>}
-          {saved > 0 && <span className={cx("num live-fee-saved")}>처음보다 −{money(saved)}</span>}
-        </div>
-        <span className={cx("live-meta num")}><Icon icon="refresh" size={12} className={cx("live-spin")} /> 실시간 계산 · <Elapsed seconds={snap?.elapsedSeconds ?? 0} counting /></span>
-      </div>
-      {shownSim ? <LiveGantt sim={shownSim} scen={scen} range={range} /> : <><div className={cx("live-wait muted")}>첫 배치를 찾는 중입니다…</div><SkelGantt /></>}
-    </div>;
+        </LiveStat>
+        <LiveStat className={"live-stat"}>
+          <LiveFeeLabel className={"live-fee-label"}>예상 체선료</LiveFeeLabel>
+          {fee != null ? <FeeTicker cents={fee} /> : <LiveFeeValue className={"num live-fee-value muted"}>—</LiveFeeValue>}
+          {saved > 0 && <LiveFeeSaved className={"num live-fee-saved"}>처음보다 −{money(saved)}</LiveFeeSaved>}
+        </LiveStat>
+        <LiveMeta className={"live-meta num"}><LiveSpin icon="refresh" size={12} className={"live-spin"} /> 실시간 계산 · <Elapsed seconds={snap?.elapsedSeconds ?? 0} counting /></LiveMeta>
+      </LiveFee>
+      {shownSim ? <LiveGantt sim={shownSim} scen={scen} range={range} /> : <><LiveWait className={"live-wait muted"}>첫 배치를 찾는 중입니다…</LiveWait><SkelGantt /></>}
+    </LivePanel>;
 }
-export default withStyles(LivePreview, [styles]);
+export default LivePreview;
+const LiveWait = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px;
+  font-size: calc(13px * var(--fs));
+`;
+const LivePanel = styled.div`
+  display: flex;
+  flex-direction: column;
+
+  & .pg-bar {
+    transition: none !important;
+    animation: none !important;
+  }
+  & .pg-bar * {
+    transition: none !important;
+    animation: none !important;
+  }
+`;
+const LiveFee = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 36px;
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid var(--line);
+`;
+const LiveStat = styled.div`
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+`;
+const LiveFeeLabel = styled.span`
+  color: var(--fg-2);
+  font-size: calc(12px * var(--fs));
+`;
+const LiveFeeSaved = styled.span`
+  color: var(--green, #2e7d32);
+  font-size: calc(13px * var(--fs));
+  font-weight: 600;
+`;
+const LiveMeta = styled.span`
+  margin-left: auto;
+  align-self: center;
+  color: var(--fg-2);
+  font-size: calc(11px * var(--fs));
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+`;
+const LiveSpin = styled(Icon)`
+  &:where(.${LiveSpinAnimation}) {
+    animation: ${LiveSpinAnimation} 1.2s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:where(.${LiveSpinAnimation}) {
+      animation: none !important;
+    }
+  }
+`;

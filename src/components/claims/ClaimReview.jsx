@@ -1,3 +1,8 @@
+import ClaimCol from "./primitives/ClaimCol.jsx";
+import ClaimList from "./primitives/ClaimList.jsx";
+import ClaimState from "./primitives/ClaimState.jsx";
+import ClaimPage from "./primitives/ClaimPage.jsx";
+import styled from "@emotion/styled";
 import { useApp } from "../../stores/AppProvider.jsx";
 import { useDemurrage, choicesOf, pickClaim } from "../../hooks/useDemurrage.js";
 import { useState, useEffect, useMemo } from "react";
@@ -18,10 +23,7 @@ import EditsPanel from "./EditsPanel.jsx";
 import ScenarioPanel from "./ScenarioPanel.jsx";
 import Panel from "../common/Panel.jsx";
 import Screen from "../common/Screen.jsx";
-import { withStyles, useCssClassNames } from "../../styles/StyleScope.jsx";
-import styles from "./claims.module.css";
 function ClaimReview() {
-  const cx = useCssClassNames([styles]);
   const {
     role,
     go
@@ -151,18 +153,18 @@ function ClaimReview() {
     if (it.id && rows.includes(it.id)) setView('lines');
   };
   const picker = claims?.length > 0 && <>
-      <HTMLSelect size="small" value={pick ?? ''} onChange={e => pickClaim(e.target.value || null)} aria-label="청구 선택" className={cx("dm-picker")}>
+      <ClaimPicker size="small" value={pick ?? ''} onChange={e => pickClaim(e.target.value || null)} aria-label="청구 선택" className={"dm-picker"}>
         {!pick && <option value="">청구 선택</option>}
         {/* 목록과 같은 순서(진행 중 → 보류 → 완료)를 묶음으로 */}
         {[['진행 중', c => !['on_hold', 'paid'].includes(c.stage)], ['보류', c => c.stage === 'on_hold'], ['완료', c => c.stage === 'paid']].map(([g, ok]) => {
         const xs = claims.filter(ok);
         return xs.length > 0 && <optgroup key={g} label={`${g} ${xs.length}건`}>{xs.map(c => <option key={c.claim_id} value={c.claim_id}>{`${c.claim_id} · ${c.vessel} · ${STAGE[c.stage].label}`}</option>)}</optgroup>;
       })}
-      </HTMLSelect>
+      </ClaimPicker>
       <Button size="small" icon="arrow-left" text="청구 목록" onClick={() => go('claims')} />
     </>;
   let body;
-  if (!pick) body = <NonIdealState icon="search-text" title="검토할 청구를 선택하세요" description="청구 목록에서 행을 누르거나 위에서 선택합니다." action={<Button intent="primary" text="청구 목록으로" onClick={() => go('claims')} />} />;else if (res.loading) body = <div className={cx("dm-state")}><Spinner size={24} /><span className={cx("faint")}>청구를 불러오는 중</span></div>;else if (res.error) body = <Callout intent="danger" icon="error" title="청구를 불러오지 못했습니다">{res.error} <Button size="small" text="다시 불러오기" onClick={() => setRetry(n => n + 1)} /></Callout>;else if (run.archived) body = <ArchivedView run={run} />;else {
+  if (!pick) body = <NonIdealState icon="search-text" title="검토할 청구를 선택하세요" description="청구 목록에서 행을 누르거나 위에서 선택합니다." action={<Button intent="primary" text="청구 목록으로" onClick={() => go('claims')} />} />;else if (res.loading) body = <ClaimState className={"dm-state"}><Spinner size={24} /><span className={"faint"}>청구를 불러오는 중</span></ClaimState>;else if (res.error) body = <Callout intent="danger" icon="error" title="청구를 불러오지 못했습니다">{res.error} <Button size="small" text="다시 불러오기" onClick={() => setRetry(n => n + 1)} /></Callout>;else if (run.archived) body = <ArchivedView run={run} />;else {
     const ex = run.extract;
     const tz = ex?.port_tz ?? 'Asia/Seoul';
     const views = [{
@@ -181,7 +183,7 @@ function ClaimReview() {
       value: 'opinion',
       label: '의견서'
     }];
-    body = <div className={cx("dm-page")}>
+    body = <ClaimPage className={"dm-page"}>
         <Summary run={run} scen={scen} />
         <WorkflowPanel run={run} scen={scen} by={role.name} onDone={next => setRes({
         data: next
@@ -194,43 +196,95 @@ function ClaimReview() {
         setFocus(null);
         setRejected([]);
       }} />
-        <div className={cx("dm-views")}><SegmentedControl size="small" value={view} onValueChange={setView} options={views} /></div>
-        {rejected.length > 0 && (view === 'lines' || view === 'items') && <Callout intent="warning" icon="warning-sign" title={`수정 ${rejected.length}건이 거절되었습니다`} className={cx("dm-callout")}>
-            <ul className={cx("dm-list")}>{rejected.map((r, i) => <li key={i}>{OP[r.op] ?? r.op} {r.id ?? r.to?.id ?? ''} {FIELD[r.field] ?? ''}: {EDIT_ERROR[r.error] ?? r.error}</li>)}</ul>
+        <ClaimViews className={"dm-views"}><SegmentedControl size="small" value={view} onValueChange={setView} options={views} /></ClaimViews>
+        {rejected.length > 0 && (view === 'lines' || view === 'items') && <ClaimCallout intent="warning" icon="warning-sign" title={`수정 ${rejected.length}건이 거절되었습니다`} className={"dm-callout"}>
+            <ClaimList className={"dm-list"}>{rejected.map((r, i) => <li key={i}>{OP[r.op] ?? r.op} {r.id ?? r.to?.id ?? ''} {FIELD[r.field] ?? ''}: {EDIT_ERROR[r.error] ?? r.error}</li>)}</ClaimList>
             <Button size="small" variant="minimal" text="수정 이력 보기" onClick={() => setView('edits')} />
-          </Callout>}
-        {view === 'items' && <div className={cx("dm-split")}>
+          </ClaimCallout>}
+        {view === 'items' && <ClaimSplit className={"dm-split"}>
             <ItemsPanel items={targets} focus={focus} onPick={openItem} onFocus={setFocus} />
             <SourcePanel run={run} focus={focus} />
-          </div>}
+          </ClaimSplit>}
         {view === 'lines' && !ex && <NonIdealState icon="document" title="판독 결과가 없습니다" description="대조 전에 막혀 청구서를 판독하지 않았습니다. 막힌 이유를 먼저 해결해 주세요." />}
         {view === 'lines' && ex && <>
-            <div className={cx("dm-split")}>
-              <div className={cx("dm-col")}>
+            <ClaimSplit className={"dm-split"}>
+              <ClaimCol className={"dm-col"}>
                 {ex.deduction_form ? <DeductionPanel run={run} edited={edited} focusId={focus?.id} onFocus={r => setFocus({
               id: r.id
             })} apply={apply} /> : <LinesPanel run={run} edited={edited} focusId={focus?.id} onFocus={r => setFocus({
               id: r.id
             })} apply={apply} />}
-              </div>
+              </ClaimCol>
               <SourcePanel run={run} focus={focus} />
-            </div>
+            </ClaimSplit>
             <TotalsPanel ex={ex} tz={tz} edited={run.edits_log} apply={apply} />
           </>}
         {view === 'edits' && <EditsPanel log={run.edits_log} tz={tz} />}
         {view === 'scenario' && <ScenarioPanel run={run} scen={scen} pick={pick} choices={choices} by={role.name} rev={rev} />}
         {view === 'opinion' && <Panel code="OPINION" title="의견서 미리보기" desc="선주에게 보낼 의견서 초안입니다. 수정한 값은 서버가 다시 계산하면 반영됩니다" pad>
             {/* 마크다운은 html · 링크 · 그림을 글자로 바꿔 렌더한다(위 md) */}
-            <div className={cx("dm-md")} dangerouslySetInnerHTML={{
+            <ClaimMd className={"dm-md"} dangerouslySetInnerHTML={{
           __html: md.parse(run.opinion_md || '_의견서가 없습니다._', {
             async: false
           })
         }} />
           </Panel>}
-      </div>;
+      </ClaimPage>;
   }
   return <Screen tab="claim" title="청구 검토" desc="선주 청구를 우리 계산(SOF · 용선계약)과 대조하고 예상 지급액을 정합니다. 시연용 합성 청구입니다." actions={picker}>
       {body}
     </Screen>;
 }
-export default withStyles(ClaimReview, [styles]);
+export default ClaimReview;
+const ClaimCallout = styled(Callout)`
+  width: auto;
+  margin: 10px 12px;
+`;
+const ClaimPicker = styled(HTMLSelect)`
+  & select {
+    max-width: 360px;
+  }
+`;
+const ClaimViews = styled.div`
+  display: flex;
+`;
+const ClaimSplit = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 10px;
+  align-items: start;
+
+  @media (max-width: 1399px) {
+    & {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+`;
+const ClaimMd = styled.div`
+  max-width: 760px;
+  line-height: 1.65;
+
+  & h1 {
+    font-size: calc(17px * var(--fs));
+    margin: 0 0 8px;
+  }
+  & h2 {
+    font-size: calc(14px * var(--fs));
+    margin: 14px 0 6px;
+  }
+  & blockquote {
+    margin: 0 0 10px;
+    padding: 4px 10px;
+    border-left: 2px solid var(--amber);
+    color: var(--fg-2);
+  }
+  & p {
+    margin: 0 0 8px;
+  }
+  & ul {
+    margin: 0 0 8px;
+  }
+  & ol {
+    margin: 0 0 8px;
+  }
+`;

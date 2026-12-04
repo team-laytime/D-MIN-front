@@ -4,7 +4,6 @@ import { MAP_CONTEXT } from "../../utils/vesselState.js";
 import L from "leaflet";
 function usePortMap({
   clampRef,
-  cx,
   mapElement,
   mapRef,
   markerLayer,
@@ -30,7 +29,7 @@ function usePortMap({
     }).addTo(map);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 18,
-      className: cx('home-base-tiles'),
+      className: 'home-base-tiles',
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     }).addTo(map);
     map.fitBounds(MAP_VIEWS[0].bounds, MAP_FIT);
