@@ -35,13 +35,5 @@ const Chip=styled.span`
     border-color: rgba(106, 162, 255, 0.5);
     color: var(--blue);
   }
-  &.accent {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-  &.violet {
-    border-color: var(--violet);
-    color: var(--violet);
-  }
 `;
 export default Chip;

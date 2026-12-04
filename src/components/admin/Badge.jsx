@@ -25,4 +25,16 @@ const AdminState = styled.span`
   &::before {
     display: none;
   }
+  &:where(.am-active) {
+    color: var(--am-green);
+  }
+  &:where(.am-pending) {
+    color: var(--sk-orange);
+  }
+  &:where(.am-rejected) {
+    color: var(--am-danger);
+  }
+  &:where(.am-inactive), &:where(.am-unchecked) {
+    color: var(--am-sub);
+  }
 `;

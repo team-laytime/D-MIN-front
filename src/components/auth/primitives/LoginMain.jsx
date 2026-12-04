@@ -55,6 +55,9 @@ const LoginMain = styled.form`
   & .login-signup-btn {
     margin-top: 10px;
   }
+  & .bp6-button.login-signup-btn {
+    margin-top: 0;
+  }
   & .panel-body {
     overflow: visible;
   }

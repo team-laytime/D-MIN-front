@@ -69,3 +69,12 @@ bun run build
 ```
 
 구조 검사는 오래된 폴더·CSS 연결 래퍼 잔존, 화면 진입점의 역할, Emotion 스타일 소유, JSX가 섞인 유틸리티·훅, 끊어진 상대 경로를 확인한다. 최초 구조 변경 기록은 `docs/refactor/component-style-verification.json`, Emotion 전환 검증은 `docs/refactor/emotion-style-verification.json`에 있다.
+
+내부 디자인 후속 검증은 `docs/refactor/internal-design-verification.json`에 기록한다. `scripts/structure/internal-visual.mjs`는 상태가 있는 관리자 목록, 리스크 창, 선박 드로어, 입력 탭, 메일·보고서 첨부, 계약 원문과 근거 설명창, 청구 수정·삭제창 등을 원본 빌드와 비교한다. SVG와 가상 요소, 마우스 호버·포커스 상태도 검사한다. 합성 데이터만 사용하며 임시 미리보기 서버는 종료 시 닫힌다.
+
+```bash
+node scripts/structure/internal-visual.mjs BASELINE_DIST dist /tmp/dmin-internal-light
+WIDTH=1280 HEIGHT=800 THEME=dark node scripts/structure/internal-visual.mjs BASELINE_DIST dist /tmp/dmin-internal-dark
+# 특정 흐름만 다시 확인
+SCENARIOS=contracts node scripts/structure/internal-visual.mjs BASELINE_DIST dist /tmp/dmin-contract-check
+```

@@ -297,5 +297,9 @@
   "limits": [
     "Visual parity is verified at the recorded viewports/themes and fixture states, not every possible screen state.",
     "Frontend behavior uses synthetic API responses; live backend integration was not part of this style migration."
-  ]
+  ],
+  "followUpVerification": {
+    "record": "internal-design-verification.json",
+    "scopeCorrection": "The initial recorded states/properties were a limited check, not a guarantee for all internal UI. The follow-up audit found and corrected administrator status colors, signup margin and common chip border regressions."
+  }
 }
