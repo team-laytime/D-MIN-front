@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ROLE_LABELS, accountTime, requestFor, toView } from "../../api/accounts.js";
+import { ROLE_LABELS, ROLE_TO_SERVER, SCHEDULER_TEAM, TEAMS, accountTime, requestFor, teamsOf, toView } from "../../api/accounts.js";
 const request = (over = {}) => ({
   id: 7,
   name: '김민수',
@@ -202,4 +202,13 @@ test('체선료 지불 · 계약 담당은 이름은 보이되 화면 선택지�
 });
 test('잘못된 시각은 대시로 보인다', () => {
   assert.equal(accountTime('invalid date'), '—');
+});
+
+test('가입 신청은 지불 담당 · 계약 담당도 자기 팀으로 고른다', () => {
+  assert.deepEqual(teamsOf('user'), TEAMS);
+  assert.deepEqual(teamsOf('scheduler'), [SCHEDULER_TEAM]);
+  assert.deepEqual(teamsOf('payer'), ['해상운송 정산팀']);
+  assert.deepEqual(teamsOf('contract'), ['용선 계약팀']);
+  assert.equal(ROLE_TO_SERVER.payer, 'PAYER');
+  assert.equal(ROLE_TO_SERVER.contract, 'CONTRACT');
 });

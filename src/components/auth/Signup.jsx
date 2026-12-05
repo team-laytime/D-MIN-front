@@ -1,7 +1,7 @@
 import LoginMain from "./primitives/LoginMain.jsx";
 import styled from "@emotion/styled";
 import { useState } from "react";
-import { TEAMS, SCHEDULER_TEAM } from "../../api/accounts.js";
+import { TEAMS, teamsOf } from "../../api/accounts.js";
 import { Callout, Button, FormGroup, InputGroup, Icon } from "@blueprintjs/core";
 import { submitSignup, SIGNUP_LABELS } from "../../api/auth.js";
 import { errorText } from "../../api/client.js";
@@ -31,7 +31,7 @@ function Signup({
     setRole(r);
     setForm(f => ({
       ...f,
-      team: r === 'scheduler' ? SCHEDULER_TEAM : TEAMS[0]
+      team: teamsOf(r)[0]
     }));
   };
   if (sent) {
@@ -85,6 +85,14 @@ function Signup({
             value: 'user',
             label: '일정 이용자',
             icon: 'calendar'
+          }, {
+            value: 'payer',
+            label: '체선료 지불 담당',
+            icon: 'dollar'
+          }, {
+            value: 'contract',
+            label: '계약 문서 담당',
+            icon: 'document'
           }].map(o => <button key={o.value} type="button" role="radio" aria-checked={role === o.value} className={role === o.value ? 'on' : ''} onClick={() => pickRole(o.value)}>
                 <Icon icon={o.icon} size={16} />
                 <span>{o.label}</span>
@@ -94,7 +102,7 @@ function Signup({
         <FormGroup label={role === 'user' ? '담당 부두 · 팀' : '소속 팀'} labelInfo={req}>
           <LoginSelect className={"login-select"}>
             <select key={role} required value={form.team} onChange={set('team')}>
-              {(role === 'user' ? TEAMS : [SCHEDULER_TEAM]).map(t => <option key={t}>{t}</option>)}
+              {teamsOf(role).map(t => <option key={t}>{t}</option>)}
             </select>
             <Icon icon="chevron-down" size={16} />
           </LoginSelect>
