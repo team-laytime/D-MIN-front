@@ -48,8 +48,8 @@ export default function App() {
   // 시스템 관리자(서버 ADMIN)는 업무 화면 없이 관리자 화면만 연다. (예전 ?view=admin 주소는 로그인 없이 열려 지웠다)
   if (role.id === 'admin') return <Suspense fallback={<CommonSessionLoading className="session-loading" role="status">관리 화면을 불러오고 있습니다…</CommonSessionLoading>}><Admin onLogout={logout} /></Suspense>;
   let screen;
-  // 확정 일정 · 계약 문서 · 체선료 청구 화면은 데이터셋 없이 열린다.
-  const opensWithoutDataset = ['ops', 'docs', 'terms', 'claims', 'claim', 'board'].includes(tab);
+  // 확정 일정 · 계약 문서 · 체선료 청구 화면은 데이터셋 없이 열린다. 지불 담당 메일함도(서버 알림만 보임)
+  const opensWithoutDataset = ['ops', 'docs', 'terms', 'claims', 'claim', 'board'].includes(tab) || tab === 'inbox' && role.id === 'payer';
   if (result.loading && !opensWithoutDataset) {
     // 12-02 처음 불러오는 몇 초 동안 빈 화면 대신 그 화면 배치대로 자리 표시
     screen = {
