@@ -6,6 +6,9 @@ name: eks
 on:
   push:
     branches: [main]
+  # 12-05 PR에서도 test 잡을 돌린다. main ruleset이 이 검사 통과를 머지 조건으로 건다. 배포는 하지 않는다
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -28,7 +31,7 @@ jobs:
 
   deploy:
     needs: test
-    if: github.ref == 'refs/heads/main' && github.repository == 'team-laytime/D-MIN-front'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'team-laytime/D-MIN-front'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
