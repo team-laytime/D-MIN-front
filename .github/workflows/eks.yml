@@ -59,3 +59,59 @@ jobs:
             echo ""
             echo "D-MIN-infra 실행 기록: https://github.com/team-laytime/D-MIN-infra/actions/workflows/front.yml"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  notify-failure:
+    # 12-05 위 잡이 실패하면 Slack에 누가, 어느 저장소, 어느 PR이나 커밋에서 실패했는지 알린다
+    needs: [test, deploy]
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {}
+    steps:
+      - name: Slack에 실패 알리기
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_MENTIONS: ${{ vars.SLACK_MENTIONS }}
+          NEEDS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          WORKFLOW: ${{ github.workflow }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          ACTOR: ${{ github.actor }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          # 12-05 CI 실패를 Slack에 알린다. 누가(PR 작성자, main이면 push한 사람), 어느 저장소, 어느 PR이나 커밋, 어느 단계가 실패했는지.
+          # 비밀값 SLACK_WEBHOOK_URL이 없으면 알리지 않고 넘어간다. 알림이 실패해도 CI 결과는 바꾸지 않는다.
+          set -uo pipefail
+          if [ -z "${SLACK_WEBHOOK_URL:-}" ]; then
+            echo "::notice::SLACK_WEBHOOK_URL 비밀값이 없어 Slack 알림을 건너뜁니다."
+            exit 0
+          fi
+          esc() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+          failed=$(printf '%s' "$NEEDS" | jq -r '[to_entries[] | select(.value.result == "failure") | .key] | join(", ")')
+          who="${PR_AUTHOR:-$ACTOR}"
+          # 변수 SLACK_MENTIONS: {"깃허브아이디": "슬랙 멤버 ID"} 형식. 있으면 Slack에서 그 사람을 부른다.
+          slack_id=$(printf '%s' "${SLACK_MENTIONS:-}" | jq -r --arg u "$who" 'try .[$u] // empty' 2>/dev/null || true)
+          if [ -n "$slack_id" ]; then name="<@${slack_id}>"; else name="$(printf '%s' "$who" | esc)"; fi
+          repo_name="${REPO#*/}"
+          if [ "$EVENT" = "pull_request" ]; then
+            title=$(printf '%s' "$PR_TITLE" | esc)
+            head="${name}님이 올린 ${repo_name} PR #${PR_NUMBER} \"${title}\"에서 검사가 실패했습니다."
+            link="<${PR_URL}|PR 열기>"
+          else
+            commit=$(printf '%s' "${COMMIT_MSG%%$'\n'*}" | esc)
+            head="${name}님이 ${repo_name} ${REF_NAME}에 넣은 변경에서 ${WORKFLOW}가 실패했습니다."
+            link="커밋 ${SHA:0:7} \"${commit}\""
+          fi
+          text=$(printf '[CI 실패] %s\n실패한 단계: %s (%s)\n%s, <%s|실행 기록>' "$head" "${failed:-알 수 없음}" "$WORKFLOW" "$link" "$RUN_URL")
+          if jq -n --arg text "$text" '{text: $text}' | curl -fsS --retry 2 -X POST -H 'Content-Type: application/json' --data @- "$SLACK_WEBHOOK_URL" >/dev/null; then
+            echo "Slack에 알렸습니다."
+          else
+            echo "::warning::Slack 알림을 보내지 못했습니다."
+          fi
