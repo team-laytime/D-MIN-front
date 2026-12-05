@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dealRows } from '../../utils/contract.js'
-import { dealKey, fileOf, formsOf, pagesOf, reviewsOf, toReg, toReviewRow } from '../../api/serverContract.js'
+import { dealKey, fileOf, formsOf, isTermsField, pagesOf, reviewsOf, toReg, toReviewRow } from '../../api/serverContract.js'
 
 const cp = { doc_id: 'CD-000001', kind: 'cp', cp: { demurrage_rate_per_day: { value: 34000 }, weather_rule: { value: 'HALF' } }, layout: { pages: 9 } }
 const sc = { doc_id: 'CD-000002', kind: 'sales', sales: { incoterm: { value: 'FOB' }, demurrage_rate_per_day: { value: 35000 } }, layout: { pages: 2 } }
@@ -69,4 +69,9 @@ test('서버 거래 → 화면 행: LLM · OCR 판독 값은 검토 필수(이�
   assert.equal(ocr.status, 'review')
   assert.equal(ocr.reason, 'ocr')
   assert.ok(ocr.src.page && ocr.src.ev.boxes.length)
+})
+
+test('잠기는 칸: 서버가 청구 계산에 쓰는 칸만(화면의 기상 행은 weather_rule), 선주 · 용선자 같은 칸은 잠그지 않음', () => {
+  for (const key of ['demurrage_rate_per_day', 'laytime_total_h', 'nor_notice_h', 'weather', 'laycan_from', 'half_rate_events']) assert.equal(isTermsField(key), true, key)
+  for (const key of ['owner', 'charterer', 'dwt', 'load_laydays_to', 'laytime_exclusions']) assert.equal(isTermsField(key), false, key)
 })

@@ -1,7 +1,7 @@
 // 계약 문서 등록 · 추출값 검토의 서버 호출(D-MIN-server CONTRACT-01~11). useContract.js가 VITE_CLAIM_CONTRACT_API=server일 때 부른다.
 // 서버는 파서 출력(GET /contract/docs/{docId})과 거래 묶음(GET /contract/deals: 파서 출력 + 엔진 reconcile + 검토 기록)을 그대로 준다.
 // 화면 모델(contract.js dealRows)은 목업과 같은 꼴을 읽으므로, 여기서는 등록 목록 · 검토 기록만 목업 꼴로 바꾼다.
-import { api, del, get, post } from './client.js'
+import { api, del, get, post, put } from './client.js'
 import { KIND, bodyOf } from '../utils/contract.js'
 import { kstText } from './planning.js'
 
@@ -11,6 +11,12 @@ const PAGED = new Set(['pdf', 'scan'])
 // 화면이 한 행으로 합쳐 보이는 기상 조건(contract.js pick)은 파서 칸 weather_rule로 기록한다
 const SERVER_FIELD = { weather: 'weather_rule' }
 const SCREEN_FIELD = { weather_rule: 'weather', bad_weather_half: 'weather' }
+// 검토가 끝난 거래에서 서버가 잠그는 칸(CpTerms.isTermsField): 청구 엔진 칸 + 그 칸을 채우는 weather_rule · laytime_total_h
+const TERMS_FIELDS = new Set(['cp_form', 'laytime_terms', 'laytime_load_h', 'laytime_discharge_h', 'demurrage_rate_per_day', 'currency', 'nor_notice_h',
+  'anchorage_to_berth_counts', 'berth_shift_counts', 'bad_weather_half', 'half_rate_events', 'laytime_end_rule', 'laycan_from', 'laycan_to',
+  'load_laydays_from', 'discharge_laydays_from', 'weather_rule', 'laytime_total_h'])
+/** 화면 칸이 청구 계산 칸인가(거래가 잠기면 못 고침). */
+export const isTermsField = (key) => TERMS_FIELDS.has(SERVER_FIELD[key] ?? key)
 
 /** GET /contract/docs 한 건 → 목업 등록 꼴. 서버는 등록 시각을 주지 않는다. */
 export const toReg = (d) => ({ no: d.no, docId: d.docId, kind: d.kind, form: d.form, name: d.name, by: d.by, at: kstText(d.at), status: d.status, error: d.error })
@@ -82,6 +88,8 @@ export const registerText = (text) => post('/contract/docs/paste', { text }, { i
 export const removeDoc = (no) => del(`/contract/docs/${no}`)
 export const recordReviews = (reviews) => post('/contract/reviews', { reviews }, { idempotencyKey: true })
 export const chooseForm = (docId, choice) => post(`${docPath(docId)}/form`, { choice })
+/** 거래 잠그기(locked true) · 다시 열기(false, 사유 필수). 응답은 거래의 lock {locked, complete, by, at, note}. */
+export const changeLock = (dealId, locked, note = null) => put(`/contract/deals/${dealId}/lock`, { locked, note: note?.trim() || null })
 
 /** 쪽 수 · 쪽 그림 주소 · 원본(목업 pageCount · pageImage · docFile과 같은 꼴). reg = 그 문서의 등록 건. */
 export const pagesOf = (doc, reg) => (doc && PAGED.has(reg?.form) ? doc.layout?.pages ?? 0 : 0)

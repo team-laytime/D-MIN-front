@@ -5,7 +5,7 @@ import Screen from "../common/Screen.jsx";
 import Panel from "../common/Panel.jsx";
 import { KIND, GROUPS, fmtValue } from "../../utils/contract.js";
 import St from "../common/St.jsx";
-import { Checkbox, Button, Callout } from "@blueprintjs/core";
+import { Checkbox, Button, Callout, Icon } from "@blueprintjs/core";
 import { docFile, formIds } from "../../hooks/useContract.js";
 import { DATE_HINT, checkTitle } from "../../utils/views/ContractTerms.js";
 import FormLine from "./FormLine.jsx";
@@ -16,7 +16,13 @@ import CheckLabel from "./CheckLabel.jsx";
 import StatusCell from "./StatusCell.jsx";
 import Detail from "./Detail.jsx";
 import DocViewer from "./DocViewer.jsx";
+import ReopenDialog from "./ReopenDialog.jsx";
+import { kstText } from "../../api/planning.js";
 function ContractTermsView({
+  locked,
+  reopen,
+  setReopen,
+  relock,
   choose,
   confirm,
   confirmAll,
@@ -58,11 +64,21 @@ function ContractTermsView({
         </Panel>
 
         <Panel code="TERMS" title={view.vessel} actions={<>
+            {view.lock?.locked && <CtLock className={"ct-lock"}>
+                <St tone="ok" className={"tiny"}><Icon icon="lock" size={11} /> 계산 값 잠김</St>
+                <Button size="small" variant="outlined" icon="unlock" text="다시 열기" title="검토가 끝난 청구 계산 값을 고치려면 사유를 적고 다시 엽니다" onClick={() => setReopen(true)} />
+              </CtLock>}
+            {view.lock && !view.lock.locked && view.lock.complete && <CtLock className={"ct-lock"}>
+                <St tone="warn" className={"tiny"}>다시 열림</St>
+                <span className={"faint tiny"} title={view.lock.note ?? undefined}>{view.lock.by} · {kstText(view.lock.at)} · {view.lock.note}</span>
+                <Button size="small" intent="primary" icon="lock" text="다시 잠그기" onClick={relock} />
+              </CtLock>}
             <span role="status" aria-live="polite" className={view.left.length || view.recapOnly ? 'c-amber small' : 'c-green small'}>
               {view.left.length ? `검토 필수 ${view.left.length}건 남음` : view.recapOnly ? '서명된 C/P 없음' : '검토 끝'}
             </span>
             <CtCheck className={"ct-check"} checked={showEmpty} onChange={e => setShowEmpty(e.currentTarget.checked)} label={`값 없는 항목 보기 (${emptyCount})`} />
           </>}>
+          {s.error && <p className={"c-red tiny"} role="alert">{s.error}</p>}
           <CtDocbar className={"ct-docbar"}>
             <span className={"faint small"}>원본</span>
             {view.docs.map(d => <Button key={d.doc_id} size="small" variant="outlined" icon="document-open" onClick={() => openDoc(d.doc_id, null, null)} text={<>{KIND[d.kind]} <span className={"num"}>{d.doc_id}</span></>} disabled={!docFile(d.doc_id)} />)}
@@ -94,7 +110,7 @@ function ContractTermsView({
                         toggle();
                       }
                     }}>
-                          <td>{r.label}{r.edit && <CtCalc className={"chip ct-calc"}>계산</CtCalc>}</td>
+                          <td>{r.label}{r.edit && <CtCalc className={"chip ct-calc"}>계산</CtCalc>}{locked(r) && <Icon icon="lock" size={11} className={"faint"} title="검토가 끝나 잠김" style={{ marginLeft: 6 }} />}</td>
                           <td className={rv && 'value' in rv ? 'c-blue' : r.status === 'default' ? 'muted' : ''}><Val text={shown} /></td>
                           <td className={"faint small"}>
                             {r.src ? <SrcLabel s={r.src} /> : '—'}{r.srcTag && ` (${r.srcTag})`}
@@ -103,7 +119,7 @@ function ContractTermsView({
                           <td><StatusCell row={r} rv={rv} /></td>
                         </CtEmpty>
                         {on && <CtDetail className={"ct-detail"}><td colSpan={4}>
-                            <Detail key={r.key} row={r} rv={rv} cur={cur} peers={peersOf(r)} autoFocus={focusNext.current} onConfirm={() => confirm(r)} onConfirmAll={() => confirmAll(r)} onPick={src => pickValue(r, src)} onSave={v => save(r, v)} onOpen={(docId, page, hint) => openDoc(docId, page, r.key, hint)} />
+                            <Detail key={r.key} row={r} rv={rv} locked={locked(r)} cur={cur} peers={peersOf(r)} autoFocus={focusNext.current} onConfirm={() => confirm(r)} onConfirmAll={() => confirmAll(r)} onPick={src => pickValue(r, src)} onSave={v => save(r, v)} onOpen={(docId, page, hint) => openDoc(docId, page, r.key, hint)} />
                           </td></CtDetail>}
                       </Fragment>;
                 })}
@@ -113,6 +129,7 @@ function ContractTermsView({
           </CtScroll>
         </Panel>
       </CtGrid>
+      {reopen && <ReopenDialog view={view} onClose={() => setReopen(false)} />}
       {viewerDoc && <DocViewer key={`${viewer.docId}-${viewer.page}-${viewer.field}`} doc={viewerDoc} page={viewer.page} field={viewer.field} hint={viewer.hint} rows={view.rows} left={view.left} rvOf={rvOf} cur={cur} onGoto={k => {
       setViewer(null);
       focusNext.current = true;
@@ -273,4 +290,10 @@ const CtDetail = styled.tr`
     padding: 10px 14px 12px;
     background: var(--bg-1);
   }
+`;
+const CtLock = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 8px;
 `;

@@ -1,5 +1,5 @@
 import { useApp } from "../../stores/AppProvider.jsx";
-import { useContract, dealViews, pickDeal, review, reviewMany } from "../../hooks/useContract.js";
+import { useContract, dealViews, pickDeal, review, reviewMany, isLockedRow, lockDeal } from "../../hooks/useContract.js";
 import { useState, useRef, useEffect } from "react";
 import Screen from "../common/Screen.jsx";
 import { NonIdealState } from "@blueprintjs/core";
@@ -15,6 +15,7 @@ function ContractTerms() {
   const [open, setOpen] = useState(null);
   const [showEmpty, setShowEmpty] = useState(false);
   const [viewer, setViewer] = useState(null);
+  const [reopen, setReopen] = useState(false);
   const focusNext = useRef(false);
   // 자식(Detail)의 초점 옮기기가 끝난 뒤 내린다
   useEffect(() => {
@@ -46,7 +47,8 @@ function ContractTerms() {
     } else setOpen(null);
   };
   // 한 번에 확인할 수 있는 같은 묶음: 같은 스캔 쪽의 문자 인식 값, 또는 스캔본 특약 기본값 전부
-  const peersOf = row => row.reason === 'ocr' ? view.left.filter(r => r.key !== row.key && r.reason === 'ocr' && r.src?.doc_id === row.src?.doc_id && r.src?.page === row.src?.page) : row.reason === 'scan' ? view.left.filter(r => r.key !== row.key && r.reason === 'scan') : [];
+  const locked = row => isLockedRow(view, row);
+  const peersOf = row => (row.reason === 'ocr' ? view.left.filter(r => r.key !== row.key && r.reason === 'ocr' && r.src?.doc_id === row.src?.doc_id && r.src?.page === row.src?.page) : row.reason === 'scan' ? view.left.filter(r => r.key !== row.key && r.reason === 'scan') : []).filter(r => !locked(r));
   const confirm = row => {
     review(view.key, row.key, role.name);
     next([row.key], row.key);
@@ -74,6 +76,6 @@ function ContractTerms() {
   const emptyCount = view.rows.filter(r => r.status === 'empty' && !r.edit).length;
   const visible = view.rows.filter(r => showEmpty || r.status !== 'empty' || r.edit);
   const viewerDoc = viewer && view.docs.find(d => d.doc_id === viewer.docId);
-  return <ContractTermsView choose={choose} confirm={confirm} confirmAll={confirmAll} cur={cur} emptyCount={emptyCount} focusNext={focusNext} open={open} openDoc={openDoc} peersOf={peersOf} pickValue={pickValue} role={role} rvOf={rvOf} s={s} save={save} setOpen={setOpen} setShowEmpty={setShowEmpty} setViewer={setViewer} showEmpty={showEmpty} view={view} viewer={viewer} viewerDoc={viewerDoc} views={views} visible={visible} />;
+  return <ContractTermsView locked={locked} reopen={reopen} setReopen={setReopen} relock={() => lockDeal(view.key)} choose={choose} confirm={confirm} confirmAll={confirmAll} cur={cur} emptyCount={emptyCount} focusNext={focusNext} open={open} openDoc={openDoc} peersOf={peersOf} pickValue={pickValue} role={role} rvOf={rvOf} s={s} save={save} setOpen={setOpen} setShowEmpty={setShowEmpty} setViewer={setViewer} showEmpty={showEmpty} view={view} viewer={viewer} viewerDoc={viewerDoc} views={views} visible={visible} />;
 }
 export default ContractTerms;
