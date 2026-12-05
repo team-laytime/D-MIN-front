@@ -8,14 +8,23 @@ import St from "../common/St.jsx";
 import { CP, cpText } from "../../utils/views/ClaimReview.js";
 import { timeText, usd } from "../../utils/demurrage.js";
 import { CLAIM_CONTRACT_SERVER } from "../../api/client.js";
+import { PAIR_STATUS } from "../../utils/views/ClaimReview.js";
+import PairingDialog from "./PairingDialog.jsx";
+import RefreshTermsDialog from "./RefreshTermsDialog.jsx";
 // 서버는 run에 계약 담당 쪽 상태(contract_link)를 넣어 준다(지불 담당은 계약 문서 API 권한이 없어 직접 읽지 않는다).
 // 목업은 같은 화면 메모리의 계약 저장소를 읽는다. CLAIM_CONTRACT_SERVER는 빌드 상수라 훅 순서가 바뀌지 않는다
 const useContractLink = CLAIM_CONTRACT_SERVER ? run => run.contract_link : run => contractTermsOf(useContract(), run.vessel);
 function ContractPanel({
-  run
+  run,
+  onDone
 }) {
   const link = useContractLink(run);
   const [showBefore, setShowBefore] = useState(false);
+  const [dialog, setDialog] = useState(null); // 'pair' | 'refresh'
+  // 짝 바꾸기 · 다시 계산은 서버 모드에만 있다(CLAIM-19 · 20). 합의 · 지급 뒤에는 계약 조건을 바꾸지 않는다
+  const canPair = CLAIM_CONTRACT_SERVER && Boolean(onDone);
+  const frozen = ['agreed', 'paid'].includes(run.workflow?.stage);
+  const [pairLabel, pairTone] = PAIR_STATUS[run.pairing?.status ?? 'UNMATCHED'] ?? [run.pairing?.status, 'idle'];
   const cp = run.cp_terms;
   // 계약 값이 바뀌어 서버가 계약 조건을 바꿔 다시 계산한 청구(서버 ADR 0036 §4.6, serverClaim.toRun)
   const change = run.cp_terms_change;
@@ -23,7 +32,7 @@ function ContractPanel({
   const claimRate = run.extract?.claim_totals?.rate_per_day_cents;
   const linkLine = link ? <>계약 담당 화면 C/P <span className={"num"}>{link.cps.join(' · ')}</span> · {link.left ? <span className={"c-amber"}>검토 남은 항목 {link.left}개</span> : '검토 완료'}</> : '계약 담당 화면에는 이 배의 C/P가 아직 없습니다.';
   return <Panel code="C/P" title="계약 조건" desc="이 청구 계산에 쓴 용선계약 조건">
-      {!cp ? <ClaimPad className={"dm-pad tiny"}><St tone="warn">계약 조건 없음</St> 이 청구와 연결된 용선계약 조건이 없습니다.</ClaimPad> : <ClaimTermsGrid className={"dm-terms-grid"}>{CP.filter(([k]) => cp[k] != null).map(([k, label, f]) => {
+      {!cp ? <ClaimPad className={"dm-pad tiny"}><St tone="warn">계약 조건 없음</St> 이 청구와 연결된 용선계약 조건이 없습니다.{canPair && !run.pairing?.deal_id && ' 「짝 확인 · 바꾸기」에서 계약 거래를 고르세요.'}</ClaimPad> : <ClaimTermsGrid className={"dm-terms-grid"}>{CP.filter(([k]) => cp[k] != null).map(([k, label, f]) => {
         const differ = k === 'demurrage_rate_per_day' && claimRate != null && Math.round(cp[k] * 100) !== claimRate;
         return <div key={k}>
               <dt className={"faint tiny"}>{label}</dt>
@@ -45,11 +54,30 @@ function ContractPanel({
               {change.previous_recalculated_cents != null && <div><dt className={"faint tiny"}>재계산액</dt><dd>{usd(change.previous_recalculated_cents)} → {nowCents != null ? usd(nowCents) : '—'}</dd></div>}
             </ClaimTermsGrid>}
         </ClaimChange>}
-      {run.cp_terms_stale && <ClaimPad className={"dm-pad tiny"}><St tone="warn">계약 값 바뀜</St> 계약 담당 쪽 계약 조건이 이 계산에 쓴 값과 다릅니다. 합의 · 지급 뒤이거나 계약 검토 중이라 계산은 그대로 둡니다.</ClaimPad>}
+      {run.cp_terms_stale && <ClaimPad className={"dm-pad tiny"}><St tone="warn">계약 값 바뀜</St> 계약 담당 쪽 계약 조건이 이 계산에 쓴 값과 다릅니다. 합의 · 지급 뒤이거나 계약 검토 중이라 계산은 그대로 둡니다.
+          {canPair && !frozen && <>{' '}<Button size="small" variant="minimal" icon="refresh" text="지금 계약 값으로 다시 계산" disabled={Boolean(run.processing)} onClick={() => setDialog('refresh')} /></>}</ClaimPad>}
       <ClaimPad className={"dm-pad faint tiny"}>{linkLine}</ClaimPad>
+      {canPair && <ClaimPairRow className={"dm-pad tiny"}>
+          <span>짝</span>
+          <St tone={pairTone}>{pairLabel}</St>
+          {run.pairing?.status === 'MANUAL' && run.pairing.by && <span className={"faint"}>{run.pairing.by} · {timeText(run.pairing.at)}</span>}
+          <Button size="small" icon="swap-horizontal" text="짝 확인 · 바꾸기" disabled={Boolean(run.processing)} onClick={() => setDialog('pair')} />
+        </ClaimPairRow>}
+      {dialog === 'pair' && <PairingDialog run={run} frozen={frozen} onClose={() => setDialog(null)} onDone={onDone} />}
+      {dialog === 'refresh' && <RefreshTermsDialog run={run} onClose={() => setDialog(null)} onDone={onDone} />}
     </Panel>;
 }
 export default ContractPanel;
+const ClaimPairRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+
+  & .bp6-button {
+    margin-left: auto;
+  }
+`;
 const ClaimChange = styled.div`
   padding: 10px 12px;
 `;

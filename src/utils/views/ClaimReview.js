@@ -127,6 +127,30 @@ const adds = (op, id) => (changed, reason) => [withReason({
   }
 }, reason)];
 const nextId = (rows, p) => `${p}${Math.max(0, ...rows.filter(r => r.id.startsWith(p)).map(r => Number(r.id.slice(p.length)) || 0)) + 1}`;
+// 청구 ↔ SOF · 계약 짝(서버 CLAIM-19): 상태 · 근거 문구와 바꾸기 요청
+const PAIR_STATUS = {
+  MATCHED: ['자동으로 맞춤', 'ok'],
+  MANUAL: ['직접 고름', 'live'],
+  UNMATCHED: ['짝 없음', 'warn']
+};
+const PAIR_REASON = {
+  'one contract deal of the vessel within laycan ±7 days': '같은 배의 계약 거래 중 기산 시각이 laycan ±7일 안인 것이 하나',
+  'cp terms adopted after contract review': '계약 검토가 끝나 그 조건을 씀',
+  'cp terms refreshed': '계약 값으로 다시 계산함'
+};
+const pairReasonText = basis => (basis?.reasons ?? []).map(r => PAIR_REASON[r] ?? r).join(' · ');
+/** 고른 SOF · 계약 거래 → PUT 본문. 지금 짝과 같으면 그 칸은 null(서버가 그대로 둠), 둘 다 같으면 null */
+const pairingRequest = (current, pick) => {
+  const sof = pick.sof != null && pick.sof !== current?.sofDocumentId ? pick.sof : null;
+  const deal = pick.deal != null && pick.deal !== current?.contractDealId ? pick.deal : null;
+  return sof == null && deal == null ? null : {
+    sofDocumentId: sof,
+    contractDealId: deal
+  };
+};
+export { PAIR_STATUS };
+export { pairReasonText };
+export { pairingRequest };
 export { esc };
 export { md };
 export { FIELD };
