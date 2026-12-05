@@ -104,5 +104,5 @@ test('지금 짝(CLAIM-19)을 run.pairing으로, 바꾸기 요청은 바뀐 칸�
   assert.deepEqual(pairingRequest(cur, { sof: 7, deal: 4 }), { sofDocumentId: null, contractDealId: 4 })
   assert.deepEqual(pairingRequest(cur, { sof: 8, deal: 3 }), { sofDocumentId: 8, contractDealId: null })
   assert.deepEqual(pairingRequest(null, { sof: null, deal: 4 }), { sofDocumentId: null, contractDealId: 4 })
-  assert.equal(pairReasonText({ reasons: ['cp terms refreshed', 'new reason'] }), '계약 값으로 다시 계산함 · new reason')
+  assert.equal(pairReasonText({ reasons: ['cp terms refreshed', 'new reason'] }), '지금 계약 값으로 다시 계산함 · new reason')
 })

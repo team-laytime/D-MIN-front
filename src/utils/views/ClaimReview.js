@@ -136,7 +136,8 @@ const PAIR_STATUS = {
 const PAIR_REASON = {
   'one contract deal of the vessel within laycan ±7 days': '같은 배의 계약 거래 중 기산 시각이 laycan ±7일 안인 것이 하나',
   'cp terms adopted after contract review': '계약 검토가 끝나 그 조건을 씀',
-  'cp terms refreshed': '계약 값으로 다시 계산함'
+  'cp terms changed after contract review': '계약 담당이 계약 값을 고쳐 다시 계산함',
+  'cp terms refreshed': '지금 계약 값으로 다시 계산함'
 };
 const pairReasonText = basis => (basis?.reasons ?? []).map(r => PAIR_REASON[r] ?? r).join(' · ');
 /** 고른 SOF · 계약 거래 → PUT 본문. 지금 짝과 같으면 그 칸은 null(서버가 그대로 둠), 둘 다 같으면 null */
