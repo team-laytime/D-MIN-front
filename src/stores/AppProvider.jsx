@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { DONE, addServerNote, cancelRun, cancelRunOnLeave, editChanges, findOrCreatePlanInput, loadAlerts, loadConfirmedSchedule, loadHistory, loadNotes, recordMail, removeServerNote, selectPlanInput, setAlertRead, loadTanks, loadRunResult, loadRates, withRates, loadServerIndex, latestRun, loadServerScen, saveEdits, setRiskCheck, submitRun, toServerPlan, watchRun } from "../api/planning.js";
+import { DONE, addServerNote, cancelRun, cancelRunOnLeave, editChanges, findOrCreatePlanInput, findPlanInput, loadPreviewScen, loadAlerts, loadConfirmedSchedule, loadHistory, loadNotes, recordMail, removeServerNote, selectPlanInput, setAlertRead, loadTanks, loadRunResult, loadRates, withRates, loadServerIndex, latestRun, loadServerScen, saveEdits, setRiskCheck, submitRun, toServerPlan, watchRun } from "../api/planning.js";
 import { post, setUnauthorizedHandler } from "../api/client.js";
 import { applyChange } from "../utils/incidents.js";
 import { diffScen } from "../utils/scenDiff.js";
@@ -263,12 +263,35 @@ export function AppProvider({
     const ds = initialDataset ?? datasetsRef.current.find(d => d.id === id.split('@')[0]);
     let scen;
     try {
-      const pi = await findOrCreatePlanInput(id, ds?.days ?? 3, ctl.signal);
+      const days = ds?.days ?? 3;
+      let pi = await findPlanInput(id, days, ctl.signal);
+      let previewed = false;
+      if (!pi) {
+        // 12-05 저장된 입력이 없는 기준 시각: 저장 없는 미리보기로 운영현황 · 간트를 먼저 보이고,
+        //   이어서 뒤에서 입력을 만들고(현재 선택 · 하역 속도 준비 · 시연 요청 메일은 기존대로) 상세로 바꿔 끼운다
+        // 미리보기를 못 받으면(서버가 아직 예전 버전 · 일시 오류) 예전처럼 입력을 만든 뒤 연다
+        const preview = await loadPreviewScen(id, days, ds?.label, ctl.signal).catch(e => {
+          if (ctl.signal.aborted || e.name === 'AbortError') throw e;
+          return null;
+        });
+        if (ctl.signal.aborted) return;
+        if (preview) {
+          scenarioIdRef.current = id;
+          replaceScen({
+            scen: preview,
+            version: scenRef.current.version + 1
+          });
+          savedRef.current = preview;
+          previewed = true;
+        }
+        pi = await findOrCreatePlanInput(id, days, ctl.signal);
+      }
       [scen] = await Promise.all([
         loadServerScen(pi, {
           scenarioId: id,
           datasetLabel: ds?.label,
-          includeTanks: !initialDataset,
+          // 미리보기를 이미 보였으면 탱크는 아래에서 따로 받는다(첫 화면과 같은 방식)
+          includeTanks: !initialDataset && !previewed,
           signal: ctl.signal
         }),
         selectPlanInput(pi.id, ctl.signal)
@@ -406,6 +429,8 @@ export function AppProvider({
   const savedRef = useRef(null);
   const editScen = useCallback(fn => {
     const prev = scenRef.current;
+    // 12-05 미리보기는 곧 저장된 입력으로 바뀐다. 그 사이 고친 칸이 사라지지 않게 그동안은 고치지 않는다(계획 조건은 로딩 표시)
+    if (prev.scen?.preview) return;
     const draft = structuredClone(prev.scen);
     fn(draft);
     replaceScen({

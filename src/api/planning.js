@@ -56,16 +56,22 @@ export async function loadServerIndex(signal, onDefaultDataset) {
  * 화면 시나리오 id('<데이터 id>@<YYYY-MM-DD HH:MM>')의 계획 입력을 연다. 같은 데이터 · 기준 시각 · 기간의 입력이 있으면 가장 최근 것을 다시 쓰고
  * (시연 요청 메일 · 고친 계획 조건 · 계산이 이어짐), 없으면 만든다. 그 입력을 지금 계획에 쓰는 입력으로 바꾼다.
  */
-export async function findOrCreatePlanInput(scenarioId, days, signal) {
+export async function findPlanInput(scenarioId, days, signal) {
   const [datasetId, start] = scenarioId.split('@');
   const at = Date.parse(kstIso(start));
-  const mine = (await listAll('/plan-inputs', {
+  return (await listAll('/plan-inputs', {
     query: {
       datasetId
     },
     signal
   })).filter(p => Date.parse(p.at) === at && p.days === days).sort((a, b) => b.id - a.id)[0];
-  return mine ?? post('/plan-inputs/from-snapshot', {
+}
+
+export async function findOrCreatePlanInput(scenarioId, days, signal) {
+  const existing = await findPlanInput(scenarioId, days, signal);
+  if (existing) return existing;
+  const [datasetId, start] = scenarioId.split('@');
+  return post('/plan-inputs/from-snapshot', {
     datasetId: Number(datasetId),
     at: kstIso(start),
     days
@@ -76,6 +82,23 @@ export async function findOrCreatePlanInput(scenarioId, days, signal) {
 }
 
 export const selectPlanInput = (planInputId, signal) => put('/plan-inputs/current', { planInputId }, { signal });
+
+const snapshotPreview = (preview, includeTanks, signal) => get('/plan-inputs/snapshot-preview', {
+  query: { ...preview, includeTanks },
+  signal
+});
+
+export async function loadPreviewScen(scenarioId, days, datasetLabel, signal) {
+  const [datasetId, start] = scenarioId.split('@');
+  const preview = { datasetId: Number(datasetId), at: kstIso(start), days };
+  const [{ payload, conditions }, berthRef] = await Promise.all([
+    snapshotPreview(preview, false, signal),
+    get('/berths', { signal }).catch(() => ({ items: [] }))
+  ]);
+  const scen = toServerScen(preview, { scenarioId, datasetLabel, includeTanks: false, signal },
+    payload, conditions, berthRef, {}, {});
+  return { ...scen, server: null, preview };
+}
 
 // ── 계획 조건(scen) ────────────────────────────────────────────────────
 const nested = dotted => {
@@ -197,7 +220,6 @@ export async function loadServerScen(pi, {
   includeTanks = true,
   signal
 } = {}) {
-  setTimeBase(pi.at);
   const [payload, cond, berthRef, incidents, requirements] = await Promise.all([get(`/plan-inputs/${pi.id}/payload`, {
     signal
   }), get(`/plan-inputs/${pi.id}/operating-conditions`, {
@@ -219,6 +241,13 @@ export async function loadServerScen(pi, {
   }).catch(() => ({
     items: []
   }))]);
+  return toServerScen(pi, { scenarioId, datasetLabel, includeTanks, signal }, payload, cond, berthRef, incidents, requirements);
+}
+
+function toServerScen(pi, { scenarioId, datasetLabel, includeTanks, signal }, payload, cond, berthRef, incidents, requirements) {
+  // 12-05 응답이 온 뒤 취소됐으면(그 사이 다른 기준 시각을 엶) 화면 기준 시간을 바꾸지 않는다
+  if (signal?.aborted) throw new DOMException('취소됨', 'AbortError');
+  setTimeBase(pi.at);
   const t0 = toMin(pi.at);
   const end = toMin(payload.windowEnd);
   const refBerth = Object.fromEntries((berthRef.items ?? []).map(b => [b.code, b]));
@@ -476,6 +505,10 @@ export async function loadTanks(planInputId, signal) {
   const cond = await get(`/plan-inputs/${planInputId}/operating-conditions`, {
     signal
   });
+  return toTankState(cond);
+}
+
+function toTankState(cond) {
   return {
     tanksBasis: cond.tanksBasis ?? null,
     tanks: (cond.tanks ?? []).map(t => ({
