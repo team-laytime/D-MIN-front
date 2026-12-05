@@ -2,7 +2,7 @@ import AdminFields from "./primitives/AdminFields.jsx";
 import styled from "@emotion/styled";
 import { useRef, useState } from "react";
 import { Dialog, Button } from "@blueprintjs/core";
-import { ROLE_LABELS, SCHEDULER_TEAM, TEAMS } from "../../api/accounts.js";
+import { ROLE_LABELS, teamsOf } from "../../api/accounts.js";
 function AccountDialog({
   isOpen,
   kind,
@@ -46,9 +46,9 @@ function AccountDialog({
         {kind === 'role' && <><AdminFormLabelLabel className={"am-form-label"}>역할<select autoFocus value={role} onChange={e => {
               const next = e.target.value;
               setRole(next);
-              setTeam(next === 'scheduler' ? SCHEDULER_TEAM : TEAMS[0]);
+              setTeam(teamsOf(next)[0]);
               setManagerApproved(false);
-            }}>{Object.entries(ROLE_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></AdminFormLabelLabel><AdminFormLabelLabel className={"am-form-label"}>담당 부두, 팀<select value={team} onChange={e => setTeam(e.target.value)}>{(role === 'scheduler' ? [SCHEDULER_TEAM] : TEAMS).map(t => <option key={t}>{t}</option>)}</select></AdminFormLabelLabel>{role === 'scheduler' && <AdminNotify className={"am-notify"}><input type="checkbox" checked={managerApproved} onChange={e => setManagerApproved(e.target.checked)} />팀장 승인 확인</AdminNotify>}</>}
+            }}>{Object.entries(ROLE_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></AdminFormLabelLabel><AdminFormLabelLabel className={"am-form-label"}>담당 부두, 팀<select value={team} onChange={e => setTeam(e.target.value)}>{teamsOf(role).map(t => <option key={t}>{t}</option>)}</select></AdminFormLabelLabel>{role === 'scheduler' && <AdminNotify className={"am-notify"}><input type="checkbox" checked={managerApproved} onChange={e => setManagerApproved(e.target.checked)} />팀장 승인 확인</AdminNotify>}</>}
         {['approve', 'reject'].includes(kind) && <AdminNotify className={"am-notify"}><input type="checkbox" checked={notify} onChange={e => setNotify(e.target.checked)} />처리 결과 메일로 안내</AdminNotify>}
 {error && <AdminError className={"am-error"} role="alert">{error}</AdminError>}
       </AdminDialogBody><AdminDialogActions className={"am-dialog-actions"}><Button type="button" text="취소" onClick={onClose} /><Button type="submit" className={kind === 'reject' ? 'am-danger' : 'am-primary'} text={action} disabled={!isOpen || kind === 'approve' && !checked || kind === 'role' && role === 'scheduler' && !managerApproved} /></AdminDialogActions>

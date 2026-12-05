@@ -1,29 +1,21 @@
 import { ApiError, get, patch, post, put } from "./client.js";
-// 관리자 화면 선택지(권한 변경 · 필터)에 나오는 역할은 둘이다(가입 신청은 teamsOf로 넷을 고른다). 체선료 지불 · 계약 담당은 이름만 보이도록
-// 열거되지 않는 칸으로 둔다(Object.entries에 안 나와 화면 선택지는 그대로).
-export const ROLE_LABELS = Object.defineProperties({
+// 가입 신청 · 권한 변경 · 필터에서 고를 역할(관리자는 화면에서 만들거나 바꿀 수 없어 없다).
+export const ROLE_LABELS = {
   user: '일정 이용자',
-  scheduler: '선박 스케줄러'
-}, {
-  payer: {
-    value: '체선료 지불 담당',
-    enumerable: false
-  },
-  contract: {
-    value: '계약 문서 담당',
-    enumerable: false
-  }
-});
+  scheduler: '선박 스케줄러',
+  payer: '체선료 지불 담당',
+  contract: '계약 문서 담당'
+};
 // 가입 신청 · 권한 변경에서 고를 팀. 앱이 처음 열 때 서버 팀 목록(GET /api/auth/teams, 설정 dmin.identity.teams)으로 채운다(loadTeams).
 //   서버에 닿기 전 기본값은 지금 설정과 같다.
 export const TEAMS = ['3부두 하역 1팀', '5부두 하역 1팀', '6부두 하역 2팀', '선박 대리점'];
 export let SCHEDULER_TEAM = '물류운영팀 선박 스케줄';
-// 지불 담당 · 계약 담당 팀. 가입 신청에서 고른다.
+// 지불 담당 · 계약 담당 팀.
 export const ROLE_TEAMS = {
   payer: ['해상운송 정산팀'],
   contract: ['용선 계약팀']
 };
-/** 가입 신청에서 그 역할이 고를 수 있는 팀 */
+/** 가입 신청 · 권한 변경에서 그 역할이 고를 수 있는 팀 */
 export const teamsOf = role => role === 'scheduler' ? [SCHEDULER_TEAM] : ROLE_TEAMS[role] ?? TEAMS;
 /** 서버 팀 목록으로 이용자 팀(TEAMS) · 스케줄러 팀을 바꾼다. 실패하면 기본값 그대로 */
 export async function loadTeams(signal) {
