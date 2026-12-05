@@ -54,7 +54,7 @@ export default function App() {
   const waitsForTanks = ['input', 'compare', 'mail'].includes(tab) && scen?.tanksReady === false;
   if (waitsForTanks && scen.tanksError) {
     screen = <ScreenBody className="screen-body"><Callout intent="danger" title="탱크 재고를 불러오지 못함">{scen.tanksError}</Callout></ScreenBody>;
-  } else if ((result.loading || waitsForTanks) && !opensWithoutDataset) {
+  } else if ((result.loading || waitsForTanks || tab === 'input' && scen?.preview) && !opensWithoutDataset) {
     // 12-02 처음 불러오는 몇 초 동안 빈 화면 대신 그 화면 배치대로 자리 표시
     screen = {
       home: <Home key={resetKey} />,
