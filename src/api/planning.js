@@ -15,12 +15,21 @@ const SIZE_KO = {
 
 // ── 기준 시각 고르기 ───────────────────────────────────────────────────
 /** 화면 데이터 목록(예전 public/data/index.json 모양). id는 서버 데이터 id(문자열) */
-export async function loadServerIndex(signal) {
+export async function loadServerIndex(signal, onDefaultDataset) {
   const {
     items
   } = await get('/datasets', {
     signal
   });
+  const initial = items.at(-1);
+  if (!signal?.aborted && initial?.defaultStart) {
+    onDefaultDataset?.({
+      id: String(initial.id),
+      label: initial.name,
+      days: initial.days ?? 3,
+      default_start: kstText(initial.defaultStart)
+    });
+  }
   return Promise.all(items.map(async d => {
     const s = await get(`/datasets/${d.id}/snapshots`, {
       signal
@@ -47,7 +56,7 @@ export async function loadServerIndex(signal) {
  * 화면 시나리오 id('<데이터 id>@<YYYY-MM-DD HH:MM>')의 계획 입력을 연다. 같은 데이터 · 기준 시각 · 기간의 입력이 있으면 가장 최근 것을 다시 쓰고
  * (시연 요청 메일 · 고친 계획 조건 · 계산이 이어짐), 없으면 만든다. 그 입력을 지금 계획에 쓰는 입력으로 바꾼다.
  */
-export async function openPlanInput(scenarioId, days, signal) {
+export async function findOrCreatePlanInput(scenarioId, days, signal) {
   const [datasetId, start] = scenarioId.split('@');
   const at = Date.parse(kstIso(start));
   const mine = (await listAll('/plan-inputs', {
@@ -56,21 +65,17 @@ export async function openPlanInput(scenarioId, days, signal) {
     },
     signal
   })).filter(p => Date.parse(p.at) === at && p.days === days).sort((a, b) => b.id - a.id)[0];
-  const pi = mine ?? (await post('/plan-inputs/from-snapshot', {
+  return mine ?? post('/plan-inputs/from-snapshot', {
     datasetId: Number(datasetId),
     at: kstIso(start),
     days
   }, {
     idempotencyKey: true,
     signal
-  }));
-  await put('/plan-inputs/current', {
-    planInputId: pi.id
-  }, {
-    signal
   });
-  return pi;
 }
+
+export const selectPlanInput = (planInputId, signal) => put('/plan-inputs/current', { planInputId }, { signal });
 
 // ── 계획 조건(scen) ────────────────────────────────────────────────────
 const nested = dotted => {
@@ -189,12 +194,14 @@ const toRawVessel = (v, existing) => {
 export async function loadServerScen(pi, {
   scenarioId,
   datasetLabel,
+  includeTanks = true,
   signal
 } = {}) {
   setTimeBase(pi.at);
   const [payload, cond, berthRef, incidents, requirements] = await Promise.all([get(`/plan-inputs/${pi.id}/payload`, {
     signal
   }), get(`/plan-inputs/${pi.id}/operating-conditions`, {
+    query: includeTanks ? undefined : { includeTanks: false },
     signal
   }), get('/berths', {
     signal
@@ -359,6 +366,7 @@ export async function loadServerScen(pi, {
     },
     tanks,
     tanksBasis: cond.tanksBasis ?? null,
+    tanksReady: includeTanks || cond.tanksBasis != null,
     nightPilot: {
       grt_always: np.grtAlways,
       grt_min: np.grtMin,

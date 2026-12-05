@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { DONE, addServerNote, cancelRun, cancelRunOnLeave, editChanges, loadAlerts, loadConfirmedSchedule, loadHistory, loadNotes, recordMail, removeServerNote, setAlertRead, loadTanks, loadRunResult, loadRates, withRates, loadServerIndex, latestRun, loadServerScen, openPlanInput, saveEdits, setRiskCheck, submitRun, toServerPlan, watchRun } from "../api/planning.js";
+import { DONE, addServerNote, cancelRun, cancelRunOnLeave, editChanges, findOrCreatePlanInput, loadAlerts, loadConfirmedSchedule, loadHistory, loadNotes, recordMail, removeServerNote, selectPlanInput, setAlertRead, loadTanks, loadRunResult, loadRates, withRates, loadServerIndex, latestRun, loadServerScen, saveEdits, setRiskCheck, submitRun, toServerPlan, watchRun } from "../api/planning.js";
 import { post, setUnauthorizedHandler } from "../api/client.js";
 import { applyChange } from "../utils/incidents.js";
 import { diffScen } from "../utils/scenDiff.js";
@@ -228,7 +228,7 @@ export function AppProvider({
       if (runCtlRef.current === ctl) runCtlRef.current = null;
     }
   }, [applyRun, fillRates]);
-  const open = useCallback(async id => {
+  const open = useCallback(async (id, initialDataset) => {
     // 앞 기준 시각에서 고친 계획 조건을 먼저 보낸다
     if (scenarioIdRef.current && scenarioIdRef.current !== id) await flushRef.current?.();
     // 12-04 기준 시각이 바뀌면 이 화면이 접수한 앞 계산은 취소한다(따라만 간 다른 사람 계산은 두기)
@@ -260,15 +260,19 @@ export function AppProvider({
       step: 'rates',
       since: Date.now()
     });
-    const ds = datasetsRef.current.find(d => d.id === id.split('@')[0]);
+    const ds = initialDataset ?? datasetsRef.current.find(d => d.id === id.split('@')[0]);
     let scen;
     try {
-      const pi = await openPlanInput(id, ds?.days ?? 3, ctl.signal);
-      scen = await loadServerScen(pi, {
-        scenarioId: id,
-        datasetLabel: ds?.label,
-        signal: ctl.signal
-      });
+      const pi = await findOrCreatePlanInput(id, ds?.days ?? 3, ctl.signal);
+      [scen] = await Promise.all([
+        loadServerScen(pi, {
+          scenarioId: id,
+          datasetLabel: ds?.label,
+          includeTanks: !initialDataset,
+          signal: ctl.signal
+        }),
+        selectPlanInput(pi.id, ctl.signal)
+      ]);
     } catch (e) {
       if (ctl.signal.aborted) return;
       openingRef.current = false;
@@ -293,7 +297,21 @@ export function AppProvider({
     // 12-04 이 입력 버전의 실행: 서버의 최근 실행(GET /runs/latest)을 보기만 한다. 끝났으면 보이고, 기다리거나 돌면 따라간다.
     //   없거나 실패 · 취소면 접수하지 않는다(계산 전). 접수는 후보 비교에 들어갈 때(ensureRun)와 「다시 계산」에서만.
     try {
-      const run = await latestRun(scen.server, ctl.signal);
+      const tanksReady = scen.tanksReady ? null : loadTanks(scen.server.planInputId, ctl.signal).then(tanks => {
+        if (ctl.signal.aborted) return;
+        const current = scenRef.current;
+        replaceScen({ scen: { ...current.scen, ...tanks, tanksReady: true }, version: current.version });
+        savedRef.current = { ...savedRef.current, ...tanks, tanksReady: true };
+      }).catch(error => {
+        if (ctl.signal.aborted) return;
+        const current = scenRef.current;
+        replaceScen({
+          scen: { ...current.scen, tanksError: error.message },
+          version: current.version
+        });
+        throw error;
+      });
+      const [run] = await Promise.all([latestRun(scen.server, ctl.signal), tanksReady]);
       if (ctl.signal.aborted) return;
       const plan = openPlan(run);
       openingRef.current = false;
@@ -335,15 +353,22 @@ export function AppProvider({
   useEffect(() => {
     if (!isSchedulerNow) return;
     const ctl = new AbortController();
-    loadServerIndex(ctl.signal).then(idx => {
+    const fail = error => {
+      if (!ctl.signal.aborted && error.name !== 'AbortError') setLoadError(error.message);
+    };
+    let startedFromSummary = false;
+    loadServerIndex(ctl.signal, dataset => {
+      startedFromSummary = true;
+      open(`${dataset.id}@${dataset.default_start}`, dataset).catch(fail);
+    }).then(idx => {
+      if (ctl.signal.aborted) return;
       setDatasets(idx);
       datasetsRef.current = idx;
+      if (startedFromSummary) return;
       const d = idx.at(-1);
       if (d) return open(`${d.id}@${d.default_start}`);
       setLoadError('서버에 데이터가 없습니다. 관리자가 데이터 묶음을 적재해야 합니다.');
-    }).catch(e => {
-      if (e.name !== 'AbortError') setLoadError(e.message);
-    });
+    }).catch(fail);
     return () => ctl.abort();
   }, [isSchedulerNow, open]);
   const setScenarioId = useCallback(id => {
