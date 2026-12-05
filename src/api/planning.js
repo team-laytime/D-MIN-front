@@ -318,7 +318,8 @@ function toServerScen(pi, { scenarioId, datasetLabel, includeTanks, signal }, pa
         rateUsd: (c.demurrageRateCentsPerDay ?? 0) / 100,
         noticeH: c.noticeHours ?? 6,
         weatherPct: c.weatherDeductPct ?? 50,
-        cfr: c.cfr
+        cfr: c.cfr,
+        source: c.source ?? null
       },
       rates,
       compat: Object.keys(rates),

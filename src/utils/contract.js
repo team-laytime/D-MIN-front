@@ -64,6 +64,15 @@ export const WEATHER = {
 };
 export const weatherDeductPct = code => WEATHER[code]?.deduct ?? null;
 
+// 계획 입력 배의 계약 값 출처(서버 contract.source: 계약 담당이 다 확인한 거래의 C/P 값으로 덮은 칸). 없으면 데이터셋 값이다.
+const SOURCE_FIELD = {
+  demurrageRate: '일 체선료',
+  laytime: '허용 시간',
+  laycan: 'LayCan',
+  weatherDeduct: '기상 공제'
+};
+export const contractSourceText = source => source ? `계약 ${source.label} (${source.fields.map(f => SOURCE_FIELD[f] ?? f).join(' · ')})` : '데이터셋';
+
 // 특약에 바꾸는 조항이 없으면 양식 기본값. 값과 조항은 파서 프롬프트(D-MIN-contract src/cp_extract/llm.py)의 ASBATANKVOY 2025 Part II 기본값.
 // shortcut: ASBATANKVOY만, 조항 원문 대신 요약 문장. 파서 레포에 양식별 기본값 표(조항 원문 포함)가 생기면 그걸 읽는다.
 export const FORM_DEFAULTS = {
