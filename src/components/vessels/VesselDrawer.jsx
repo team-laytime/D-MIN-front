@@ -132,11 +132,13 @@ function VesselDrawer() {
       ...m,
       x: 3 + pos(m.at) * 94
     })).sort((a, b) => a.x - b.x);
+    // 12-05 글자 폭은 정렬에 따라 다르게 차지한다(끝 정렬은 왼쪽으로, 가운데는 반씩). 중심끼리 거리만 보면 접안과 이안이 겹쳤다
     const last = [];
     for (const m of ms) {
-      let row = last.findIndex(x => m.x - x >= TICK_GAP);
+      const left = m.x > 88 ? m.x - TICK_GAP : m.x < 12 ? m.x : m.x - TICK_GAP / 2;
+      let row = last.findIndex(right => left >= right + 2);
       if (row < 0) row = last.length;
-      last[row] = m.x;
+      last[row] = left + TICK_GAP;
       m.row = row;
     }
     return {
