@@ -72,7 +72,7 @@ function OurSofPanel({ claimId }) {
               <td className={oneSided ? '' : 'strong'}>{EVENT_LABELS[e.code] ?? e.code}</td>
               <td><span className="num">{e.owner.map(t => timeText(t)).join(', ') || '—'}</span></td>
               <td><span className="num">{e.ours.map(t => timeText(t)).join(', ') || '—'}</span> {e.lineIds.some(id => late.has(id)) && <Late />}</td>
-              <td className={`r num ${e.diffMinutes ? 'c-amber strong' : ''}`}>{diffText(e.diffMinutes)}</td>
+              <td className="r num"><span className={e.diffMinutes ? 'c-amber strong' : ''}>{diffText(e.diffMinutes)}</span></td>
             </tr>;
         })}</tbody>
       </DataTable>
