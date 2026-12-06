@@ -31,6 +31,8 @@ function SofDialog({ placement, onClose, onLoad }) {
   const [drafts, setDrafts] = useState({});
   const [editing, setEditing] = useState(null);
   const [stop, setStop] = useState(NEW_STOP);
+  // 선주 청구가 이미 접수된 입항 건이면 새로 넣는 줄에도 사유를 받는다(서버도 막음)
+  const [lateReason, setLateReason] = useState('');
   const setSof = s => {
     setSofState(s);
     onLoad?.(s);
@@ -42,6 +44,12 @@ function SofDialog({ placement, onClose, onLoad }) {
     getSof(call).then(setSof, e => setError(e.message));
   }, [placement?.vid]);
   const send = async body => {
+    const isNew = body.supersedesId == null;
+    if (isNew && sof?.claimReceivedAt && !lateReason.trim()) {
+      setError('청구 접수 뒤 입력 사유를 적어 주세요.');
+      return false;
+    }
+    if (isNew && sof?.claimReceivedAt) body = { ...body, changeReason: lateReason };
     setBusy(true);
     setError(null);
     try {
@@ -103,6 +111,10 @@ function SofDialog({ placement, onClose, onLoad }) {
         {call && !sof && !error && <p className="small muted">불러오는 중…</p>}
         {sof && <>
           <p className="small muted">{sof.berthLabel}. 작업이 끝난 뒤 일지를 보고 한 번에 입력해도 됩니다. 「계획」 시각은 확정 일정의 예시이고 기록이 아닙니다.</p>
+          {sof.claimReceivedAt && <div className="sof-late small" role="note">
+              <span className="c-amber">이 입항 건은 선주 청구가 {at(sof.claimReceivedAt)}에 접수됐습니다. 지금 새로 넣는 기록은 「청구 접수 뒤 입력」으로 표시되고 사유가 필요합니다.</span>
+              <Field name="입력 사유" grow><input className="bp6-input" placeholder="예: 하역 일지를 다시 보고 빠진 기록을 채움" value={lateReason} onChange={e => setLateReason(e.target.value)} /></Field>
+            </div>}
           <DataTable className="dt">
             <thead><tr><th>사건</th><th>기록</th><th className="r">입력</th></tr></thead>
             <tbody>{sof.eventCodes.map(code => {
@@ -166,4 +178,5 @@ const SofDialogBox = styled(Dialog)`
   & .sof-stop-form, & .sof-edit { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-top: 8px; }
   & .sof-edit { padding: 8px; border: 1px solid var(--line-2); background: var(--bg-2); }
   & .sof-history { margin-top: 12px; }
+  & .sof-late { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: flex-end; margin: 8px 0; padding: 8px; border: 1px solid var(--line-2); }
 `;
