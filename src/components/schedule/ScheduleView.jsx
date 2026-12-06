@@ -11,6 +11,9 @@ import { pierShort, phase, teamOfPier, PHASE } from "../../utils/views/Schedule.
 import { pierName, pierOf } from "../../utils/dataset.js";
 import Panel from "../common/Panel.jsx";
 import { isNight } from "../../utils/plan.js";
+import { useState } from "react";
+import { Button } from "@blueprintjs/core";
+import SofDialog from "./SofDialog.jsx";
 function ScheduleView({
   MY_PIER,
   X,
@@ -33,6 +36,9 @@ function ScheduleView({
   t0,
   view
 }) {
+  const [sofFor, setSofFor] = useState(null);
+  // 우리 SOF는 부두 하역팀이 담당 부두 배만 남긴다(서버도 막음).
+  const canSof = p => role?.id === 'user' && mine(p);
   return <Screen tab="ops" title="확정 접안 일정" actions={<St tone="live">확정 v{plan.no} 적용 중, {plan.at}</St>} bodyClass="schedule-page" bodyAs={SchedulePage}>
       <Stats items={[{
       label: '내 부두 다음 접안',
@@ -79,7 +85,7 @@ function ScheduleView({
 
       {view === 'list' && <Panel code="BERTH-ORDER" title="접안 순서" desc={`접안 시각 순, 확정본만, ${rows.length}척`}>
           <ScheduleTable className={"dt schedule-table"}>
-            <thead><tr><th>상태</th><th className={"c"}>순서</th><th>선박</th><th>화물</th><th>선석</th><th>담당 팀, 책임자 (가상)</th><th>도착</th><th>접안</th><th className={"r"}>접안까지</th><th>작업 종료</th><th>주의</th></tr></thead>
+            <thead><tr><th>상태</th><th className={"c"}>순서</th><th>선박</th><th>화물</th><th>선석</th><th>담당 팀, 책임자 (가상)</th><th>도착</th><th>접안</th><th className={"r"}>접안까지</th><th>작업 종료</th><th>주의</th><th>SOF</th></tr></thead>
             <tbody>{rows.map(p => {
             const ph = phase(p);
             const team = teamOfPier(pierOf(p.bid));
@@ -95,6 +101,7 @@ function ScheduleView({
                   <td className={`r num ${ph === 'next' && p.etb - NOW < 6 * 60 ? 'c-amber strong' : ''}`}>{ph === 'next' ? fmtDur(p.etb - NOW) : ph === 'on' ? '작업 중' : '-'}</td>
                   <td className={"num"}>{fmt(p.etu)}</td>
                   <td>{isNight(p.etb) ? <ScheduleFlag className={"chip amber schedule-flag"}>야간 접안</ScheduleFlag> : <span className={"faint"}>-</span>}</td>
+                  <td>{canSof(p) ? <Button small text="SOF 기록" onClick={() => setSofFor(p)} /> : <span className={"faint"}>-</span>}</td>
                 </tr>;
           })}</tbody>
           </ScheduleTable>
@@ -147,6 +154,7 @@ function ScheduleView({
           </SchGantt>
         </Panel>}
       <ScheduleSnapshot className={"schedule-snapshot small muted"}>확정 당시 일정입니다. 스케줄러가 새로 확정하기 전까지 바뀌지 않습니다. 검토 중인 후보와 체선료 금액은 보이지 않습니다. 하역팀 연락처는 가상 값입니다.</ScheduleSnapshot>
+      {sofFor && <SofDialog placement={sofFor} onClose={() => setSofFor(null)} />}
     </Screen>;
 }
 export default ScheduleView;
