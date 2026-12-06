@@ -1,12 +1,32 @@
 import { SOF_EVENTS } from "./sof.js";
 
-// 선주 SOF와 우리 SOF 맞대기(CLAIM-21) 표시용. utils/sof.js는 작업자 입력 브랜치와 같은 파일이라 따로 둔다.
-/** 분 차이 → +30분 · -1시간 5분 */
+// 선주 SOF와 우리 SOF 대조(CLAIM-21) 표시용. utils/sof.js는 작업자 입력 브랜치와 같은 파일이라 따로 둔다.
+
+/** 우리 기록이 선주 SOF보다 늦거나 빠른 정도(분) → 「30분 늦음」 · 「1일 2시간 빠름」 */
 export function diffText(min) {
   if (min == null) return '—';
   if (min === 0) return '같음';
-  const a = Math.abs(min), h = Math.floor(a / 60), m = a % 60;
-  return `${min > 0 ? '+' : '-'}${h ? `${h}시간` : ''}${h && m ? ' ' : ''}${m ? `${m}분` : ''}`;
+  const a = Math.abs(min), d = Math.floor(a / 1440), h = Math.floor(a % 1440 / 60), m = a % 60;
+  return `${[d && `${d}일`, h && `${h}시간`, m && `${m}분`].filter(Boolean).join(' ')} ${min > 0 ? '늦음' : '빠름'}`;
+}
+
+/** 양쪽 다 기록한 사건을 위로(순서는 그대로), 한쪽에만 있는 사건은 아래로 */
+export const orderEvents = events => {
+  const both = e => e.owner.length > 0 && e.ours.length > 0;
+  return [...events.filter(both), ...events.filter(e => !both(e))];
+};
+
+/** 대기 · 중단을 시간이 겹치는 것끼리 짝짓는다(종류는 따지지 않음). 진행 중(끝 없음)은 끝없이 이어진 것으로 본다 */
+export function pairStops(owner, ours) {
+  const end = s => s.end ? Date.parse(s.end) : Infinity;
+  const overlaps = (a, b) => Date.parse(a.start) < end(b) && Date.parse(b.start) < end(a);
+  const used = new Set();
+  const pairs = owner.map(o => {
+    const match = ours.filter(u => !used.has(u) && overlaps(o, u));
+    match.forEach(u => used.add(u));
+    return { owner: o, ours: match };
+  });
+  return [...pairs, ...ours.filter(u => !used.has(u)).map(u => ({ owner: null, ours: [u] }))];
 }
 
 /** 선주 SOF에는 우리가 받지 않는 사건(검역 통과 · 양묘)도 있다 */

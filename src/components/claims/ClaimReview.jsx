@@ -188,7 +188,7 @@ function ClaimReview() {
     // 우리 SOF(부두 하역팀 기록)는 서버에만 있다
     ...(CLAIM_CONTRACT_SERVER ? [{
       value: 'oursof',
-      label: '우리 SOF와 맞대기'
+      label: '우리 SOF 대조'
     }] : [])];
     body = <ClaimPage className={"dm-page"}>
         <Summary run={run} scen={scen} />

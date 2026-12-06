@@ -1,11 +1,30 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { diffText } from "../../utils/sofDiff.js";
+import { diffText, orderEvents, pairStops } from "../../utils/sofDiff.js";
 
-test("SOF 시각 차이를 분 · 시간으로 읽는다", () => {
+test("우리 기록이 선주 SOF보다 늦거나 빠른 정도를 읽는다", () => {
   assert.equal(diffText(null), '—');
   assert.equal(diffText(0), '같음');
-  assert.equal(diffText(30), '+30분');
-  assert.equal(diffText(-60), '-1시간');
-  assert.equal(diffText(-65), '-1시간 5분');
+  assert.equal(diffText(30), '30분 늦음');
+  assert.equal(diffText(-60), '1시간 빠름');
+  assert.equal(diffText(-65), '1시간 5분 빠름');
+  assert.equal(diffText(1440 + 125), '1일 2시간 5분 늦음');
+});
+
+test("양쪽 다 기록한 사건을 위로 올린다", () => {
+  const ev = (code, owner, ours) => ({ code, owner, ours });
+  const rows = [ev('arrived', ['t'], []), ev('berthed', ['t'], ['t']), ev('sailed', [], ['t']), ev('hose_off', ['t'], ['t'])];
+  assert.deepEqual(orderEvents(rows).map(e => e.code), ['berthed', 'hose_off', 'arrived', 'sailed']);
+});
+
+test("대기 · 중단을 시간이 겹치는 것끼리 짝짓고 짝 없는 쪽을 남긴다", () => {
+  const s = (kind, start, end) => ({ kind, start: `2029-03-06T${start}:00Z`, end: end && `2029-03-06T${end}:00Z` });
+  const owner = [s('STOP_SHORE', '13:00', '14:00'), s('STOP_SHIP', '20:00', '21:00')];
+  const ours = [s('STOP_SHORE', '13:10', '14:30'), s('STOP_WEATHER', '16:00', '17:00')];
+  const pairs = pairStops(owner, ours);
+  assert.deepEqual(pairs.map(p => [p.owner?.kind ?? null, p.ours.map(u => u.kind)]), [
+    ['STOP_SHORE', ['STOP_SHORE']],
+    ['STOP_SHIP', []],
+    [null, ['STOP_WEATHER']]
+  ]);
 });
