@@ -360,6 +360,50 @@ const MapCanvas = styled.div`
       font-size: calc(9px * var(--fs));
     }
   }
+  /* 12-05 지도 위 선석 이름표. 12-04 Emotion 이전 때 기본 규칙이 빠져 글자가 크고 두껍게 보였다(이전 home.css 그대로) */
+  :where(&) .home-map-berth {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    padding: 1px 4px;
+    border: 1px solid var(--line-3);
+    background: var(--bg-2);
+    color: var(--fg-2);
+    font: 500 calc(10px * var(--fs)) var(--sans);
+    white-space: nowrap;
+  }
+  :where(&) .home-map-berth.busy {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  :where(&) .home-map-berth.context {
+    font-size: calc(9px * var(--fs));
+    color: var(--fg-3);
+    border-color: var(--line-2);
+  }
+  :where(&) .home-map-berth.st-busy {
+    color: #fff;
+    background: var(--green);
+    border-color: var(--green);
+  }
+  :where(&) .home-map-berth.st-idle {
+    color: var(--fg-2);
+    background: var(--bg-2);
+    border-color: var(--line-3);
+  }
+  :where(&) .home-map-berth.st-maint {
+    color: #fff;
+    background: var(--violet);
+    border-color: var(--violet);
+  }
+  :where(&) .home-map-berth.st-blocked {
+    color: #fff;
+    background: var(--red);
+    border-color: var(--red);
+  }
+  :where(&) .home-map-berth.sel {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
   :where(&) .home-map-legend .home-map-berth {
     position: static;
     transform: none;
