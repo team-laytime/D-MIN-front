@@ -11,9 +11,11 @@ import { pierShort, phase, teamOfPier, PHASE } from "../../utils/views/Schedule.
 import { pierName, pierOf } from "../../utils/dataset.js";
 import Panel from "../common/Panel.jsx";
 import { isNight } from "../../utils/plan.js";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@blueprintjs/core";
 import SofDialog from "./SofDialog.jsx";
+import { getSof } from "../../api/sof.js";
+import { callOf } from "../../utils/sof.js";
 function ScheduleView({
   MY_PIER,
   X,
@@ -39,6 +41,15 @@ function ScheduleView({
   const [sofFor, setSofFor] = useState(null);
   // 우리 SOF는 부두 하역팀이 담당 부두 배만 남긴다(서버도 막음).
   const canSof = p => role?.id === 'user' && mine(p);
+  // 이미 남긴 줄 수(배마다 한 번 읽고, 기록 창에서 저장하면 바로 고침)
+  const [sofCounts, setSofCounts] = useState({});
+  const sofVids = rows.filter(canSof).map(p => p.vid).join(',');
+  useEffect(() => {
+    for (const vid of sofVids ? sofVids.split(',') : []) {
+      const call = callOf(vid);
+      if (call) getSof(call).then(s => setSofCounts(c => ({ ...c, [vid]: s.entries.length })), () => {});
+    }
+  }, [sofVids]);
   return <Screen tab="ops" title="확정 접안 일정" actions={<St tone="live">확정 v{plan.no} 적용 중, {plan.at}</St>} bodyClass="schedule-page" bodyAs={SchedulePage}>
       <Stats items={[{
       label: '내 부두 다음 접안',
@@ -101,7 +112,7 @@ function ScheduleView({
                   <td className={`r num ${ph === 'next' && p.etb - NOW < 6 * 60 ? 'c-amber strong' : ''}`}>{ph === 'next' ? fmtDur(p.etb - NOW) : ph === 'on' ? '작업 중' : '-'}</td>
                   <td className={"num"}>{fmt(p.etu)}</td>
                   <td>{isNight(p.etb) ? <ScheduleFlag className={"chip amber schedule-flag"}>야간 접안</ScheduleFlag> : <span className={"faint"}>-</span>}</td>
-                  <td>{canSof(p) ? <Button small text="SOF 기록" onClick={() => setSofFor(p)} /> : <span className={"faint"}>-</span>}</td>
+                  <td>{canSof(p) ? <span className={"schedule-sof"}><Button small text="SOF 기록" onClick={() => setSofFor(p)} /><span className={"tiny muted"}>{sofCounts[p.vid] ? `${sofCounts[p.vid]}건` : sofCounts[p.vid] === 0 ? '아직 없음' : ''}</span></span> : <span className={"faint"}>-</span>}</td>
                 </tr>;
           })}</tbody>
           </ScheduleTable>
@@ -154,7 +165,7 @@ function ScheduleView({
           </SchGantt>
         </Panel>}
       <ScheduleSnapshot className={"schedule-snapshot small muted"}>확정 당시 일정입니다. 스케줄러가 새로 확정하기 전까지 바뀌지 않습니다. 검토 중인 후보와 체선료 금액은 보이지 않습니다. 하역팀 연락처는 가상 값입니다.</ScheduleSnapshot>
-      {sofFor && <SofDialog placement={sofFor} onClose={() => setSofFor(null)} />}
+      {sofFor && <SofDialog placement={sofFor} onClose={() => setSofFor(null)} onLoad={s => setSofCounts(c => ({ ...c, [sofFor.vid]: s.entries.length }))} />}
     </Screen>;
 }
 export default ScheduleView;
@@ -208,6 +219,7 @@ const ScheduleTable = styled(DataTable)`
     height: 49px;
     white-space: nowrap;
   }
+  & .schedule-sof { display: inline-flex; gap: 6px; align-items: center; }
   @media (max-width: 1340px) {
     & th {
       padding-left: 8px;

@@ -1,6 +1,4 @@
 // 우리 SOF(서버 SOF-01 · 02): 부두 하역팀이 확정한 배의 사건 · 중단을 남긴다. 코드는 청구 엔진 SOF와 같고, 화면 이름만 여기서 붙인다.
-import { toInput, toMin, fromInput, toIso } from './time.js';
-
 export const SOF_EVENTS = {
   arrived: '도착',
   anchored: '투묘',
@@ -31,17 +29,8 @@ export function callOf(vid) {
 }
 export const sofPath = c => `/sof/${[c.callSign, c.entryYear, c.entryCount].map(encodeURIComponent).join('/')}`;
 
-/** 서버 시각(ISO) ↔ datetime-local 칸(KST) */
-export const isoToInput = iso => iso ? toInput(toMin(iso)) : '';
-export function inputToIso(s) {
-  const min = fromInput(s);
-  return min == null ? null : toIso(min);
-}
-/** 「지금」 버튼: 실제 시계(시연 기준 시각이 아님) */
-export const nowInput = () => isoToInput(new Date().toISOString());
-
-/** 고치거나 지워서 밀려난 줄과 지우기 줄(옛 기록 보기) */
-export function replacedRows(sof) {
-  const replaced = new Set(sof.history.map(r => r.supersedesId).filter(id => id != null));
-  return sof.history.filter(r => r.removed || replaced.has(r.id));
+/** 수정 · 삭제 이력: 고치거나 지운 줄(change)과 그 줄이 밀어낸 옛 줄(old). history는 그 입항 건의 모든 줄 */
+export function changesOf(sof) {
+  const byId = new Map(sof.history.map(r => [r.id, r]));
+  return sof.history.filter(r => byId.has(r.supersedesId)).map(change => ({ change, old: byId.get(change.supersedesId) }));
 }

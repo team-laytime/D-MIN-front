@@ -1,29 +1,43 @@
 import styled from "@emotion/styled";
-import { useEffect, useState } from "react";
-import { Dialog, Button } from "@blueprintjs/core";
+import { Fragment, useEffect, useState } from "react";
+import { Dialog, Button, HTMLSelect } from "@blueprintjs/core";
 import DataTable from "../common/DataTable.jsx";
+import DateTimeField from "../planning/DateTimeField.jsx";
 import { getSof, addSofEntry } from "../../api/sof.js";
-import { SOF_EVENTS, SOF_STOPS, callOf, isoToInput, inputToIso, nowInput, replacedRows } from "../../utils/sof.js";
-import { fmt, toMin } from "../../utils/time.js";
+import { SOF_EVENTS, SOF_STOPS, callOf, changesOf } from "../../utils/sof.js";
+import { fmt, toMin, toIso, fromInput } from "../../utils/time.js";
 
 const at = iso => iso ? fmt(toMin(iso)) : '-';
+const span = r => `${at(r.startedAt)}${r.endedAt ? ` ~ ${at(r.endedAt)}` : ''}`;
 const who = r => r.recordedBy?.name ?? `#${r.recordedBy?.id}`;
+const label = code => SOF_EVENTS[code] ?? SOF_STOPS[code] ?? code;
+const isoOf = min => min == null ? null : toIso(min);
+// 「지금」 버튼: 실제 시계(시연 기준 시각이 아님)
+const nowMin = () => toMin(new Date().toISOString());
+const NEW_STOP = { code: 'STOP_WEATHER', from: null, to: null, reason: '' };
+
+/** 이름이 보이는 입력 칸(중단 · 수정 칸) */
+const Field = ({ name, grow = false, children }) => <label className={`sof-field ${grow ? 'grow' : ''}`}><span className="tiny muted">{name}</span>{children}</label>;
 
 /**
  * 우리 SOF 입력(부두 하역팀, 담당 부두 배만). 작업이 끝난 뒤 일지를 보고 한 번에 넣어도 된다.
- * 계획 시각은 흐린 예시일 뿐 값으로 넣지 않고, 자동 제안(시연 데이터의 실제 기록)은 「확인」을 눌러야 기록이 된다. 고치거나 지우면 사유와 함께 새 줄이 남는다.
+ * 계획 시각은 예시일 뿐 값으로 넣지 않고, 자동 제안(시연 데이터의 실제 기록)은 「제안 확인」을 눌러야 기록이 된다. 수정 · 삭제는 사유와 함께 새 줄이 남는다.
  */
-function SofDialog({ placement, onClose }) {
+function SofDialog({ placement, onClose, onLoad }) {
   const call = callOf(placement?.vid);
-  const [sof, setSof] = useState(null);
+  const [sof, setSofState] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [drafts, setDrafts] = useState({});
   const [editing, setEditing] = useState(null);
-  const [stop, setStop] = useState({ code: 'STOP_WEATHER', from: '', to: '', reason: '' });
+  const [stop, setStop] = useState(NEW_STOP);
+  const setSof = s => {
+    setSofState(s);
+    onLoad?.(s);
+  };
   useEffect(() => {
     if (!call) return;
-    setSof(null);
+    setSofState(null);
     setError(null);
     getSof(call).then(setSof, e => setError(e.message));
   }, [placement?.vid]);
@@ -41,88 +55,100 @@ function SofDialog({ placement, onClose }) {
     }
   };
   const addEvent = async (code, iso, source) => {
-    if (!iso) return setError('시각을 넣어 주세요.');
-    if (await send({ type: 'EVENT', code, startedAt: iso, source })) setDrafts(d => ({ ...d, [code]: '' }));
+    if (await send({ type: 'EVENT', code, startedAt: iso, source })) setDrafts(d => ({ ...d, [code]: null }));
   };
   const saveEdit = async () => {
     const r = editing.row;
-    if (!editing.reason.trim()) return setError('고치거나 지우는 사유를 적어 주세요.');
+    if (!editing.reason.trim()) return setError(`${editing.remove ? '삭제' : '수정'} 사유를 적어 주세요.`);
     const body = editing.remove
       ? { supersedesId: r.id, removed: true, changeReason: editing.reason }
-      : { type: r.type, code: r.code, startedAt: inputToIso(editing.from), endedAt: inputToIso(editing.to), reason: r.type === 'STOP' ? editing.stopReason : null, supersedesId: r.id, changeReason: editing.reason };
+      : { type: r.type, code: r.code, startedAt: isoOf(editing.from), endedAt: isoOf(editing.to), reason: r.type === 'STOP' ? editing.stopReason : null, supersedesId: r.id, changeReason: editing.reason };
     if (await send(body)) setEditing(null);
   };
   const addStop = async () => {
-    if (!stop.from || !stop.reason.trim()) return setError('중단 시작과 사유를 넣어 주세요.');
-    if (await send({ type: 'STOP', code: stop.code, startedAt: inputToIso(stop.from), endedAt: inputToIso(stop.to), reason: stop.reason })) setStop(s => ({ ...s, from: '', to: '', reason: '' }));
+    if (stop.from == null || !stop.reason.trim()) return setError('중단 시작 시각과 사유를 넣어 주세요.');
+    if (await send({ type: 'STOP', code: stop.code, startedAt: isoOf(stop.from), endedAt: isoOf(stop.to), reason: stop.reason })) setStop(s => ({ ...NEW_STOP, code: s.code }));
   };
-  const edit = (row, remove = false) => setEditing({ row, remove, from: isoToInput(row.startedAt), to: isoToInput(row.endedAt), stopReason: row.reason ?? '', reason: '' });
-  const rowActions = row => <>
-      <Button small minimal text="고치기" disabled={busy} onClick={() => edit(row)} />
-      <Button small minimal intent="danger" text="지우기" disabled={busy} onClick={() => edit(row, true)} />
-    </>;
-  const old = sof ? replacedRows(sof) : [];
-  return <SofDialogBox isOpen={Boolean(placement)} onClose={onClose} title={`SOF 기록: ${placement?.name ?? ''}`} style={{ width: 760 }}>
+  const edit = (row, remove = false) => setEditing({ row, remove, from: toMin(row.startedAt), to: row.endedAt ? toMin(row.endedAt) : null, stopReason: row.reason ?? '', reason: '' });
+  const rowActions = row => <span className="sof-actions">
+      <Button small minimal text="수정" disabled={busy} onClick={() => edit(row)} />
+      <Button small minimal intent="danger" text="삭제" disabled={busy} onClick={() => edit(row, true)} />
+    </span>;
+  // 수정 칸은 누른 줄 바로 아래에 펼친다
+  const editPanel = row => {
+    if (editing?.row.id !== row.id) return null;
+    const isStop = row.type === 'STOP';
+    return <div className="sof-edit small" role="group" aria-label={editing.remove ? '삭제' : '수정'}>
+        <b>{editing.remove ? '삭제' : '수정'}: {label(row.code)}</b>
+        {!editing.remove && <>
+          <Field name={isStop ? '시작' : '시각'}><DateTimeField value={editing.from} label={isStop ? '수정할 시작' : '수정할 시각'} onChange={s => setEditing(x => ({ ...x, from: fromInput(s) }))} /></Field>
+          {isStop && <>
+            <Field name="끝(진행 중이면 비움)"><span className="sof-new">
+              <DateTimeField value={editing.to} label="수정할 끝" onChange={s => setEditing(x => ({ ...x, to: fromInput(s) }))} />
+              {editing.to != null && <Button small minimal text="비우기" onClick={() => setEditing(x => ({ ...x, to: null }))} />}
+            </span></Field>
+            <Field name="중단 사유"><input className="bp6-input" value={editing.stopReason} onChange={e => setEditing(x => ({ ...x, stopReason: e.target.value }))} /></Field>
+          </>}
+        </>}
+        <Field name={editing.remove ? '삭제 사유' : '수정 사유'} grow><input className="bp6-input" placeholder="예: 일지 다시 확인" value={editing.reason} onChange={e => setEditing(x => ({ ...x, reason: e.target.value }))} /></Field>
+        <Button small intent={editing.remove ? 'danger' : 'primary'} text={editing.remove ? '삭제' : '저장'} disabled={busy} onClick={saveEdit} />
+        <Button small minimal text="취소" onClick={() => setEditing(null)} />
+      </div>;
+  };
+  const changes = sof ? changesOf(sof) : [];
+  return <SofDialogBox isOpen={Boolean(placement)} onClose={onClose} title={`SOF 기록: ${placement?.name ?? ''}`} style={{ width: 780 }}>
       <div className="bp6-dialog-body">
         {!call && <p className="small c-red">이 배는 입항 건 키(호출부호 · 입항연도 · 입항횟수)를 알 수 없어 기록할 수 없습니다.</p>}
         {error && <p className="small c-red" role="alert">{error}</p>}
         {call && !sof && !error && <p className="small muted">불러오는 중…</p>}
         {sof && <>
-          <p className="small muted">{sof.berthLabel}, 작업이 끝난 뒤 일지를 보고 한 번에 넣어도 됩니다. 흐린 글자는 확정 계획 시각(예시)이고 기록이 아닙니다.</p>
+          <p className="small muted">{sof.berthLabel}. 작업이 끝난 뒤 일지를 보고 한 번에 입력해도 됩니다. 「계획」 시각은 확정 일정의 예시이고 기록이 아닙니다.</p>
           <DataTable className="dt">
-            <thead><tr><th>사건</th><th>기록</th><th className="r">넣기 · 고치기</th></tr></thead>
+            <thead><tr><th>사건</th><th>기록</th><th className="r">입력</th></tr></thead>
             <tbody>{sof.eventCodes.map(code => {
               const rows = sof.entries.filter(r => r.type === 'EVENT' && r.code === code);
               const proposal = sof.proposals.find(p => p.code === code);
-              return <tr key={code}>
+              const editRow = rows.find(r => r.id === editing?.row.id);
+              return <Fragment key={code}>
+                <tr>
                   <td className="strong">{SOF_EVENTS[code] ?? code}</td>
-                  <td>{rows.length ? rows.map(r => <div key={r.id} className="num">{at(r.startedAt)} <span className="small muted">{r.source === 'DATASET' ? '자동 제안 확인' : '직접 입력'}, {who(r)}</span></div>)
-                    : proposal ? <span className="small">제안 <b className="num">{at(proposal.at)}</b> <span className="muted">(실제 접안 기록)</span></span>
-                    : <span className="small faint">{sof.expected[code] ? `계획 ${at(sof.expected[code])}` : '없음'}</span>}</td>
+                  <td>{rows.length ? rows.map(r => <div key={r.id} className="sof-line"><span className="num">{at(r.startedAt)}</span> <span className="small muted">{r.source === 'DATASET' ? '제안 확인' : '직접 입력'}, {who(r)}</span>{rowActions(r)}</div>)
+                    : proposal ? <span className="small sof-line">제안 <b className="num">{at(proposal.at)}</b> <span className="muted">(시연 데이터의 실제 기록)</span><Button small intent="primary" text="제안 확인" disabled={busy} onClick={() => addEvent(code, proposal.at, 'DATASET')} /></span>
+                    : <span className="small muted">{sof.expected[code] ? `계획 ${at(sof.expected[code])}` : '기록 없음'}</span>}</td>
                   <td className="r">
-                    {rows.map(r => <span key={r.id}>{rowActions(r)}</span>)}
-                    {!rows.length && proposal && <Button small intent="primary" text="확인" disabled={busy} onClick={() => addEvent(code, proposal.at, 'DATASET')} />}
                     {!rows.length && <span className="sof-new">
-                      <input className="bp6-input num" type="datetime-local" aria-label={`${SOF_EVENTS[code]} 시각`} value={drafts[code] ?? ''} onChange={e => setDrafts(d => ({ ...d, [code]: e.target.value }))} />
-                      <Button small minimal text="지금" onClick={() => setDrafts(d => ({ ...d, [code]: nowInput() }))} />
-                      <Button small text="넣기" disabled={busy || !drafts[code]} onClick={() => addEvent(code, inputToIso(drafts[code]), 'MANUAL')} />
+                      <DateTimeField value={drafts[code] ?? null} label={`${SOF_EVENTS[code]} 시각`} onChange={s => setDrafts(d => ({ ...d, [code]: fromInput(s) }))} />
+                      <Button small minimal text="지금" onClick={() => setDrafts(d => ({ ...d, [code]: nowMin() }))} />
+                      <Button small text="저장" disabled={busy || drafts[code] == null} onClick={() => addEvent(code, isoOf(drafts[code]), 'MANUAL')} />
                     </span>}
                   </td>
-                </tr>;
+                </tr>
+                {editRow && <tr><td colSpan={3}>{editPanel(editRow)}</td></tr>}
+              </Fragment>;
             })}</tbody>
           </DataTable>
 
-          <h4 className="sof-h">중단 · 대기</h4>
+          <h4 className="sof-h">대기 · 중단</h4>
           {sof.entries.filter(r => r.type === 'STOP').map(r => <div key={r.id} className="sof-stop small">
-              <b>{SOF_STOPS[r.code] ?? r.code}</b> <span className="num">{at(r.startedAt)} ~ {r.endedAt ? at(r.endedAt) : '진행 중'}</span> {r.reason} <span className="muted">{who(r)}</span> {rowActions(r)}
+              <div className="sof-line"><b>{SOF_STOPS[r.code] ?? r.code}</b> <span className="num">{at(r.startedAt)} ~ {r.endedAt ? at(r.endedAt) : '진행 중'}</span> {r.reason} <span className="muted">{who(r)}</span>{rowActions(r)}</div>
+              {editPanel(r)}
             </div>)}
-          <div className="sof-new sof-stop-form">
-            <select className="bp6-input" aria-label="중단 종류" value={stop.code} onChange={e => setStop(s => ({ ...s, code: e.target.value }))}>
-              {sof.stopKinds.map(k => <option key={k} value={k}>{SOF_STOPS[k] ?? k}</option>)}
-            </select>
-            <input className="bp6-input num" type="datetime-local" aria-label="중단 시작" value={stop.from} onChange={e => setStop(s => ({ ...s, from: e.target.value }))} />
-            <input className="bp6-input num" type="datetime-local" aria-label="중단 끝(진행 중이면 비움)" value={stop.to} onChange={e => setStop(s => ({ ...s, to: e.target.value }))} />
-            <input className="bp6-input" placeholder="사유(예: 강풍 15m/s)" aria-label="중단 사유" value={stop.reason} onChange={e => setStop(s => ({ ...s, reason: e.target.value }))} />
-            <Button small text="중단 넣기" disabled={busy} onClick={addStop} />
+          <div className="sof-stop-form">
+            <Field name="종류"><HTMLSelect value={stop.code} onChange={e => setStop(s => ({ ...s, code: e.target.value }))} options={sof.stopKinds.map(k => ({ value: k, label: SOF_STOPS[k] ?? k }))} /></Field>
+            <Field name="시작"><DateTimeField value={stop.from} label="중단 시작" onChange={s => setStop(x => ({ ...x, from: fromInput(s) }))} /></Field>
+            <Field name="끝(진행 중이면 비움)"><span className="sof-new">
+              <DateTimeField value={stop.to} label="중단 끝" onChange={s => setStop(x => ({ ...x, to: fromInput(s) }))} />
+              {stop.to != null && <Button small minimal text="비우기" onClick={() => setStop(x => ({ ...x, to: null }))} />}
+            </span></Field>
+            <Field name="사유" grow><input className="bp6-input" placeholder="예: 강풍 15m/s" value={stop.reason} onChange={e => setStop(s => ({ ...s, reason: e.target.value }))} /></Field>
+            <Button small text="중단 추가" disabled={busy} onClick={addStop} />
           </div>
 
-          {editing && <div className="sof-edit small" role="group" aria-label="고치기">
-              <b>{editing.remove ? '지우기' : '고치기'}: {SOF_EVENTS[editing.row.code] ?? SOF_STOPS[editing.row.code]}</b>
-              {!editing.remove && <>
-                <input className="bp6-input num" type="datetime-local" aria-label="고친 시각" value={editing.from} onChange={e => setEditing(x => ({ ...x, from: e.target.value }))} />
-                {editing.row.type === 'STOP' && <>
-                  <input className="bp6-input num" type="datetime-local" aria-label="고친 끝" value={editing.to} onChange={e => setEditing(x => ({ ...x, to: e.target.value }))} />
-                  <input className="bp6-input" aria-label="중단 사유" value={editing.stopReason} onChange={e => setEditing(x => ({ ...x, stopReason: e.target.value }))} />
-                </>}
-              </>}
-              <input className="bp6-input" placeholder="고치는 사유(예: 일지 다시 확인)" aria-label="고치는 사유" value={editing.reason} onChange={e => setEditing(x => ({ ...x, reason: e.target.value }))} />
-              <Button small intent="primary" text="저장" disabled={busy} onClick={saveEdit} />
-              <Button small minimal text="취소" onClick={() => setEditing(null)} />
-            </div>}
-
-          {old.length > 0 && <details className="small">
-              <summary>고치거나 지운 기록 {old.length}건</summary>
-              {old.map(r => <div key={r.id} className="muted">#{r.id} {SOF_EVENTS[r.code] ?? SOF_STOPS[r.code]} {at(r.startedAt)}{r.endedAt ? ` ~ ${at(r.endedAt)}` : ''} {r.removed ? `지움: ${r.changeReason}` : r.changeReason ? `고침: ${r.changeReason}` : ''} ({who(r)}, 넣은 시각 {at(r.capturedAt)})</div>)}
+          {changes.length > 0 && <details className="small sof-history">
+              <summary>수정 이력 {changes.length}건</summary>
+              {changes.map(({ change: c, old }) => <div key={c.id} className="muted">
+                  {c.removed ? '삭제' : '수정'}: {label(old.code)} <span className="num">{span(old)}</span>{!c.removed && <> → <span className="num">{span(c)}</span></>}, 사유: {c.changeReason} ({who(c)}, 입력 시각 {at(c.capturedAt)})
+                </div>)}
             </details>}
         </>}
       </div>
@@ -131,9 +157,13 @@ function SofDialog({ placement, onClose }) {
 export default SofDialog;
 const SofDialogBox = styled(Dialog)`
   & .sof-new { display: inline-flex; gap: 4px; align-items: center; }
-  & .sof-new input[type='datetime-local'] { width: 190px; }
+  & .sof-line { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+  & .sof-actions { display: inline-flex; margin-left: auto; }
   & .sof-h { margin: 14px 0 6px; font-size: calc(13px * var(--fs)); }
   & .sof-stop { margin: 4px 0; }
-  & .sof-stop-form, & .sof-edit { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+  & .sof-field { display: inline-flex; flex-direction: column; gap: 2px; }
+  & .sof-field.grow { flex: 1 1 160px; }
+  & .sof-stop-form, & .sof-edit { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-top: 8px; }
   & .sof-edit { padding: 8px; border: 1px solid var(--line-2); background: var(--bg-2); }
+  & .sof-history { margin-top: 12px; }
 `;
