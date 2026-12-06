@@ -158,6 +158,8 @@ export async function voidLast(id, note) {
 }
 export const dashboardRows = async () => (await get('/dashboard/claims')).map(toDashboardRow)
 export const formStats = () => get('/claims/forms/stats')
+/** CLAIM-21. 선주 SOF와 우리 SOF(부두 하역팀 기록)를 맞대고 우리 SOF로 한 번 더 계산한 금액 */
+export const compareSof = (id) => get(`/claims/${encodeURIComponent(id)}/our-sof`)
 export async function runScenario(id, choices) {
   const res = await post(`/claims/${encodeURIComponent(id)}/scenarios`, { choices })
   return { ...res, choices: res.choices ?? choices }
