@@ -8,6 +8,7 @@ import Shell from "./components/layout/Shell.jsx";
 import Screen from "./components/common/Screen.jsx";
 import HomeSkeleton from "./components/skeleton/HomeSkeleton.jsx";
 import StackSkeleton from "./components/skeleton/StackSkeleton.jsx";
+import AsyncVesselDrawer from "./components/vessels/AsyncVesselDrawer.jsx";
 import Login from "./pages/auth/LoginPage.jsx";
 import { SCREENS } from "./pages/screenRegistry.js";
 const {
@@ -24,7 +25,6 @@ const {
   claims: ClaimList,
   claim: ClaimReview,
   board: ClaimDashboard,
-  drawer: VesselDrawer,
   tour: Tour
 } = SCREENS;
 
@@ -36,6 +36,7 @@ export default function App() {
     auth,
     logout,
     tab,
+    scen,
     result,
     resetKey,
     drawer,
@@ -50,7 +51,10 @@ export default function App() {
   let screen;
   // 확정 일정 · 계약 문서 · 체선료 청구 화면은 데이터셋 없이 열린다.
   const opensWithoutDataset = ['ops', 'docs', 'terms', 'claims', 'claim', 'board'].includes(tab);
-  if (result.loading && !opensWithoutDataset) {
+  const waitsForTanks = ['input', 'compare', 'mail'].includes(tab) && scen?.tanksReady === false;
+  if (waitsForTanks && scen.tanksError) {
+    screen = <ScreenBody className="screen-body"><Callout intent="danger" title="탱크 재고를 불러오지 못함">{scen.tanksError}</Callout></ScreenBody>;
+  } else if ((result.loading || waitsForTanks || tab === 'input' && scen?.preview) && !opensWithoutDataset) {
     // 12-02 처음 불러오는 몇 초 동안 빈 화면 대신 그 화면 배치대로 자리 표시
     screen = {
       home: <Home key={resetKey} />,
@@ -77,7 +81,7 @@ export default function App() {
   }
   return <>
       <Shell><Suspense fallback={tab === 'home' ? <HomeSkeleton /> : <ScreenBody className="screen-body" role="status"><StackSkeleton panels={[['화면을 불러오는 중입니다', 5, 4]]} /></ScreenBody>}>{screen}</Suspense></Shell>
-      {drawer && drawerSim && <Suspense fallback={null}><VesselDrawer key={`${drawer.simId}-${drawer.vid}-${drawer.mode}`} /></Suspense>}
+      {drawer && drawerSim && <AsyncVesselDrawer key={`${drawer.simId}-${drawer.vid}-${drawer.mode}`} />}
       {tour.index !== null && <Suspense fallback={null}><Tour /></Suspense>}
     </>;
 }

@@ -228,7 +228,8 @@ function PlanGantt({
             <GanttTrack className={"pg-track"} style={{
             width: W
           }}>
-              {ticks.map(k => <GanttTick key={k.t} className={`pg-tick ${k.day ? 'day' : ''}`} style={{
+              {/* 12-05 '현재' 글자 자리(오른쪽 약 34px)에 걸리는 시각 숫자는 빼서 '현재12'처럼 겹치지 않게 한다 */}
+              {ticks.filter(k => k.day || !(NOW >= range.start && NOW <= range.end) || x(k.t) - x(NOW) < -10 || x(k.t) - x(NOW) > 44).map(k => <GanttTick key={k.t} className={`pg-tick ${k.day ? 'day' : ''}`} style={{
               left: x(k.t)
             }}>{k.day ? fmt(k.t).slice(0, 5) : String(hourOf(k.t)).padStart(2, '0')}</GanttTick>)}
               {NOW >= range.start && NOW <= range.end && <GanttNowLabel className={"pg-now-label"} style={{

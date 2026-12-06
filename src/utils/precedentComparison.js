@@ -238,7 +238,7 @@ export function comparisonContext(scen, selected, candidates, risks) {
   return {
     ...context,
     options,
-    situation: situationFromScenario(scen, scen.meta?.weatherForecastAtDecision),
+    situation: scen.ratesReady === false ? null : situationFromScenario(scen, scen.meta?.weatherForecastAtDecision),
     candidates: candidates.map(candidate => candidateSummary(candidate, risks[candidate.id])),
     selectedSlot: selected.id,
     keepCandidate: comparable(selected),
@@ -249,7 +249,7 @@ export function solverDiagnosticContext(scen, availability) {
   const missingCount = availability.filter(candidate => !candidate.available).length;
   return {
     ...searchContext(scen),
-    situation: situationFromScenario(scen, scen.meta?.weatherForecastAtDecision),
+    situation: scen.ratesReady === false ? null : situationFromScenario(scen, scen.meta?.weatherForecastAtDecision),
     diagnosisOnly: true,
     candidates: [],
     keepCandidate: false,
