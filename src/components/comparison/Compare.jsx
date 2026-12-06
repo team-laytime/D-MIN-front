@@ -131,8 +131,8 @@ function Compare() {
   if (!scen || result.loading) {
     return <Screen tab="compare" title="후보 비교·확정">{result.error ? <ComparisonNone className={"cmp-none"}>{result.error}</ComparisonNone> : <StackSkeleton panels={[['후보 비교', 5, 4], ['배치 결과', 'gantt', 8]]} />}</Screen>;
   }
-  if (!all.length && (result.boot || result.running)) {
-    // 처음 계산 중이거나, 처음 계산을 버리고 다시 계산 중(아직 A 없음)
+  if (!all.length && (result.boot || result.running || result.idle && isScheduler)) {
+    // 처음 계산 중이거나, 처음 계산을 버리고 다시 계산 중(아직 A 없음). 12-04 계산 전(idle)이면 이 화면에 들어온 순간 접수한다(ensureRun)
     return <Screen tab="compare" title="후보 비교·확정">{cv && <ConditionBar scen={scen} cv={cv} onBack={leaveConditionView} />}<CompareLoading result={result} labels={CANDIDATE_LABELS} /></Screen>;
   }
   const scenarioKey = scen.id ?? scen.name;
