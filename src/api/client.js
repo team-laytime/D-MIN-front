@@ -6,7 +6,7 @@
 //   - 목록은 {items, nextCursor}(최신순, limit 기본 20 · 최대 100). listAll이 끝까지 읽는다.
 // 서버 규칙: D-MIN-server README 「API 규칙」 · 「인증 · 권한」 · 「숫자·시간 규칙」.
 
-const BASE = '/api';
+export const BASE = '/api';
 /**
  * 청구 · 계약 화면이 서버를 부르는가(빌드 때 VITE_CLAIM_CONTRACT_API=server). 기본은 목업:
  * 래퍼 배포 위치가 정해지기 전에 머지돼도 배포 화면(목업으로 도는 청구 · 계약)이 그대로다.
@@ -27,7 +27,7 @@ let onUnauthorized = null;
 export const setUnauthorizedHandler = fn => {
   onUnauthorized = fn;
 };
-const readCookie = name => {
+export const readCookie = name => {
   const hit = document.cookie.split('; ').find(c => c.startsWith(`${name}=`));
   return hit ? decodeURIComponent(hit.slice(name.length + 1)) : null;
 };

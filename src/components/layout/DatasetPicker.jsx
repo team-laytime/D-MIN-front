@@ -214,7 +214,17 @@ const ScenPopDate = styled.input`
   background: var(--input-bg);
   color: var(--fg);
   font-size: calc(12.5px * var(--fs));
-  color-scheme: light dark;
+  /* 12-05 운영체제가 아니라 앱 테마를 따른다. 'light dark'면 다크 모드 PC에서 흰 입력칸에 흰 달력 아이콘이 그려져 안 보였다 */
+  color-scheme: light;
+  html:root:not([data-theme='light']) & {
+    color-scheme: dark;
+  }
+  &::-webkit-calendar-picker-indicator {
+    opacity: 0.65;
+    cursor: pointer;
+    margin: 0;
+    padding: 2px;
+  }
 `;
 const ScenPopWarn = styled.p`
   white-space: normal;

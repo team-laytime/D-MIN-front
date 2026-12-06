@@ -16,7 +16,7 @@ const MailPaper = styled.div`
 
   & .ml-head {
     display: grid;
-    grid-template-columns: 72px 1fr;
+    grid-template-columns: 72px minmax(0, 1fr);
     gap: 6px 10px;
     margin: 0 0 16px;
     padding-bottom: 14px;
@@ -28,6 +28,8 @@ const MailPaper = styled.div`
   }
   & .ml-head dd {
     margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
     color: var(--p-fg);
   }
   & .ml-head dd.strong {
