@@ -16,7 +16,7 @@ export const ROLE_LABELS = Object.defineProperties({
 });
 // 가입 신청 · 권한 변경에서 고를 팀. 앱이 처음 열 때 서버 팀 목록(GET /api/auth/teams, 설정 dmin.identity.teams)으로 채운다(loadTeams).
 //   서버에 닿기 전 기본값은 지금 설정과 같다.
-export const TEAMS = ['3부두 하역 1팀', '5부두 하역 1팀', '6부두 하역 2팀', '선박 대리점'];
+export const TEAMS = ['3부두 하역 1팀', '5부두 하역 1팀', '6부두 하역 2팀'];
 export let SCHEDULER_TEAM = '물류운영팀 선박 스케줄';
 /** 서버 팀 목록으로 이용자 팀(TEAMS) · 스케줄러 팀을 바꾼다. 실패하면 기본값 그대로 */
 export async function loadTeams(signal) {
