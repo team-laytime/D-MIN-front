@@ -263,5 +263,5 @@ test('두 엔진 값 다름: 파서 교차 검사(two_engines ok false)는 검�
 
 test('contractSourceText: 계약에서 덮은 칸을 이름으로 적고, 없으면 데이터셋', () => {
   assert.equal(contractSourceText(null), '데이터셋');
-  assert.equal(contractSourceText({ dealId: 1, label: 'SYN BOREAS 2026-03', fields: ['demurrageRate', 'weatherDeduct'] }), '계약 SYN BOREAS 2026-03 (일 체선료 · 기상 공제)');
+  assert.equal(contractSourceText({ dealId: 1, label: 'SYN BOREAS 2026-03', fields: ['demurrageRate', 'weatherDeduct', 'noticeHours'] }), '계약 SYN BOREAS 2026-03 (일 체선료 · 기상 공제 · NOR 뒤 개시)');
 });

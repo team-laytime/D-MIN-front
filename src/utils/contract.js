@@ -69,7 +69,8 @@ const SOURCE_FIELD = {
   demurrageRate: '일 체선료',
   laytime: '허용 시간',
   laycan: 'LayCan',
-  weatherDeduct: '기상 공제'
+  weatherDeduct: '기상 공제',
+  noticeHours: 'NOR 뒤 개시'
 };
 export const contractSourceText = source => source ? `계약 ${source.label} (${source.fields.map(f => SOURCE_FIELD[f] ?? f).join(' · ')})` : '데이터셋';
 
