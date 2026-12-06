@@ -1,4 +1,4 @@
-import { get, patch, post, put, del, listAll } from "./client.js";
+import { BASE, get, patch, post, put, del, listAll, readCookie } from "./client.js";
 import { setTimeBase, toIso, toMin } from "../utils/time.js";
 import { BIZ, berthCode, berthName, cargoName, isIn, pierName } from "../utils/dataset.js";
 import { BASE_PRESET, C_PRESET } from "../utils/presets.js";
@@ -15,12 +15,21 @@ const SIZE_KO = {
 
 // ── 기준 시각 고르기 ───────────────────────────────────────────────────
 /** 화면 데이터 목록(예전 public/data/index.json 모양). id는 서버 데이터 id(문자열) */
-export async function loadServerIndex(signal) {
+export async function loadServerIndex(signal, onDefaultDataset) {
   const {
     items
   } = await get('/datasets', {
     signal
   });
+  const initial = items.at(-1);
+  if (!signal?.aborted && initial?.defaultStart) {
+    onDefaultDataset?.({
+      id: String(initial.id),
+      label: initial.name,
+      days: initial.days ?? 3,
+      default_start: kstText(initial.defaultStart)
+    });
+  }
   return Promise.all(items.map(async d => {
     const s = await get(`/datasets/${d.id}/snapshots`, {
       signal
@@ -47,29 +56,48 @@ export async function loadServerIndex(signal) {
  * 화면 시나리오 id('<데이터 id>@<YYYY-MM-DD HH:MM>')의 계획 입력을 연다. 같은 데이터 · 기준 시각 · 기간의 입력이 있으면 가장 최근 것을 다시 쓰고
  * (시연 요청 메일 · 고친 계획 조건 · 계산이 이어짐), 없으면 만든다. 그 입력을 지금 계획에 쓰는 입력으로 바꾼다.
  */
-export async function openPlanInput(scenarioId, days, signal) {
+export async function findPlanInput(scenarioId, days, signal) {
   const [datasetId, start] = scenarioId.split('@');
   const at = Date.parse(kstIso(start));
-  const mine = (await listAll('/plan-inputs', {
+  return (await listAll('/plan-inputs', {
     query: {
       datasetId
     },
     signal
   })).filter(p => Date.parse(p.at) === at && p.days === days).sort((a, b) => b.id - a.id)[0];
-  const pi = mine ?? (await post('/plan-inputs/from-snapshot', {
+}
+
+export async function findOrCreatePlanInput(scenarioId, days, signal) {
+  const existing = await findPlanInput(scenarioId, days, signal);
+  if (existing) return existing;
+  const [datasetId, start] = scenarioId.split('@');
+  return post('/plan-inputs/from-snapshot', {
     datasetId: Number(datasetId),
     at: kstIso(start),
     days
   }, {
     idempotencyKey: true,
     signal
-  }));
-  await put('/plan-inputs/current', {
-    planInputId: pi.id
-  }, {
-    signal
   });
-  return pi;
+}
+
+export const selectPlanInput = (planInputId, signal) => put('/plan-inputs/current', { planInputId }, { signal });
+
+const snapshotPreview = (preview, includeTanks, signal) => get('/plan-inputs/snapshot-preview', {
+  query: { ...preview, includeTanks },
+  signal
+});
+
+export async function loadPreviewScen(scenarioId, days, datasetLabel, signal) {
+  const [datasetId, start] = scenarioId.split('@');
+  const preview = { datasetId: Number(datasetId), at: kstIso(start), days };
+  const [{ payload, conditions }, berthRef] = await Promise.all([
+    snapshotPreview(preview, false, signal),
+    get('/berths', { signal }).catch(() => ({ items: [] }))
+  ]);
+  const scen = toServerScen(preview, { scenarioId, datasetLabel, includeTanks: false, signal },
+    payload, conditions, berthRef, {}, {});
+  return { ...scen, server: null, preview };
 }
 
 // ── 계획 조건(scen) ────────────────────────────────────────────────────
@@ -189,12 +217,13 @@ const toRawVessel = (v, existing) => {
 export async function loadServerScen(pi, {
   scenarioId,
   datasetLabel,
+  includeTanks = true,
   signal
 } = {}) {
-  setTimeBase(pi.at);
   const [payload, cond, berthRef, incidents, requirements] = await Promise.all([get(`/plan-inputs/${pi.id}/payload`, {
     signal
   }), get(`/plan-inputs/${pi.id}/operating-conditions`, {
+    query: includeTanks ? undefined : { includeTanks: false },
     signal
   }), get('/berths', {
     signal
@@ -212,6 +241,13 @@ export async function loadServerScen(pi, {
   }).catch(() => ({
     items: []
   }))]);
+  return toServerScen(pi, { scenarioId, datasetLabel, includeTanks, signal }, payload, cond, berthRef, incidents, requirements);
+}
+
+function toServerScen(pi, { scenarioId, datasetLabel, includeTanks, signal }, payload, cond, berthRef, incidents, requirements) {
+  // 12-05 응답이 온 뒤 취소됐으면(그 사이 다른 기준 시각을 엶) 화면 기준 시간을 바꾸지 않는다
+  if (signal?.aborted) throw new DOMException('취소됨', 'AbortError');
+  setTimeBase(pi.at);
   const t0 = toMin(pi.at);
   const end = toMin(payload.windowEnd);
   const refBerth = Object.fromEntries((berthRef.items ?? []).map(b => [b.code, b]));
@@ -359,6 +395,7 @@ export async function loadServerScen(pi, {
     },
     tanks,
     tanksBasis: cond.tanksBasis ?? null,
+    tanksReady: includeTanks || cond.tanksBasis != null,
     nightPilot: {
       grt_always: np.grtAlways,
       grt_min: np.grtMin,
@@ -423,12 +460,18 @@ export async function loadServerScen(pi, {
   };
 }
 
-/** 하역 속도만 다시 받는다(첫 실행이 끝난 뒤). {vesselId: {berth: t/h}} */
+/** 준비된 하역 속도만 받는다. 이전 서버는 입력 원본에만 하역 속도가 있다. */
 export async function loadRates(planInputId, signal) {
-  const payload = await get(`/plan-inputs/${planInputId}/payload`, {
-    signal
-  });
-  return Object.fromEntries(payload.vessels.map(v => [v.vesselId, Object.fromEntries(Object.entries(v.ratesTonsPerHour ?? {}).map(([b, r]) => [b, Number(r)]))]));
+  const numericRates = rates => Object.fromEntries(Object.entries(rates).map(([berth, rate]) => [berth, Number(rate)]));
+  try {
+    const { ready, rates } = await get(`/plan-inputs/${planInputId}/handling-rates`, { signal });
+    return { ready, rates: Object.fromEntries(Object.entries(rates).map(([vessel, byBerth]) => [vessel, numericRates(byBerth)])) };
+  } catch (error) {
+    if (error.status !== 404) throw error;
+    const payload = await get(`/plan-inputs/${planInputId}/payload`, { signal });
+    const rates = Object.fromEntries(payload.vessels.map(v => [v.vesselId, numericRates(v.ratesTonsPerHour ?? {})]));
+    return { ready: Object.values(rates).some(byBerth => Object.keys(byBerth).length > 0), rates, legacy: true };
+  }
 }
 
 /** 시나리오에 하역 속도를 넣는다(배 rates · compat, 엔진 요청 모양 rate_t_per_h). 다른 칸은 그대로 */
@@ -449,7 +492,7 @@ export function withRates(scen, ratesBy) {
   return {
     ...scen,
     vessels,
-    ratesReady: vessels.some(v => v.compat.length > 0),
+    ratesReady: true,
     request: {
       ...scen.request,
       vessels: raw
@@ -462,6 +505,10 @@ export async function loadTanks(planInputId, signal) {
   const cond = await get(`/plan-inputs/${planInputId}/operating-conditions`, {
     signal
   });
+  return toTankState(cond);
+}
+
+function toTankState(cond) {
   return {
     tanksBasis: cond.tanksBasis ?? null,
     tanks: (cond.tanks ?? []).map(t => ({
@@ -606,6 +653,18 @@ export const getRun = (runId, signal) => get(`/runs/${runId}`, {
   signal
 });
 export const cancelRun = runId => post(`/runs/${runId}/cancel`).catch(() => null);
+/** 화면을 닫을 때 실행 취소. 페이지가 사라져도 요청이 끝까지 가게 keepalive로 보낸다(응답은 보지 않는다). */
+export function cancelRunOnLeave(runId) {
+  const token = readCookie('XSRF-TOKEN');
+  fetch(`${BASE}/runs/${runId}/cancel`, {
+    method: 'POST',
+    keepalive: true,
+    credentials: 'same-origin',
+    headers: token ? {
+      'X-XSRF-TOKEN': token
+    } : {}
+  }).catch(() => null);
+}
 export const DONE = ['SUCCEEDED', 'PARTIAL', 'FAILED', 'CANCELLED'];
 
 /**

@@ -12,6 +12,12 @@ export default function BootCallout({
   }, [boot]);
   if (!boot) return <Callout icon="cloud-download" title="데이터셋 불러오는 중">데이터셋을 불러오고 있습니다.</Callout>;
   const sec = Math.round((Date.now() - boot.since) / 1000);
+  if (boot.step === 'queued') {
+    // 12-04 실행기는 계산을 하나씩 돌린다. 대기 중에는 경과 시간을 세지 않는다
+    return <Callout icon="time" intent="primary" title="계산 대기 중">
+        앞선 계산이 끝나면 이 계산을 시작합니다.
+      </Callout>;
+  }
   if (boot.step === 'rates') {
     return <Callout icon={<Spinner size={16} />} intent="primary" title="기준 시각의 하역 속도 계산 중">
         고른 시각 전에 끝난 과거 하역 실적으로 배 · 부두별 하역 속도를 계산합니다(전처리). <span className="num">{sec}</span>초 · 보통 몇 초, 한 번 계산한 시각은 저장됩니다.

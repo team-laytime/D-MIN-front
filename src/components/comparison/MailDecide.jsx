@@ -65,10 +65,6 @@ const MdList = styled.ul`
   & li.md-done {
     opacity: 0.75;
   }
-  & li.md-done.off > span {
-    text-decoration: line-through;
-    text-decoration-color: var(--line);
-  }
   & {
     list-style: none;
     margin: 0;

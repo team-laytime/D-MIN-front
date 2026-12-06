@@ -36,11 +36,12 @@ const HomeTop = styled.div`
   & .home-map-context {
     top: 12px;
   }
+  /* 12-05 좁은 창에서 폭이 먼저 줄면 4:3 비율 때문에 지도가 위아래로 줄어 흰 띠가 생겼다: 높이는 칸을 채우고 폭만 줄인다 */
   & .home-map-stage {
-    height: auto;
-    aspect-ratio: 4 / 3;
+    height: 100%;
+    aspect-ratio: auto;
     width: min(calc(100% - 360px), calc(clamp(300px, 46vh, 520px) * 4 / 3));
-    align-self: center;
+    align-self: stretch;
   }
   & {
     align-items: stretch;
