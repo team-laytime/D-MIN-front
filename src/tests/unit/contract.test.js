@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { FIELDS, dealRows, formOf, similarityText, detectKind, editKind, findInQuote, findQuoteInText, fmtValue, fromDraft, ocrLow, toDraft, weatherDeductPct } from "../../utils/contract.js";
+import { FIELDS, dealRows, formOf, similarityText, detectKind, editKind, findInQuote, findQuoteInText, fmtValue, fromDraft, ocrLow, toDraft, weatherDeductPct, contractSourceFields } from "../../utils/contract.js";
 const load = name => JSON.parse(readFileSync(new URL(`../../mock/contract/${name}.json`, import.meta.url), 'utf8'));
 const deals = load('deals');
 const dealOf = id => deals.find(d => d.documents.includes(id));
@@ -260,6 +260,11 @@ test('두 엔진 값 다름: 파서 교차 검사(two_engines ok false)는 검�
   // 두 번째 엔진이 값을 못 읽은 칸(ok null)은 OCR 판독 이유 그대로
   assert.equal(row(rows, 'vessel_name').reason, 'ocr');
 });
+
+test('contractSourceFields: 계약에서 덮은 칸을 화면 이름으로 적는다', () => {
+  assert.equal(contractSourceFields({ dealId: 1, label: 'SYN BOREAS 2026-03', fields: ['demurrageRate', 'weatherDeduct', 'noticeHours'] }), '일 체선료 · 기상 공제 · NOR 뒤 개시');
+});
+
 test('형식 검사 실패: 파서 칸 검사(ok false)는 검토 필수, 걸린 검사는 메모에', () => {
   const cp = load('SYN-CP-301');
   cp.cp.imo.checks = [...(cp.cp.imo.checks ?? []), { name: 'imo_check_digit', ok: false, detail: 'IMO 끝자리(검사 숫자)가 맞지 않음' }];

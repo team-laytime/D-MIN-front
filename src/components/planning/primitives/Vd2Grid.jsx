@@ -56,7 +56,13 @@ const Vd2Grid = styled.table`
     color: var(--amber);
     font-size: calc(11.5px * var(--fs));
   }
+  &.locked td small {
+    color: var(--fg-3);
+  }
   &.locked td {
+    padding-top: 6px;
+    padding-bottom: 6px;
+    word-break: keep-all;
     color: var(--fg-2);
   }
 `;
