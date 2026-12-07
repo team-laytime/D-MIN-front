@@ -285,6 +285,66 @@ const DminAdminDialog = styled(Dialog)`
   & textarea:focus-visible {
     outline-color: var(--sk-red);
   }
+  /* 12-07 전역 :root .bp6-button:not([class*='bp6-intent-']):hover(0,4,0)가 색 버튼 배경을 덮지 않게 우선순위를 올린다: 호버와 눌림은 &&(0,6,0), .bp6-dark &&(0,7,0), 비활성은 &&(0,5,0), .bp6-dark &&(0,6,0)로 모두 전역 0,4,0보다 높다.
+     이 블록에서 그려지는 색 버튼만 넣음(대화상자: am-primary, am-danger) */
+  && .bp6-button.am-primary:hover:not(:disabled) {
+    background: linear-gradient(90deg, var(--sk-red), var(--sk-orange));
+    color: #fff;
+    filter: brightness(1.05);
+  }
+  .bp6-dark && .bp6-button.am-primary:hover:not(:disabled) {
+    background: linear-gradient(90deg, var(--sk-red), var(--sk-orange));
+    color: #fff;
+    filter: brightness(1.05);
+  }
+  && .bp6-button.am-primary:active:not(:disabled) {
+    background: linear-gradient(90deg, var(--sk-red), var(--sk-orange));
+    color: #fff;
+    filter: brightness(0.92);
+  }
+  .bp6-dark && .bp6-button.am-primary:active:not(:disabled) {
+    background: linear-gradient(90deg, var(--sk-red), var(--sk-orange));
+    color: #fff;
+    filter: brightness(0.92);
+  }
+  && .bp6-button.am-primary:disabled {
+    background: linear-gradient(90deg, var(--sk-red), var(--sk-orange));
+    color: #fff;
+    filter: none;
+  }
+  .bp6-dark && .bp6-button.am-primary:disabled {
+    background: linear-gradient(90deg, var(--sk-red), var(--sk-orange));
+    color: #fff;
+    filter: none;
+  }
+  && .bp6-button.am-danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--am-danger) 88%, #000);
+    border-color: color-mix(in srgb, var(--am-danger) 88%, #000);
+    color: #fff;
+  }
+  .bp6-dark && .bp6-button.am-danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--am-danger) 88%, #000);
+    border-color: color-mix(in srgb, var(--am-danger) 88%, #000);
+    color: #fff;
+  }
+  && .bp6-button.am-danger:active:not(:disabled) {
+    background: color-mix(in srgb, var(--am-danger) 78%, #000);
+    border-color: color-mix(in srgb, var(--am-danger) 78%, #000);
+    color: #fff;
+  }
+  .bp6-dark && .bp6-button.am-danger:active:not(:disabled) {
+    background: color-mix(in srgb, var(--am-danger) 78%, #000);
+    border-color: color-mix(in srgb, var(--am-danger) 78%, #000);
+    color: #fff;
+  }
+  && .bp6-button.am-danger:disabled {
+    background: var(--am-danger);
+    color: #fff;
+  }
+  .bp6-dark && .bp6-button.am-danger:disabled {
+    background: var(--am-danger);
+    color: #fff;
+  }
 `;
 const AdminDialogBody = styled.div`
   display: grid;
