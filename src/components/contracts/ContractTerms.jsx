@@ -11,7 +11,7 @@ function ContractTerms() {
   } = useApp();
   const s = useContract();
   const views = dealViews(s);
-  const view = views.find(v => v.key === s.pick) ?? views[0];
+  const view = views.find(v => v.key === s.pick) ?? views.find(v => s.pickDealId != null && v.dealId === s.pickDealId) ?? views[0];
   const [open, setOpen] = useState(null);
   const [showEmpty, setShowEmpty] = useState(false);
   const [viewer, setViewer] = useState(null);

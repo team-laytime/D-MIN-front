@@ -50,7 +50,7 @@ export default function App() {
   if (role.id === 'admin') return <Suspense fallback={<CommonSessionLoading className="session-loading" role="status">관리 화면을 불러오고 있습니다…</CommonSessionLoading>}><Admin onLogout={logout} /></Suspense>;
   let screen;
   // 확정 일정 · 계약 문서 · 체선료 청구 화면은 데이터셋 없이 열린다. 지불 담당 메일함도(서버 알림만 보임)
-  const opensWithoutDataset = ['ops', 'docs', 'terms', 'claims', 'claim', 'board'].includes(tab) || tab === 'inbox' && role.id === 'payer';
+  const opensWithoutDataset = ['ops', 'docs', 'terms', 'claims', 'claim', 'board'].includes(tab) || tab === 'inbox' && ['payer', 'contract'].includes(role.id);
   const waitsForTanks = ['input', 'compare', 'mail'].includes(tab) && scen?.tanksReady === false;
   if (waitsForTanks && scen.tanksError) {
     screen = <ScreenBody className="screen-body"><Callout intent="danger" title="탱크 재고를 불러오지 못함">{scen.tanksError}</Callout></ScreenBody>;
