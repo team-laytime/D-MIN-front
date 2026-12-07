@@ -139,7 +139,7 @@ async function refresh() {
 const send = request => request.then(res => {
   const rejected = res?.results?.filter(r => r.status === 'rejected') ?? [];
   if (rejected.length) set({
-    error: `검토 기록이 거절됨: ${rejected.map(r => `${r.field}(${r.error})`).join(', ')}`
+    error: `검토 기록이 거절됨: ${rejected.map(r => `${r.field}(${r.error === 'locked' ? '검토가 끝나 잠김' : r.error})`).join(', ')}`
   });
   return refresh();
 }, e => {
@@ -314,8 +314,8 @@ export function removeReg(no) {
 export function dealViews(s) {
   const ids = new Set(s.regs.filter(r => r.status === 'done' && !r.error).map(r => r.docId));
   // [이 거래의 파서 문서들, 엔진 거래 묶음]: 서버는 거래마다 둘 다 준다. 목업은 deals.json과 등록이 끝난 문서로 만든다
-  const groups = SERVER ? s.deals.map(d => [d.documents, d.reconcile]) : DEALS.map(deal => [deal.documents.filter(id => ids.has(id)).map(id => DOCS[id]), deal]);
-  return groups.flatMap(([docs, deal]) => {
+  const groups = SERVER ? s.deals.map(d => [d.documents, d.reconcile, d]) : DEALS.map(deal => [deal.documents.filter(id => ids.has(id)).map(id => DOCS[id]), deal, null]);
+  return groups.flatMap(([docs, deal, meta]) => {
     if (!docs.length) return [];
     const key = deal?.documents?.[0] ?? docs[0].doc_id;
     const rows = dealRows(docs, deal);
@@ -326,10 +326,22 @@ export function dealViews(s) {
       docs,
       rows,
       left,
-      recapOnly: docs.some(d => d.kind === 'recap') && !docs.some(d => d.kind === 'cp')
+      recapOnly: docs.some(d => d.kind === 'recap') && !docs.some(d => d.kind === 'cp'),
+      // 서버 모드만: 거래 id와 잠금 상태 { locked, complete, by, at, note }(CONTRACT-12)
+      dealId: meta?.dealId ?? null,
+      lock: meta?.lock ?? null
     }];
   });
 }
+/** 이 행을 지금 고칠 수 없는가: 검토가 끝나 잠긴 거래의 청구 계산 칸(서버 모드만, 목업은 잠그지 않음). */
+export const isLockedRow = (view, row) => Boolean(SERVER && view.lock?.locked && server.isTermsField(row.key));
+/** 잠긴 거래를 다시 연다(사유 필수). 실패하면 오류를 그대로 던진다(대화 상자가 보임). */
+export async function reopenDeal(dealKey, note) {
+  await server.changeLock(viewOf(dealKey).dealId, false, note);
+  await refresh();
+}
+/** 다시 연 거래를 다시 잠근다. */
+export const lockDeal = dealKey => send(server.changeLock(viewOf(dealKey).dealId, true));
 /** 등록 문서 한 건의 남은 검토 필수 수(이 문서가 출처인 행). */
 export const leftFor = (view, docId) => view.left.filter(r => r.sources.some(x => x.doc_id === docId)).length;
 const viewOf = key => dealViews(state).find(v => v.key === key);
