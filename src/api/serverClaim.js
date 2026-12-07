@@ -217,6 +217,20 @@ export async function receive(items, _by, target = null) {
   watch()
   return made.map(toReceipt)
 }
+/** 선주 청구 메일(CLAIM-MAIL-01): 시연용으로 지불 담당 메일함에 선주 메일을 넣는다. fields = { senderName, senderAddress, subject, body } */
+export function sendOwnerMail(fields, files) {
+  const fd = new FormData()
+  Object.entries(fields).forEach(([k, v]) => v && fd.append(k, v))
+  files.forEach((f) => fd.append('files', f, f.name))
+  return post('/claims/mails', fd)
+}
+/** CLAIM-MAIL-02: 메일의 첨부(없으면 본문)를 청구 접수로 넘긴다. 접수 목록 · 청구 목록이 끝날 때까지 바뀜 알림 */
+export async function takeOwnerMail(mailId) {
+  const made = await post(`/claims/mails/${mailId}/receive`, undefined, { idempotencyKey: true })
+  notify()
+  watch()
+  return made.map(toReceipt)
+}
 export async function listReceipts() {
   const rows = await get('/claims/receipts')
   if (rows.some((r) => r.status === 'extracting')) watch()

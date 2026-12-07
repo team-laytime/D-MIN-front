@@ -1118,6 +1118,9 @@ export function AppProvider({
     return () => ctl.abort();
   }, [roleNow]);
   const [serverAlerts, setServerAlerts] = useState([]);
+  // 바로 보여야 하는 메일(시연용 선주 메일)을 넣은 뒤 30초를 기다리지 않고 다시 받는다
+  const [alertsTick, setAlertsTick] = useState(0);
+  const refreshAlerts = useCallback(() => setAlertsTick(t => t + 1), []);
   useEffect(() => {
     if (!['scheduler', 'user', 'payer', 'contract'].includes(roleNow)) {
       setServerAlerts([]);
@@ -1133,7 +1136,7 @@ export function AppProvider({
       ctl.abort();
       clearTimeout(timer);
     };
-  }, [roleNow]);
+  }, [roleNow, alertsTick]);
   const plan = activePlan();
   const current = useMemo(() => plan ? {
     candId: plan.candId,
@@ -1474,7 +1477,8 @@ export function AppProvider({
     mailFilter,
     setMailFilter,
     applyIncident,
-    serverAlerts
+    serverAlerts,
+    refreshAlerts
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
