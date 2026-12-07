@@ -1259,6 +1259,23 @@ export function AppProvider({
   }, []);
   const decideMails = useCallback((...args) => whileDeciding(() => decideMailsCore(...args)), [whileDeciding, decideMailsCore]);
   const undoMailDecision = useCallback(() => whileDeciding(() => undoMailDecisionCore()), [whileDeciding, undoMailDecisionCore]);
+  // 12-07 결정은 화면 메모리에만 있어 다시 로그인 · 새로고침하면 「되돌리기」가 사라졌다. 서버 요청마다 남은 결정 번호(decisionId)로
+  //   마지막 결정을 되살린다(되돌릴 수 있는지는 서버가 다시 본다).
+  useEffect(() => {
+    const s = scenState.scen;
+    if (!s?.server || mailDecisionRef.current?.scenarioId === scenarioId) return;
+    const decided = (s.incidents ?? []).filter(i => i.decisionId != null && (i.status === 'applied' || i.status === 'dismissed'));
+    if (!decided.length) return;
+    const serverId = Math.max(...decided.map(i => i.decisionId));
+    const last = decided.filter(i => i.decisionId === serverId);
+    setMailDecision({
+      scenarioId,
+      serverId,
+      applied: last.filter(i => i.status === 'applied').map(i => i.id),
+      dismissed: last.filter(i => i.status === 'dismissed').map(i => i.id),
+      at: ''
+    });
+  }, [scenState.scen, scenarioId]);
   // 예전 화면 안 반영(받은 메일 하나를 계획 조건에 넣기). 화면에서 쓰는 곳은 없고, 서버 결정(decideMails)이 대신한다
   const applyIncident = useCallback((incId, on) => {
     editScen(d => {
