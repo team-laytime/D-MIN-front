@@ -70,6 +70,9 @@ export const checkRisks = data => sortRisks((data?.risks ?? []).filter(r => CHEC
 // 12-04 엔진은 탱크 안전 범위를 먼저 지키려 하고, 지킬 방법이 없을 때만 넘는 양을 가장 적게 하는 안을 낸다(소프트 모드).
 //   그래서 계획 재고가 안전 범위를 벗어난 후보는 「지킬 방법이 없어 최소한으로 넘긴 안」이다. 벗어난 탱크 이름을 준다.
 export const TANK_SOFT_NOTE = '안전 범위를 지킬 방법이 없어 최소한으로 넘기는 안';
+//   12-07 서버 모드는 엔진이 배치로 줄이려 한 부족 · 초과량(short_t · over_t)으로 고른다. 계획 기간 끝처럼 배치로 손쓸 수 없는 구간은
+//   곡선이 범위를 벗어나도 0이라, 곡선만 보면 모든 후보에 붙던 것. 그 값이 없는 예전 결과(시연 엔진 결과)만 곡선으로 본다.
+const isCurveOutside = t => t.levels_t?.some(lv => t.safe_min_t != null && lv < t.safe_min_t - 1 || t.safe_max_t != null && lv > t.safe_max_t + 1);
 export function tanksOverSafe(sim) {
-  return (sim?.tanks ?? []).filter(t => t.levels_t?.some(lv => t.safe_min_t != null && lv < t.safe_min_t - 1 || t.safe_max_t != null && lv > t.safe_max_t + 1)).map(t => t.tank);
+  return (sim?.tanks ?? []).filter(t => t.short_t != null || t.over_t != null ? t.short_t > 0 || t.over_t > 0 : isCurveOutside(t)).map(t => t.tank);
 }

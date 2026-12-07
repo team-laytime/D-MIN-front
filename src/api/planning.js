@@ -748,7 +748,9 @@ const toEngineTank = (t, counts) => ({
   safe_max_t: t.safeMaxTons,
   start: t.start,
   step_min: t.stepMinutes,
-  levels_t: t.levelsTons
+  levels_t: t.levelsTons,
+  short_t: t.shortTons,
+  over_t: t.overTons
 });
 /** 서버 리스크 → 예전 리스크 모델 모양(snake_case). 화면 문구(label)는 서버 것을 같이 둔다 */
 const toRisk = r => ({
