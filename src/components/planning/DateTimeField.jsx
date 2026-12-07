@@ -111,7 +111,7 @@ const DtfInput = styled.input`
   pointer-events: none;
 `;
 const DtfTyped = styled.input`
-  width: 150px;
+  width: 178px;
   height: 34px;
   padding: 0 30px 0 10px;
   border: 1px solid var(--line-2);
