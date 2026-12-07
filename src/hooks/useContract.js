@@ -236,7 +236,15 @@ export function registerText(text, by) {
 }
 export function pickDeal(key) {
   set({
-    pick: key
+    pick: key,
+    pickDealId: null
+  });
+}
+/** 서버 계약 거래 id로 고른다(계약 담당 메일함 「계약 값 확인 요청」 → 그 거래). 거래 목록을 읽기 전이어도 화면이 읽은 뒤 찾는다 */
+export function pickDealById(dealId) {
+  set({
+    pick: null,
+    pickDealId: dealId
   });
 }
 /** 시연 초기화(상단 메뉴): 등록 문서 · 검토 기록을 처음 상태로. 다른 화면처럼 메모리에만 있어 새로고침해도 처음으로 돌아간다. */

@@ -23,7 +23,7 @@ export const CHANNELS = [{
   icon: 'endorsed'
 }, {
   id: 'contract',
-  label: '계약 값 변경',
+  label: '계약',
   icon: 'document'
 }];
 const WIND_LIMIT = 14; // m/s, 3~8부두와 부이의 하역 중단 기준(팀 엔진 weather.py)
@@ -77,7 +77,8 @@ export function deriveAlerts({
     });
   }
   // 지불 담당은 서버 알림(계약 값이 바뀜)만 받는다. 확정 · 일정 알림은 지불 담당 업무가 아니다
-  if (roleId === 'payer') return out.map(asMail).reverse();
+  // 계약 담당도 서버 알림(계약 값 확인 요청)만 받는다
+  if (roleId === 'payer' || roleId === 'contract') return out.map(asMail).reverse();
   // 이용자에게는 확정 사유(판단근거)를 보여 주지 않는다. 금액이 적혀 있을 수 있어서다(HN-095). 일정 범위만 알린다.
   const userDetail = p => p.placements.length ? `선박 ${p.placements.length}척, ${fmt(Math.min(...p.placements.map(x => x.etb)))} ~ ${fmt(Math.max(...p.placements.map(x => x.etu)))} 접안 일정` : '접안 일정';
   for (const p of ws.plans) {

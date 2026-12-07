@@ -1109,6 +1109,11 @@ export async function loadAlerts(signal) {
     action: a.link?.type === 'CLAIM' ? {
       tab: 'claim',
       claimId: a.link.claimNo
+    } : a.link?.type === 'CONTRACT_DEAL' ? {
+      tab: 'terms',
+      dealId: a.link.id
+    } : a.channel === 'CONTRACT' ? {
+      tab: 'terms'
     } : {
       tab: a.channel === 'PLAN' ? 'ops' : a.channel === 'INCIDENT' ? 'compare' : 'input'
     }

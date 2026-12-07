@@ -59,7 +59,8 @@ export const NAV = [{
   key: 'MAIL',
   label: '메일',
   // 12-05 지불 담당도: 「계약 값이 바뀜」 알림을 받고, 누르면 그 청구 검토로 간다
-  roles: ['scheduler', 'user', 'payer'],
+  // 12-07 계약 담당도: 스케줄러의 「계약 값 확인 요청」을 받고, 누르면 그 계약 거래로 간다
+  roles: ['scheduler', 'user', 'payer', 'contract'],
   items: [{
     id: 'inbox',
     label: '메일함',
