@@ -95,6 +95,44 @@ function valText(field, v, tz) {
   return String(v);
 }
 
+// 청구서 합계 값 → 원문에서 찾을 글자들(앞의 것부터). 엔진이 합계 위치를 아직 주지 않아 글자로 찾는다(「자동으로 찾은 위치」).
+// shortcut: 흔한 표기만 본다(2025-03-05 · 05.03.2025 · 05/03/2025 + 0448 · 04:48, 146,902.78, 2d 02h 22m · 50.3667). 엔진이 합계 근거 위치를 주면 그걸 쓴다
+function totalSearch(field, v, tz = 'Asia/Seoul') {
+  if (v == null || v === '') return [];
+  if (TYPE[field] === 'usd') return [...new Set([(v / 100).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }), (v / 100).toFixed(2)])];
+  if (TYPE[field] === 'time') {
+    if (!/\+09:00$/.test(v)) return [String(v)]; // 사람이 넣은 글자는 그대로
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23'
+    }).formatToParts(new Date(v)).map(x => [x.type, x.value]));
+    return [`${p.year}-${p.month}-${p.day}`, `${p.day}.${p.month}.${p.year}`, `${p.day}/${p.month}/${p.year}`].flatMap(d => [`${d} ${p.hour}${p.minute}`, `${d} ${p.hour}:${p.minute}`]);
+  }
+  if (typeof v !== 'number') return [String(v)];
+  const m = Math.round(v * 60);
+  const two = n => String(n).padStart(2, '0');
+  return [...new Set([`${Math.floor(m / 1440)}d ${two(Math.floor(m % 1440 / 60))}h ${two(m % 60)}m`, String(v), v.toFixed(2)])];
+}
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** 원문 글에서 finds 가운데 처음 맞는 글자가 든 줄. 다른 숫자에 붙은 것(2024 속 24)은 빼고, 못 찾으면 null */
+function lineWith(text, finds) {
+  for (const f of finds) {
+    const hit = f && new RegExp(`(?<![\\d.,])${reEsc(f)}(?!\\d|[.,]\\d)`).exec(text);
+    if (!hit) continue;
+    const end = text.indexOf('\n', hit.index);
+    return text.slice(text.lastIndexOf('\n', hit.index) + 1, end < 0 ? undefined : end).trim();
+  }
+  return null;
+}
+
 /** 시각 칸: KST, 항구가 다른 시간대면 아래에 현지 시각 */
 const NEW = 'new';
 const PAST_ACTION = {
@@ -178,6 +216,8 @@ export { TOTALS };
 export { toForm };
 export { fromForm };
 export { valText };
+export { totalSearch };
+export { lineWith };
 export { NEW };
 export { PAST_ACTION };
 export { CP };

@@ -224,7 +224,7 @@ function ClaimReview() {
               </ClaimCol>
               <SourcePanel run={run} focus={focus} />
             </ClaimSplit>
-            <TotalsPanel ex={ex} tz={tz} edited={run.edits_log} apply={apply} />
+            <TotalsPanel run={run} ex={ex} tz={tz} edited={run.edits_log} apply={apply} />
           </>}
         {view === 'edits' && <EditsPanel log={run.edits_log} tz={tz} />}
         {view === 'scenario' && <ScenarioPanel run={run} scen={scen} pick={pick} choices={choices} by={role.name} rev={rev} />}

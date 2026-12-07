@@ -76,6 +76,8 @@ export function toRun(env) {
     cp_terms: env.cpTerms ?? env.run.cp_terms ?? null,
     cp_terms_stale: Boolean(env.cpTermsStale),
     cp_terms_change: toTermsChange(env.cpTermsChange, env.cpTerms),
+    // 계약 조건마다 계약서 근거(문서 번호 · 쪽 · 원문 문장 · 쪽 비율 박스). 키는 cp_terms와 같다
+    cp_evidence: env.cpEvidence ?? {},
     // 청구 검토의 「계약 조건」 줄: 계약 담당 화면 상태(목업 contractTermsOf의 cps · left와 같은 뜻)
     contract_link: env.contractLink ? { cps: env.contractLink.cpDocIds, left: env.contractLink.reviewLeft, state: env.contractLink.state } : null,
     // 지금 짝(CLAIM-19): MATCHED 자동 · MANUAL 직접 · UNMATCHED 없음
@@ -83,6 +85,11 @@ export function toRun(env) {
       by: env.pairing.decidedBy ?? null, at: toKst(env.pairing.at) } : null,
   }
 }
+
+/** 원본 파일 · 쪽 그림 주소. 청구서 · SOF는 kind(invoice | sof), 계약서는 청구 쪽 cp-docs의 문서 번호(CD-…) */
+const claimPath = (id) => `/api/claims/${encodeURIComponent(id)}`
+export const claimDoc = (id, kind) => ({ file: `${claimPath(id)}/documents/${kind}/file`, page: (n) => `${claimPath(id)}/pages/${n}?kind=${kind}` })
+export const cpDoc = (id, docId) => ({ file: `${claimPath(id)}/cp-docs/${encodeURIComponent(docId)}/file`, page: (n) => `${claimPath(id)}/cp-docs/${encodeURIComponent(docId)}/pages/${n}` })
 
 /** GET /claims 한 줄 → 목업 listClaims 줄. */
 export const toClaimRow = (c) => ({

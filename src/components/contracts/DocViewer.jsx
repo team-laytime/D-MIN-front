@@ -8,17 +8,24 @@ import PopInfo from "./PopInfo.jsx";
 import TextDoc from "./TextDoc.jsx";
 function DocViewer({
   doc,
+  // 청구 검토가 계약 문서 대신 넘기는 것: 원본(file) · 제목 · 근거 칸(body) · 파일이 없을 때 설명 · 열 때 근거로 스크롤(jump)
+  file = docFile(doc.doc_id),
+  title = `${KIND[doc.kind]} ${doc.doc_id} 원본`,
+  body = bodyOf(doc),
+  missing = '시연 데이터에 이 문서의 원본은 넣지 않았습니다.',
+  jump = false,
   page,
   field,
   hint,
-  rows,
-  left,
+  rows = [],
+  left = [],
   rvOf,
   cur,
   onGoto,
   onClose
 }) {
-  const file = docFile(doc.doc_id);
+  // 칠한 곳 설명 · 표시 고르기는 계약 화면에만(청구 검토는 근거 하나를 보여 rvOf를 넘기지 않는다)
+  const pop = Boolean(rvOf);
   const [p, setP] = useState(page ?? 1);
   const [mode, setMode] = useState(field ? 'field' : 'all');
   const [sel, setSel] = useState(null);
@@ -29,10 +36,10 @@ function DocViewer({
   const rowOf = k => rows.find(r => r.key === rowKeyOf(k));
   const todo = new Set(left.filter(r => r.sources.some(x => x.doc_id === doc.doc_id)).map(r => r.key));
   const want = ([k]) => mode === 'all' || mode === 'field' && rowKeyOf(k) === field || mode === 'review' && todo.has(rowKeyOf(k));
-  const onPage = file?.pages ? Object.entries(bodyOf(doc)).filter(([, c]) => c?.evidence?.page === p && c.evidence.boxes?.length) : [];
+  const onPage = file?.pages ? Object.entries(body).filter(([, c]) => c?.evidence?.page === p && c.evidence.boxes?.length) : [];
   const shown = onPage.filter(want);
-  const textMarks = file?.text != null ? Object.entries(bodyOf(doc)).filter(([, c]) => c?.evidence?.quote).filter(want) : [];
-  const modes = <>
+  const textMarks = file?.text != null ? Object.entries(body).filter(([, c]) => c?.evidence?.quote).filter(want) : [];
+  const modes = pop && <>
       <span className={"faint small"}>표시</span>
       <ButtonGroup size="small">
         {MARKS.map(([m, t]) => <Button key={m} text={t} active={mode === m} disabled={m === 'field' && !field} aria-pressed={mode === m} onClick={() => {
@@ -41,7 +48,7 @@ function DocViewer({
       }} />)}
       </ButtonGroup>
     </>;
-  const info = sel && <PopInfo k={sel.k} doc={doc} row={rowOf(sel.k)} rv={rowOf(sel.k) && rvOf(rowOf(sel.k).key)} cur={cur} onGoto={onGoto} onClose={() => setSel(null)} />;
+  const info = pop && sel && <PopInfo k={sel.k} doc={doc} row={rowOf(sel.k)} rv={rowOf(sel.k) && rvOf(rowOf(sel.k).key)} cur={cur} onGoto={onGoto} onClose={() => setSel(null)} />;
 
   // 확대: 커서(없으면 가운데) 아래 지점이 그대로 있게 스크롤을 맞춘다
   const zoomTo = (next, cx, cy) => {
@@ -111,8 +118,8 @@ function DocViewer({
     setP(np);
     setSel(null);
   };
-  const popBox = sel && bodyOf(doc)[sel.k]?.evidence?.boxes?.[sel.i];
-  return <Drawer isOpen position="right" size="760px" onClose={onClose} icon="document" title={`${KIND[doc.kind]} ${doc.doc_id} 원본`} className={"ct-viewer"}>
+  const popBox = pop && sel && body[sel.k]?.evidence?.boxes?.[sel.i];
+  return <Drawer isOpen position="right" size="760px" onClose={onClose} icon="document" title={title} className={"ct-viewer"}>
       <CtViewerBody className={"ct-viewer-body"}>
         {file?.pages && <>
             <CtViewerBar className={"ct-viewer-bar"}>
@@ -157,20 +164,25 @@ function DocViewer({
               </CtViewerPage>
             </CtViewerScroll>
           </>}
+        {file?.pdf && !pop && hint && <CtViewerHint className={"faint small ct-viewer-hint"}>{hint}</CtViewerHint>}
         {file?.pdf && <CtPdf className={"ct-pdf"} title={`${doc.doc_id} 원본 PDF`} src={`${file.pdf}#page=${page ?? 1}`} />}
         {file?.text != null && <>
-            <CtViewerBar className={"ct-viewer-bar"}>{modes}</CtViewerBar>
-            <CtViewerHint className={"faint small ct-viewer-hint"}>{hint ?? ''} 근거 문장 {textMarks.length}곳을 굵게 · 밑줄로 표시했습니다 · 누르면 무엇인지 보입니다</CtViewerHint>
-            {sel && <CtPopCtPopBar className={"ct-pop ct-pop-bar"} role="dialog" aria-label="칠한 곳 설명">{info}</CtPopCtPopBar>}
-            <CtViewerScroll className={"ct-viewer-scroll"}><TextDoc text={file.text} marks={textMarks} field={field} sel={sel?.k} onSel={k => setSel({
+            {modes && <CtViewerBar className={"ct-viewer-bar"}>{modes}</CtViewerBar>}
+            <CtViewerHint className={"faint small ct-viewer-hint"}>{hint ?? ''}{pop && ` 근거 문장 ${textMarks.length}곳을 굵게 · 밑줄로 표시했습니다 · 누르면 무엇인지 보입니다`}</CtViewerHint>
+            {info && <CtPopCtPopBar className={"ct-pop ct-pop-bar"} role="dialog" aria-label="칠한 곳 설명">{info}</CtPopCtPopBar>}
+            <CtViewerScroll className={"ct-viewer-scroll"} ref={jump ? toMark : undefined}><TextDoc text={file.text} marks={textMarks} field={field} sel={sel?.k} onSel={k => setSel({
             k
           })} /></CtViewerScroll>
           </>}
-        {!file && <NonIdealState icon="document" title="원본 파일이 없습니다" description="시연 데이터에 이 문서의 원본은 넣지 않았습니다." />}
+        {!file && <NonIdealState icon="document" title="원본 파일이 없습니다" description={missing} />}
         {DATE_HINT && <CtViewerNote className={"faint tiny ct-viewer-note"}>{DATE_HINT}</CtViewerNote>}
       </CtViewerBody>
     </Drawer>;
 }
+
+const toMark = el => el?.querySelector('mark.on')?.scrollIntoView({
+  block: 'center'
+});
 
 // 맞춘 양식: 파서가 문서 내용(지문)으로 맞춘 양식. 틀리면 「양식이 틀림」으로 새 양식 · 다른 양식을 고른다(파서 기록 _form).
 // 양식 기억은 다음 추출 때 다시 만들어지므로 고른 결과는 그때 반영된다. 화면에는 양식 번호 · 비슷한 정도 · 확인 문서 수만.
