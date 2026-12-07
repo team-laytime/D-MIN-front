@@ -68,7 +68,7 @@ function ScheduleView({
     }, {
       label: '내 담당',
       value: <ScheduleProse className={"schedule-prose"}>{role.team}</ScheduleProse>,
-      sub: `${myTeam.lead}, ${myTeam.tel} (가상)`
+      sub: `${myTeam.lead}, ${myTeam.tel}`
     }]} />
 
       <SchBar className={"sch-bar"} style={{
@@ -94,9 +94,9 @@ function ScheduleView({
         <SchLegend className={"small muted sch-legend"}><SchMineKey className={"sch-mine-key"} />내 부두({pierName(MY_PIER)})</SchLegend>
       </SchBar>
 
-      {view === 'list' && <Panel code="BERTH-ORDER" title="접안 순서" desc={`접안 시각 순, 확정본만, ${rows.length}척`}>
+      {view === 'list' && <Panel code="BERTH-ORDER" title="접안 순서">
           <ScheduleTable className={"dt schedule-table"}>
-            <thead><tr><th>상태</th><th className={"c"}>순서</th><th>선박</th><th>화물</th><th>선석</th><th>담당 팀, 책임자 (가상)</th><th>도착</th><th>접안</th><th className={"r"}>접안까지</th><th>작업 종료</th><th>주의</th><th>SOF</th></tr></thead>
+            <thead><tr><th>상태</th><th className={"c"}>순서</th><th>선박</th><th>화물</th><th>선석</th><th>담당 팀, 책임자</th><th>도착</th><th>접안</th><th>작업 종료</th><th>주의</th><th>SOF</th></tr></thead>
             <tbody>{rows.map(p => {
             const ph = phase(p);
             const team = teamOfPier(pierOf(p.bid));
@@ -109,7 +109,6 @@ function ScheduleView({
                   <td className={"small"}>{team?.team ?? '-'}<br /><span className={"muted"}>{team ? `${team.lead}, ${team.tel}` : ''}</span></td>
                   <td className={"num"}>{fmt(p.eta)}</td>
                   <td className={"num"}><span className={"c-accent strong"}>{fmt(p.etb)}</span></td>
-                  <td className={`r num ${ph === 'next' && p.etb - NOW < 6 * 60 ? 'c-amber strong' : ''}`}>{ph === 'next' ? fmtDur(p.etb - NOW) : ph === 'on' ? '작업 중' : '-'}</td>
                   <td className={"num"}>{fmt(p.etu)}</td>
                   <td>{isNight(p.etb) ? <ScheduleFlag className={"chip amber schedule-flag"}>야간 접안</ScheduleFlag> : <span className={"faint"}>-</span>}</td>
                   <td>{canSof(p) ? <span className={"schedule-sof"}><Button small text="SOF 기록" onClick={() => setSofFor(p)} /><span className={"tiny muted"}>{sofCounts[p.vid] ? `${sofCounts[p.vid]}건` : sofCounts[p.vid] === 0 ? '아직 없음' : ''}</span></span> : <span className={"faint"}>-</span>}</td>
@@ -164,7 +163,6 @@ function ScheduleView({
               </SchGanttRow>))}
           </SchGantt>
         </Panel>}
-      <ScheduleSnapshot className={"schedule-snapshot small muted"}>확정 당시 일정입니다. 스케줄러가 새로 확정하기 전까지 바뀌지 않습니다. 검토 중인 후보와 체선료 금액은 보이지 않습니다. 하역팀 연락처는 가상 값입니다.</ScheduleSnapshot>
       {sofFor && <SofDialog placement={sofFor} onClose={() => setSofFor(null)} onLoad={s => setSofCounts(c => ({ ...c, [sofFor.vid]: s.entries.length }))} />}
     </Screen>;
 }
@@ -339,7 +337,4 @@ const SchNow = styled.i`
   top: -6px;
   bottom: -6px;
   border-left: 2px solid var(--red);
-`;
-const ScheduleSnapshot = styled.p`
-  padding: 0 1px;
 `;

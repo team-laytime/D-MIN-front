@@ -14,6 +14,10 @@ const label = code => SOF_EVENTS[code] ?? SOF_STOPS[code] ?? code;
 const isoOf = min => min == null ? null : toIso(min);
 // 「지금」 버튼: 실제 시계(시연 기준 시각이 아님)
 const nowMin = () => toMin(new Date().toISOString());
+// 확정 일정의 예정 시각 이름(서버 expected: 입항 · 접안 · 작업 종료)
+const PLAN_NAMES = { arrived: 'ETA', berthed: 'ETB', sailed: 'ETD' };
+// 자동 제안의 근거: 확정 일정의 바탕 데이터셋에 남은 실제 운항 기록
+const BASIS = { nor_tendered: 'NOR 제출 기록', berthed: '실제 접안 기록', sailed: '실제 이안 기록' };
 const NEW_STOP = { code: 'STOP_WEATHER', from: null, to: null, reason: '' };
 
 /** 이름이 보이는 입력 칸(중단 · 수정 칸) */
@@ -110,7 +114,7 @@ function SofDialog({ placement, onClose, onLoad }) {
         {error && <p className="small c-red" role="alert">{error}</p>}
         {call && !sof && !error && <p className="small muted">불러오는 중…</p>}
         {sof && <>
-          <p className="small muted">{sof.berthLabel}. 작업이 끝난 뒤 일지를 보고 한 번에 입력해도 됩니다. 「계획」 시각은 확정 일정의 예시이고 기록이 아닙니다.</p>
+          <p className="small muted">{sof.berthLabel}. 작업이 끝난 뒤 일지를 보고 한 번에 입력해도 됩니다. 「확정 일정」 시각은 예정이고 기록이 아닙니다. 사건 시각은 순서(ATA → ATB → 하역 → ATD)에 맞아야 합니다.</p>
           {sof.claimReceivedAt && <div className="sof-late small" role="note">
               <span className="c-amber">이 입항 건은 선주 청구가 {at(sof.claimReceivedAt)}에 접수됐습니다. 지금 새로 넣는 기록은 「청구 접수 뒤 입력」으로 표시되고 사유가 필요합니다.</span>
               <Field name="입력 사유" grow><input className="bp6-input" placeholder="예: 하역 일지를 다시 보고 빠진 기록을 채움" value={lateReason} onChange={e => setLateReason(e.target.value)} /></Field>
@@ -125,8 +129,8 @@ function SofDialog({ placement, onClose, onLoad }) {
                 <tr>
                   <td className="strong">{SOF_EVENTS[code] ?? code}</td>
                   <td>{rows.length ? rows.map(r => <div key={r.id} className="sof-line"><span className="num">{at(r.startedAt)}</span> <span className="small muted">{r.source === 'DATASET' ? '제안 확인' : '직접 입력'}, {who(r)}</span>{rowActions(r)}</div>)
-                    : proposal ? <span className="small sof-line">제안 <b className="num">{at(proposal.at)}</b> <span className="muted">(시연 데이터의 실제 기록)</span><Button small intent="primary" text="제안 확인" disabled={busy} onClick={() => addEvent(code, proposal.at, 'DATASET')} /></span>
-                    : <span className="small muted">{sof.expected[code] ? `계획 ${at(sof.expected[code])}` : '기록 없음'}</span>}</td>
+                    : proposal ? <span className="small sof-line">제안 <b className="num">{at(proposal.at)}</b> <span className="muted">근거: 데이터셋 운항 기록({BASIS[code] ?? '기록'})</span><Button small intent="primary" text="제안 확인" disabled={busy} onClick={() => addEvent(code, proposal.at, 'DATASET')} /></span>
+                    : <span className="small muted">{sof.expected[code] ? `확정 일정 ${PLAN_NAMES[code] ?? ''} ${at(sof.expected[code])}` : '기록 없음'}</span>}</td>
                   <td className="r">
                     {!rows.length && <span className="sof-new">
                       <DateTimeField value={drafts[code] ?? null} label={`${SOF_EVENTS[code]} 시각`} onChange={s => setDrafts(d => ({ ...d, [code]: fromInput(s) }))} />
