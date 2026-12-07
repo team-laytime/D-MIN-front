@@ -58,8 +58,8 @@ export default function App() {
     input: <Screen tab="input" title="계획 조건" bodyClass="plan-input plan-stack" bodyAs={PlanInputPlanStack} actions={<CalcButton onClick={() => go('compare')} />}><StackSkeleton panels={[['선박', 12, 7]]} /></Screen>,
     compare: <Screen tab="compare" title="후보 비교·확정" actions={isScheduler && <DecideButton disabled />}><StackSkeleton panels={[['후보 비교', 5, 4], ['배치 결과', 'gantt', 8]]} /></Screen>
   };
-  // 확정 일정 · 계약 문서 · 체선료 청구 화면은 데이터셋 없이 열린다. 지불 담당 메일함도(서버 알림만 보임)
-  const opensWithoutDataset = ['ops', 'docs', 'terms', 'claims', 'claim', 'board'].includes(tab) || tab === 'inbox' && ['payer', 'contract'].includes(role.id);
+  // 확정 일정 · 계약 문서 · 체선료 청구 화면은 데이터셋 없이 열린다. 데이터셋을 불러오지 않는 이용자 · 지불 · 계약 담당 메일함도
+  const opensWithoutDataset = ['ops', 'docs', 'terms', 'claims', 'claim', 'board'].includes(tab) || tab === 'inbox' && ['user', 'payer', 'contract'].includes(role.id);
   const waitsForTanks = ['input', 'compare', 'mail'].includes(tab) && scen?.tanksReady === false;
   if (waitsForTanks && scen.tanksError) {
     screen = <ScreenBody className="screen-body"><Callout intent="danger" title="탱크 재고를 불러오지 못함">{scen.tanksError}</Callout></ScreenBody>;
