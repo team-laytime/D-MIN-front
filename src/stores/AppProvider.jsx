@@ -509,23 +509,31 @@ export function AppProvider({
     submittingRef.current = true;
     // 12-07 접수 중임을 같은 클릭 안에서 바로 표시한다. 계획 조건 「계산하기」가 recalc와 이동을 함께 할 때, 그 렌더에서 조건 반영 effect가
     //   예전 기준 후보로 조건 반영 계산을 접수하지 않게(effect는 기준 계산 중이면 기다린다)
-    const before = calcRef.current.running;
-    setCalc(c => ({
+    //   이미 계산 중이면 건드리지 않는다. 되돌릴 때도 여기서 세운 표시만 내린다(그사이 앞 실행이 끝났어도 「계산 중」으로 굳지 않게)
+    const marked = !calcRef.current.running;
+    if (marked) setCalc(c => ({
       ...c,
       running: true
     }));
-    const undo = () => {
+    // 실패하거나 중단하면 접수 중 표시와, 이 계산을 기다리던 조건 반영 요청(afterBase)을 되돌린다(예전 기준으로 접수되지 않게)
+    const undo = (error = null) => {
       submittingRef.current = false;
-      setCalc(c => ({
+      setCondRequest([]);
+      if (marked || error) setCalc(c => ({
         ...c,
-        running: before
+        ...(marked ? {
+          running: false
+        } : {}),
+        ...(error ? {
+          error
+        } : {})
       }));
     };
     try {
       await flushEdits();
     } catch (e) {
-      undo();
-      throw e;
+      undo(`계획 조건을 저장하지 못해 다시 계산하지 못했습니다: ${e.message}`);
+      return;
     }
     const {
       scen: s,
@@ -564,6 +572,7 @@ export function AppProvider({
       await followRun(run.id, v);
     } catch (e) {
       if (e.name === 'AbortError') return;
+      setCondRequest([]); // 접수 실패: 이 계산을 기다리던 조건 반영 요청도 버린다(예전 기준으로 접수되지 않게)
       setCalc(c => ({
         ...c,
         running: false,
