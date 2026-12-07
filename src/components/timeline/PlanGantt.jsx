@@ -3,6 +3,7 @@ import styled from "@emotion/styled";
 import { useRef, useState, useLayoutEffect, useMemo, useEffect, Fragment } from "react";
 import { LABEL_W, PX_PER_H, demCentsOf, demMinOf, WAIT_PX, hm } from "../../utils/views/PlanGantt.js";
 import { dayStart, hourOf, NOW, fmt, money } from "../../utils/time.js";
+import { berthRowLabel } from "../../utils/dataset.js";
 import { Icon } from "@blueprintjs/core";
 import RiskContext from "../risks/RiskContext.jsx";
 import Detail from "./Detail.jsx";
@@ -210,7 +211,7 @@ function PlanGantt({
         </GanttBar>;
     });
     return <GanttRow className={`pg-row ${labels.length ? 'has-dem' : ''} ${hlPier === berth.pier || hlBerth === berth.id ? 'hl' : ''}`} key={berth.id}>
-        <GanttLabel className={"pg-label"}><GanttBerth className={"pg-berth"} title={`${berth.name}, 최대 ${berth.maxDwt?.toLocaleString() ?? '-'} DWT`}>{berth.label ?? berth.code}</GanttBerth><GanttCnt className={"pg-cnt"}>{bars.length || ''}</GanttCnt></GanttLabel>
+        <GanttLabel className={"pg-label"}><GanttBerth className={"pg-berth"} title={`${berth.name}, 최대 ${berth.maxDwt?.toLocaleString() ?? '-'} DWT`}>{berthRowLabel(berth)}</GanttBerth><GanttCnt className={"pg-cnt"}>{bars.length || ''}</GanttCnt></GanttLabel>
         <GanttTrack className={"pg-track"} style={{
         width: W
       }}>{bg}{waits}{els}{labels}</GanttTrack>

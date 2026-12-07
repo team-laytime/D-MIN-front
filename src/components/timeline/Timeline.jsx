@@ -2,6 +2,7 @@ import styled from "@emotion/styled";
 import { useMemo, Fragment } from "react";
 import { dayStart, hourOf, NOW, fmt, money } from "../../utils/time.js";
 import { demCents } from "../../utils/views/Timeline.js";
+import { berthRowLabel } from "../../utils/dataset.js";
 function Timeline({
   sim,
   scen,
@@ -89,7 +90,7 @@ function Timeline({
     bars
   }) => <TimelineLane className={`gt-lane ${hlPier === berth.pier || hlBerth === berth.id ? 'hl' : ''}`} key={berth.id}>
       <TimelineLabel className={"gt-label"} title={`${berth.name}, 최대 ${berth.maxDwt?.toLocaleString() ?? '-'} DWT`}>
-        <TimelineCode className={"gt-code"}>{berth.label ?? berth.code}</TimelineCode>
+        <TimelineCode className={"gt-code"}>{groupByPier ? berthRowLabel(berth) : berth.label ?? berth.code}</TimelineCode>
         <span className={"gt-count tiny faint num"}>{bars.length || ''}</span>
       </TimelineLabel>
       <TimelineTrack className={"gt-track"}>
