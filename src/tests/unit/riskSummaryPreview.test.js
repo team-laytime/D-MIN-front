@@ -68,3 +68,26 @@ test('데이터 기반 대체 요약도 300자를 넘지 않고 임의로 문장
   assert.ok(text.endsWith('합니다.'));
   assert.doesNotMatch(text, /\.\.\.|…/);
 });
+
+test('실제 선박명을 채운 뒤 조사를 맞추고 소유격·서술어는 그대로 둔다', () => {
+  const prepared = prepareRiskSummary(context());
+  const response = { local_preview: true, run_id: 71, candidates: [{ slot: 'A', status: 'DONE', source: 'AI', total: 2,
+    summary_template: '{{entity:vessel-0}}는 지연에 취약합니다. {{entity:vessel-0}}의 재고입니다.' }] };
+  assert.equal(readPreviewSummaries(response, prepared.request, prepared.bindings).A.text,
+    '비공개 선박은 지연에 취약합니다. 비공개 선박의 재고입니다.');
+  response.candidates[0].summary_template = '{{entity:vessel-0}}은 지연에 취약합니다.';
+  assert.equal(readPreviewSummaries(response, prepared.request, { 'entity:vessel-0': '바다' }).A.text,
+    '바다는 지연에 취약합니다.');
+});
+
+test('보조 체선 수치는 전체 입력에 남기되 본문 필수 수치로 강제하지 않는다', () => {
+  const args = context();
+  const risk = { ...args.risks.A.data.risks[0], id: 'context-risk', severity: 'MEDIUM', evidence: { slack_h: 3.43 } };
+  args.risks.A.data.risks.push(risk);
+  args.risks.A.data.counts.MEDIUM = 1;
+  const risks = prepareRiskSummary(args).request.candidates[0].risks;
+  assert.ok(risks.find(risk => risk.severity === 'HIGH').facts.find(fact => fact.key === 'slack').required);
+  const contextFact = risks.find(risk => risk.severity === 'MEDIUM').facts.find(fact => fact.key === 'slack');
+  assert.match(contextFact.value, /3.43/);
+  assert.equal(contextFact.required, false);
+});

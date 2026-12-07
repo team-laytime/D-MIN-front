@@ -39,18 +39,18 @@ export function prepareRiskSummary({ runId, scen, candidates, risks, sourceType 
       } else if (risk.kind === 'LAYTIME') {
         if (!Number.isFinite(evidence.slack_h)) throw Error('체선 여유 수치가 없습니다.');
         facts = [fact('subject', aliases[risk.vessel_ids?.[0]] ?? '해당 선박', required),
-          fact('slack', evidence.slack_h >= 0 ? `체선까지 남은 여유 ${evidence.slack_h}시간`
-            : `허용 정박시간 ${Math.abs(evidence.slack_h)}시간 초과`, true)];
+          fact('slack', evidence.slack_h >= 0 ? `체선까지 남은 여유가 ${evidence.slack_h}시간`
+            : `허용 정박시간 ${Math.abs(evidence.slack_h)}시간 초과`, required)];
         if (risk.cost_per_hour) facts.push(fact('cost', `허용 정박시간 초과 시 시간당 ${risk.cost_per_hour.amount} USD`));
       } else if (risk.kind === 'WEATHER' && Number.isFinite(evidence.margin_ms)) {
         if (!Number.isFinite(evidence.max_wind_ms) || !Number.isFinite(evidence.stop_ms)) throw Error('기상 기준 수치가 없습니다.');
-        facts = [fact('condition', `기상: 하역 중단 기준${evidence.margin_ms >= 0 ? `까지 여유 ${evidence.margin_ms}m/s` : `을 ${Math.abs(evidence.margin_ms)}m/s 초과`}`, required),
+        facts = [fact('condition', `하역 중단 풍속${evidence.margin_ms >= 0 ? `까지 남은 여유가 ${evidence.margin_ms}m/s` : `을 ${Math.abs(evidence.margin_ms)}m/s 초과한 상태`}`, required),
           fact('limits', `최대 풍속 ${evidence.max_wind_ms}m/s, 하역 중단 기준 ${evidence.stop_ms}m/s`),
           fact('subject', `${risk.berth}부두 ${aliases[risk.vessel_ids?.[0]] ?? '해당 선박'}`),
           ...(risk.start && risk.end ? [fact('window', `${risk.start} ~ ${risk.end}`)] : [])];
       } else if (risk.kind === 'TANK' && Number.isFinite(evidence.gap_pct)) {
         if (!Number.isFinite(evidence.worst_pct) || !Number.isFinite(evidence.limit_pct)) throw Error('탱크 한계 수치가 없습니다.');
-        facts = [fact('condition', `${risk.tank} 탱크 재고: ${evidence.side === 'SHORT' ? '하한' : '상한'} ${evidence.limit_pct}%${evidence.gap_pct >= 0 ? `까지 여유 ${evidence.gap_pct}%p` : `를 ${Math.abs(evidence.gap_pct)}%p 벗어남`}`, required),
+        facts = [fact('condition', `${risk.tank} 탱크 재고${evidence.gap_pct >= 0 ? `는 ${evidence.side === 'SHORT' ? '하한' : '상한'} ${evidence.limit_pct}%까지 여유가 ${evidence.gap_pct}%p` : `가 ${evidence.side === 'SHORT' ? '하한' : '상한'} ${evidence.limit_pct}%를 ${Math.abs(evidence.gap_pct)}%p 벗어난 상태`}`, required),
           fact('level', `${evidence.side === 'SHORT' ? '최저' : '최고'} 재고 ${evidence.worst_pct}%`),
           ...(risk.start && risk.end ? [fact('window', `${risk.start} ~ ${risk.end}`)] : [])];
       } else {
@@ -60,7 +60,7 @@ export function prepareRiskSummary({ runId, scen, candidates, risks, sourceType 
       }
       if (risk.severity === 'HIGH' && risk !== focus) {
         facts = facts.map(f => ({ ...f, required: risk.kind === 'DELAY' ? f.required : false }));
-        facts.push(fact('category', KIND[risk.kind], true));
+        facts.push(fact('category', risk.kind === 'WEATHER' ? '기상 조건' : KIND[risk.kind], true));
       }
       return { id: `risk:${candidate.id}/r-${index}`, kind: risk.kind, severity: risk.severity, facts };
     });
@@ -89,9 +89,15 @@ export function readPreviewSummaries(response, request, bindings) {
     const item = response.candidates?.find(candidate => candidate.slot === expected.slot);
     if (item?.status !== 'DONE' || item.source !== 'AI' || item.total !== expected.risks.length || typeof item.summary_template !== 'string') continue;
     let valid = true;
-    const text = item.summary_template.replace(/\{\{([^{}]+)\}\}/g, (_, key) => {
+    const text = item.summary_template.replace(/\{\{([^{}]+)\}\}(?:(은|는|이|가|을|를|과|와)(?=\s|[,.!?·]|$))?/g, (_, key, particle = '') => {
       if (!Object.hasOwn(bindings, key)) { valid = false; return ''; }
-      return bindings[key];
+      const value = String(bindings[key]);
+      if (particle && /^[가-힣]$/.test(value.at(-1) ?? '')) {
+        const closed = (value.charCodeAt(value.length - 1) - 0xAC00) % 28 !== 0;
+        const pair = [['은', '는'], ['이', '가'], ['을', '를'], ['과', '와']].find(pair => pair.includes(particle));
+        particle = pair[closed ? 0 : 1];
+      }
+      return value + particle;
     });
     if (valid && !/[{}]/.test(text) && Array.from(text).length <= 300) result[expected.slot] = { text };
   }

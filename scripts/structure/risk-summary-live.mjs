@@ -33,6 +33,7 @@ try {
   await check("[...document.querySelectorAll('.cmp-risk-summary')].every(e => e.textContent.includes('AI 리스크 요약'))", 'All three candidates display real model summaries');
   const summaries = await b.evaluate("[...document.querySelectorAll('.cmp-risk-summary')].map(e => e.innerText)");
   await check("[...document.querySelectorAll('.cmp-risk-summary [aria-live]')].every(e => Array.from(e.textContent).length <= 300)", 'Every final displayed summary stays within 300 characters including spaces');
+  await check("[...document.querySelectorAll('.cmp-risk-summary [aria-live]')].every(e => !/높음|중간|낮음|기상는|기상가|기상를/.test(e.textContent))", 'Summaries avoid grade listings and known malformed particles');
   await check("document.querySelectorAll('.cmp-risk-more')[0].textContent.includes('25건') && document.querySelectorAll('.cmp-risk-more')[1].textContent.includes('18건') && document.querySelectorAll('.cmp-risk-more')[2].textContent.includes('19건')", 'Existing engine totals stay 25/18/19');
   await check("[...document.querySelectorAll('.cmp-risk-summary')].every(e => !e.textContent.includes('{{') && !e.textContent.includes('저장된 요약'))", 'Resolved vessel names; no stored-summary label');
   await b.screenshot(join(out, 'actual-local-summary.png'));
