@@ -62,6 +62,7 @@ function PlanGantt({
     return gs;
   }, [sim, scen, range, berthIds]);
 
+  const showNow = NOW >= range.start && NOW <= range.end;
   // 눈금 6시간, 0시에 날짜. 야간 20~06시 띠
   const {
     ticks,
@@ -87,6 +88,7 @@ function PlanGantt({
       nights
     };
   }, [range]);
+  const dayNearNow = showNow && ticks.some(k => k.day && Math.abs(x(NOW) - x(k.t)) < 44);
 
   // FLIP: 다시 그리기 전 자리에서 새 자리로 미끄러지듯 이동
   const boxRef = useRef(null);
@@ -228,11 +230,13 @@ function PlanGantt({
             <GanttTrack className={"pg-track"} style={{
             width: W
           }}>
-              {/* 12-05 '현재' 글자 자리(오른쪽 약 34px)에 걸리는 시각 숫자는 빼서 '현재12'처럼 겹치지 않게 한다 */}
-              {ticks.filter(k => k.day || !(NOW >= range.start && NOW <= range.end) || x(k.t) - x(NOW) < -10 || x(k.t) - x(NOW) > 44).map(k => <GanttTick key={k.t} className={`pg-tick ${k.day ? 'day' : ''}`} style={{
-              left: x(k.t)
+              {/* 12-05 '현재' 글자 자리(오른쪽 약 34px)에 걸리는 시각 숫자는 빼서 '현재12'처럼 겹치지 않게 한다.
+                  12-07 날짜는 빼지 않고 '현재' 글자 뒤로 민다(현재가 0시 근처면 '03/04'와 겹치던 것). 밀린 날짜에 걸리는 시각 숫자도 뺀다 */}
+              {ticks.filter(k => k.day || !showNow || x(k.t) - x(NOW) < -10 || x(k.t) - x(NOW) > (dayNearNow ? 84 : 44)).map(k => <GanttTick key={k.t} className={`pg-tick ${k.day ? 'day' : ''}`} style={{
+              left: x(k.t),
+              paddingLeft: k.day && dayNearNow && Math.abs(x(NOW) - x(k.t)) < 44 ? Math.max(6, x(NOW) - x(k.t) + 36) : undefined
             }}>{k.day ? fmt(k.t).slice(0, 5) : String(hourOf(k.t)).padStart(2, '0')}</GanttTick>)}
-              {NOW >= range.start && NOW <= range.end && <GanttNowLabel className={"pg-now-label"} style={{
+              {showNow && <GanttNowLabel className={"pg-now-label"} style={{
               left: x(NOW)
             }}>현재</GanttNowLabel>}
               {showCursor && <GanttCursorLabel className={"pg-cursor-label"} style={{
