@@ -4,7 +4,6 @@ import { NAV, canUse, groupOf } from "../../stores/workspace.js";
 import { useInbox } from "../../hooks/useInbox.js";
 import Brand from "./Brand.jsx";
 import DatasetPicker from "./DatasetPicker.jsx";
-import Clock from "./Clock.jsx";
 import BaseTimePicker from "./BaseTimePicker.jsx";
 import RunQueue from "./RunQueue.jsx";
 import DemoResetDialog from "./DemoResetDialog.jsx";
@@ -60,11 +59,8 @@ function Shell({
         <TopbarRight className={"topbar-right"}>
           {/* 12-07 서버 계산 대기열(스케줄러만). 예전 서버(404)면 RunQueue가 스스로 숨는다 */}
           {isScheduler && <RunQueue />}
-          {/* 12-07 스케줄러는 시계를 눌러 현재 시각(기준 시각)을 바꾼다. 다른 계정은 기준 시각 고르기 + 시계(이 브라우저에만) */}
-          {isScheduler ? <DatasetPicker datasets={datasets} scenarioId={scenarioId} onOpen={setScenarioId} /> : <>
-              <BaseTimePicker />
-              <Clock />
-            </>}
+          {/* 12-07 스케줄러는 시계를 눌러 현재 시각(기준 시각)을 바꾼다. 다른 계정도 시계를 눌러 이 브라우저에서만 바꾼다(BaseTimePicker) */}
+          {isScheduler ? <DatasetPicker datasets={datasets} scenarioId={scenarioId} onOpen={setScenarioId} /> : <BaseTimePicker />}
           {/* 11-26 라이트 모드만 씀: <ThemeToggle /> (다크 코드는 남김, 주소에 ?theme=dark면 다크) */}
           {hasMail && <MailBtn variant="minimal" size="small" icon="inbox" active={tab === 'inbox'} aria-label={`메일함, 안 읽은 메일 ${unread}통`} title="메일함" onMouseEnter={() => preloadScreen('inbox')} onClick={() => go('inbox')}>
               <RailBadge className={`rail-badge num ${unread > 0 ? '' : 'zero'}`}>{unread}</RailBadge>

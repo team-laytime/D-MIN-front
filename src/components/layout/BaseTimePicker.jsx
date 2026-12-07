@@ -1,20 +1,22 @@
 import styled from "@emotion/styled";
 import { useState } from "react";
-import { Button, Icon, PopoverNext } from "@blueprintjs/core";
+import { Button, HTMLSelect, Icon, PopoverNext } from "@blueprintjs/core";
 import { useApp } from "../../stores/AppProvider.jsx";
 import { pickBase, pickedBase } from "../../stores/timeBase.js";
 import { fmtFull, toMin } from "../../utils/time.js";
 
-const kstText = iso => fmtFull(toMin(iso)).replace(/-/g, '/');
 // 화면 시각은 모두 기준 시각부터의 분이라, 바꾸면 새로 불러 확정 일정 · 메일 간트를 그 시각으로 다시 그린다(로그인은 그대로).
 const apply = (roleId, iso) => {
   pickBase(roleId, iso);
   globalThis.location.reload();
 };
+const HOURS = Array.from({
+  length: 24
+}, (_, h) => `${String(h).padStart(2, '0')}:00`);
 
 /**
- * 이용자 · 지불 · 계약 담당의 기준 시각(화면의 「지금」). 기본은 적용 중인 확정을 스케줄러가 계산한 기준 시각이고,
- * 고른 시각은 이 브라우저에만 남는다(시연 · 연동 확인용, 다른 사람 화면은 그대로).
+ * 이용자 · 지불 · 계약 담당의 기준 시각(화면의 「지금」). 12-08 스케줄러 머리글(DatasetPicker)처럼 「현재 … KST」 시계 하나를 누르면 고르는
+ * 창이 열린다(따로 있던 「기준 시각」 버튼과 시계를 합침). 기본은 적용 중인 확정을 스케줄러가 계산한 기준 시각이고, 고른 시각은 이 브라우저에만 남는다.
  */
 function BaseTimePicker() {
   const {
@@ -23,66 +25,111 @@ function BaseTimePicker() {
     schedulerAt
   } = useApp();
   const picked = pickedBase(role.id);
-  const [draft, setDraft] = useState('');
   const current = scheduleKnown ? fmtFull(0) : null;
-  const open = () => setDraft(current ? current.replace(' ', 'T') : '');
-  const valid = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(draft);
-  return <PopoverNext placement="bottom-end" onOpening={open} content={<Pop role="dialog" aria-label="기준 시각 고르기">
+  const sched = schedulerAt ? fmtFull(toMin(schedulerAt)) : null;
+  const [draft, setDraft] = useState('');
+  const [day, hm] = draft.split(' ');
+  const valid = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(draft) && draft !== current;
+  return <PopoverNext placement="bottom-end" arrow={false} onOpening={() => setDraft(current ?? sched ?? '')} content={<Pop role="dialog" aria-label="기준 시각 고르기">
         <PopK>스케줄러 기준 시각</PopK>
-        <PopRow>
-          <b className="num">{schedulerAt ? kstText(schedulerAt) : '확정 없음'}</b>
-          <Button small text={picked ? '이 시각으로 돌아가기' : '지금 쓰는 중'} disabled={!picked || !schedulerAt} onClick={() => apply(role.id, null)} />
-        </PopRow>
+        <PopItem type="button" className={`num ${!picked ? 'on' : ''}`} disabled={!picked || !sched} onClick={() => apply(role.id, null)} title={picked ? '스케줄러 기준 시각으로 돌아갑니다' : '지금 이 시각을 쓰고 있습니다'}>
+          {sched ?? '확정 없음'}{picked && sched && <span className="faint tiny"> 으로 돌아가기</span>}
+        </PopItem>
         <PopK>직접 고르기 <span className="faint">이 브라우저에만 적용</span></PopK>
-        <PopRow>
-          <input type="datetime-local" className="num" value={draft} aria-label="기준 시각" onChange={e => setDraft(e.target.value)} />
-          <Button intent="primary" small text="열기" disabled={!valid || draft === current?.replace(' ', 'T')} onClick={() => apply(role.id, `${draft}:00+09:00`)} />
-        </PopRow>
+        <PopPick>
+          <PopDate type="date" className="num" value={day ?? ''} aria-label="기준 날짜" onChange={e => setDraft(`${e.target.value} ${hm ?? '00:00'}`)} />
+          <HTMLSelect value={hm ?? '00:00'} aria-label="기준 시각" onChange={e => setDraft(`${day ?? (sched ?? '').split(' ')[0]} ${e.target.value}`)} options={!hm || HOURS.includes(hm) ? HOURS : [hm, ...HOURS]} />
+          <Button intent="primary" text="열기" disabled={!valid} onClick={() => apply(role.id, `${draft.replace(' ', 'T')}:00+09:00`)} />
+        </PopPick>
       </Pop>}>
-      <Trigger type="button" aria-label="기준 시각 고르기">
-        <Icon icon="calendar" size={13} className="faint" />
-        <span className="faint tiny">기준 시각</span>
-        <b className="num">{current ? current.replace(/-/g, '/') : '-'}</b>
-        {picked && <span className="faint tiny">(직접 고름)</span>}
+      <Trigger type="button" className="clock mono" aria-label="현재 시각 바꾸기" title="눌러서 이 화면의 현재 시각 바꾸기(이 브라우저에만)">
+        {current ? <><span className="faint">현재</span> <b>{current}</b> <span className="faint">KST</span></> : <span className="faint">아직 정해진 스케줄 없음</span>}
+        {picked && <Picked className="tiny">직접 고름</Picked>}
         <Icon icon="caret-down" size={12} className="faint" />
       </Trigger>
     </PopoverNext>;
 }
 export default BaseTimePicker;
+// 아래 모양은 DatasetPicker(스케줄러 시계 · 팝업)와 같게 둔다
 const Trigger = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   height: 28px;
-  padding: 0 8px 0 10px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--fg);
+  font-size: calc(12px * var(--fs));
+  cursor: pointer;
+
+  & b {
+    font-weight: 500;
+  }
+  &:hover,
+  &[aria-expanded='true'] {
+    border-color: var(--line-2);
+    background: var(--bg-2);
+  }
+`;
+const Picked = styled.span`
+  padding: 0 4px;
+  border: 1px solid var(--amber);
+  color: var(--amber);
+`;
+const Pop = styled.div`
+  width: 344px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+`;
+const PopK = styled.div`
+  font-size: calc(11.5px * var(--fs));
+  font-weight: 600;
+  color: var(--fg-2);
+
+  & .faint {
+    font-weight: 400;
+    margin-left: 4px;
+  }
+`;
+const PopItem = styled.button`
+  height: 30px;
+  margin-bottom: 4px;
   border: 1px solid var(--line-2);
   background: var(--bg-2);
   color: var(--fg);
-  font: inherit;
+  font-size: calc(12.5px * var(--fs));
   cursor: pointer;
-`;
-const Pop = styled.div`
-  display: grid;
-  gap: 8px;
-  padding: 12px;
-  min-width: 300px;
-`;
-const PopK = styled.div`
-  font-size: calc(11px * var(--fs));
-  color: var(--fg-3);
-`;
-const PopRow = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
 
-  & input {
-    height: 26px;
-    border: 1px solid var(--line-2);
-    background: var(--bg);
-    color: var(--fg);
-    font: inherit;
-    padding: 0 6px;
+  &:hover:not(:disabled) {
+    border-color: var(--line-3);
+    background: var(--bg-3);
   }
+  &.on {
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 700;
+    cursor: default;
+  }
+`;
+const PopPick = styled.div`
+  display: flex;
+  gap: 6px;
+  align-items: center;
+
+  & .bp6-html-select select {
+    height: 30px;
+  }
+`;
+const PopDate = styled.input`
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--line-2);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
 `;
