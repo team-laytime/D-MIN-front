@@ -48,7 +48,7 @@ function ContractPanel({
             before,
             after
           }) => {
-            const [label, f] = cpField(key);
+            const [, label, f] = cpField(key);
             return <div key={key}><dt className={"faint tiny"}>{label}</dt><dd>{cpText(before, f)} → {cpText(after, f)}</dd></div>;
           })}
               {change.previous_recalculated_cents != null && <div><dt className={"faint tiny"}>우리 재계산액</dt><dd>{usd(change.previous_recalculated_cents)} → {nowCents != null ? usd(nowCents) : '—'}</dd></div>}
