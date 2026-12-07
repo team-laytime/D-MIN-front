@@ -5,7 +5,7 @@ import { useInbox } from "../../hooks/useInbox.js";
 import Brand from "./Brand.jsx";
 import DatasetPicker from "./DatasetPicker.jsx";
 import Clock from "./Clock.jsx";
-import { Button, Popover, Menu, MenuItem, MenuDivider, Icon } from "@blueprintjs/core";
+import { Button, PopoverNext, Menu, MenuItem, MenuDivider, Icon } from "@blueprintjs/core";
 import { preloadScreen } from "../../pages/screenRegistry.js";
 function Shell({
   children
@@ -57,7 +57,8 @@ function Shell({
           {hasMail && <MailBtn variant="minimal" size="small" icon="inbox" active={tab === 'inbox'} aria-label={`메일함, 안 읽은 메일 ${unread}통`} title="메일함" onMouseEnter={() => preloadScreen('inbox')} onClick={() => go('inbox')}>
               <RailBadge className={`rail-badge num ${unread > 0 ? '' : 'zero'}`}>{unread}</RailBadge>
             </MailBtn>}
-          <Popover placement="bottom-end" content={<Menu>
+          {/* 12-07 옛 Popover는 React 19에서 위치를 못 잡아 왼쪽 위에 떴다(Blueprint 경고 POPOVER_WARN_REACT19) → PopoverNext */}
+          <PopoverNext placement="bottom-end" content={<Menu>
               <MenuItem disabled icon="person" text={`${role.name} · ${role.title}`} />
               <MenuDivider />
               {isScheduler && <MenuItem icon="help" text="사용법" label="화면을 하나씩 짚는 안내" onClick={tour.start} />}
@@ -67,7 +68,7 @@ function Shell({
             <Who variant="minimal" size="small" endIcon="caret-down" className={"who"} data-tour="help-btn">
               {role.name}
             </Who>
-          </Popover>
+          </PopoverNext>
         </TopbarRight>
       </Topbar>
 
