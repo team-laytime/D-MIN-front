@@ -13,7 +13,7 @@ import { Callout, SegmentedControl, Checkbox, TextArea, Button } from "@blueprin
 import RunOnce from "./RunOnce.jsx";
 import { EMPTY_DECISION, pctText, shortBerth } from "../../utils/views/Compare.js";
 import Panel from "../common/Panel.jsx";
-import { tanksOverSafe, TANK_SOFT_NOTE, riskLabel, KIND, riskShip, SEV } from "../../utils/risk.js";
+import { tankSoftSides, TANK_SOFT_NOTE, riskLabel, KIND, riskShip, SEV } from "../../utils/risk.js";
 import CandidateStatus from "./CandidateStatus.jsx";
 import CountMoney from "./CountMoney.jsx";
 import { money, fmt, toMin } from "../../utils/time.js";
@@ -141,7 +141,7 @@ function CompareView({
               <CandidateTable className={"dt cmp-report"}>
                 <colgroup><col className={"cmp-c-label"} />{cols.map(s => <col key={s.id} />)}{[...pend, ...failed].map(([id]) => <col key={id} />)}</colgroup>
                 <thead><tr><th />{cols.map(sim => <th key={sim.id} className={sim.id === focusSim.id ? 'on' : ''} onClick={() => pick(sim.id)}>
-                  <ComparisonColButton type="button" className={"cmp-col"}><PlanRadio className={"plan-radio"} aria-hidden="true" />{sim.label}<ComparisonColSub className={"cmp-col-sub"}>{sim.preset?.label}</ComparisonColSub>{sim.total === minTotal && <Chip className={"chip green"}>최저</Chip>}{sim.sameAsA && <Chip className={"chip"} title="이 후보의 조건으로 풀어도 후보 A와 배치가 같습니다">A와 같음</Chip>}{tanksOverSafe(sim).length > 0 && <Chip className={"chip amber"} title={`${TANK_SOFT_NOTE}: ${tanksOverSafe(sim).join(' · ')}`}>안전 범위 최소 초과</Chip>}{rec?.slot === sim.id && <RecJump className={"chip violet"} title="눌러서 AI 추천 근거 보기 · 결정 보조용, 확정은 스케줄러" onClick={() => recRef.current?.scrollIntoView({
+                  <ComparisonColButton type="button" className={"cmp-col"}><PlanRadio className={"plan-radio"} aria-hidden="true" />{sim.label}<ComparisonColSub className={"cmp-col-sub"}>{sim.preset?.label}</ComparisonColSub>{sim.total === minTotal && <Chip className={"chip green"}>최저</Chip>}{sim.sameAsA && <Chip className={"chip"} title="이 후보의 조건으로 풀어도 후보 A와 배치가 같습니다">A와 같음</Chip>}{tankSoftSides(sim).short.length > 0 && <Chip className={"chip amber"} title={`${TANK_SOFT_NOTE}: ${tankSoftSides(sim).short.join(' · ')}`}>안전 재고 부족</Chip>}{tankSoftSides(sim).over.length > 0 && <Chip className={"chip amber"} title={`${TANK_SOFT_NOTE}: ${tankSoftSides(sim).over.join(' · ')}`}>안전 재고 초과</Chip>}{rec?.slot === sim.id && <RecJump className={"chip violet"} title="눌러서 AI 추천 근거 보기 · 결정 보조용, 확정은 스케줄러" onClick={() => recRef.current?.scrollIntoView({
                     block: 'start',
                     behavior: 'smooth'
                   })}>AI 추천</RecJump>}</ComparisonColButton>

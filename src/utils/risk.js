@@ -76,3 +76,19 @@ const isCurveOutside = t => t.levels_t?.some(lv => t.safe_min_t != null && lv < 
 export function tanksOverSafe(sim) {
   return (sim?.tanks ?? []).filter(t => t.short_t != null || t.over_t != null ? t.short_t > 0 || t.over_t > 0 : isCurveOutside(t)).map(t => t.tank);
 }
+const hasEngineAmounts = t => t.short_t != null || t.over_t != null;
+const tonText = n => `${Math.round(n).toLocaleString('ko-KR')}t`;
+/** 후보 비교 칩: 안전 재고 부족(하한 아래) · 초과(상한 위)로 나눠 탱크마다 「원유 22,020t 부족」 꼴. 엔진 값이 없으면 곡선으로 방향만 */
+export function tankSoftSides(sim) {
+  const short = [], over = [];
+  for (const t of sim?.tanks ?? []) {
+    if (hasEngineAmounts(t)) {
+      if (t.short_t > 0) short.push(`${t.tank} ${tonText(t.short_t)} 부족`);
+      if (t.over_t > 0) over.push(`${t.tank} ${tonText(t.over_t)} 초과`);
+    } else {
+      if (t.safe_min_t != null && t.levels_t?.some(lv => lv < t.safe_min_t - 1)) short.push(`${t.tank} 하한 아래`);
+      if (t.safe_max_t != null && t.levels_t?.some(lv => lv > t.safe_max_t + 1)) over.push(`${t.tank} 상한 위`);
+    }
+  }
+  return { short, over };
+}
