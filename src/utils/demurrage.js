@@ -788,6 +788,8 @@ export function dashboardOf(rows, p) {
         claimed_cents: sum(open.filter(r => r.stage === k), 'claimed_cents')
       })
     })).filter(g => g.count),
+    // 위쪽 할 일 카드(기간과 상관없이 지금): 지급 대기(합의)는 합의액도
+    to_pay_agreed_cents: sum(open.filter(r => r.stage === 'agreed'), 'agreed_cents'),
     by_owner: group(received, r => r.owner ?? '선주 미상'),
     by_issue: group(received.filter(r => r.issues?.length), r => [...new Set(r.issues)])
   };
