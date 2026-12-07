@@ -8,7 +8,7 @@ import { useDemurrage, pickClaim, setListStage } from "../../hooks/useDemurrage.
 import { nowIso, dashboardRows } from "../../api/demurrage.js";
 import { CLAIM_CONTRACT_SERVER as SERVER } from "../../api/client.js";
 import { useState, useEffect, useMemo } from "react";
-import { periodOf, dashboardOf, shiftPeriod, monthlyOf, usd, STAGE, FINDING } from "../../utils/demurrage.js";
+import { periodOf, dashboardOf, shiftPeriod, monthlyOf, usd, usdWhole, STAGE, FINDING } from "../../utils/demurrage.js";
 import { SegmentedControl, InputGroup, Button, Spinner, Callout, Icon } from "@blueprintjs/core";
 import { UNITS, pct } from "../../utils/views/ClaimDashboard.js";
 import Stats from "../common/Stats.jsx";
@@ -126,21 +126,21 @@ function ClaimDashboard() {
     body = <ClaimPage className={"dm-page"}>
         <Stats items={[{
         label: `청구 접수액 · ${d.received.count}건`,
-        value: usd(d.received.claimed_cents),
+        value: usdWhole(d.received.claimed_cents),
         sub: vs(d.received.claimed_cents, prev?.received.claimed_cents)
       }, {
         label: `합의액 · ${d.agreed.count}건`,
-        value: usd(d.agreed.agreed_cents),
+        value: usdWhole(d.agreed.agreed_cents),
         sub: vs(d.agreed.agreed_cents, prev?.agreed.agreed_cents),
         tone: 'accent'
       }, {
         label: `협상 절감액 · 절감률 ${pct(d.agreed.saved_cents, d.agreed.claimed_cents)}`,
-        value: usd(d.agreed.saved_cents),
+        value: usdWhole(d.agreed.saved_cents),
         sub: vs(d.agreed.saved_cents, prev?.agreed.saved_cents),
         tone: 'green'
       }, {
         label: `지급액 · ${d.paid.count}건`,
-        value: usd(d.paid.paid_cents),
+        value: usdWhole(d.paid.paid_cents),
         sub: vs(d.paid.paid_cents, prev?.paid.paid_cents)
       }, {
         label: '평균 처리 일수',

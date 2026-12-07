@@ -198,6 +198,11 @@ export function reasonText(code) {
 export const lineId = l => l.id ?? `e${l.line_no}`;
 
 /** USD 센트 정수 → "USD 12,345.67". null은 '—' */
+/** 요약 카드용: 달러 단위로 반올림(센트 생략). 표 · 협상 금액은 usd()로 센트까지 */
+export function usdWhole(cents) {
+  if (cents == null) return '—';
+  return `${cents < 0 ? '-' : ''}USD ${Math.round(Math.abs(cents) / 100).toLocaleString('en-US')}`;
+}
 export function usd(cents) {
   if (cents == null) return '—';
   const a = Math.abs(cents);
