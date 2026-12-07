@@ -18,6 +18,8 @@ const nowMin = () => toMin(new Date().toISOString());
 const PLAN_NAMES = { arrived: 'ETA', berthed: 'ETB', sailed: 'ETD' };
 // 자동 제안의 근거: 확정 일정의 바탕 데이터셋에 남은 실제 운항 기록
 const BASIS = { nor_tendered: 'NOR 제출 기록', berthed: '실제 접안 기록', sailed: '실제 이안 기록' };
+// 남긴 줄의 출처: 제안을 그대로 받아들였는지, 직접 넣었는지
+const SOURCE = { DATASET: '데이터셋 제안', MANUAL: '직접 입력' };
 const NEW_STOP = { code: 'STOP_WEATHER', from: null, to: null, reason: '' };
 
 /** 이름이 보이는 입력 칸(중단 · 수정 칸) */
@@ -25,7 +27,7 @@ const Field = ({ name, grow = false, children }) => <label className={`sof-field
 
 /**
  * 우리 SOF 입력(부두 하역팀, 담당 부두 배만). 작업이 끝난 뒤 일지를 보고 한 번에 넣어도 된다.
- * 계획 시각은 예시일 뿐 값으로 넣지 않고, 자동 제안(시연 데이터의 실제 기록)은 「제안 확인」을 눌러야 기록이 된다. 수정 · 삭제는 사유와 함께 새 줄이 남는다.
+ * 계획 시각은 예시일 뿐 값으로 넣지 않고, 자동 제안(시연 데이터의 실제 기록)은 「이 시각으로 기록」을 눌러야 기록이 된다. 수정 · 삭제는 사유와 함께 새 줄이 남는다.
  */
 function SofDialog({ placement, onClose, onLoad }) {
   const call = callOf(placement?.vid);
@@ -128,8 +130,8 @@ function SofDialog({ placement, onClose, onLoad }) {
               return <Fragment key={code}>
                 <tr>
                   <td className="strong">{SOF_EVENTS[code] ?? code}</td>
-                  <td>{rows.length ? rows.map(r => <div key={r.id} className="sof-line"><span className="num">{at(r.startedAt)}</span> <span className="small muted">{r.source === 'DATASET' ? '제안 확인' : '직접 입력'}, {who(r)}</span>{rowActions(r)}</div>)
-                    : proposal ? <span className="small sof-line">제안 <b className="num">{at(proposal.at)}</b> <span className="muted">근거: 데이터셋 운항 기록({BASIS[code] ?? '기록'})</span><Button small intent="primary" text="제안 확인" disabled={busy} onClick={() => addEvent(code, proposal.at, 'DATASET')} /></span>
+                  <td>{rows.length ? rows.map(r => <div key={r.id} className="sof-rec"><span className="num strong">{at(r.startedAt)}</span><span className="small muted">{SOURCE[r.source] ?? '직접 입력'} · {who(r)}</span>{rowActions(r)}</div>)
+                    : proposal ? <div className="sof-rec"><span className="num">{at(proposal.at)}</span><span className="small muted">제안 · 근거: 데이터셋 운항 기록({BASIS[code] ?? '기록'})</span><Button small intent="primary" text="이 시각으로 기록" disabled={busy} onClick={() => addEvent(code, proposal.at, 'DATASET')} /></div>
                     : <span className="small muted">{sof.expected[code] ? `확정 일정 ${PLAN_NAMES[code] ?? ''} ${at(sof.expected[code])}` : '기록 없음'}</span>}</td>
                   <td className="r">
                     {!rows.length && <span className="sof-new">
@@ -175,6 +177,11 @@ const SofDialogBox = styled(Dialog)`
   & .sof-new { display: inline-flex; gap: 4px; align-items: center; }
   & .sof-line { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
   & .sof-actions { display: inline-flex; margin-left: auto; }
+  /* 사건 한 줄: 시각 | 출처 · 입력자(아래 줄에 확인 문구) | 버튼. 줄마다 같은 자리에 오게 칸을 고정한다 */
+  & .sof-rec { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px; align-items: center; }
+  & .sof-rec + .sof-rec { margin-top: 4px; }
+  & .sof-rec .sof-actions, & .sof-rec > .bp6-button { justify-self: end; }
+  & .sof-rec .sof-note { grid-column: 2 / 4; }
   & .sof-h { margin: 14px 0 6px; font-size: calc(13px * var(--fs)); }
   & .sof-stop { margin: 4px 0; }
   & .sof-field { display: inline-flex; flex-direction: column; gap: 2px; }
