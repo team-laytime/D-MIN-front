@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useApp } from "../stores/AppProvider.jsx";
 import { deriveAlerts } from "../stores/inbox.js";
 import { ws } from "../stores/workspace.js";
+import { pickClaim } from "./useDemurrage.js";
 export function useInbox() {
   const app = useApp();
   const {
@@ -39,6 +40,7 @@ export function useInbox() {
   [wsRev, role, scenarioId, scen, serverAlerts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = a => {
+    if (a.action.claimId) pickClaim(a.action.claimId);
     if (a.action.tab) return go(a.action.tab);
     const {
       vid,

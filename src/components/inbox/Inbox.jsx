@@ -11,7 +11,8 @@ function Inbox() {
   } = useApp();
   useWorkspace();
   const {
-    alerts
+    alerts,
+    open
   } = useInbox();
   const [folder, setFolder] = useState('in');
   const [selId, setSelId] = useState(null);
@@ -34,6 +35,6 @@ function Inbox() {
     setFolder(f);
     setSelId(null);
   };
-  return <InboxView chLabel={chLabel} composing={composing} doneTo={doneTo} folder={folder} inbox={inbox} isScheduler={isScheduler} list={list} pickFolder={pickFolder} role={role} sel={sel} sent={sent} setComposing={setComposing} setDoneTo={setDoneTo} setSelId={setSelId} setViewing={setViewing} unreadIn={unreadIn} viewing={viewing} />;
+  return <InboxView openAlert={open} chLabel={chLabel} composing={composing} doneTo={doneTo} folder={folder} inbox={inbox} isScheduler={isScheduler} list={list} pickFolder={pickFolder} role={role} sel={sel} sent={sent} setComposing={setComposing} setDoneTo={setDoneTo} setSelId={setSelId} setViewing={setViewing} unreadIn={unreadIn} viewing={viewing} />;
 }
 export default Inbox;

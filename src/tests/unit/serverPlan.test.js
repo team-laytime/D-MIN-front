@@ -361,3 +361,18 @@ test('후보 탱크를 병렬로 읽고 응답 순서와 무관하게 A/B/C를 �
     globalThis.fetch = originalFetch;
   }
 });
+test('지불 담당 받은메일함은 서버 알림(계약 값이 바뀜)만 보이고, 청구 링크를 잇는다', async () => {
+  const {
+    deriveAlerts
+  } = await import("../../stores/inbox.js");
+  const alert = {
+    id: 'srv:9', channel: 'contract', tone: 'warn', title: '[계약 값이 바뀜] 청구 CLM-0002', detail: '', at: '2026-12-05 10:00',
+    by: 'D-MIN', from: 'D-MIN', fromAddr: 'noreply@d-min.example.com', body: '', attachments: [], decisionId: null, incidentId: null,
+    serverStatus: 'NEW', action: { tab: 'claim', claimId: 'CLM-0002' }
+  };
+  const ws = { plans: [{ no: 1, serverDecisionId: 3, label: 'A', reason: '', placements: [], at: '-', who: '-', cancelled: false }], sent: [], log: [], history: {} };
+  const out = deriveAlerts({ ws, roleId: 'payer', userAddr: null, scenarioId: null, scen: null, serverAlerts: [alert] });
+  assert.equal(out.length, 1);
+  assert.equal(out[0].subject, '[계약 값이 바뀜] 청구 CLM-0002');
+  assert.deepEqual(out[0].action, { tab: 'claim', claimId: 'CLM-0002' });
+});
