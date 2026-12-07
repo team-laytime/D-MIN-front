@@ -117,8 +117,11 @@ const InboxEmpty = styled(NonIdealState)`
 const InboxGrid = styled.div`
   display: grid;
   grid-template-columns: 200px minmax(0, 4fr) minmax(0, 5fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 10px;
   align-items: stretch;
+  /* 12-07 세 칸 모두 화면 높이에 고정, 넘치면 칸마다 스크롤(Panel 몸통이 overflow: auto) */
+  flex: 1;
   min-height: 0;
 `;
 const InboxComposeBtn = styled.div`

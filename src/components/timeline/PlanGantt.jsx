@@ -17,7 +17,6 @@ function PlanGantt({
   changed,
   loading = false,
   risks = [],
-  onOpenCard,
   refId,
   onPick,
   activeVid,
@@ -124,7 +123,10 @@ function PlanGantt({
   // 밖(표 · 리스크)에서 배를 짚으면 그 막대로 화면을 옮긴다
   useEffect(() => {
     if (!focus?.scroll || !focus.vid) return;
-    boxRef.current?.querySelector(`.pg-bar[data-vid="${CSS.escape(focus.vid)}"]`)?.scrollIntoView({
+    const bar = boxRef.current?.querySelector(`.pg-bar[data-vid="${CSS.escape(focus.vid)}"]`);
+    // 후보를 바꾸며 짚으면 막대가 미끄러지는 중(FLIP)이라 옛 자리로 스크롤된다. 그 막대의 미끄러짐은 끝낸 뒤 옮긴다
+    bar?.getAnimations?.().forEach(a => a.finish());
+    bar?.scrollIntoView({
       block: 'center',
       inline: 'center',
       behavior: 'smooth'
@@ -260,7 +262,7 @@ function PlanGantt({
         {(fp || rk) && <GanttDetailIn className={"pg-detail-in"} key={`${focus.seq}`} onClick={e => e.stopPropagation()}>
             {/* 11-25 리스크를 눌러 왔으면 그 리스크를 그림으로 먼저 보이고, 그 배의 산출 근거를 아래에 */}
             {rk && <RiskContext risk={rk} sim={sim} scen={scen} name={name} onClose={() => onFocus(null)} />}
-            {fp && <Detail p={fp} v={vById[fp.vid]} bById={bById} name={name} risks={risks.filter(r => r.vessel_ids?.includes(fp.vid) && r.id !== rk?.id)} onClose={() => onFocus(null)} onOpenCard={onOpenCard} />}
+            {fp && <Detail p={fp} v={vById[fp.vid]} bById={bById} name={name} risks={risks.filter(r => r.vessel_ids?.includes(fp.vid) && r.id !== rk?.id)} onClose={() => onFocus(null)} />}
           </GanttDetailIn>}
       </GanttDetail>
     </GanttArea>;

@@ -1,13 +1,11 @@
 import ScreenBody from "./ScreenBody.jsx";
 import styled from "@emotion/styled";
 import { itemOf } from "../../stores/workspace.js";
-import Steps from "./Steps.jsx";
 function Screen({
   bodyAs: Body = "div",
   tab,
   title,
   desc,
-  step,
   actions,
   bodyClass = '',
   children,
@@ -20,7 +18,6 @@ function Screen({
           <CommonScreenTitle className={"screen-title"}>{title ?? item?.label}</CommonScreenTitle>
         </div>
         {desc && <CommonScreenDesc className={"screen-desc"}>{desc}</CommonScreenDesc>}
-        {step && <Steps now={step} />}
         {actions && <CommonScreenActions className={"screen-actions"}>{actions}</CommonScreenActions>}
       </CommonScreenHead>
       <ScreenBody className={`screen-body ${bodyClass}`} as={Body}>{children}</ScreenBody>

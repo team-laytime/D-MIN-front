@@ -99,6 +99,9 @@ export function seedIncidents({
   return out;
 }
 
+/** 요청을 받은 시각 최신순으로(메일함 · 계획 조건 목록과 같은 순서). scen.incidents는 오래된 순이다 */
+export const newestFirst = incs => [...incs].sort((a, b) => b.at - a.at);
+
 /** 메일의 change를 한 줄로 */
 export function changeText(scen, inc) {
   const c = inc.change;
