@@ -21,7 +21,7 @@ const kst = min => new Date(baseMs + min * 60000 + KST);
 export function fmt(min) {
   if (min === null || min === undefined) return '-';
   const d = kst(min);
-  return `${d.getUTCMonth() + 1}/${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+  return `${pad(d.getUTCMonth() + 1)}/${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 }
 /** 날짜까지: 2025-11-09 09:00 */
 export function fmtFull(min) {

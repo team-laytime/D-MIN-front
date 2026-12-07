@@ -11,6 +11,11 @@ import { pierShort, phase, teamOfPier, PHASE } from "../../utils/views/Schedule.
 import { pierName, pierOf } from "../../utils/dataset.js";
 import Panel from "../common/Panel.jsx";
 import { isNight } from "../../utils/plan.js";
+import { useEffect, useState } from "react";
+import { Button } from "@blueprintjs/core";
+import SofDialog from "./SofDialog.jsx";
+import { getSof } from "../../api/sof.js";
+import { callOf } from "../../utils/sof.js";
 function ScheduleView({
   MY_PIER,
   X,
@@ -33,6 +38,18 @@ function ScheduleView({
   t0,
   view
 }) {
+  const [sofFor, setSofFor] = useState(null);
+  // 우리 SOF는 부두 하역팀이 담당 부두 배만 남긴다(서버도 막음).
+  const canSof = p => role?.id === 'user' && mine(p);
+  // 이미 남긴 줄 수(배마다 한 번 읽고, 기록 창에서 저장하면 바로 고침)
+  const [sofCounts, setSofCounts] = useState({});
+  const sofVids = rows.filter(canSof).map(p => p.vid).join(',');
+  useEffect(() => {
+    for (const vid of sofVids ? sofVids.split(',') : []) {
+      const call = callOf(vid);
+      if (call) getSof(call).then(s => setSofCounts(c => ({ ...c, [vid]: s.entries.length })), () => {});
+    }
+  }, [sofVids]);
   return <Screen tab="ops" title="확정 접안 일정" actions={<St tone="live">확정 v{plan.no} 적용 중, {plan.at}</St>} bodyClass="schedule-page" bodyAs={SchedulePage}>
       <Stats items={[{
       label: '내 부두 다음 접안',
@@ -51,7 +68,7 @@ function ScheduleView({
     }, {
       label: '내 담당',
       value: <ScheduleProse className={"schedule-prose"}>{role.team}</ScheduleProse>,
-      sub: `${myTeam.lead}, ${myTeam.tel} (가상)`
+      sub: `${myTeam.lead}, ${myTeam.tel}`
     }]} />
 
       <SchBar className={"sch-bar"} style={{
@@ -77,9 +94,9 @@ function ScheduleView({
         <SchLegend className={"small muted sch-legend"}><SchMineKey className={"sch-mine-key"} />내 부두({pierName(MY_PIER)})</SchLegend>
       </SchBar>
 
-      {view === 'list' && <Panel code="BERTH-ORDER" title="접안 순서" desc={`접안 시각 순, 확정본만, ${rows.length}척`}>
+      {view === 'list' && <Panel code="BERTH-ORDER" title="접안 순서">
           <ScheduleTable className={"dt schedule-table"}>
-            <thead><tr><th>상태</th><th className={"c"}>순서</th><th>선박</th><th>화물</th><th>선석</th><th>담당 팀, 책임자 (가상)</th><th>도착</th><th>접안</th><th className={"r"}>접안까지</th><th>작업 종료</th><th>주의</th></tr></thead>
+            <thead><tr><th>상태</th><th className={"c"}>순서</th><th>선박</th><th>화물</th><th>선석</th><th>담당 팀, 책임자</th><th>도착</th><th>접안</th><th>작업 종료</th><th>주의</th><th>SOF</th></tr></thead>
             <tbody>{rows.map(p => {
             const ph = phase(p);
             const team = teamOfPier(pierOf(p.bid));
@@ -92,9 +109,9 @@ function ScheduleView({
                   <td className={"small"}>{team?.team ?? '-'}<br /><span className={"muted"}>{team ? `${team.lead}, ${team.tel}` : ''}</span></td>
                   <td className={"num"}>{fmt(p.eta)}</td>
                   <td className={"num"}><span className={"c-accent strong"}>{fmt(p.etb)}</span></td>
-                  <td className={`r num ${ph === 'next' && p.etb - NOW < 6 * 60 ? 'c-amber strong' : ''}`}>{ph === 'next' ? fmtDur(p.etb - NOW) : ph === 'on' ? '작업 중' : '-'}</td>
                   <td className={"num"}>{fmt(p.etu)}</td>
                   <td>{isNight(p.etb) ? <ScheduleFlag className={"chip amber schedule-flag"}>야간 접안</ScheduleFlag> : <span className={"faint"}>-</span>}</td>
+                  <td>{canSof(p) ? <span className={"schedule-sof"}><Button small text="SOF 기록" onClick={() => setSofFor(p)} /><span className={"tiny muted"}>{sofCounts[p.vid] ? `${sofCounts[p.vid]}건` : sofCounts[p.vid] === 0 ? '아직 없음' : ''}</span></span> : <span className={"faint"}>-</span>}</td>
                 </tr>;
           })}</tbody>
           </ScheduleTable>
@@ -146,7 +163,7 @@ function ScheduleView({
               </SchGanttRow>))}
           </SchGantt>
         </Panel>}
-      <ScheduleSnapshot className={"schedule-snapshot small muted"}>확정 당시 일정입니다. 스케줄러가 새로 확정하기 전까지 바뀌지 않습니다. 검토 중인 후보와 체선료 금액은 보이지 않습니다. 하역팀 연락처는 가상 값입니다.</ScheduleSnapshot>
+      {sofFor && <SofDialog placement={sofFor} onClose={() => setSofFor(null)} onLoad={s => setSofCounts(c => ({ ...c, [sofFor.vid]: s.entries.length }))} />}
     </Screen>;
 }
 export default ScheduleView;
@@ -200,6 +217,7 @@ const ScheduleTable = styled(DataTable)`
     height: 49px;
     white-space: nowrap;
   }
+  & .schedule-sof { display: inline-flex; gap: 6px; align-items: center; }
   @media (max-width: 1340px) {
     & th {
       padding-left: 8px;
@@ -319,7 +337,4 @@ const SchNow = styled.i`
   top: -6px;
   bottom: -6px;
   border-left: 2px solid var(--red);
-`;
-const ScheduleSnapshot = styled.p`
-  padding: 0 1px;
 `;
