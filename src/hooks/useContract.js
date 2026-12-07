@@ -135,18 +135,22 @@ async function refresh() {
   clearTimeout(polling);
   if (state.regs.some(r => r.status === 'extracting')) polling = setTimeout(refresh, 3000);
 }
-// 바꾸는 요청: 실패하면 오류를 저장소에 두고(화면 상단에 보임), 성공 · 실패 모두 서버 상태로 다시 맞춘다
+// 바꾸는 요청: 성공 · 실패 모두 서버 상태로 다시 맞추고, 거절 이유는 그 뒤에 failed로 둔다(화면에 팝업).
+// 다시 받기(refresh)가 error 칸을 서버 상태로 덮으므로 error에 두면 바로 지워졌다(409 「잠긴 거래의 대표 C/P」가 안 보이던 원인).
+// 불러오기 오류(error)는 3초 다시 받기마다 바뀔 수 있어 팝업이 아니라 줄로 둔다.
 const send = request => request.then(res => {
   const rejected = res?.results?.filter(r => r.status === 'rejected') ?? [];
-  if (rejected.length) set({
-    error: `검토 기록이 거절됨: ${rejected.map(r => `${r.field}(${r.error === 'locked' ? '검토가 끝나 잠김' : r.error})`).join(', ')}`
+  return refresh().then(() => {
+    if (rejected.length) set({
+      failed: `검토 기록이 거절됨: ${rejected.map(r => `${r.field}(${r.error === 'locked' ? '검토가 끝나 잠김' : r.error})`).join(', ')}`
+    });
   });
-  return refresh();
-}, e => {
-  set({
-    error: e.message
-  });
-  return refresh();
+}, e => refresh().then(() => set({
+  failed: e.message
+})));
+/** 거절 팝업을 닫는다. */
+export const clearFailed = () => set({
+  failed: null
 });
 /** 구독 훅: 바뀔 때마다 새 state 객체를 돌려준다. */
 export const useContract = () => {
