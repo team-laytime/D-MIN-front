@@ -95,10 +95,10 @@ function SofDialog({ placement, onClose, onLoad }) {
     return <div className="sof-edit small" role="group" aria-label={editing.remove ? '삭제' : '수정'}>
         <b>{editing.remove ? '삭제' : '수정'}: {label(row.code)}</b>
         {!editing.remove && <>
-          <Field name={isStop ? '시작' : '시각'}><DateTimeField value={editing.from} label={isStop ? '수정할 시작' : '수정할 시각'} onChange={s => setEditing(x => ({ ...x, from: fromInput(s) }))} /></Field>
+          <Field name={isStop ? '시작' : '시각'}><DateTimeField typed value={editing.from} label={isStop ? '수정할 시작' : '수정할 시각'} onChange={s => setEditing(x => ({ ...x, from: fromInput(s) }))} /></Field>
           {isStop && <>
             <Field name="끝(진행 중이면 비움)"><span className="sof-new">
-              <DateTimeField value={editing.to} label="수정할 끝" onChange={s => setEditing(x => ({ ...x, to: fromInput(s) }))} />
+              <DateTimeField typed value={editing.to} label="수정할 끝" onChange={s => setEditing(x => ({ ...x, to: fromInput(s) }))} />
               {editing.to != null && <Button small minimal text="비우기" onClick={() => setEditing(x => ({ ...x, to: null }))} />}
             </span></Field>
             <Field name="중단 사유"><input className="bp6-input" value={editing.stopReason} onChange={e => setEditing(x => ({ ...x, stopReason: e.target.value }))} /></Field>
@@ -135,7 +135,7 @@ function SofDialog({ placement, onClose, onLoad }) {
                     : <span className="small muted">{sof.expected[code] ? `확정 일정 ${PLAN_NAMES[code] ?? ''} ${at(sof.expected[code])}` : '기록 없음'}</span>}</td>
                   <td className="r">
                     {!rows.length && <span className="sof-new">
-                      <DateTimeField value={drafts[code] ?? null} label={`${SOF_EVENTS[code]} 시각`} onChange={s => setDrafts(d => ({ ...d, [code]: fromInput(s) }))} />
+                      <DateTimeField typed value={drafts[code] ?? null} label={`${SOF_EVENTS[code]} 시각`} onChange={s => setDrafts(d => ({ ...d, [code]: fromInput(s) }))} />
                       <Button small minimal text="지금" onClick={() => setDrafts(d => ({ ...d, [code]: nowMin() }))} />
                       <Button small text="저장" disabled={busy || drafts[code] == null} onClick={() => addEvent(code, isoOf(drafts[code]), 'MANUAL')} />
                     </span>}
@@ -153,9 +153,9 @@ function SofDialog({ placement, onClose, onLoad }) {
             </div>)}
           <div className="sof-stop-form">
             <Field name="종류"><HTMLSelect value={stop.code} onChange={e => setStop(s => ({ ...s, code: e.target.value }))} options={sof.stopKinds.map(k => ({ value: k, label: SOF_STOPS[k] ?? k }))} /></Field>
-            <Field name="시작"><DateTimeField value={stop.from} label="중단 시작" onChange={s => setStop(x => ({ ...x, from: fromInput(s) }))} /></Field>
+            <Field name="시작"><DateTimeField typed value={stop.from} label="중단 시작" onChange={s => setStop(x => ({ ...x, from: fromInput(s) }))} /></Field>
             <Field name="끝(진행 중이면 비움)"><span className="sof-new">
-              <DateTimeField value={stop.to} label="중단 끝" onChange={s => setStop(x => ({ ...x, to: fromInput(s) }))} />
+              <DateTimeField typed value={stop.to} label="중단 끝" onChange={s => setStop(x => ({ ...x, to: fromInput(s) }))} />
               {stop.to != null && <Button small minimal text="비우기" onClick={() => setStop(x => ({ ...x, to: null }))} />}
             </span></Field>
             <Field name="사유" grow><input className="bp6-input" placeholder="예: 강풍 15m/s" value={stop.reason} onChange={e => setStop(s => ({ ...s, reason: e.target.value }))} /></Field>
