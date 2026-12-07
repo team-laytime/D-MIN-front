@@ -14,10 +14,18 @@ import { changeText } from "../../utils/incidents.js";
  *   (체크한 것 반영 · 나머지 반영 안 함 → 바뀐 조건으로 후보를 다시 계산하고 후보 비교로). 결정 뒤에는 「결정 되돌리기」.
  *   메일을 누르면 원본이 팝업으로 뜬다.
  */
+// 12-07 반영한 요청이 후보에 들어갔는지(계획 조건 화면의 계산 상태 ok · run · warn · bad)
+const WHERE = {
+  ok: '지금 후보에 반영됨',
+  run: '후보 계산 중',
+  warn: '「계산하기」를 누르면 후보에 반영',
+  bad: '「계산하기」를 누르면 후보에 반영'
+};
 function MailChanges({
   scen,
   pick,
-  setPick
+  setPick,
+  calcState = 'ok'
 }) {
   const {
     isScheduler,
@@ -32,6 +40,7 @@ function MailChanges({
   const [reading, setReading] = useState(null);
   if (!rows.length) return null;
   const pendingIds = new Set(pendingIncs.map(i => i.id));
+  const pickedN = pendingIncs.filter(i => pick[i.id]).length;
   return <PiMail className={"pi-mail"} data-tour="mail-changes">
       <PiMailHead className={"pi-mail-head"}>
         <Icon icon="envelope" size={14} />
@@ -58,10 +67,14 @@ function MailChanges({
               <PiMailBody type="button" className={"pi-mail-body"} onClick={() => setReading(a)} title="메일 원본 보기">
                 <b>{inc ? changeText(scen, inc) : a.title}</b>
                 <small>{a.from} · {a.at}</small>
+                {!open && a.status === 'applied' && <em className={`pi-mail-where ${calcState === 'ok' ? 'on' : ''}`}>{inc?.appliedVersion ? `계획 조건 v${inc.appliedVersion}에 들어감 · ` : '계획 조건에 들어감 · '}{WHERE[calcState] ?? WHERE.ok}</em>}
               </PiMailBody>
             </li>;
       })}
       </ul>
+      {pendingIncs.length > 0 && <PiMailFoot className={"small muted"}>
+          {pickedN ? <>체크한 <b>{pickedN}건</b>은 「계산하기」를 누르면 계획 조건에 넣고 후보를 다시 계산합니다.</> : <>반영할 요청을 체크하세요.</>} 체크하지 않은 요청은 반영 안 함으로 정해집니다.
+        </PiMailFoot>}
       <PiMailDialog isOpen={Boolean(reading)} onClose={() => setReading(null)} title={reading?.subject} icon="envelope" className={"pi-mail-dialog"}>
         {reading && <DialogBody>
             <MailPaper className={"ml-paper"}>
@@ -163,6 +176,15 @@ const PiMailBody = styled.button`
   &:hover b {
     text-decoration: underline;
   }
+  & .pi-mail-where {
+    display: block;
+    font-style: normal;
+    font-size: calc(11.5px * var(--fs));
+    color: var(--amber);
+  }
+  & .pi-mail-where.on {
+    color: var(--green);
+  }
   & small {
     color: var(--fg-3);
     font-size: calc(11px * var(--fs));
@@ -177,4 +199,7 @@ const PiMailDialog = styled(Dialog)`
   & .ml-paper {
     margin: 0;
   }
+`;
+const PiMailFoot = styled.p`
+  margin: 6px 0 0;
 `;

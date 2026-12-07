@@ -116,6 +116,10 @@ function CompareView({
   vname,
   waitBC
 }) {
+  const appliedIncs = decidedIncs.filter(d => d.status === 'applied');
+  const appliedNames = appliedIncs.map(({
+    inc
+  }) => inc.kind).join(' · ');
   return <Screen tab="compare" title="후보 비교·확정" bodyClass="plan-stack" bodyAs={PlanStack}>
 
       {/* 12-03 「계획 조건이 바뀌었습니다 · 다시 계산」 안내는 띄우지 않는다(저장된 결과를 불러오는 사이에도 떠서). 다시 계산은 계획 조건 화면에서 */}
@@ -138,6 +142,12 @@ function CompareView({
       <div className={"stack"}>
         <ComparisonTop className={`cmp-top ${showReq ? 'with-req' : ''}`}>
             <Panel code="CAND-REPORT" title="후보 비교" data-tour="cards" ref={cardsRef}>
+              {/* 12-07 조건 변경 요청이 이 후보에 들어갔는지 한 줄로(오른쪽 목록만으로는 후보에 반영됐는지 알기 어려움) */}
+              {(cv || appliedIncs.length > 0) && <CandidateBasis className={`small ${cv ? 'try' : shownStale ? 'stale' : 'on'}`} role="note">
+                  {cv ? <>체크한 조건 변경 <b>{cv.incIds.length}건</b>을 넣어 <b>미리 계산한 후보</b>입니다. 계획 조건에는 확정할 때 반영합니다.</>
+                : shownStale ? <>조건 변경 <b>{appliedIncs.length}건</b>({appliedNames})이 계획 조건에 들어갔지만, 지금 후보는 그 전 조건으로 계산한 것입니다. 다시 계산하면 반영됩니다.</>
+                : <>메일로 요청받은 조건 변경 <b>{appliedIncs.length}건</b>({appliedNames})을 <b>반영해 계산한 후보</b>입니다.</>}
+                </CandidateBasis>}
               <CandidateTable className={"dt cmp-report"}>
                 <colgroup><col className={"cmp-c-label"} />{cols.map(s => <col key={s.id} />)}{[...pend, ...failed].map(([id]) => <col key={id} />)}</colgroup>
                 <thead><tr><th />{cols.map(sim => <th key={sim.id} className={sim.id === focusSim.id ? 'on' : ''} onClick={() => pick(sim.id)}>
@@ -464,5 +474,20 @@ const RiskButtons = styled.div`
 
   & > .bp6-button {
     flex: 1;
+  }
+`;
+const CandidateBasis = styled.p`
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--green);
+  background: color-mix(in srgb, var(--green) 7%, transparent);
+
+  &.try {
+    border-left-color: var(--accent);
+    background: var(--accent-wash);
+  }
+  &.stale {
+    border-left-color: var(--amber);
+    background: color-mix(in srgb, var(--amber) 8%, transparent);
   }
 `;

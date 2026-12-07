@@ -166,7 +166,8 @@ const toIncident = i => {
     block: change?.type === 'block' ? change.block : undefined,
     changeText: i.changeText,
     status: incidentStatus[i.status] ?? null,
-    decisionId: i.decisionId
+    decisionId: i.decisionId,
+    appliedVersion: i.appliedVersion ?? null
   };
 };
 

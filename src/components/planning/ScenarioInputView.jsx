@@ -96,7 +96,7 @@ function ScenarioInputView({
         {(calcState === 'warn' || calcState === 'bad') && <Button size="small" intent="warning" icon="calculator" disabled={!canRecalc || deciding} title={calcTitle} onClick={calculate}>계산하기</Button>}
       </PiCalc>}
 
-      <MailChanges scen={scen} pick={mailPick} setPick={setMailPick} />
+      <MailChanges scen={scen} pick={mailPick} setPick={setMailPick} calcState={calcState} />
 
       {errors.length > 0 && <PlanErrors intent="danger" icon="error" title={`입력 오류 ${errors.length}건, 고쳐야 다시 계산할 수 있습니다`} className={"plan-errors"}>
           <ul>{errors.map(e => <li key={e}>{e}</li>)}</ul>
