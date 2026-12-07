@@ -169,12 +169,12 @@ export async function finishReview(id) {
   return { form_id: res.formId, docs: res.docs }
 }
 export async function workflowAction(id, action, { amount_cents, note } = {}) {
-  const run = toRun(await post(`/claims/${encodeURIComponent(id)}/workflow`, { action, amountCents: amount_cents ?? null, note: note ?? null }))
+  const run = toRun(await post(`/claims/${encodeURIComponent(id)}/workflow`, { action, amountCents: amount_cents ?? null, note: note ?? null }, { idempotencyKey: true }))
   notify()
   return run
 }
 export async function voidLast(id, note) {
-  const run = toRun(await post(`/claims/${encodeURIComponent(id)}/workflow/void`, { note }))
+  const run = toRun(await post(`/claims/${encodeURIComponent(id)}/workflow/void`, { note }, { idempotencyKey: true }))
   notify()
   return run
 }

@@ -43,7 +43,7 @@ function DeductionPanelView({
               <td><When iso={g.start} tz={tz} /></td><td><When iso={g.end} tz={tz} /></td>
               <td className={"r num"}>{hoursText(g.hours)}</td><td className={"r faint"}>—</td><td className={"r faint"}>—</td><td className={"faint"}>—</td><td><Rv row={g} /></td>
               <ClaimActs className={"dm-acts"} onClick={e => e.stopPropagation()}>
-                <Button size="small" variant="minimal" icon="edit" aria-label="총 기간 수정" title="수정" onClick={() => ed.edit({
+                <Button size="small" variant="minimal" text="수정" aria-label="총 기간 수정" onClick={() => ed.edit({
                 title: '총 기간 수정',
                 fields: ['start', 'end', 'hours'],
                 values: g,
@@ -61,7 +61,7 @@ function DeductionPanelView({
                 <td className={"r num"}>{hoursText(it.hours)}</td><td className={"r num"}>{it.percent}%</td><td className={"r num"}>{(it.rate_factor ?? 1) * 100}%</td>
                 <td>{it.description}</td><td><Rv row={it} /></td>
                 <ClaimActs className={"dm-acts"} onClick={e => e.stopPropagation()}>
-                  <Button size="small" variant="minimal" icon="edit" aria-label={`${it.id} 수정`} title="수정" onClick={() => ed.edit({
+                  <Button size="small" variant="minimal" text="수정" aria-label={`${it.id} 수정`} onClick={() => ed.edit({
                 title: `${it.id} 수정`,
                 fields: ITEM_EDIT,
                 values: it,
