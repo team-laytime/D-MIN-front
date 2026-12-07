@@ -10,7 +10,7 @@ import { changeText } from "../../utils/incidents.js";
 /**
  * 받은 메일의 조건 변경: 반영할 요청을 체크한다. 체크는 결정이 아니다(서버 ADR 0044) — 언제든 바꿀 수 있고, 후보 비교의 체크와 같은 상태다.
  *   「계산하기」를 누르면 체크한 요청을 넣은 후보를 계산해 보고, 계획 조건에는 확정할 때 체크한 것만 반영한다.
- *   이미 결정한 요청(확정 등)은 반영함 · 반영 안 함으로 보인다. 메일을 누르면 원본이 팝업으로 뜬다.
+ *   이미 결정한 요청(확정 등)은 반영함 · 반영하지 않음으로 보인다. 메일을 누르면 원본이 팝업으로 뜬다.
  */
 // 12-07 반영한 요청이 후보에 들어갔는지(계획 조건 화면의 계산 상태 ok · run · warn · bad)
 const WHERE = {
@@ -52,7 +52,7 @@ function MailChanges({
         const open = pendingIds.has(a.incId);
         return <li key={a.id} className={open ? condSel.includes(a.incId) ? 'picked' : '' : a.status}>
               <PiMailCheck className={"pi-mail-check"}>
-                {/* 결정한 요청도 체크박스 그대로(반영함 = 체크, 반영 안 함 = 빈칸). 바꾸려면 「결정 되돌리기」 */}
+                {/* 결정한 요청도 체크박스 그대로(반영함 = 체크, 반영하지 않음 = 빈칸). 바꾸려면 「결정 되돌리기」 */}
                 <Checkbox checked={open ? condSel.includes(a.incId) : a.status === 'applied'} disabled={!open || !isScheduler || !inc?.change} aria-label={`${inc?.kind ?? ''} 반영`} onChange={() => toggleCondition(a.incId)} />
               </PiMailCheck>
               <PiMailKind className={"pi-mail-kind"}>{inc?.kind ?? '변경'}</PiMailKind>

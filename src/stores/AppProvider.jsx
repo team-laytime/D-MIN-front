@@ -309,7 +309,7 @@ export function AppProvider({
       throw e;
     }
     if (ctl.signal.aborted) return;
-    // 서버 요청 메일 상태(반영 · 반영 안 함 · 읽음)를 화면 메일함 상태로
+    // 서버 요청 메일 상태(반영 · 반영하지 않음 · 읽음)를 화면 메일함 상태로
     for (const inc of scen.incidents) restoreAlertStatus(`inc:${id}:${inc.id}`, inc.status ? {
       status: inc.status,
       at: '',
@@ -1271,7 +1271,7 @@ export function AppProvider({
         dismissed: onlyChosen ? [] : pend.filter(i => !applyIds.includes(i.id)).map(i => i.id),
         at: nowText()
       });
-      logActivity('입력', '조건 변경 결정', `반영 ${applyIds.length}건 · 반영 안 함 ${pend.length - applyIds.length}건`);
+      logActivity('입력', '조건 변경 결정', `반영 ${applyIds.length}건 · 반영하지 않음 ${pend.length - applyIds.length}건`);
       if (res.runId || res.version !== s.server.version) await reloadAfterServer(res.runId, shown);
       return true;
     } catch (e) {
@@ -1295,7 +1295,7 @@ export function AppProvider({
         baseVersion: scenRef.current.scen.server.version
       });
       setMailDecision(null);
-      logActivity('입력', '조건 변경 결정 되돌림', `반영 ${md.applied.length}건 · 반영 안 함 ${md.dismissed.length}건 취소`);
+      logActivity('입력', '조건 변경 결정 되돌림', `반영 ${md.applied.length}건 · 반영하지 않음 ${md.dismissed.length}건 취소`);
       const before = beforeDecisionRef.current?.scenarioId === scenarioIdRef.current ? beforeDecisionRef.current : null;
       beforeDecisionRef.current = null;
       await reloadAfterServer(res?.runId ?? null, before);

@@ -245,7 +245,7 @@ function Compare() {
             setDecisionError(`취소 기록을 저장하지 못했습니다. ${error.message}`);
           }
         }}>확정 취소</Button>}>
-            {/* 11-26 작업자 판단 근거 → 조건(반영 / 반영 안 함) → 리스크(확인 / 확인 안 함) */}
+            {/* 11-26 작업자 판단 근거 → 조건(반영 / 반영하지 않음) → 리스크(확인 / 확인 안 함) */}
             <FixSec className={"fix-sec"}>
               <h4>작업자 판단 근거</h4>
               <FixReason className={"fix-reason"}>{plan.reason}</FixReason>
