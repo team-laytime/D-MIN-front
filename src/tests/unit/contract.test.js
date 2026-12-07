@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { FIELDS, dealRows, formOf, similarityText, detectKind, editKind, findInQuote, findQuoteInText, fmtValue, fromDraft, ocrLow, toDraft, weatherDeductPct, contractSourceText } from "../../utils/contract.js";
+import { FIELDS, dealRows, formOf, similarityText, detectKind, editKind, findInQuote, findQuoteInText, fmtValue, fromDraft, ocrLow, toDraft, weatherDeductPct, contractSourceFields } from "../../utils/contract.js";
 const load = name => JSON.parse(readFileSync(new URL(`../../mock/contract/${name}.json`, import.meta.url), 'utf8'));
 const deals = load('deals');
 const dealOf = id => deals.find(d => d.documents.includes(id));
@@ -261,7 +261,6 @@ test('두 엔진 값 다름: 파서 교차 검사(two_engines ok false)는 검�
   assert.equal(row(rows, 'vessel_name').reason, 'ocr');
 });
 
-test('contractSourceText: 계약에서 덮은 칸을 이름으로 적고, 없으면 데이터셋', () => {
-  assert.equal(contractSourceText(null), '데이터셋');
-  assert.equal(contractSourceText({ dealId: 1, label: 'SYN BOREAS 2026-03', fields: ['demurrageRate', 'weatherDeduct', 'noticeHours'] }), '계약 SYN BOREAS 2026-03 (일 체선료 · 기상 공제 · NOR 뒤 개시)');
+test('contractSourceFields: 계약에서 덮은 칸을 화면 이름으로 적는다', () => {
+  assert.equal(contractSourceFields({ dealId: 1, label: 'SYN BOREAS 2026-03', fields: ['demurrageRate', 'weatherDeduct', 'noticeHours'] }), '일 체선료 · 기상 공제 · NOR 뒤 개시');
 });
