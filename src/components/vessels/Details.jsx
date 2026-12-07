@@ -38,4 +38,8 @@ const VesselDrawerKv = styled.table`
   & .mono {
     font-size: calc(10.5px * var(--fs));
   }
+  & .keep {
+    overflow-wrap: normal;
+    word-break: keep-all;
+  }
 `;

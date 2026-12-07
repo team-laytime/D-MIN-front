@@ -4,7 +4,7 @@ import St from "../common/St.jsx";
 import { PHASE } from "../../utils/views/VesselDrawer.js";
 import { notesOf, historyOf } from "../../stores/workspace.js";
 import { fmtDur, fmt, money, fmtFull } from "../../utils/time.js";
-import { contractSourceText } from "../../utils/contract.js";
+import { contractSourceFields } from "../../utils/contract.js";
 import Panel from "../common/Panel.jsx";
 import Details from "./Details.jsx";
 import VesselNotes from "./VesselNotes.jsx";
@@ -124,7 +124,7 @@ function VesselDrawerView({
             </VcMore>
           </> : view === 'contract' ? <>
             <Panel code="CONTRACT" title="계약 조건">
-              <Details rows={[['값 출처', contractSourceText(v.contract.source)], ['허용 시간', <span className={"num"}>{v.contract.laytimeH} h</span>], ['일 체선료', rateText], ['NOR 제출', v.nor != null ? <span className={"num"}>{fmtFull(v.nor)}</span> : <span className={"muted"}>자료 없음</span>], ['LayCan', v.laycan ? <><span className={"num"}>{fmt(v.laycan.from)} ~ {fmt(v.laycan.to)}</span>{v.laycan.case && <span className={"muted"}> ({v.laycan.case})</span>}</> : <span className={"muted"}>없음</span>], ['NOR 뒤 개시', raw?.notice_hours != null ? <span className={"num"}>{raw.notice_hours} h</span> : <span className={"muted"}>자료 없음</span>], ['기상 공제', raw?.weather_deduct_pct != null ? <span className={"num"}>{raw.weather_deduct_pct}%</span> : <span className={"muted"}>자료 없음</span>], ['CFR', v.contract.cfr ? '예' : '아니오']]} />
+              <Details rows={[['값 출처', v.contract.source ? <><span className={"keep"}>계약 {v.contract.source.label}</span><br /><span className={"muted keep"}>{contractSourceFields(v.contract.source)} 반영</span></> : '데이터셋'], ['허용 시간', <span className={"num"}>{v.contract.laytimeH} h</span>], ['일 체선료', rateText], ['NOR 제출', v.nor != null ? <span className={"num"}>{fmtFull(v.nor)}</span> : <span className={"muted"}>자료 없음</span>], ['LayCan', v.laycan ? <><span className={"num"}>{fmt(v.laycan.from)} ~ {fmt(v.laycan.to)}</span>{v.laycan.case && <span className={"muted"}> ({v.laycan.case})</span>}</> : <span className={"muted"}>없음</span>], ['NOR 뒤 개시', raw?.notice_hours != null ? <span className={"num"}>{raw.notice_hours} h</span> : <span className={"muted"}>자료 없음</span>], ['기상 공제', raw?.weather_deduct_pct != null ? <span className={"num"}>{raw.weather_deduct_pct}%</span> : <span className={"muted"}>자료 없음</span>], ['CFR', v.contract.cfr ? '예' : '아니오']]} />
             </Panel>
           </> : view === 'evidence' ? <>
             {/* 11-26 주변 패널과 같은 모양(각진 테두리 · 왼쪽 색 줄). 체선이 없으면 한 줄만 */}

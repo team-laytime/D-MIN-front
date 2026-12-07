@@ -72,7 +72,8 @@ const SOURCE_FIELD = {
   weatherDeduct: '기상 공제',
   noticeHours: 'NOR 뒤 개시'
 };
-export const contractSourceText = source => source ? `계약 ${source.label} (${source.fields.map(f => SOURCE_FIELD[f] ?? f).join(' · ')})` : '데이터셋';
+export const contractSourceFields = source => source.fields.map(f => SOURCE_FIELD[f] ?? f).join(' · ');
+export const contractSourceText = source => source ? `계약 ${source.label} (${contractSourceFields(source)})` : '데이터셋';
 
 // 특약에 바꾸는 조항이 없으면 양식 기본값. 값과 조항은 파서 프롬프트(D-MIN-contract src/cp_extract/llm.py)의 ASBATANKVOY 2025 Part II 기본값.
 // shortcut: ASBATANKVOY만, 조항 원문 대신 요약 문장. 파서 레포에 양식별 기본값 표(조항 원문 포함)가 생기면 그걸 읽는다.
