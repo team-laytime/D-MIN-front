@@ -1,6 +1,6 @@
 import styled from "@emotion/styled";
 import { Icon, Button } from "@blueprintjs/core";
-import { ROLE_LABELS, TEAMS, SCHEDULER_TEAM } from "../../api/accounts.js";
+import { ROLE_LABELS, teamsOf } from "../../api/accounts.js";
 function FilterBar({
   disabled,
   view,
@@ -12,7 +12,7 @@ function FilterBar({
   setTeamFilter,
   reset
 }) {
-  return <AdminFilters className={"am-filters"}><AdminSearch className={"am-search"}><Icon icon="search" size={16} /><input disabled={disabled} aria-label={view === 'history' ? '처리 이력 검색' : '이름, 사번, 회사 메일 검색'} placeholder={view === 'history' ? '이름, 사번, 처리 내용 검색' : '이름, 사번, 회사 메일 검색'} value={query} onChange={e => setQuery(e.target.value)} /></AdminSearch>{view !== 'history' && <><select disabled={disabled} aria-label="역할 필터" value={roleFilter} onChange={e => setRoleFilter(e.target.value)}><option value="">모든 역할</option>{Object.entries(ROLE_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select><select disabled={disabled} aria-label="담당 부두, 팀 필터" value={teamFilter} onChange={e => setTeamFilter(e.target.value)}><option value="">모든 부두, 팀</option>{[...TEAMS, SCHEDULER_TEAM].map(t => <option key={t}>{t}</option>)}</select></>}{(query || roleFilter || teamFilter) && <AdminFilterResetWrap className={"am-filter-reset-wrap"}><Button disabled={disabled} className={"am-filter-reset"} text="초기화" onClick={reset} /></AdminFilterResetWrap>}</AdminFilters>;
+  return <AdminFilters className={"am-filters"}><AdminSearch className={"am-search"}><Icon icon="search" size={16} /><input disabled={disabled} aria-label={view === 'history' ? '처리 이력 검색' : '이름, 사번, 회사 메일 검색'} placeholder={view === 'history' ? '이름, 사번, 처리 내용 검색' : '이름, 사번, 회사 메일 검색'} value={query} onChange={e => setQuery(e.target.value)} /></AdminSearch>{view !== 'history' && <><select disabled={disabled} aria-label="역할 필터" value={roleFilter} onChange={e => setRoleFilter(e.target.value)}><option value="">모든 역할</option>{Object.entries(ROLE_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select><select disabled={disabled} aria-label="담당 부두, 팀 필터" value={teamFilter} onChange={e => setTeamFilter(e.target.value)}><option value="">모든 부두, 팀</option>{Object.keys(ROLE_LABELS).flatMap(teamsOf).map(t => <option key={t}>{t}</option>)}</select></>}{(query || roleFilter || teamFilter) && <AdminFilterResetWrap className={"am-filter-reset-wrap"}><Button disabled={disabled} className={"am-filter-reset"} text="초기화" onClick={reset} /></AdminFilterResetWrap>}</AdminFilters>;
 }
 export default FilterBar;
 const AdminFilters = styled.div`
