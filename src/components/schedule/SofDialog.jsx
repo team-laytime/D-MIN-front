@@ -50,7 +50,7 @@ function SofDialog({ placement, onClose, onLoad }) {
   const send = async body => {
     const isNew = body.supersedesId == null;
     if (isNew && sof?.claimReceivedAt && !lateReason.trim()) {
-      setError('청구 접수 뒤 입력 사유를 적어 주세요.');
+      setError('청구 후 기록 사유를 적어 주세요.');
       return false;
     }
     if (isNew && sof?.claimReceivedAt) body = { ...body, changeReason: lateReason };
@@ -116,7 +116,7 @@ function SofDialog({ placement, onClose, onLoad }) {
         {sof && <>
           <p className="small muted">{sof.berthLabel}. 작업이 끝난 뒤 일지를 보고 한 번에 입력해도 됩니다. 「확정 일정」 시각은 예정이고 기록이 아닙니다. 사건 시각은 순서(ATA → ATB → 하역 → ATD)에 맞아야 합니다.</p>
           {sof.claimReceivedAt && <div className="sof-late small" role="note">
-              <span className="c-amber">이 입항 건은 선주 청구가 {at(sof.claimReceivedAt)}에 접수됐습니다. 지금 새로 넣는 기록은 「청구 접수 뒤 입력」으로 표시되고 사유가 필요합니다.</span>
+              <span className="c-amber">이 입항 건은 선주 청구가 {at(sof.claimReceivedAt)}에 접수됐습니다. 지금 넣거나 고치는 기록은 「청구 후 기록」으로 표시되고(협상 근거로 약함) 사유가 필요합니다.</span>
               <Field name="입력 사유" grow><input className="bp6-input" placeholder="예: 하역 일지를 다시 보고 빠진 기록을 채움" value={lateReason} onChange={e => setLateReason(e.target.value)} /></Field>
             </div>}
           <DataTable className="dt">
