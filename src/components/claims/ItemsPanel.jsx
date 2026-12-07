@@ -9,14 +9,14 @@ function ItemsPanel({
   onPick,
   onFocus
 }) {
-  return <Panel code="ITEMS" title="검토 항목" desc="중요한 순서입니다. 누르면 해당 행으로 이동합니다">
+  return <Panel code="ITEMS" title="검토 항목" desc="먼저 볼 것부터 나열했습니다. 누르면 청구 내역의 그 행과 원문으로 갑니다">
       {!items.length ? <NonIdealState icon="tick-circle" title="검토할 항목이 없습니다" description="모든 행을 확인했고 쟁점도 없습니다." /> : <ClaimItems className={"dm-items"}>
             {items.map((it, i) => <li key={i}>
                 <ClaimItem type="button" className={`dm-item ${focus === it ? 'on' : ''} ${isGuess(it.reason) ? 'guess' : ''}`} onClick={() => onPick(it)} onFocus={() => onFocus(it)}>
                   <Chip className={`chip ${it.kind === 'blocker' ? 'red' : it.kind === 'finding' ? 'accent' : 'amber'}`}>{ITEM_KIND[it.kind]}</Chip>
                   <ClaimItemMain className={"dm-item-main"}>
                     <span>{reasonText(it.reason)}</span>
-                    <span className={"faint tiny"}>{[it.id && `행 ${it.id}`, it.page && `${it.page}쪽`, it.hours != null && hoursText(it.hours)].filter(Boolean).join(' · ')}</span>
+                    <span className={"faint tiny"}>{[it.id && (/^e\d+$/.test(it.id) ? `${it.id.slice(1)}행` : '추가한 행'), it.page && `청구서 ${it.page}쪽`, it.hours != null && hoursText(it.hours)].filter(Boolean).join(' · ')}</span>
                   </ClaimItemMain>
                   {it.amount_impact_cents != null && <span className={"num c-accent"}>{usd(it.amount_impact_cents)}</span>}
                 </ClaimItem>

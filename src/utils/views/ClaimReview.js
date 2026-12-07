@@ -67,11 +67,11 @@ const OP = {
 };
 // 청구 내역 행을 누가 읽었나: rule = 규칙으로 문서에서 읽음, llm = AI가 읽음, form = 전에 고친 같은 양식에서 배운 위치
 const SOURCE = {
-  rule: '문서 판독',
-  llm: 'AI 판독',
+  rule: '청구서',
+  llm: '청구서(AI가 읽음)',
   human: '직접 입력',
-  merged: '문서 + AI 판독',
-  form: '양식 기억'
+  merged: '청구서(AI 보조)',
+  form: '청구서(전에 본 서식)'
 };
 const sourceText = s => s ? SOURCE[s] ?? (s.startsWith('human') ? '직접 입력' : s) : '—';
 const LINE_EDIT = ['start', 'end', 'hours', 'counted_ratio', 'rate_factor', 'hours_counted', 'description'];
@@ -86,6 +86,7 @@ function fromForm(type, s) {
 function valText(field, v, tz) {
   if (v == null || v === '') return '—';
   if ((field === 'counted_ratio' || field === 'rate_factor') && typeof v === 'number') return `${v * 100}%`;
+  if (field.endsWith('_h') && typeof v === 'number') return hoursText(v);
   if (Array.isArray(v)) return v.length ? v.map(reasonText).join(', ') : '—';
   if (typeof v === 'object') return [v.description, v.start && `${timeText(v.start, tz)}~`, v.hours != null && hoursText(v.hours)].filter(Boolean).join(' ');
   // 사람이 넣은 시각은 넣은 글자 그대로(틀린 형식도 브라우저가 멋대로 읽지 않게)

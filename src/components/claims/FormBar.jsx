@@ -23,7 +23,7 @@ function FormBar({
     ...m,
     [k]: (m[k] ?? 0) + 1
   }), {}));
-  const label = id => id && id !== NEW ? `양식 ${id}` : '새 양식';
+  const label = id => id && id !== NEW ? `청구서 서식 ${id}` : '새 서식';
   const go = async () => {
     const a = ask;
     setAsk(null);
@@ -52,12 +52,12 @@ function FormBar({
       <ClaimFormMain className={"dm-form-main"}>
         <St tone={f.id ? 'ok' : 'warn'}>{label(f.id)}</St>
         <span className={"tiny"}>
-          {f.id ? chosen ? '직접 선택한 양식' : <>지난 문서 <span className={"num"}>{docs}</span>건과 같은 양식 · 일치 <span className={"num"}>{f.score.toFixed(2)}</span></> : chosen ? '직접 선택 — 양식 기억 없이 판독' : '처음 보는 양식 — 양식 기억 없이 판독'}
+          {f.id ? chosen ? '직접 선택한 양식' : <>전에 본 서식과 비슷함(<span className={"num"}>{Math.round(f.score * 100)}%</span> · 같은 서식 <span className={"num"}>{docs}</span>건)</> : chosen ? '직접 선택 — 양식 기억 없이 판독' : '처음 보는 양식 — 양식 기억 없이 판독'}
           {used.length > 0 && <span className={"c-amber"}> · 양식 기억 사용: {used.map(([k, n]) => `${FORM_KIND[k] ?? k} ${n}곳`).join(', ')}</span>}
         </span>
         <HTMLSelect size="small" value={f.id ?? NEW} disabled={busy} onChange={e => pickForm(e.target.value)} aria-label="양식 바꾸기" options={[...f.candidates.map(([id, sc]) => ({
         value: id,
-        label: `${id} · 일치 ${sc.toFixed(2)}`
+        label: `${id} · ${Math.round(sc * 100)}% 비슷`
       })), ...(f.id && !f.candidates.some(([id]) => id === f.id) ? [{
         value: f.id,
         label: f.id

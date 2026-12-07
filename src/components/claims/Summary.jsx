@@ -2,7 +2,7 @@ import Chip from "../common/Chip.jsx";
 import ClaimList from "./primitives/ClaimList.jsx";
 import styled from "@emotion/styled";
 import Panel from "../common/Panel.jsx";
-import { timeText, STATUS, reasonText, usdWhole, hoursText } from "../../utils/demurrage.js";
+import { timeText, STATUS, reasonText, usd, hoursText, portText } from "../../utils/demurrage.js";
 import St from "../common/St.jsx";
 import { Callout } from "@blueprintjs/core";
 import Stats from "../common/Stats.jsx";
@@ -19,30 +19,30 @@ function Summary({
   const guesses = run.pipeline.blockers.filter(b => b.startsWith('not confirmed: ')).length;
   const blank = v => blocked ? '—' : v;
   return <>
-      <Panel code="CLAIM" title={`${run.claim_id} · ${run.vessel}`} desc={[run.owner, `${run.extract?.port ?? '항구 미상'} (${tz})`, `접수 ${timeText(run.received_at)}`, !blocked && r.laytime_expiry && `허용 시간 만료 ${timeText(r.laytime_expiry).slice(5)} KST${tz !== 'Asia/Seoul' ? `(현지 ${timeText(r.laytime_expiry, tz).slice(5)})` : ''}`].filter(Boolean).join(' · ')} actions={<>{run.synthetic && <Chip className={"chip"}>SYNTHETIC</Chip>}<span title={rc.status}><St tone={STATUS[rc.status].tone}>{STATUS[rc.status].label}</St></span></>}>
+      <Panel code="CLAIM" title={`${run.claim_id} · ${run.vessel}`} desc={[run.owner, run.extract?.port ? portText(run.extract.port) + (tz !== 'Asia/Seoul' ? ` (${tz})` : '') : '항구 미상', `접수 ${timeText(run.received_at)}`, !blocked && r.laytime_expiry && `정박 허용시간 끝 ${timeText(r.laytime_expiry)} KST${tz !== 'Asia/Seoul' ? `(현지 ${timeText(r.laytime_expiry, tz)})` : ''}`].filter(Boolean).join(' · ')} actions={<>{run.synthetic && <Chip className={"chip"}>SYNTHETIC</Chip>}<span title={rc.status}><St tone={STATUS[rc.status].tone}>{STATUS[rc.status].label}</St></span></>}>
         {blocked && <ClaimCallout intent="danger" icon="error" title="대조할 수 없어 금액을 표시하지 않습니다" className={"dm-callout"}>
             {run.pipeline.blockers.length > 0 ? <ClaimList className={"dm-list"}>{run.pipeline.blockers.map(b => <li key={b}>{reasonText(b)}</li>)}</ClaimList> : <p className={"tiny"}>대조를 막는 이유는 해결됐습니다. 시연용 화면은 다시 대조하지 않아 금액이 비어 있습니다(서버가 연결되면 다시 계산할 때 대조합니다).</p>}
             {guesses > 0 && <p className={"tiny"}>모델이 근거 없이 채운 값이 {guesses}건 있습니다. 청구 내역에서 그 행의 「값 확인」이나 「값 수정」으로만 풀립니다. 설명만 수정하거나 문서 단위로 확인해서는 풀리지 않습니다.</p>}
           </ClaimCallout>}
         <ClaimSum className={"dm-sum"} items={[{
         label: '선주 청구액',
-        value: blank(usdWhole(c.amount_cents)),
+        value: blank(usd(c.amount_cents)),
         sub: blocked ? '대조 불가' : `사용 ${hoursText(c.used_h)} · 체선 ${hoursText(c.over_h)}`
       }, {
-        label: '재계산 금액',
-        value: blank(usdWhole(r.amount_cents)),
-        sub: blocked ? '대조 불가' : `사용 ${hoursText(r.used_h)} · 체선 ${hoursText(r.over_h)}`,
+        label: '계약 기준 금액',
+        value: blank(usd(r.amount_cents)),
+        sub: blocked ? '대조 불가' : `선주 SOF를 계약 조건대로 다시 계산 · 체선 ${hoursText(r.over_h)}`,
         tone: 'accent'
       }, {
-        label: '우리 제안액',
-        value: blank(scen ? usdWhole(scen.amount_cents) : '…'),
+        label: '제시 금액',
+        value: blank(scen ? usd(scen.amount_cents) : '…'),
         // 「시나리오」 탭에서 고른 수용 · 감액 주장으로 낸 금액. 우리 계산이 청구서보다 많게 나온 몫(청구서 요율이 C/P보다 낮은 경우 등)은
         // 선주가 청구하지 않았으니 지급액에 넣지 않는다 — 재계산 금액보다 낮은 까닭(엔진 exposure)
-        sub: blocked ? '대조 불가' : `수용 ${scen?.choices.concede.length ?? 0} · 감액 주장 ${scen?.choices.claim_nego.length ?? 0}${scen?.exposure_cents > 0 ? ` · 청구서보다 많게 계산된 ${usdWhole(scen.exposure_cents)} 제외` : ''}`,
+        sub: blocked ? '대조 불가' : `「제시 금액 정하기」에서 고른 것: 수용 ${scen?.choices.concede.length ?? 0} · 감액 주장 ${scen?.choices.claim_nego.length ?? 0}${scen?.exposure_cents > 0 ? ` · 청구서보다 많게 계산된 ${usdWhole(scen.exposure_cents)} 제외` : ''}`,
         tone: 'green'
       }, {
-        label: '차액(청구 − 재계산)',
-        value: blank(usdWhole(rc.total_diff_cents)),
+        label: '차액(청구 − 계약 기준)',
+        value: blank(usd(rc.total_diff_cents)),
         sub: blocked ? '대조 불가' : `쟁점 ${(rc.findings ?? []).length}건`
       }]} />
       </Panel>

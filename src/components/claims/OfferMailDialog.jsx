@@ -23,8 +23,8 @@ function OfferMailDialog({
   return <WideDialog isOpen onClose={busy ? undefined : onClose} title="선주에게 의견 메일 보내기" icon="send-message">
       <form onSubmit={onSubmit}>
         <DialogBody>
-          <p className="small muted">우리 제안액과 근거를 선주에게 보내고, 보낸 메일을 처리 기록에 남깁니다. 시연이라 실제 메일은 나가지 않습니다.</p>
-          <FormGroup label="우리 제안액(USD)" labelFor="om-amount" helperText={warn} intent={warn && !amountOk ? 'danger' : warn ? 'warning' : 'none'}>
+          <p className="small muted">제시 금액과 근거를 선주에게 보내고, 보낸 메일을 처리 기록에 남깁니다. 시연이라 실제 메일은 나가지 않습니다.</p>
+          <FormGroup label="제시 금액(USD)" labelFor="om-amount" helperText={warn} intent={warn && !amountOk ? 'danger' : warn ? 'warning' : 'none'}>
             <InputGroup id="om-amount" className="num" value={amount} onChange={e => setAmount(e.target.value)} inputMode="decimal" autoFocus />
           </FormGroup>
           <Row>

@@ -7,7 +7,7 @@ const FORM = {
 const SORTS = {
   received_at: '접수일',
   claimed_cents: '청구액',
-  recalculated_cents: '재계산 금액',
+  recalculated_cents: '계약 기준 금액',
   diff_cents: '차액'
 };
 const norm = s => s.toLowerCase().replace(/\s+/g, '');
