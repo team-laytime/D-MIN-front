@@ -18,6 +18,7 @@ import ParamInput from "./ParamInput.jsx";
 import Occupied from "./Occupied.jsx";
 import NightPilot from "./NightPilot.jsx";
 import { fmt } from "../../utils/time.js";
+import { errorParts } from "../../utils/plan.js";
 import { WIND_GROUPS } from "../../utils/scenDiff.js";
 import NumField from "./NumField.jsx";
 import WindChart from "./WindChart.jsx";
@@ -80,7 +81,7 @@ function ScenarioInputView({
   return <Screen tab="input" title="계획 조건" bodyClass="plan-input plan-stack" actions={<CalcButton running={running} disabled={!scen?.server || errors.length > 0} title={result.stale || condSel.length ? calcTitle : '계산된 후보를 후보 비교에서 봅니다'} onClick={calculate} />} bodyAs={PlanInputPlanStack}>
 
       {calcState !== 'ok' && <PiCalc className={`pi-calc ${calcState}`} data-tour="recalc">
-        {calcState === 'run' ? <><Spinner size={14} /><b>계산 중, 약 1분</b><span className={"muted"}>후보 {scen.presets.length}개를 동시에 계산합니다.</span></> : calcState === 'bad' ? <><Icon icon="error" size={14} /><b>다시 계산하지 못했습니다</b><span>{result.calcError}</span></> : calcState === 'warn' ? <><Icon icon="warning-sign" size={14} /><b>계획 조건이 바뀌었습니다</b><span>현재 후보는 바뀌기 전 조건으로 계산한 것입니다. 「계산하기」를 누르면 바뀐 조건으로 계산합니다.</span></> : null}
+        {calcState === 'run' ? <><Spinner size={14} /><b>계산 중, 약 1분</b><span className={"muted"}>후보 {scen.presets.length}개를 동시에 계산합니다.</span></> : calcState === 'bad' ? <><Icon icon="error" size={14} /><b>{errorParts(result.calcError).title}</b><span>{errorParts(result.calcError).body}</span></> : calcState === 'warn' ? <><Icon icon="warning-sign" size={14} /><b>계획 조건이 바뀌었습니다</b><span>현재 후보는 바뀌기 전 조건으로 계산한 것입니다. 「계산하기」를 누르면 바뀐 조건으로 계산합니다.</span></> : null}
         {(calcState === 'warn' || calcState === 'bad') && <Button size="small" intent="warning" icon="calculator" disabled={!canRecalc} title={calcTitle} onClick={calculate}>계산하기</Button>}
       </PiCalc>}
 

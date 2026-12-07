@@ -93,3 +93,10 @@ export function spanOf(sims) {
     end: Math.ceil(Math.max(...ps.map(p => p.etu)) / 360) * 360
   };
 }
+
+/** 계획 화면 오류 배너: 「결정을 되돌리지 못했습니다: 사유」 → 제목 · 본문. 앞말이 없으면 계산 실패로 본다. */
+export function errorParts(message) {
+  const at = message.indexOf(': ');
+  if (at < 0) return { title: '다시 계산하지 못했습니다', body: message };
+  return { title: message.slice(0, at), body: message.slice(at + 2) };
+}
