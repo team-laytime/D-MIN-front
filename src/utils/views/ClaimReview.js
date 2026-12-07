@@ -65,11 +65,12 @@ const OP = {
   delete_item: '공제 행 삭제',
   set_gross: '총 기간 수정'
 };
+// 청구 내역 행을 누가 읽었나: rule = 규칙으로 문서에서 읽음, llm = AI가 읽음, form = 전에 고친 같은 양식에서 배운 위치
 const SOURCE = {
-  rule: '자동',
-  llm: 'AI',
+  rule: '문서 판독',
+  llm: 'AI 판독',
   human: '직접 입력',
-  merged: '자동 + AI',
+  merged: '문서 + AI 판독',
   form: '양식 기억'
 };
 const sourceText = s => s ? SOURCE[s] ?? (s.startsWith('human') ? '직접 입력' : s) : '—';

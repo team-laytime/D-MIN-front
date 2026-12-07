@@ -2,7 +2,7 @@ import Chip from "../common/Chip.jsx";
 import ClaimList from "./primitives/ClaimList.jsx";
 import styled from "@emotion/styled";
 import Panel from "../common/Panel.jsx";
-import { timeText, STATUS, reasonText, usd, hoursText } from "../../utils/demurrage.js";
+import { timeText, STATUS, reasonText, usdWhole, hoursText } from "../../utils/demurrage.js";
 import St from "../common/St.jsx";
 import { Callout } from "@blueprintjs/core";
 import Stats from "../common/Stats.jsx";
@@ -26,21 +26,23 @@ function Summary({
           </ClaimCallout>}
         <ClaimSum className={"dm-sum"} items={[{
         label: '선주 청구액',
-        value: blank(usd(c.amount_cents)),
+        value: blank(usdWhole(c.amount_cents)),
         sub: blocked ? '대조 불가' : `사용 ${hoursText(c.used_h)} · 체선 ${hoursText(c.over_h)}`
       }, {
         label: '재계산 금액',
-        value: blank(usd(r.amount_cents)),
+        value: blank(usdWhole(r.amount_cents)),
         sub: blocked ? '대조 불가' : `사용 ${hoursText(r.used_h)} · 체선 ${hoursText(r.over_h)}`,
         tone: 'accent'
       }, {
-        label: '선택한 시나리오',
-        value: blank(scen ? usd(scen.amount_cents) : '…'),
-        sub: blocked ? '대조 불가' : `수용 ${scen?.choices.concede.length ?? 0} · 감액 주장 ${scen?.choices.claim_nego.length ?? 0}`,
+        label: '우리 제안액',
+        value: blank(scen ? usdWhole(scen.amount_cents) : '…'),
+        // 「시나리오」 탭에서 고른 수용 · 감액 주장으로 낸 금액. 우리 계산이 청구서보다 많게 나온 몫(청구서 요율이 C/P보다 낮은 경우 등)은
+        // 선주가 청구하지 않았으니 지급액에 넣지 않는다 — 재계산 금액보다 낮은 까닭(엔진 exposure)
+        sub: blocked ? '대조 불가' : `수용 ${scen?.choices.concede.length ?? 0} · 감액 주장 ${scen?.choices.claim_nego.length ?? 0}${scen?.exposure_cents > 0 ? ` · 청구서보다 많게 계산된 ${usdWhole(scen.exposure_cents)} 제외` : ''}`,
         tone: 'green'
       }, {
         label: '차액(청구 − 재계산)',
-        value: blank(usd(rc.total_diff_cents)),
+        value: blank(usdWhole(rc.total_diff_cents)),
         sub: blocked ? '대조 불가' : `쟁점 ${(rc.findings ?? []).length}건`
       }]} />
       </Panel>

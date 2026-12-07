@@ -260,3 +260,12 @@ test('두 엔진 값 다름: 파서 교차 검사(two_engines ok false)는 검�
   // 두 번째 엔진이 값을 못 읽은 칸(ok null)은 OCR 판독 이유 그대로
   assert.equal(row(rows, 'vessel_name').reason, 'ocr');
 });
+test('형식 검사 실패: 파서 칸 검사(ok false)는 검토 필수, 걸린 검사는 메모에', () => {
+  const cp = load('SYN-CP-301');
+  cp.cp.imo.checks = [...(cp.cp.imo.checks ?? []), { name: 'imo_check_digit', ok: false, detail: 'IMO 끝자리(검사 숫자)가 맞지 않음' }];
+  const rows = dealRows([cp, load('SYN-SC-301')], dealOf('SYN-CP-301'));
+  const imo = row(rows, 'imo');
+  assert.deepEqual([imo.status, imo.reason], ['review', 'check']);
+  assert.match(imo.note, /IMO 끝자리/);
+  assert.equal(rows.filter(r => r.status === 'review').length, 1);
+});
