@@ -40,9 +40,9 @@ function ContractTerms() {
     const after = left.find(r => view.rows.indexOf(r) > i) ?? left[0];
     setOpen(after?.key ?? null);
   };
-  // 한 번에 확인할 수 있는 같은 묶음: 같은 스캔 쪽의 문자 인식 값, 또는 스캔본 특약 기본값 전부
+  // 한 번에 확인할 수 있는 같은 묶음: 같은 스캔 쪽의 문자 인식 값, 스캔본 특약 기본값 전부, 또는 확인할 계산 값 전부
   const locked = row => isLockedRow(view, row);
-  const peersOf = row => (row.reason === 'ocr' ? view.left.filter(r => r.key !== row.key && r.reason === 'ocr' && r.src?.doc_id === row.src?.doc_id && r.src?.page === row.src?.page) : row.reason === 'scan' ? view.left.filter(r => r.key !== row.key && r.reason === 'scan') : []).filter(r => !locked(r));
+  const peersOf = row => (row.reason === 'ocr' ? view.left.filter(r => r.key !== row.key && r.reason === 'ocr' && r.src?.doc_id === row.src?.doc_id && r.src?.page === row.src?.page) : row.reason === 'scan' || row.reason === 'calc' ? view.left.filter(r => r.key !== row.key && r.reason === row.reason) : []).filter(r => !locked(r));
   const confirm = row => {
     review(view.key, row.key, role.name);
     next([row.key], row.key);

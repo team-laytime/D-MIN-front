@@ -29,7 +29,8 @@ export const REASON = {
   unread: 'OCR 못 읽음',
   memory: '양식 기억 확인',
   engines: '두 엔진 값 다름',
-  check: '형식 검사 실패'
+  check: '형식 검사 실패',
+  calc: '계산 값 확인'
 };
 
 // 양식 기억(D-MIN-contract #20): 문서 맨 위 form = null(못 맞춤 = 새 양식) | { id, similarity, checked_docs, fields }. 0.7 이상일 때만 맞춘다.

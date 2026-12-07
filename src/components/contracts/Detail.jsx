@@ -4,7 +4,7 @@ import { useRef, useEffect } from "react";
 import { CONFIRM } from "../../utils/views/ContractTerms.js";
 import Source from "./Source.jsx";
 import { Button } from "@blueprintjs/core";
-import { norm, KIND, fmtValue } from "../../utils/contract.js";
+import { norm, KIND, fmtValue, REASON } from "../../utils/contract.js";
 import Val from "./Val.jsx";
 import Editor from "./Editor.jsx";
 import Crop from "./Crop.jsx";
@@ -47,7 +47,7 @@ function Detail({
       </CtActions>
       {/* 같은 쪽 · 같은 이유의 다른 검토 필수: 한꺼번에 확인(다른 값이 있으면 그 행을 열어 고친다) */}
       {todo && !pick && !fill && peers.length > 0 && <CtPeers className={"ct-peers"}>
-          <CtSrcHead className={"ct-src-head"}>{row.reason === 'scan' ? `같은 이유(스캔본 특약 미확인)의 다른 항목 ${peers.length}건` : `같은 쪽(${row.src.page}쪽)의 다른 검토 필수 ${peers.length}건`} · 다른 값이 있으면 그 행을 열어 고칩니다</CtSrcHead>
+          <CtSrcHead className={"ct-src-head"}>{row.reason === 'scan' || row.reason === 'calc' ? `같은 이유(${REASON[row.reason]})의 다른 항목 ${peers.length}건` : `같은 쪽(${row.src.page}쪽)의 다른 검토 필수 ${peers.length}건`} · 다른 값이 있으면 그 행을 열어 고칩니다</CtSrcHead>
           <ul>
             {peers.map(r => {
           const v = fmtValue(r, r.value, cur);
