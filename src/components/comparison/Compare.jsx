@@ -30,6 +30,7 @@ import { changeText } from "../../utils/incidents.js";
 import CompareView from "./CompareView.jsx";
 import { useRecommendation } from "./Recommendation.jsx";
 import RiskSummary from "./RiskSummary.jsx";
+import useRiskSummaryPreview from "../../hooks/useRiskSummaryPreview.js";
 function Compare() {
   const app = useApp();
   const {
@@ -103,6 +104,9 @@ function Compare() {
   const recRef = useRef(null); // 후보 열의 「AI 추천」 칩을 누르면 근거(추천 패널)로 간다
   // 후보 추천: 보이는 계산이 끝난 뒤 그 실행의 추천을 받는다. 조건 반영 화면(cv)이면 그 What-If 실행의 추천(기준 실행 것이 아님)
   const rec = useRecommendation(result.runId, isScheduler && !result.running && !result.settling);
+  const riskPreview = useRiskSummaryPreview({ runId: result.runId, scen, candidates: all, risks,
+    enabled: isScheduler && !result.running && !result.settling && !result.stale && !result.pending,
+    sourceType: app.datasets.find(dataset => dataset.id === scenarioId?.split('@')[0])?.source });
   // 배치 결과에서 아직 안 끝난 후보 탭(실시간 계산)을 골랐으면 그 후보 글자. 그 후보가 끝나면 그 후보 배치로 넘어간다
   const [liveSlot, setLiveSlot] = useState(null);
   useEffect(() => {
@@ -455,7 +459,7 @@ function Compare() {
     if (rk.state === 'running') return <span className={"muted"}>—</span>;
     if (rk.state === 'error') return <span className={"c-red small"}>{rk.error}</span>;
     if (!rk.data) return <span className={"muted small"}>리스크 정보를 기다리고 있습니다.</span>;
-    return <RiskSummary data={rk.data} vname={vname} onOpen={() => {
+    return <RiskSummary data={rk.data} vname={vname} aiSummary={riskPreview?.summaries?.[sim.id]} aiLoading={riskPreview?.loading} aiFailed={riskPreview?.failed} onOpen={() => {
         setRiskTab('ALL');
         setRiskOpen(sim.id);
       }} />;

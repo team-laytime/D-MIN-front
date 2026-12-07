@@ -1,14 +1,15 @@
 import styled from '@emotion/styled';
 import { summarizeRisks } from '../../utils/riskSummary.js';
+import { RISK_SUMMARY_PREVIEW, compactSourceSummary } from '../../utils/riskSummaryPreview.js';
 
-export default function RiskSummary({ data, vname, onOpen }) {
+export default function RiskSummary({ data, vname, onOpen, aiSummary, aiLoading, aiFailed }) {
   const summary = summarizeRisks(data, vname);
   return <Summary className="cmp-risk-summary">
     <SummaryHead>
-      <b>리스크 요약</b>
-      <span>데이터 기준</span>
+      <b>{aiSummary ? 'AI 리스크 요약' : '리스크 요약'}</b>
+      <span>{aiSummary ? 'AI 생성' : aiLoading ? 'AI 요약 생성 중' : aiFailed ? '데이터 기준 · AI 요약 사용 불가' : '데이터 기준'}</span>
     </SummaryHead>
-    <SummaryText>{summary.text}</SummaryText>
+    <SummaryText aria-live="polite">{aiSummary?.text ?? (RISK_SUMMARY_PREVIEW ? compactSourceSummary(data, vname) : summary.text)}</SummaryText>
     {summary.notes.length > 0 && <SummaryNote>{summary.notes.join(' · ')}</SummaryNote>}
     <SummaryMore type="button" className="cmp-risk-more" onClick={event => {
       event.stopPropagation();
