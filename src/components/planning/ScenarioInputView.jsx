@@ -66,9 +66,15 @@ function ScenarioInputView({
 }) {
   // 12-07 계산 단추는 「계산하기」 하나. 메일 체크는 결정하지 않는다(서버 ADR 0044): 후보 비교로 가서, 체크한 요청이 있으면 그 조건을 넣은 A · B · C를 계산해 본다.
   //   계획 조건에는 확정할 때 체크한 것만 반영한다. 그 전에는 체크를 언제든 바꿀 수 있다(후보 비교의 체크와 같은 상태).
+  //   계획 조건이 바뀐 상태(stale)면 기준 후보를 새로 계산(recalc, fresh)으로 접수하고, 체크한 요청은 그 기준이 끝난 뒤 들어가게 둔다(afterBase,
+  //   예전 기준으로 조건 반영 계산을 접수하지 않게). recalc를 이동보다 먼저 불러 후보 비교 진입(ensureRun)이 따로 접수하지 않게 한다
   const calculate = () => {
+    const stale = Boolean(result.stale);
+    if (stale) recalc().catch(() => null);
     go('compare');
-    if (condSel.length) enterConditionView(condSel);
+    if (condSel.length) enterConditionView(condSel, {
+      afterBase: stale
+    });
   };
   const calcTitle = condSel.length ? '체크한 요청을 넣은 후보를 후보 비교에서 계산해 봅니다. 계획 조건에는 확정할 때 반영합니다' : '후보 비교로 가서 지금 조건으로 계산합니다';
   return <Screen tab="input" title="계획 조건" bodyClass="plan-input plan-stack" actions={<CalcButton running={running} disabled={!scen?.server || errors.length > 0} title={result.stale || condSel.length ? calcTitle : '계산된 후보를 후보 비교에서 봅니다'} onClick={calculate} />} bodyAs={PlanInputPlanStack}>

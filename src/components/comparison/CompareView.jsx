@@ -27,6 +27,7 @@ import { logActivity } from "../../stores/workspace.js";
 import DecisionHistory from "./DecisionHistory.jsx";
 import RiskDialog from "./RiskDialog.jsx";
 function CompareView({
+  recalc,
   all,
   asking,
   attempt,
@@ -119,6 +120,8 @@ function CompareView({
   // 12-07 확정은 맨 위 「확정하기」로 여는 창에서(계획 조건의 「계산하기」처럼). 확정하면 확정 통보 메일로 넘어간다
   const [confirmOpen, setConfirmOpen] = useState(false);
   return <Screen tab="compare" title="후보 비교·확정" bodyClass="plan-stack" bodyAs={PlanStack} actions={isScheduler && <>
+        {/* 12-07 후보가 있어도 스케줄러는 언제든 「다시 계산」(새로 계산, fresh)을 누를 수 있다. 계산 중이면 비활성. 조건 반영 화면(cv)은 기준 계산이 아니라 숨긴다 */}
+        {!cv && <Button icon="refresh" disabled={result.running || result.settling} title="지금 계획 조건으로 예전 결과를 쓰지 않고 새로 계산합니다" onClick={() => recalc().catch(() => null)}>다시 계산</Button>}
         {/* 12-07 확정할 후보는 「확정하기」 옆에서 고른다(후보 비교 표에서 고른 것과 같음) */}
         <SegmentedControl size="small" intent="primary" value={focusSim.id} options={all.map(s => ({
         value: s.id,
@@ -145,7 +148,7 @@ function CompareView({
       {/* 11-26 위: 후보 비교 표와 조건 변경 요청을 나란히(요청은 표 높이에 맞추고 넘치면 스크롤, 없으면 표가 꽉 차게). 이 안으로 확정은 맨 아래 */}
       <div className={"stack"}>
         <ComparisonTop className={`cmp-top ${showReq ? 'with-req' : ''}`}>
-            <Panel code="CAND-REPORT" title="후보 비교" data-tour="cards">
+            <Panel code="CAND-REPORT" title={result.fresh && !cv ? '후보 비교 (새로 계산함)' : '후보 비교'} data-tour="cards">
               <CandidateTable className={"dt cmp-report"}>
                 <colgroup><col className={"cmp-c-label"} />{cols.map(s => <col key={s.id} />)}{[...pend, ...failed].map(([id]) => <col key={id} />)}</colgroup>
                 <thead><tr><th />{cols.map(sim => <th key={sim.id} className={sim.id === focusSim.id ? 'on' : ''} onClick={() => pick(sim.id)}>

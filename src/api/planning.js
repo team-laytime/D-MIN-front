@@ -641,16 +641,56 @@ export async function latestRun(server, signal) {
   }
 }
 
-/** 실행 접수(POST /runs). 같은 조건의 결과는 서버가 다시 쓴다(ADR 0010) */
-export async function submitRun(server, signal) {
+/**
+ * 실행 접수(POST /runs). 같은 조건의 결과는 서버가 다시 쓴다(ADR 0010).
+ * fresh면 예전 결과를 쓰지 않고 새로 계산하게 한다(스케줄러가 직접 누른 계산만).
+ */
+export async function submitRun(server, signal, {
+  fresh = false
+} = {}) {
   return post('/runs', {
     planInputId: server.planInputId,
-    planInputVersion: server.version
+    planInputVersion: server.version,
+    ...(fresh ? {
+      fresh: true
+    } : {})
   }, {
     idempotencyKey: true,
     signal
   });
 }
+/**
+ * 계산 대기열(GET /runs/queue): 계산 중과 대기 중인 실행 목록.
+ * 대기열을 모르는 예전 서버(404)는 null을 돌려준다(화면은 버튼을 숨긴다).
+ */
+export async function loadRunQueue(signal) {
+  try {
+    const res = await get('/runs/queue', {
+      signal
+    });
+    return res?.items ?? [];
+  } catch (e) {
+    if (e.status === 404) return null;
+    throw e;
+  }
+}
+/**
+ * 12-07 시연 초기화(POST /demo/reset): 같은 데이터셋과 같은 기준 시각의 계획 입력, 계산, 확정, 메일, 조건 변경, 그 시각의 선례를 서버가 지운다.
+ * 돌려줌: {at, planInputIds, deleted: {표: 건수}}. 서버 초기화가 꺼졌거나 예전 서버(404)면 null. 그 밖의 오류(400, 403, 409)는 던진다
+ */
+export async function resetDemoData(planInputId) {
+  try {
+    return await post('/demo/reset', {
+      planInputId,
+      confirm: 'RESET'
+    });
+  } catch (e) {
+    if (e.status === 404) return null;
+    throw e;
+  }
+}
+/** 초기화 응답의 지운 건수 합 */
+export const resetDeletedCount = res => Object.values(res?.deleted ?? {}).reduce((n, x) => n + (Number(x) || 0), 0);
 export const getRun = (runId, signal) => get(`/runs/${runId}`, {
   signal
 });

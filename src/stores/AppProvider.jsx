@@ -117,7 +117,8 @@ export function AppProvider({
   }, [replaceScen]);
 
   /** 끝난 실행을 화면 후보 · 리스크 · 확인 표시로 */
-  const applyRun = useCallback(async (runId, v, signal) => {
+  // fresh: 서버가 예전 결과를 쓰지 않고 새로 계산한 실행(실행 응답 fresh). 후보 비교 제목에 「새로 계산함」으로 보인다
+  const applyRun = useCallback(async (runId, v, signal, fresh = false) => {
     const s = scenRef.current.scen;
     const res = await loadRunResult(runId, s, signal);
     if (signal?.aborted) return;
@@ -132,7 +133,8 @@ export function AppProvider({
       pending: 0,
       at: nowText().slice(0, 16),
       runId,
-      runVersion: v
+      runVersion: v,
+      fresh: Boolean(fresh)
     });
     setRisks(res.risks);
     setChecks(Object.fromEntries(Object.entries(res.checks).map(([k, on]) => [`${v}:${k}`, on])));
@@ -167,7 +169,8 @@ export function AppProvider({
       // 12-04 이 실행이 어느 화면 버전(계획 조건)의 계산인지. 후보 비교에 다시 들어올 때 같은 버전이면 새로 접수하지 않는다
       runVersion: v,
       idle: false,
-      queued
+      queued,
+      fresh: false
     }));
     setRisks({});
     let shown = 0; // 지금 화면에 반영한 끝난 단계(후보 계산 · 그 후보 리스크) 수
@@ -216,7 +219,7 @@ export function AppProvider({
         }));
         return;
       }
-      await applyRun(runId, v, ctl.signal);
+      await applyRun(runId, v, ctl.signal, run.fresh);
       logActivity('계산', run.status === 'PARTIAL' ? '일부 후보 미산출' : '다시 계산 완료', scenRef.current.scen?.name ?? '', `실행 ${runId}`);
     } catch (e) {
       setBoot(null);
@@ -348,7 +351,7 @@ export function AppProvider({
           running: true,
           runVersion: v
         }));
-        await applyRun(run.id, v, ctl.signal);
+        await applyRun(run.id, v, ctl.signal, run.fresh);
       } else if (plan === 'follow') {
         followRun(run.id, v, isQueued(run));
       } else {
@@ -498,22 +501,46 @@ export function AppProvider({
   flushRef.current = flushEdits;
 
   // 다시 계산: 지금 계획 조건(서버 최신 버전)으로 서버 실행을 접수하고 끝까지 지켜본다.
+  //   12-07 스케줄러가 직접 누른 계산이라 새로 계산(fresh)한다(같은 조건의 예전 결과를 복사하지 않게). 후보 비교 진입(ensureRun)과 메일 결정은 그대로
+  //   부르는 곳: 후보 비교 「다시 계산」, 계획 조건이 바뀐 상태의 「계산하기」
   const recalc = useCallback(async () => {
     // 12-04 접수 요청 중이면 다시 보내지 않는다(연타로 같은 계산이 둘 생기지 않게)
     if (submittingRef.current) return;
     submittingRef.current = true;
+    // 12-07 접수 중임을 같은 클릭 안에서 바로 표시한다. 계획 조건 「계산하기」가 recalc와 이동을 함께 할 때, 그 렌더에서 조건 반영 effect가
+    //   예전 기준 후보로 조건 반영 계산을 접수하지 않게(effect는 기준 계산 중이면 기다린다)
+    //   이미 계산 중이면 건드리지 않는다. 되돌릴 때도 여기서 세운 표시만 내린다(그사이 앞 실행이 끝났어도 「계산 중」으로 굳지 않게)
+    const marked = !calcRef.current.running;
+    if (marked) setCalc(c => ({
+      ...c,
+      running: true
+    }));
+    // 실패하거나 중단하면 접수 중 표시와, 이 계산을 기다리던 조건 반영 요청(afterBase)을 되돌린다(예전 기준으로 접수되지 않게)
+    const undo = (error = null) => {
+      submittingRef.current = false;
+      setCondRequest([]);
+      if (marked || error) setCalc(c => ({
+        ...c,
+        ...(marked ? {
+          running: false
+        } : {}),
+        ...(error ? {
+          error
+        } : {})
+      }));
+    };
     try {
       await flushEdits();
     } catch (e) {
-      submittingRef.current = false;
-      throw e;
+      undo(`계획 조건을 저장하지 못해 다시 계산하지 못했습니다: ${e.message}`);
+      return;
     }
     const {
       scen: s,
       version: v
     } = scenRef.current;
     if (!s?.server) {
-      submittingRef.current = false;
+      undo();
       return;
     }
     // 12-04 이 화면이 접수한 앞 계산만 취소한다(따라만 간 다른 사람 계산은 두기)
@@ -534,7 +561,9 @@ export function AppProvider({
     try {
       let run;
       try {
-        run = await submitRun(s.server);
+        run = await submitRun(s.server, undefined, {
+          fresh: true
+        });
       } finally {
         submittingRef.current = false;
       }
@@ -543,6 +572,7 @@ export function AppProvider({
       await followRun(run.id, v);
     } catch (e) {
       if (e.name === 'AbortError') return;
+      setCondRequest([]); // 접수 실패: 이 계산을 기다리던 조건 반영 요청도 버린다(예전 기준으로 접수되지 않게)
       setCalc(c => ({
         ...c,
         running: false,
@@ -581,7 +611,7 @@ export function AppProvider({
           runVersion: v,
           idle: false
         }));
-        await applyRun(run.id, v);
+        await applyRun(run.id, v, undefined, run.fresh);
         return;
       }
       if (plan === 'follow') {
@@ -631,6 +661,8 @@ export function AppProvider({
     running: calc.running,
     pending: calc.pending ?? 0,
     runId: calc.runId,
+    // 12-07 보이는 후보가 서버가 새로 계산한 것(예전 결과 복사 아님)
+    fresh: Boolean(calc.fresh) && calc.version === version,
     settling: Boolean(calc.settling),
     calcError: calc.error,
     calcAt: calc.at,
@@ -694,12 +726,15 @@ export function AppProvider({
   const condSelRef = useRef(condSel);
   condSelRef.current = condSel;
   const condCached = useCallback(ids => condCacheRef.current.has(condKey(ids)), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const enterConditionView = useCallback(async incIds => {
+  // afterBase: 기준 후보를 지금 새로 계산하는 중이라(계획 조건 「계산하기」의 recalc) 체크만 남기고, 기준이 끝나면 아래 effect가 들어간다
+  const enterConditionView = useCallback(async (incIds, {
+    afterBase = false
+  } = {}) => {
     const s = scenRef.current.scen;
     const baseRunId = calcRef.current.runId;
     if (!s?.server || !incIds.length) return;
     setCondRequest(incIds); // 기준 후보가 없으면 기준 계산이 끝난 뒤 이 체크로 들어간다
-    if (!baseRunId) return;
+    if (!baseRunId || afterBase) return;
     // 같은 체크를 이미 보고 있거나 계산 중이면 다시 접수하지 않는다(계획 조건에서 돌아와 「계산하기」를 또 눌러도 그 결과 그대로)
     const shown = conditionViewRef.current;
     if (shown && !shown.error && sameIds(shown.incIds, incIds) && (shown.running || shown.sims.length)) return;
@@ -1177,7 +1212,7 @@ export function AppProvider({
           }));
           return;
         }
-        await applyRun(runId, v, ctl.signal);
+        await applyRun(runId, v, ctl.signal, run.fresh);
       } catch (e) {
         if (!ctl.signal.aborted && e.name !== 'AbortError') setCalc(c => ({
           ...c,
@@ -1362,8 +1397,9 @@ export function AppProvider({
       notice: null
     });
   }, []);
-  // 시연 초기화: 화면 기록 · 입력 상태를 처음으로 돌리고 같은 기준 시각을 서버에서 다시 연다.
-  //   12-02 서버 데이터(계획 입력 버전 · 실행 · 결정)는 추가만 하는 표라 화면에서 지울 수 없다(로컬은 D-MIN-infra local/reset.sh).
+  // 시연 초기화: 화면 기록과 입력 상태를 처음으로 돌리고 같은 기준 시각을 서버에서 다시 연다.
+  //   12-07 스케줄러는 상단 메뉴에서 확인 대화상자를 거쳐 서버 데이터(그 기준 시각의 계획 입력, 계산, 확정, 메일, 조건 변경, 선례)를
+  //   먼저 지운 뒤(POST /demo/reset, DemoResetDialog) 이 함수를 부른다. 다른 역할과 예전 서버(404)는 화면 기록만 처음으로 돌린다.
   const resetDemo = useCallback(() => {
     savedRef.current = null; // 안 보낸 계획 조건 변경은 버리고 서버 계획 조건으로 다시 연다
     runCtlRef.current?.abort();
