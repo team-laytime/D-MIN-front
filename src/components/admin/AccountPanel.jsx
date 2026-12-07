@@ -4,6 +4,12 @@ import Badge from "./Badge.jsx";
 import { ROLE_LABELS, accountTime } from "../../api/accounts.js";
 import CheckItem from "./CheckItem.jsx";
 import { Button, Icon } from "@blueprintjs/core";
+const SCOPE = {
+  scheduler: ['접안 계획 작성 및 조건 설정', '최적화 후보 비교, 일정 확정', '확정 통보 메일 작성'],
+  user: ['확정된 접안 일정 조회', '담당 부두 일정 확인'],
+  payer: ['체선료 현황 조회', '청구 목록 · 청구 검토'],
+  contract: ['계약 문서 등록', '추출값 검토']
+};
 function AccountPanel({
   account,
   lastChange,
@@ -23,7 +29,7 @@ function AccountPanel({
       })} />{scheduler ? <CheckItem label="팀장 승인" checked={account.managerApproved} onChange={value => update(account.id, 'check', {
         managerApproved: value
       })} /> : <AdminCheck className={"am-check"}><span>팀장 승인</span><span>해당 없음</span></AdminCheck>}<AdminDetailActions className={"am-detail-actions"}><Button text="반려하기" onClick={e => open('reject', account, e.currentTarget)} /><Button className={"am-primary"} disabled={!account.identityChecked || scheduler && !account.managerApproved} text="승인하기" onClick={e => open('approve', account, e.currentTarget)} /></AdminDetailActions></AdminReview> : account.status === 'rejected' ? <AdminDetailSection className={"am-detail-section"}><h4>반려 사유</h4><AdminReason className={"am-reason"}>{account.reason}</AdminReason></AdminDetailSection> : <>
-      <AdminDetailSection className={"am-detail-section"}><header><h4>권한 및 접근 범위</h4><button type="button" onClick={e => open('role', account, e.currentTarget)}><Icon icon="edit" size={14} />변경</button></header><ul>{(scheduler ? ['접안 계획 작성 및 조건 설정', '최적화 후보 비교, 일정 확정', '확정 통보 메일 작성'] : ['확정된 접안 일정 조회', '담당 부두 일정 확인']).map(item => <li key={item}>{item}</li>)}</ul></AdminDetailSection>
+      <AdminDetailSection className={"am-detail-section"}><header><h4>권한 및 접근 범위</h4><button type="button" onClick={e => open('role', account, e.currentTarget)}><Icon icon="edit" size={14} />변경</button></header><ul>{(SCOPE[account.role] ?? SCOPE.user).map(item => <li key={item}>{item}</li>)}</ul></AdminDetailSection>
       <AdminDetailSectionAdminAudit className={"am-detail-section am-audit"}><h4>최근 변경</h4>{lastChange ? <><b>{lastChange.action}</b><span>{lastChange.who}</span><time>{accountTime(lastChange.at)}</time></> : <AdminNoHistory className={"am-no-history"}>없음</AdminNoHistory>}</AdminDetailSectionAdminAudit>
       <AdminDetailActionsFooter className={"am-detail-actions"}><Button className={account.status === 'active' ? 'am-deactivate' : ''} text={account.status === 'active' ? '계정 비활성화' : '계정 활성화'} onClick={e => open('toggle', account, e.currentTarget)} /></AdminDetailActionsFooter>
     </>}

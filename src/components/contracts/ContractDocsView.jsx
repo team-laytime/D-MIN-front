@@ -4,7 +4,7 @@ import Screen from "../common/Screen.jsx";
 import Stats from "../common/Stats.jsx";
 import Panel from "../common/Panel.jsx";
 import { Icon, TextArea, Button, Checkbox, Alert } from "@blueprintjs/core";
-import { docOf, FORM, removeReg } from "../../hooks/useContract.js";
+import { CONTRACT_SERVER, docOf, FORM, removeReg } from "../../hooks/useContract.js";
 import { KIND, vesselOf } from "../../utils/contract.js";
 import Status from "./Status.jsx";
 function ContractDocsView({
@@ -28,7 +28,7 @@ function ContractDocsView({
   viewOf,
   views
 }) {
-  return <Screen tab="docs" title="문서 등록" desc="넣은 문서에서 파서가 계약 조건을 뽑습니다. 시연판은 미리 만든 파서 결과를 붙입니다.">
+  return <Screen tab="docs" title="문서 등록" desc={CONTRACT_SERVER ? '넣은 문서에서 파서가 계약 조건을 뽑습니다.' : '넣은 문서에서 파서가 계약 조건을 뽑습니다. 시연판은 미리 만든 파서 결과를 붙입니다.'}>
       <CtPage className={"ct-page"}>
         <Stats items={[{
         label: '등록 문서',
@@ -38,9 +38,10 @@ function ContractDocsView({
         value: s.regs.filter(r => r.status === 'extracting').length,
         tone: 'accent'
       }, {
-        label: '검토 필수 남음',
+        label: '검토 필수 남은 항목',
         value: views.reduce((n, v) => n + v.left.length, 0),
-        sub: `${views.filter(v => v.left.length).length}척`,
+        // 값은 남은 항목 수, 아래는 그 항목이 있는 계약(선박별 거래) 수
+        sub: `계약 ${views.filter(v => v.left.length).length}건`,
         tone: 'amber'
       }, {
         label: '예외',
@@ -48,6 +49,7 @@ function ContractDocsView({
         sub: '다시 올리거나 삭제',
         tone: 'red'
       }]} />
+        {s.error && <p className={"c-red tiny"} role="alert">{s.error}</p>}
         <CtReg className={"ct-reg"}>
           <Panel code="UPLOAD" title="파일 올리기" desc="C/P · 매매계약서 · recap 파일 (PDF, 스캔 PDF, docx, eml, txt)" pad>
             <CtDrop className={`ct-drop ${drag ? 'on' : ''}`} onDragOver={e => {
@@ -87,7 +89,7 @@ function ContractDocsView({
                     <td>{r.status === 'extracting' ? <span className={"faint"}>판정 중</span> : r.kind ? KIND[r.kind] : '—'}</td>
                     <td>{doc && vesselOf(doc) ? vesselOf(doc) : <span className={"faint"}>—</span>}</td>
                     <td>{FORM[r.form]}</td>
-                    <td><div className={"num"}>{r.at.slice(5, 16)}</div><div className={"faint tiny"}>{r.by}</div></td>
+                    <td><div className={"num"}>{r.at?.slice(5, 16)}</div><div className={"faint tiny"}>{r.by}</div></td>
                     <td><Status r={r} view={view} /></td>
                     <CtDel className={"ct-del"}>
                       {(r.status === 'error' || r.error) && r.error !== 'duplicate' && <Button size="small" variant="minimal" icon="refresh" text="다시 올리기" onClick={e => {

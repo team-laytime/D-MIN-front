@@ -1059,7 +1059,7 @@ export function AppProvider({
   }, [roleNow]);
   const [serverAlerts, setServerAlerts] = useState([]);
   useEffect(() => {
-    if (!['scheduler', 'user', 'payer'].includes(roleNow)) {
+    if (!['scheduler', 'user', 'payer', 'contract'].includes(roleNow)) {
       setServerAlerts([]);
       return;
     }

@@ -11,13 +11,16 @@ import St from "../common/St.jsx";
 import { Callout } from "@blueprintjs/core";
 import Stats from "../common/Stats.jsx";
 import { PAST_ACTION } from "../../utils/views/ClaimReview.js";
+import { CLAIM_CONTRACT_SERVER } from "../../api/client.js";
 function ArchivedView({
   run
 }) {
   const saved = run.agreed_cents != null ? run.claimed_cents - run.agreed_cents : null;
   return <ClaimPage className={"dm-page"}>
-      <Panel code="CLAIM" title={`${run.claim_id} · ${run.vessel ?? '선박 미상'}`} desc={[run.owner, run.port, `접수 ${timeText(run.received_at)}`].filter(Boolean).join(' · ')} actions={<><Chip className={"chip"}>SYNTHETIC</Chip><St tone={STAGE[run.stage].tone}>{STAGE[run.stage].label}</St></>}>
-        <ClaimCallout icon="archive" className={"dm-callout"}>지난 청구는 요약만 볼 수 있습니다. 시연용 목업에는 이 청구의 청구 내역 · 시나리오 · 의견서 원본이 없습니다(서버가 연결되면 보관된 검토 결과를 엽니다).</ClaimCallout>
+      <Panel code="CLAIM" title={`${run.claim_id} · ${run.vessel ?? '선박 미상'}`} desc={[run.owner, run.port, `접수 ${timeText(run.received_at)}`].filter(Boolean).join(' · ')} actions={<>{run.synthetic && <Chip className={"chip"}>SYNTHETIC</Chip>}<St tone={STAGE[run.stage].tone}>{STAGE[run.stage].label}</St></>}>
+        <ClaimCallout icon="archive" className={"dm-callout"}>{CLAIM_CONTRACT_SERVER
+          ? '아직 대조 결과가 없어 요약만 보입니다. 인보이스와 SOF가 모두 접수되면 추출 · 대조합니다. 빠진 서류는 청구 목록의 「서류」 칸에서 봅니다.'
+          : '지난 청구는 요약만 볼 수 있습니다. 시연용 목업에는 이 청구의 청구 내역 · 시나리오 · 의견서 원본이 없습니다(서버가 연결되면 보관된 검토 결과를 엽니다).'}</ClaimCallout>
         <ClaimSum className={"dm-sum"} items={[{
         label: '선주 청구액',
         value: usd(run.claimed_cents),

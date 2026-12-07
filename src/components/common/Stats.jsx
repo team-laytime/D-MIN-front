@@ -4,7 +4,8 @@ function Stats({
   className = ''
 }) {
   return <CommonStats className={`stats ${className}`}>
-      {items.map(s => <CommonStat className={"stat"} key={s.label}>
+      {/* onClick이 있는 칸은 버튼(눌러서 그 목록으로) */}
+      {items.map(s => <CommonStat className={`stat ${s.onClick ? 'click' : ''}`} key={s.label} as={s.onClick ? 'button' : 'div'} type={s.onClick ? 'button' : undefined} onClick={s.onClick} title={s.title}>
           <CommonStatLabel className={"stat-label"}>{s.label}</CommonStatLabel>
           <CommonStatValue className={`stat-value ${s.tone ? `c-${s.tone}` : ''}`}>{s.value}</CommonStatValue>
           {s.sub && <CommonStatSub className={"stat-sub"}>{s.sub}</CommonStatSub>}
@@ -22,6 +23,22 @@ const CommonStats = styled.div`
 const CommonStat = styled.div`
   padding: 9px 14px 10px;
   min-width: 0;
+
+  &.click {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  &.click:hover {
+    background: var(--bg-3);
+  }
+  &.click:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
 
   & + .stat {
     border-left: 1px solid var(--line);

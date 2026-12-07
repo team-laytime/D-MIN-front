@@ -7,7 +7,7 @@ function Status({
 }) {
   if (r.status === 'extracting') return <St tone="live">추출 중</St>;
   if (r.status === 'error' || r.error) {
-    return <St tone="bad">{ERROR[r.error]}</St>;
+    return <St tone="bad">{ERROR[r.error] ?? r.error}</St>;
   }
   const n = view ? leftFor(view, r.docId) : 0;
   return r.kind === 'recap' && view?.recapOnly ? <St tone="warn">서명된 C/P 없이 recap만 있음</St> : n ? <St tone="warn">검토 필수 {n}건</St> : <St tone="ok">추출 완료</St>;

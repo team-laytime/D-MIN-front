@@ -21,8 +21,10 @@ import LinesPanel from "./LinesPanel.jsx";
 import TotalsPanel from "./TotalsPanel.jsx";
 import EditsPanel from "./EditsPanel.jsx";
 import ScenarioPanel from "./ScenarioPanel.jsx";
+import OurSofPanel from "./OurSofPanel.jsx";
 import Panel from "../common/Panel.jsx";
 import Screen from "../common/Screen.jsx";
+import { CLAIM_CONTRACT_SERVER } from "../../api/client.js";
 function ClaimReview() {
   const {
     role,
@@ -182,7 +184,12 @@ function ClaimReview() {
     }, {
       value: 'opinion',
       label: '의견서'
-    }];
+    },
+    // 우리 SOF(부두 하역팀 기록)는 서버에만 있다
+    ...(CLAIM_CONTRACT_SERVER ? [{
+      value: 'oursof',
+      label: '우리 SOF 대조'
+    }] : [])];
     body = <ClaimPage className={"dm-page"}>
         <Summary run={run} scen={scen} />
         <WorkflowPanel run={run} scen={scen} by={role.name} onDone={next => setRes({
@@ -221,6 +228,7 @@ function ClaimReview() {
           </>}
         {view === 'edits' && <EditsPanel log={run.edits_log} tz={tz} />}
         {view === 'scenario' && <ScenarioPanel run={run} scen={scen} pick={pick} choices={choices} by={role.name} rev={rev} />}
+        {view === 'oursof' && <OurSofPanel claimId={run.claim_id} />}
         {view === 'opinion' && <Panel code="OPINION" title="의견서 미리보기" desc="선주에게 보낼 의견서 초안입니다. 수정한 값은 서버가 다시 계산하면 반영됩니다" pad>
             {/* 마크다운은 html · 링크 · 그림을 글자로 바꿔 렌더한다(위 md) */}
             <ClaimMd className={"dm-md"} dangerouslySetInnerHTML={{
@@ -231,7 +239,7 @@ function ClaimReview() {
           </Panel>}
       </ClaimPage>;
   }
-  return <Screen tab="claim" title="청구 검토" desc="선주 청구를 우리 계산(SOF · 용선계약)과 대조하고 예상 지급액을 정합니다. 시연용 합성 청구입니다." actions={picker}>
+  return <Screen tab="claim" title="청구 검토" desc={`선주 청구를 우리 계산(SOF · 용선계약)과 대조하고 예상 지급액을 정합니다.${CLAIM_CONTRACT_SERVER ? '' : ' 시연용 합성 청구입니다.'}`} actions={picker}>
       {body}
     </Screen>;
 }

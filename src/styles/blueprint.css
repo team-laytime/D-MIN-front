@@ -4,6 +4,8 @@
 :root .bp6-button.bp6-minimal { background: transparent; box-shadow: none; }
 :root .bp6-button.bp6-minimal:hover { background: var(--bg-4); }
 :root .bp6-input, :root .bp6-html-select select, :root textarea.bp6-input { background: var(--input-bg); color: var(--fg); box-shadow: inset 0 0 0 1px var(--line-2); }
+/* 12-07 placeholder(예시)가 입력한 값처럼 진하게 보이지 않게 흐리게 */
+:root .bp6-input::placeholder, :root textarea.bp6-input::placeholder { color: color-mix(in srgb, var(--fg-3) 60%, var(--input-bg)); }
 :root .bp6-input:focus, :root textarea.bp6-input:focus { box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 2px var(--accent-wash); }
 :root .bp6-drawer { background: var(--bg-2); color: var(--fg); }
 :root .bp6-callout { border-radius: 2px; }

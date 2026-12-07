@@ -1070,7 +1070,7 @@ const CHANNEL = {
   WEATHER: 'weather',
   PLAN: 'plan',
   MENTION: 'plan',
-  CONTRACT: 'plan'
+  CONTRACT: 'contract'
 };
 const TONE = {
   BAD: 'bad',
@@ -1107,7 +1107,16 @@ export async function loadAlerts(signal) {
     decisionId: a.link?.type === 'PLAN' ? a.link.id : null,
     incidentId: a.incident?.id ?? null,
     serverStatus: a.status,
-    action: {
+    // CLAIM 링크(지불 담당 「계약 값이 바뀜」)는 그 청구 검토로, 나머지는 채널별 화면으로
+    action: a.link?.type === 'CLAIM' ? {
+      tab: 'claim',
+      claimId: a.link.claimNo
+    } : a.link?.type === 'CONTRACT_DEAL' ? {
+      tab: 'terms',
+      dealId: a.link.id
+    } : a.channel === 'CONTRACT' ? {
+      tab: 'terms'
+    } : {
       tab: a.channel === 'PLAN' ? 'ops' : a.channel === 'INCIDENT' ? 'compare' : 'input'
     }
   }));

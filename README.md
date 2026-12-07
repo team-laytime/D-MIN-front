@@ -8,6 +8,7 @@
 
 ```bash
 bun install && bun run dev   # http://localhost:5175
+VITE_CLAIM_CONTRACT_API=server bun run dev   # 청구 · 계약 화면도 서버로(기본은 목업, docs/server-integration.md 7단계)
 ```
 
 ## 데이터와 계산 (12-02부터 서버)
