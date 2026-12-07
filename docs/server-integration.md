@@ -112,11 +112,13 @@ cd D-MIN-front && npm run dev                                     # http://local
 - [ ] 확정 때 고른 참고 사례(precedentRef)를 서버 확정에 실어 보내기(서버 ADR 0008 재검증)
 - [ ] 에이전트 보고서(AGENT-01) 화면 연결(4단계에서 넘어옴)
 
-### 7단계. 체선료 지불 · 계약 문서 — 막힘
+### 7단계. 체선료 지불 · 계약 문서 — 화면 연결됨(기본은 목업)
 서버: CLAIM-01~20, CONTRACT-01~11 (API는 있음)
-- [ ] `src/lib/demurrageApi.js` 속을 `api.js`로(함수 이름 · 돌려주는 꼴 유지, D-MIN-server `docs/onboarding/domains-claim-contract.md` · `docs/integration/claim-wrapper-api.md`)
-- [ ] `src/state/useContract.js`에 서버 호출 층 만들기
-- [ ] **막힘**: 청구 · 계약 래퍼 HTTP 서버가 없음, 시연용 청구 · 계약 데이터 없음
+- [x] `src/api/demurrage.js` → `src/api/serverClaim.js`(함수 이름 · 돌려주는 꼴 유지, 서버 봉투 camelCase → 목업 꼴, D-MIN-server `docs/onboarding/domains-claim-contract.md` · `docs/integration/claim-wrapper-api.md`)
+- [x] `src/hooks/useContract.js` → `src/api/serverContract.js`(파서 출력 · 거래 묶음은 그대로, 등록 목록 · 검토 기록만 목업 꼴로)
+- [x] **전환은 빌드 변수 하나**: `VITE_CLAIM_CONTRACT_API=server`일 때만 서버를 부른다(`src/api/client.js` `CLAIM_CONTRACT_SERVER`). 기본은 목업이라 래퍼 배포 위치가 정해지기 전에 머지돼도 배포 화면이 그대로다
+- 로컬에서 서버로: D-MIN-infra `local/`에 청구 · 계약 래퍼를 띄운 뒤 `VITE_CLAIM_CONTRACT_API=server bun run dev`
+- [ ] 배포에서 켜기: 래퍼 배포가 정해지면 배포 빌드에 변수를 넣는다
 
 ### 8단계. 관리자 — 끝남(D-MIN-front#19 · 서버 문서 D-MIN-server#158)
 서버: AUTH-05~10. 서버 문서: D-MIN-server `docs/onboarding/domains-identity.md`

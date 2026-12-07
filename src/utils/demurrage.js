@@ -44,6 +44,11 @@ export const EDIT_ERROR = {
 export const REASON = {
   'SOF not found': 'SOF가 없어 대조할 수 없음',
   'CP not found': '용선계약 조건이 없어 대조할 수 없음',
+  // 서버가 계약 검토가 끝난 조건만 엔진에 넘겨(서버 ADR 0036 §4.5) 막힌 것. 엔진 「CP not found」를 화면에서 바꿔 단다(serverClaim.toRun)
+  'CP under review': '계약 검토가 끝나지 않아 대조할 수 없음',
+  // 계약서 양식(cp_form)이 비었거나 계산하는 양식(ASBATANKVOY 2025)이 아님(D-MIN-claim pre_blockers, 서버 ADR 0045)
+  'CP form missing': '계약서 양식(cp_form)이 비어 계산하지 못함 — 계약서 검토에서 양식을 입력',
+  'CP form not supported': '이 계약서 양식은 아직 자동 계산하지 않음 — 사람 확인 필요',
   'file not found': '청구서 파일이 없음',
   'no claim lines': '청구 내역을 판독하지 못함',
   'port timezone unknown': '항구 시간대를 모름',
@@ -161,7 +166,13 @@ export const RECEIPT_ERROR = {
   empty: '빈 파일 · 빈 본문',
   duplicate: '중복 등록',
   nomatch: '첨부할 청구를 찾지 못함(선박명 · 청구 번호)',
-  pool: '시연용 판독 결과 없음'
+  port: 'SOF 항구 시간대를 몰라 시각을 한국 시간으로 바꾸지 못함(항구 시간대 등록 필요)',
+  pool: '시연용 판독 결과 없음',
+  // 서버 접수 오류(claim-wrapper-api.md): SOF 짝이 여럿 · 래퍼 판독 실패 · 시간 초과 · 받지 않는 형식
+  ambiguous: 'SOF와 맞는 청구가 여러 건이라 고르지 못 했습니다',
+  failed: '판독 실패',
+  timeout: '판독 시간 초과',
+  unsupported: '지원하지 않는 파일 형식'
 };
 /** 파일 이름 · 메일 본문으로 서류 종류 판정(목업). 서버가 붙으면 서버 판정을 쓴다. */
 export function detectDoc(text) {
@@ -536,7 +547,7 @@ export function extractReview(ex) {
   return [...new Set([...ex.review.filter(r => !r.startsWith('line ')), ...lines])].filter(r => !done.has(r));
 }
 // 추출 전에 막는 이유(서버 pre_blockers · run_claim 예외). 이게 있으면 서버는 추출 사유도 근거 없는 값 막기도 보지 않는다
-const PRE_EXTRACT = /^(SOF not found|CP not found|file not found|SOF pairing: |pipeline error: )/;
+const PRE_EXTRACT = /^(SOF not found|CP not found|CP under review|CP form missing|CP form not supported|file not found|SOF pairing: |pipeline error: )/;
 /**
  * 고친 추출로 pipeline 다시(서버 after_extract의 앞부분): 근거 없는 모델 값이 남은 줄마다 'not confirmed: line N: 사유'로 막는다.
  * 대조(reconcile) · SOF 짝 확인은 목업이 다시 하지 않는다.

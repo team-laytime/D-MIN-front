@@ -12,6 +12,7 @@ import Panel from "../common/Panel.jsx";
 import { SegmentedControl, InputGroup, Button } from "@blueprintjs/core";
 import { setChoices } from "../../hooks/useDemurrage.js";
 import { saveScenario } from "../../api/demurrage.js";
+import { CLAIM_CONTRACT_SERVER } from "../../api/client.js";
 function ScenarioPanelView({
   by,
   choices,
@@ -104,7 +105,7 @@ function ScenarioPanelView({
           </Panel>
         </ClaimCol>
       </ClaimTwo>
-      <Panel code="SAVED" title="저장한 시나리오" desc="이름을 붙여 저장하고 비교합니다. 시연용이라 새로고침하면 사라집니다" actions={<ClaimSave className={"dm-save"} onSubmit={e => {
+      <Panel code="SAVED" title="저장한 시나리오" desc={`이름을 붙여 저장하고 비교합니다.${CLAIM_CONTRACT_SERVER ? '' : ' 시연용이라 새로고침하면 사라집니다'}`} actions={<ClaimSave className={"dm-save"} onSubmit={e => {
       e.preventDefault();
       if (name.trim()) save();
     }}>
