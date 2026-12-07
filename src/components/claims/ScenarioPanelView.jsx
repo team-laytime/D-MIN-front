@@ -30,7 +30,7 @@ function ScenarioPanelView({
   setSaved,
   toggle
 }) {
-  const notes = scen.notes.filter(n => !n.startsWith('per_item')); // 엔진이 늘 붙이는 개발 메모 — 위 패널 설명과 같은 말
+  const notes = scen.notes.filter(n => !n.startsWith('per_item')); // 엔진이 늘 붙이는 「per_item」 표 메모 — 그 표는 쟁점 · 감액 요소 옆 금액과 같아 화면에 두지 않는다
   return <ClaimCol className={"dm-col"}>
       <ClaimBig className={"dm-big"} items={[{
       label: '제시 금액',
@@ -69,13 +69,6 @@ function ScenarioPanelView({
                 }]} />
                   </li>;
             })}</ClaimChoices>}
-          </Panel>
-          <Panel code="PER-ITEM" title="항목 하나만 바꾸면" desc="한 항목만 바꿨을 때 달라지는 금액입니다. 구간이 겹쳐 서로 더하지 않습니다">
-            <DataTable className={"dt"}><tbody>{scen.per_item.map(p => {
-                const nego = p.key.includes('#'); // 쟁점은 수용하면 늘고, 감액 요소는 주장하면 준다
-                return <tr key={p.key}><td>{label(p.key)} <span className={"faint tiny"}>{nego ? '주장 시' : '수용 시'}</span></td><td className={`r num ${nego ? 'c-green' : 'c-red'}`}>{nego ? '−' : '+'}{usd(p.amount_impact_cents_alone)}</td></tr>;
-              })}</tbody></DataTable>
-            {!scen.per_item.length && <ClaimPad className={"faint dm-pad"}>바꿀 항목이 없습니다.</ClaimPad>}
           </Panel>
           {notes.length > 0 && <Panel code="NOTES" title="참고 사항">
             {notes.length ? <ClaimListClaimPad className={"dm-list dm-pad"}>{notes.map(n => <li key={n}>{n}</li>)}</ClaimListClaimPad> : <ClaimPad className={"faint dm-pad"}>없습니다.</ClaimPad>}
