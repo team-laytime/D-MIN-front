@@ -619,7 +619,7 @@ export const ACTIONS = {
     amount: '우리 제안액'
   },
   counter: {
-    label: '선주 회신 기록',
+    label: '선주 회신',
     from: ['negotiating'],
     to: null,
     amount: '선주 역제안액'
@@ -631,7 +631,7 @@ export const ACTIONS = {
     amount: '합의액'
   },
   pay: {
-    label: '지급 기록',
+    label: '지급 완료',
     from: ['agreed'],
     to: 'paid',
     amount: '지급액'

@@ -58,7 +58,8 @@ function WorkflowPanelView({
         {!act && err && <span className={"c-red tiny"}>{err}</span>}
       </ClaimStageActs>
       <Alert isOpen={askFinish} intent="primary" icon="tick-circle" cancelButtonText="취소" confirmButtonText="검토 끝내기" canEscapeKeyCancel canOutsideClickCancel onConfirm={finish} onCancel={() => setAskFinish(false)}>
-        <p>검토를 끝냅니다. 이 청구의 수정 이력 {run.edits_log.length}건으로 {formLabel} 기억을 갱신합니다{run.extract?.form?.id ? '' : '(새 양식 번호를 받습니다)'}. 다시 끝내면 앞 기록을 바꿔 넣습니다.</p>
+        <p>{run.extract?.form?.id ? `이 청구서는 전에 본 서식(${formLabel})입니다.` : '이 청구서는 처음 보는 서식입니다.'} 검토를 끝내면 이 서식{run.edits_log.length ? `과 검토하며 고친 내용 ${run.edits_log.length}건` : ''}을 기억해 두었다가, 같은 서식의 청구서가 다시 오면 더 정확하게 읽습니다.</p>
+        <p className={"faint tiny"}>끝낸 뒤에 값을 더 고치면 「다시 끝내기」로 고친 내용을 다시 기억시킬 수 있습니다.</p>
       </Alert>
       {act && <ClaimStageForm className={"dm-stage-form"} onSubmit={submit}>
           {ACTIONS[act].amount && <FormGroup label={`${ACTIONS[act].amount}(USD)`} labelFor="dm-wf-amount" inline>
@@ -68,7 +69,7 @@ function WorkflowPanelView({
           <FormGroup label={ACTIONS[act].note ? '사유' : '메모(선택)'} labelFor="dm-wf-note" inline>
             <InputGroup id="dm-wf-note" value={note} onChange={e => setNote(e.target.value)} placeholder={act === 'counter' ? '예) 선주 메일 회신' : ''} autoFocus={!ACTIONS[act].amount} />
           </FormGroup>
-          <Button size="small" intent="primary" type="submit" text={`${ACTIONS[act].label} 기록`} loading={busy} disabled={ACTIONS[act].amount && !amountOk || ACTIONS[act].note && !note.trim()} />
+          <Button size="small" intent="primary" type="submit" text="저장" loading={busy} disabled={ACTIONS[act].amount && !amountOk || ACTIONS[act].note && !note.trim()} />
           <Button size="small" variant="minimal" text="취소" onClick={() => setAct(null)} />
           {err && <span className={"c-red tiny"}>{err}</span>}
         </ClaimStageForm>}
