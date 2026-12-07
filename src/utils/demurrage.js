@@ -198,6 +198,11 @@ export function reasonText(code) {
 export const lineId = l => l.id ?? `e${l.line_no}`;
 
 /** USD 센트 정수 → "USD 12,345.67". null은 '—' */
+/** 요약 카드용: 달러 단위로 반올림(센트 생략). 표 · 협상 금액은 usd()로 센트까지 */
+export function usdWhole(cents) {
+  if (cents == null) return '—';
+  return `${cents < 0 ? '-' : ''}USD ${Math.round(Math.abs(cents) / 100).toLocaleString('en-US')}`;
+}
 export function usd(cents) {
   if (cents == null) return '—';
   const a = Math.abs(cents);
@@ -783,6 +788,8 @@ export function dashboardOf(rows, p) {
         claimed_cents: sum(open.filter(r => r.stage === k), 'claimed_cents')
       })
     })).filter(g => g.count),
+    // 위쪽 할 일 카드(기간과 상관없이 지금): 지급 대기(합의)는 합의액도
+    to_pay_agreed_cents: sum(open.filter(r => r.stage === 'agreed'), 'agreed_cents'),
     by_owner: group(received, r => r.owner ?? '선주 미상'),
     by_issue: group(received.filter(r => r.issues?.length), r => [...new Set(r.issues)])
   };

@@ -8,16 +8,22 @@ import { useDemurrage, pickClaim, setListStage } from "../../hooks/useDemurrage.
 import { nowIso, dashboardRows } from "../../api/demurrage.js";
 import { CLAIM_CONTRACT_SERVER as SERVER } from "../../api/client.js";
 import { useState, useEffect, useMemo } from "react";
-import { periodOf, dashboardOf, shiftPeriod, monthlyOf, usd, STAGE, FINDING } from "../../utils/demurrage.js";
-import { SegmentedControl, InputGroup, Button, Spinner, Callout, Icon } from "@blueprintjs/core";
+import { periodOf, dashboardOf, shiftPeriod, monthlyOf, usd, usdWhole, STAGE, FINDING } from "../../utils/demurrage.js";
+import { SegmentedControl, InputGroup, Button, Spinner, Callout } from "@blueprintjs/core";
 import { UNITS, pct } from "../../utils/views/ClaimDashboard.js";
 import Stats from "../common/Stats.jsx";
 import Panel from "../common/Panel.jsx";
 import LineChart from "../charts/LineChart.jsx";
-import StackedBars from "../charts/StackedBars.jsx";
 import PagedTable from "./PagedTable.jsx";
-import St from "../common/St.jsx";
 import Screen from "../common/Screen.jsx";
+// 할 일 카드: [처리 상태, 카드 이름, 덧붙일 말]
+const TODO = [['received', '검토 시작 전', ''], ['reviewing', '검토 중', ''], ['negotiating', '협상 중', ''], ['agreed', '지급 대기', ''], ['on_hold', '보류', '']];
+const TODO_TONE = {
+  received: 'amber',
+  reviewing: 'accent',
+  negotiating: 'accent',
+  agreed: 'green'
+};
 function ClaimDashboard() {
   const {
     go
@@ -82,13 +88,10 @@ function ClaimDashboard() {
     const n = unit === 'year' ? Number(end.slice(5, 7)) : 6;
     return monthlyOf(res.rows, end, n);
   }, [res.rows, period, today, unit]);
-  // 협상 성과 막대를 누르면 그 달만(요약 · 청구 목록). 기간이 바뀌면 풀린다
-  const [sel, setSel] = useState(null);
-  useEffect(() => {
-    setSel(null);
-  }, [period?.from, period?.to]);
-  const N = sel != null && months[sel] ? months[sel] : d;
-  const negoLabel = sel != null && months[sel] ? months[sel].label : period?.label;
+  const stageOf = key => d?.by_stage.find(g => g.key === key) ?? {
+    count: 0,
+    claimed_cents: 0
+  };
   const openClaim = id => {
     pickClaim(id);
     go('claim');
@@ -124,29 +127,24 @@ function ClaimDashboard() {
   let body;
   if (res.loading && !res.rows) body = <ClaimState className={"dm-state"}><Spinner size={24} /></ClaimState>;else if (res.error) body = <Callout intent="danger" icon="error" title="현황을 불러오지 못했습니다">{res.error}</Callout>;else if (!period) body = <Callout intent="warning" icon="calendar" title="기간을 확인해 주세요">시작일이 종료일보다 늦습니다.</Callout>;else {
     body = <ClaimPage className={"dm-page"}>
+        {/* 위쪽 카드는 할 일 중심(기간과 상관없이 지금 지급 전인 청구). 누르면 그 처리 상태의 청구 목록으로 간다 */}
         <Stats items={[{
-        label: `청구 접수액 · ${d.received.count}건`,
-        value: usd(d.received.claimed_cents),
-        sub: vs(d.received.claimed_cents, prev?.received.claimed_cents)
-      }, {
-        label: `합의액 · ${d.agreed.count}건`,
-        value: usd(d.agreed.agreed_cents),
-        sub: vs(d.agreed.agreed_cents, prev?.agreed.agreed_cents),
-        tone: 'accent'
-      }, {
-        label: `협상 절감액 · 절감률 ${pct(d.agreed.saved_cents, d.agreed.claimed_cents)}`,
-        value: usd(d.agreed.saved_cents),
-        sub: vs(d.agreed.saved_cents, prev?.agreed.saved_cents),
-        tone: 'green'
-      }, {
-        label: `지급액 · ${d.paid.count}건`,
-        value: usd(d.paid.paid_cents),
-        sub: vs(d.paid.paid_cents, prev?.paid.paid_cents)
-      }, {
-        label: '평균 처리 일수',
-        value: d.avg_days == null ? '—' : `${d.avg_days}일`,
-        sub: prev?.avg_days != null && d.avg_days != null ? `${PREV} ${prev.avg_days}일 · 접수일 → 지급일` : '접수일 → 지급일 · 이 기간 지급 건'
-      }]} />
+        label: '미결 청구',
+        value: `${d.open.count}건`,
+        sub: `청구액 ${usdWhole(d.open.claimed_cents)} · 지급 전 전체`,
+        onClick: () => openStage(''),
+        title: '청구 목록 전체'
+      }, ...TODO.map(([key, label, note]) => {
+        const g = stageOf(key);
+        return {
+          label,
+          value: `${g.count}건`,
+          sub: key === 'agreed' ? `합의액 ${usdWhole(d.to_pay_agreed_cents)}` : `청구액 ${usdWhole(g.claimed_cents)}${note ? ` · ${note}` : ''}`,
+          tone: g.count && key !== 'on_hold' ? TODO_TONE[key] : undefined,
+          onClick: () => openStage(key),
+          title: `${STAGE[key].label} 청구 목록`
+        };
+      })]} />
         <Panel code="TREND" title="월별 추이" desc={`${months[0]?.label ?? ''} ~ ${months.at(-1)?.label ?? ''} · 청구 접수액 · 지급액`} actions={<Button size="small" variant="minimal" icon={showTable ? 'timeline-line-chart' : 'th'} text={showTable ? '그래프로 보기' : '표로 보기'} onClick={() => setShowTable(v => !v)} />}>
           {showTable ? <ClaimBoard className={"dt dm-board"}>
               <thead><tr><th>월</th><th className={"r"}>청구 접수액</th><th className={"r"}>합의액</th><th className={"r"}>협상 절감액</th><th className={"r"}>지급액</th></tr></thead>
@@ -169,72 +167,39 @@ function ClaimDashboard() {
           }]} />
             </ClaimPadDiv>}
         </Panel>
-        <Panel code="NEGO" title="협상 성과" desc={`${negoLabel} 합의 ${N.agreed.count}건 기준 · 재계산으로 확인한 과다 청구액 중 협상으로 줄인 금액${sel == null ? ' · 막대를 누르면 그 달만 봅니다' : ''}`} actions={sel != null && <Button size="small" variant="minimal" icon="undo" text={`${period.label} 전체 보기`} onClick={() => setSel(null)} />}>
-          <ClaimNego className={"dm-nego"}>
-            <ClaimNegoSum className={"dm-nego-sum"}>
-              <ClaimNegoHero className={"dm-nego-hero"}><span className={"faint tiny"}>협상 절감액</span><b className={"num c-green"}>{usd(N.agreed.saved_cents)}</b>
-                <span className={"tiny"}>청구액 {usd(N.agreed.claimed_cents)} → 합의액 {usd(N.agreed.agreed_cents)} (절감률 {pct(N.agreed.saved_cents, N.agreed.claimed_cents)})</span></ClaimNegoHero>
-              {N.nego.found_cents > 0 && <>
-                  <ClaimSplitBar className={"dm-split-bar"} role="img" aria-label={`과다 청구액 ${usd(N.nego.found_cents)} 중 절감 ${usd(N.nego.kept_cents)}, 선주 청구 수용 ${usd(N.nego.conceded_cents)}`}>
-                    <span style={{
-                  flex: N.nego.kept_cents,
-                  background: 'var(--s-saved)'
-                }} />
-                    {N.nego.conceded_cents > 0 && <span style={{
-                  flex: N.nego.conceded_cents,
-                  background: 'var(--s-base)'
-                }} />}
-                  </ClaimSplitBar>
-                  <ClaimNegoLegend className={"dm-nego-legend tiny"}>
-                    <li><i style={{
-                    background: 'var(--s-saved)'
-                  }} />절감 <b className={"num"}>{usd(N.nego.kept_cents)}</b> (과다 청구액의 {pct(N.nego.kept_cents, N.nego.found_cents)})</li>
-                    <li><i style={{
-                    background: 'var(--s-base)'
-                  }} />선주 청구 수용 <b className={"num"}>{usd(N.nego.conceded_cents)}</b></li>
-                    <li className={"faint"}>과다 청구액(청구액 − 재계산 금액) <span className={"num"}>{usd(N.nego.found_cents)}</span></li>
-                  </ClaimNegoLegend>
-                </>}
-            </ClaimNegoSum>
-            <div className={"dm-nego-chart"}>
-              <StackedBars labels={mLabels} aria={`${months.length}개월 합의 건 청구액: 합의액과 협상 절감액(합의일 기준)`} parts={[{
-              label: '합의액',
-              color: 'var(--s-base)',
-              values: months.map(m => m.agreed.agreed_cents)
-            }, {
-              label: '협상 절감액',
-              color: 'var(--s-saved)',
-              values: months.map(m => m.agreed.saved_cents)
-            }]} selected={sel} onPick={i => setSel(v => v === i ? null : i)} note={i => <span className={"faint"}>절감률 {pct(months[i].agreed.saved_cents, months[i].agreed.claimed_cents)} · 합의 {months[i].agreed.count}건</span>} />
-            </div>
-          </ClaimNego>
-          {/* 막대를 고를 때마다 건수가 달라도 목록 높이 · 줄 위치가 그대로(쪽 표) */}
-          <PagedTable key={`nego-${negoLabel}`} className={"dm-tall"} empty={`${negoLabel}에 합의한 청구가 없습니다`} head={[['청구 번호'], ['선주'], ['청구액', true], ['재계산 금액', true], ['합의액', true], ['절감액', true], ['절감률', true]]} rows={N.nego.rows.map(r => <tr key={r.claim_id} className={"click"} tabIndex={0} onClick={() => openClaim(r.claim_id)} onKeyDown={e => e.key === 'Enter' && openClaim(r.claim_id)} title="청구 검토로 이동">
+        {/* 협상 성과는 끝난 청구 1건씩(한 달에 몇 건뿐이라 월 합계는 흔들림이 크다). 기간 합계는 머리줄에만 */}
+        <Panel code="NEGO" title="협상 성과" desc={`${period.label} 합의 ${d.agreed.count}건 · 합계 절감 ${usd(d.agreed.saved_cents)} (절감률 ${pct(d.agreed.saved_cents, d.agreed.claimed_cents)}) · 합의일 기준`}>
+          <PagedTable key={`nego-${period.from}-${period.to}`} className={"dm-tall"} empty={`${period.label}에 합의한 청구가 없습니다`} head={[['청구 번호'], ['선주'], ['청구액', true], ['재계산 금액', true], ['합의액', true], ['절감액', true], ['과다 청구 중 줄인 몫']]} rows={d.nego.rows.map(r => {
+            // 과다 청구액(청구 − 재계산) 가운데 협상으로 줄인 몫. 재계산이 없거나 청구가 재계산 이하면 막대 없음
+            const found = r.recalculated_cents == null ? 0 : Math.max(0, r.claimed_cents - r.recalculated_cents);
+            const kept = Math.min(found, Math.max(0, r.saved_cents));
+            return <tr key={r.claim_id} className={"click"} tabIndex={0} onClick={() => openClaim(r.claim_id)} onKeyDown={e => e.key === 'Enter' && openClaim(r.claim_id)} title="청구 검토로 이동">
                 <td><span className={"num"}>{r.claim_id}</span><div className={"faint tiny"}>{r.vessel} · 합의일 <span className={"num"}>{r.agreed_at?.slice(5, 10)}</span></div></td>
                 <td className={"tiny"} title={r.owner ?? ''}>{r.owner ?? '선주 미상'}</td>
                 <td className={"r num"}>{usd(r.claimed_cents)}</td>
-                <td className={"r num"}>{usd(r.recalculated_cents)}</td>
+                <td className={"r num"}>{r.recalculated_cents == null ? '—' : usd(r.recalculated_cents)}</td>
                 <td className={"r num"}>{usd(r.agreed_cents)}</td>
-                <td className={"r num c-green"}>{usd(r.saved_cents)}</td>
-                <td className={"r num"}>{pct(r.saved_cents, r.claimed_cents)}</td>
-              </tr>)} />
+                <td className={"r num c-green"}>{usd(r.saved_cents)}<div className={"faint tiny"}>절감률 {pct(r.saved_cents, r.claimed_cents)}</div></td>
+                <td>{found > 0 ? <ClaimKept title={`과다 청구액 ${usd(found)} 중 줄인 몫 ${usd(kept)}, 선주 청구 수용 ${usd(found - kept)}`}>
+                    <ClaimKeptBar role="img" aria-label={`과다 청구액 중 ${pct(kept, found)} 줄임`}><span style={{
+                      width: `${Math.round(kept / found * 100)}%`
+                    }} /></ClaimKeptBar>
+                    <span className={"num tiny"}>{pct(kept, found)}</span>
+                  </ClaimKept> : <span className={"faint tiny"}>과다 청구 없음</span>}</td>
+              </tr>;
+          })} />
         </Panel>
         <ClaimTwoClaimPair className={"dm-two dm-pair"}>
-          <Panel code="OPEN" title="미결 청구" desc={`지급 전 ${d.open.count}건(보류 포함) · 청구액 합계 ${usd(d.open.claimed_cents)} · 기간과 무관`} actions={<Button size="small" variant="minimal" icon="th-list" text="청구 목록" onClick={() => go('claims')} />}>
-            <PagedTable key={`open-${period.from}`} head={[['처리 상태'], ['건수', true], ['청구액', true]]} empty="미결 청구가 없습니다" rows={d.by_stage.map(g => <tr key={g.key} className={"click"} tabIndex={0} onClick={() => openStage(g.key)} onKeyDown={e => e.key === 'Enter' && openStage(g.key)} title="이 상태의 청구 목록으로 이동">
-                  <td><St tone={STAGE[g.key].tone}>{STAGE[g.key].label}</St> <Icon icon="chevron-right" size={12} className={"faint"} /></td><td className={"r num"}>{g.count}</td><td className={"r num"}>{usd(g.claimed_cents)}</td>
-                </tr>)} />
-          </Panel>
           <Panel code="OWNER" title="선주별 청구" desc={`${period.label} 접수 기준`}>
             <PagedTable key={`owner-${period.from}-${period.to}`} head={[['선주'], ['건수', true], ['청구액', true]]} empty="이 기간에 접수된 청구가 없습니다" rows={d.by_owner.map(g => <tr key={g.key}><td title={g.key}>{g.key}</td><td className={"r num"}>{g.count}</td><td className={"r num"}>{usd(g.claimed_cents)}</td></tr>)} />
           </Panel>
-        </ClaimTwoClaimPair>
         <Panel code="ISSUE" title="쟁점 유형별" desc={`${period.label} 접수 기준 · 한 청구에 쟁점이 여러 개면 각각 셉니다`}>
           {!d.by_issue.length ? <ClaimPad className={"faint dm-pad"}>이 기간에 쟁점이 있는 청구가 없습니다.</ClaimPad> : <ClaimBoard className={"dt dm-board"}>
               <thead><tr><th>쟁점</th><th className={"r"}>건수</th><th className={"r"}>해당 청구액</th></tr></thead>
               <tbody>{d.by_issue.map(g => <tr key={g.key}><td>{FINDING[g.key] ?? g.key}</td><td className={"r num"}>{g.count}</td><td className={"r num"}>{usd(g.claimed_cents)}</td></tr>)}</tbody>
             </ClaimBoard>}
         </Panel>
+        </ClaimTwoClaimPair>
         {!SERVER && <p className={"faint tiny"}>시연 데이터: 지난 청구 45건의 청구액 · 재계산 금액 · 쟁점은 엔진의 실제 대조 결과이고, 접수일 · 합의 · 지급 기록은 합성입니다.</p>}
       </ClaimPage>;
   }
@@ -279,74 +244,6 @@ const ClaimPadDiv = styled.div`
   margin: 0;
   padding: 10px 12px;
 `;
-const ClaimNego = styled.div`
-  --s-claim: #338ced;
-  --s-paid: #e76624;
-  --s-saved: #00a888;
-  --s-base: #3a4654;
-
-  html:root[data-theme='light'] & {
-    --s-claim: #257de0;
-    --s-paid: #f47230;
-    --s-saved: #00b894;
-    --s-base: #c4ccd5;
-  }
-  & {
-    display: grid;
-    grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
-    gap: 16px;
-    padding: 12px;
-    align-items: start;
-  }
-  @media (max-width: 1100px) {
-    & {
-      grid-template-columns: 1fr;
-    }
-  }
-`;
-const ClaimNegoSum = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-`;
-const ClaimNegoHero = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-
-  & b {
-    font-size: 26px;
-    line-height: 1.2;
-  }
-`;
-const ClaimSplitBar = styled.div`
-  display: flex;
-  gap: 2px;
-  height: 14px;
-
-  & span {
-    border-radius: 2px;
-    min-width: 2px;
-  }
-`;
-const ClaimNegoLegend = styled.ul`
-  & i {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    border-radius: 2px;
-    margin-right: 6px;
-    vertical-align: -1px;
-  }
-  & {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-`;
 const ClaimTwoClaimPair = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -357,5 +254,26 @@ const ClaimTwoClaimPair = styled.div`
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+`;
+// 1건씩 「과다 청구 중 줄인 몫」 막대
+const ClaimKept = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  white-space: nowrap;
+`;
+const ClaimKeptBar = styled.span`
+  flex: 1;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--bg-4);
+  overflow: hidden;
+
+  & span {
+    display: block;
+    height: 100%;
+    background: var(--green);
   }
 `;
