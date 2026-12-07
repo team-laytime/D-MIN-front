@@ -5,6 +5,9 @@ import { useInbox } from "../../hooks/useInbox.js";
 import Brand from "./Brand.jsx";
 import DatasetPicker from "./DatasetPicker.jsx";
 import Clock from "./Clock.jsx";
+import RunQueue from "./RunQueue.jsx";
+import DemoResetDialog from "./DemoResetDialog.jsx";
+import { useState } from "react";
 import { Tooltip, Button, Popover, Menu, MenuItem, MenuDivider, Icon } from "@blueprintjs/core";
 import { preloadScreen } from "../../pages/screenRegistry.js";
 function Shell({
@@ -26,6 +29,9 @@ function Shell({
     result,
     tour
   } = useApp();
+  // 12-07 스케줄러의 시연 초기화는 확인 대화상자를 거쳐 서버 데이터까지 지운다. 다른 역할은 지금처럼 화면 기록만
+  const [resetOpen, setResetOpen] = useState(false);
+  const serverReset = isScheduler && Boolean(scen?.server?.planInputId);
   const menus = NAV.filter(g => canUse(role.id, g));
   const group = groupOf(tab);
   const stale = isScheduler && current && current.version !== version;
@@ -45,6 +51,8 @@ function Shell({
         </TopbarBrand>
         <TopbarRight className={"topbar-right"}>
           {isScheduler && <DatasetPicker datasets={datasets} scenarioId={scenarioId} onOpen={setScenarioId} />}
+          {/* 12-07 서버 계산 대기열(스케줄러만). 예전 서버(404)면 RunQueue가 스스로 숨는다 */}
+          {isScheduler && <RunQueue />}
           <Clock />
           {/* 11-26 라이트 모드만 씀: <ThemeToggle /> (다크 코드는 남김, 주소에 ?theme=dark면 다크) */}
           {isScheduler && <Tooltip content="화면을 하나씩 짚는 안내" placement="bottom">
@@ -53,7 +61,7 @@ function Shell({
           <Popover placement="bottom-end" content={<Menu>
               <MenuItem disabled icon="person" text={`${role.name} · ${role.title}`} />
               <MenuDivider />
-              <MenuItem icon="reset" text="시연 초기화" label="기록·입력 처음으로" onClick={resetDemo} />
+              {serverReset ? <MenuItem icon="reset" intent="danger" text="시연 초기화" label="서버 데이터까지 처음으로" onClick={() => setResetOpen(true)} /> : <MenuItem icon="reset" text="시연 초기화" label="기록·입력 처음으로" onClick={resetDemo} />}
               <MenuItem icon="log-out" text="로그아웃" onClick={logout} />
             </Menu>}>
             <Who variant="minimal" size="small" endIcon="caret-down" className={"who"}>
@@ -84,6 +92,8 @@ function Shell({
       <Workspace className={"work"}>{children}</Workspace>
 
       <StatusBar className={"statusbar"} />
+      {/* 초기화 뒤 기준 시각을 다시 여는 동안에도 알림(토스트)이 남도록 스케줄러에게는 늘 둔다(열리는 것은 메뉴를 눌렀을 때만) */}
+      {isScheduler && <DemoResetDialog isOpen={resetOpen && serverReset} onClose={() => setResetOpen(false)} planInputId={scen?.server?.planInputId} baseAt={scen?.request?.start} resetDemo={resetDemo} />}
     </AppGrid>;
 }
 export default Shell;

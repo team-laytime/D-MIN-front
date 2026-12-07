@@ -115,7 +115,8 @@ export function AppProvider({
   }, [replaceScen]);
 
   /** 끝난 실행을 화면 후보 · 리스크 · 확인 표시로 */
-  const applyRun = useCallback(async (runId, v, signal) => {
+  // fresh: 서버가 예전 결과를 쓰지 않고 새로 계산한 실행(실행 응답 fresh). 후보 비교 제목에 「새로 계산함」으로 보인다
+  const applyRun = useCallback(async (runId, v, signal, fresh = false) => {
     const s = scenRef.current.scen;
     const res = await loadRunResult(runId, s, signal);
     if (signal?.aborted) return;
@@ -130,7 +131,8 @@ export function AppProvider({
       pending: 0,
       at: nowText().slice(0, 16),
       runId,
-      runVersion: v
+      runVersion: v,
+      fresh: Boolean(fresh)
     });
     setRisks(res.risks);
     setChecks(Object.fromEntries(Object.entries(res.checks).map(([k, on]) => [`${v}:${k}`, on])));
@@ -165,7 +167,8 @@ export function AppProvider({
       // 12-04 이 실행이 어느 화면 버전(계획 조건)의 계산인지. 후보 비교에 다시 들어올 때 같은 버전이면 새로 접수하지 않는다
       runVersion: v,
       idle: false,
-      queued
+      queued,
+      fresh: false
     }));
     setRisks({});
     let shown = 0; // 지금 화면에 반영한 끝난 단계(후보 계산 · 그 후보 리스크) 수
@@ -214,7 +217,7 @@ export function AppProvider({
         }));
         return;
       }
-      await applyRun(runId, v, ctl.signal);
+      await applyRun(runId, v, ctl.signal, run.fresh);
       logActivity('계산', run.status === 'PARTIAL' ? '일부 후보 미산출' : '다시 계산 완료', scenRef.current.scen?.name ?? '', `실행 ${runId}`);
     } catch (e) {
       setBoot(null);
@@ -346,7 +349,7 @@ export function AppProvider({
           running: true,
           runVersion: v
         }));
-        await applyRun(run.id, v, ctl.signal);
+        await applyRun(run.id, v, ctl.signal, run.fresh);
       } else if (plan === 'follow') {
         followRun(run.id, v, isQueued(run));
       } else {
@@ -496,6 +499,8 @@ export function AppProvider({
   flushRef.current = flushEdits;
 
   // 다시 계산: 지금 계획 조건(서버 최신 버전)으로 서버 실행을 접수하고 끝까지 지켜본다.
+  //   12-07 스케줄러가 직접 누른 계산이라 새로 계산(fresh)한다(같은 조건의 예전 결과를 복사하지 않게). 후보 비교 진입(ensureRun)과 메일 결정은 그대로
+  //   부르는 곳: 후보 비교 「다시 계산」, 계획 조건이 바뀐 상태의 「계산하기」
   const recalc = useCallback(async () => {
     // 12-04 접수 요청 중이면 다시 보내지 않는다(연타로 같은 계산이 둘 생기지 않게)
     if (submittingRef.current) return;
@@ -532,7 +537,9 @@ export function AppProvider({
     try {
       let run;
       try {
-        run = await submitRun(s.server);
+        run = await submitRun(s.server, undefined, {
+          fresh: true
+        });
       } finally {
         submittingRef.current = false;
       }
@@ -579,7 +586,7 @@ export function AppProvider({
           runVersion: v,
           idle: false
         }));
-        await applyRun(run.id, v);
+        await applyRun(run.id, v, undefined, run.fresh);
         return;
       }
       if (plan === 'follow') {
@@ -629,6 +636,8 @@ export function AppProvider({
     running: calc.running,
     pending: calc.pending ?? 0,
     runId: calc.runId,
+    // 12-07 보이는 후보가 서버가 새로 계산한 것(예전 결과 복사 아님)
+    fresh: Boolean(calc.fresh) && calc.version === version,
     settling: Boolean(calc.settling),
     calcError: calc.error,
     calcAt: calc.at,
@@ -1152,7 +1161,7 @@ export function AppProvider({
           }));
           return;
         }
-        await applyRun(runId, v, ctl.signal);
+        await applyRun(runId, v, ctl.signal, run.fresh);
       } catch (e) {
         if (!ctl.signal.aborted && e.name !== 'AbortError') setCalc(c => ({
           ...c,
@@ -1213,7 +1222,10 @@ export function AppProvider({
       });
       logActivity('입력', '조건 변경 결정', `반영 ${applyIds.length}건 · 반영 안 함 ${pend.length - applyIds.length}건`);
       if (res.runId || res.version !== s.server.version) await reloadAfterServer(res.runId, shown);
-      return true;
+      // 12-07 서버가 재계산을 접수했는지 같이 돌려준다(계획 조건 「계산하기」가 또 접수하지 않게). 성공이면 참 값
+      return {
+        runId: res.runId ?? null
+      };
     } catch (e) {
       setCalc(c => ({
         ...c,
@@ -1248,16 +1260,24 @@ export function AppProvider({
   }, [reloadAfterServer]);
   // 12-04 조건 변경 결정 · 되돌리기는 서버가 재계산을 직접 접수한다. 그동안 후보 비교 진입(ensureRun)이 따로 접수하면 같은 계산이 둘이 된다
   //   (12-04 실행 49 · 50: 「후보 비교」 버튼이 결정과 화면 이동을 같이 해 1초 차이로 둘). 결정 중에는 ensureRun을 막고, 끝난 뒤 한 번 맞춘다.
-  const whileDeciding = useCallback(async work => {
+  //   12-07 recalcAfter(계획 조건이 바뀐 상태의 「계산하기」): 서버가 재계산을 접수하지 않은 결정이면 ensureRun 대신 새로 계산(recalc)을 접수한다.
+  //   서버가 접수했으면(결과에 runId) 그 계산을 따라가고 더 접수하지 않는다(한 번 누름에 계산이 둘 쌓이지 않게)
+  const whileDeciding = useCallback(async (work, {
+    recalcAfter = false
+  } = {}) => {
     decidingRef.current = true;
+    let res;
     try {
-      return await work();
+      res = await work();
+      return res;
     } finally {
       decidingRef.current = false;
-      if (tabRef.current === 'compare') ensureRunRef.current?.();
+      if (recalcAfter && res && !res.runId) recalc().catch(() => null);else if (tabRef.current === 'compare') ensureRunRef.current?.();
     }
-  }, []);
-  const decideMails = useCallback((...args) => whileDeciding(() => decideMailsCore(...args)), [whileDeciding, decideMailsCore]);
+  }, [recalc]);
+  const decideMails = useCallback((applyIds, opts = {}) => whileDeciding(() => decideMailsCore(applyIds, opts), {
+    recalcAfter: Boolean(opts.recalcAfter)
+  }), [whileDeciding, decideMailsCore]);
   const undoMailDecision = useCallback(() => whileDeciding(() => undoMailDecisionCore()), [whileDeciding, undoMailDecisionCore]);
   // 12-07 결정은 화면 메모리에만 있어 다시 로그인 · 새로고침하면 「되돌리기」가 사라졌다. 서버 요청마다 남은 결정 번호(decisionId)로
   //   마지막 결정을 되살린다(되돌릴 수 있는지는 서버가 다시 본다).
@@ -1337,8 +1357,9 @@ export function AppProvider({
       notice: null
     });
   }, []);
-  // 시연 초기화: 화면 기록 · 입력 상태를 처음으로 돌리고 같은 기준 시각을 서버에서 다시 연다.
-  //   12-02 서버 데이터(계획 입력 버전 · 실행 · 결정)는 추가만 하는 표라 화면에서 지울 수 없다(로컬은 D-MIN-infra local/reset.sh).
+  // 시연 초기화: 화면 기록과 입력 상태를 처음으로 돌리고 같은 기준 시각을 서버에서 다시 연다.
+  //   12-07 스케줄러는 상단 메뉴에서 확인 대화상자를 거쳐 서버 데이터(그 기준 시각의 계획 입력, 계산, 확정, 메일, 조건 변경, 선례)를
+  //   먼저 지운 뒤(POST /demo/reset, DemoResetDialog) 이 함수를 부른다. 다른 역할과 예전 서버(404)는 화면 기록만 처음으로 돌린다.
   const resetDemo = useCallback(() => {
     savedRef.current = null; // 안 보낸 계획 조건 변경은 버리고 서버 계획 조건으로 다시 연다
     runCtlRef.current?.abort();

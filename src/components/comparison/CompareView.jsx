@@ -29,6 +29,7 @@ import { logActivity } from "../../stores/workspace.js";
 import DecisionHistory from "./DecisionHistory.jsx";
 import RiskDialog from "./RiskDialog.jsx";
 function CompareView({
+  recalc,
   all,
   asking,
   attempt,
@@ -120,7 +121,8 @@ function CompareView({
   const appliedNames = appliedIncs.map(({
     inc
   }) => inc.kind).join(' · ');
-  return <Screen tab="compare" title="후보 비교·확정" bodyClass="plan-stack" bodyAs={PlanStack}>
+  // 12-07 후보가 있어도 스케줄러는 언제든 「다시 계산」(새로 계산, fresh)을 누를 수 있다. 계산 중이면 비활성. 조건 반영 화면(cv)은 기준 계산이 아니라 숨긴다
+  return <Screen tab="compare" title="후보 비교·확정" bodyClass="plan-stack" actions={isScheduler && !cv && <Button icon="refresh" disabled={result.running || result.settling} title="지금 계획 조건으로 예전 결과를 쓰지 않고 새로 계산합니다" onClick={() => recalc().catch(() => null)}>다시 계산</Button>} bodyAs={PlanStack}>
 
       {/* 12-03 「계획 조건이 바뀌었습니다 · 다시 계산」 안내는 띄우지 않는다(저장된 결과를 불러오는 사이에도 떠서). 다시 계산은 계획 조건 화면에서 */}
       {cv && <ConditionBar scen={scen} cv={cv} onBack={leaveConditionView} />}
@@ -141,7 +143,7 @@ function CompareView({
       {/* 11-26 위: 후보 비교 표와 조건 변경 요청을 나란히(요청은 표 높이에 맞추고 넘치면 스크롤, 없으면 표가 꽉 차게). 이 안으로 확정은 맨 아래 */}
       <div className={"stack"}>
         <ComparisonTop className={`cmp-top ${showReq ? 'with-req' : ''}`}>
-            <Panel code="CAND-REPORT" title="후보 비교" data-tour="cards" ref={cardsRef}>
+            <Panel code="CAND-REPORT" title={result.fresh && !cv ? '후보 비교 (새로 계산함)' : '후보 비교'} data-tour="cards" ref={cardsRef}>
               {/* 12-07 조건 변경 요청이 이 후보에 들어갔는지 한 줄로(오른쪽 목록만으로는 후보에 반영됐는지 알기 어려움) */}
               {(cv || appliedIncs.length > 0) && <CandidateBasis className={`small ${cv ? 'try' : shownStale ? 'stale' : 'on'}`} role="note">
                   {cv ? <>체크한 조건 변경 <b>{cv.incIds.length}건</b>을 넣어 <b>미리 계산한 후보</b>입니다. 계획 조건에는 확정할 때 반영합니다.</>

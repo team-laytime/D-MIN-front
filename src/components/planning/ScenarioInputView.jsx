@@ -68,9 +68,14 @@ function ScenarioInputView({
   // 12-05 계산 단추는 「계산하기」 하나. 남은 조건 변경 메일은 체크한 것 반영 · 나머지 반영 안 함으로 정하고 후보 비교로 가서 계산한다.
   //   메일 결정이 끝날 때까지 다시 누르지 못한다(결정마다 서버가 계산을 접수해 연타하면 계산이 쌓였다)
   const [deciding, setDeciding] = useState(false);
+  //   12-07 계획 조건이 바뀐 상태(stale)면 새로 계산(recalc, fresh)을 접수한다. 남은 메일이 있으면 결정이 먼저이고, 결정에서 서버가 재계산을
+  //   접수하지 않았을 때만 이어서 recalc를 부른다(recalcAfter, 계산이 둘 쌓이지 않게). stale이 아니면 지금처럼 후보 비교로 이동만
   const calculate = async () => {
     if (deciding) return;
+    const stale = Boolean(result.stale);
     if (!pendingIncs.length) {
+      // recalc를 먼저 불러 접수 중 표시를 세운 뒤 이동한다(후보 비교 진입의 ensureRun이 따로 접수하지 않게)
+      if (stale) recalc().catch(() => null);
       go('compare');
       return;
     }
@@ -79,7 +84,9 @@ function ScenarioInputView({
     setMailPick({});
     go('compare');
     try {
-      await decideMails(picked);
+      await decideMails(picked, {
+        recalcAfter: stale
+      });
     } finally {
       setDeciding(false);
     }
