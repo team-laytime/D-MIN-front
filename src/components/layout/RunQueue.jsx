@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import styled from "@emotion/styled";
 import { ClassNames } from "@emotion/react";
-import { Button, Popover } from "@blueprintjs/core";
+import { Button, PopoverNext } from "@blueprintjs/core";
 import { cancelRun, kstText, loadRunQueue } from "../../api/planning.js";
 import DataTable from "../common/DataTable.jsx";
 import { RUN_QUEUE_REFRESH, queueButtonText, queueCanCancel, queueConditionText, queueElapsedText, queueStatusText, queueStatusTone } from "../../utils/runQueue.js";
@@ -121,12 +121,14 @@ function RunQueue() {
   return <ClassNames>
       {({
       css
-    }) => <Popover placement="bottom-end" minimal isOpen={open} onInteraction={next => setOpen(next)} popoverClassName={css`
+    }) =>
+      // 12-07 옛 Popover는 React 19에서 위치를 못 잡아 왼쪽 위에 떴다(Shell 사용자 메뉴와 같은 이유) → PopoverNext, 화살표 없이
+      <PopoverNext placement="bottom-end" arrow={false} isOpen={open} onInteraction={next => setOpen(next)} popoverClassName={css`
             && { box-shadow: none; border-radius: 0; border: 0; }
             && .bp6-popover-content { border-radius: 0; background: var(--bg-3); }
           `} content={content}>
           <Button variant="minimal" size="small" icon="list" text={queueButtonText(items.length)} aria-label={`계산 대기열 ${items.length}건`} />
-        </Popover>}
+        </PopoverNext>}
     </ClassNames>;
 }
 export default RunQueue;

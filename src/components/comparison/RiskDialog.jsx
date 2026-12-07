@@ -15,7 +15,7 @@ function RiskDialog({
   const data = rk?.data;
   const list = data ? sortRisks(data.risks) : [];
   const shown = tab === 'ALL' ? list : list.filter(r => r.severity === tab);
-  return <ComparisonRiskDialog isOpen={Boolean(sim && data)} onClose={onClose} title={sim ? `${sim.label} 리스크 · 전체 ${list.length}건` : ''} className={"cmp-risk-dialog"}>
+  return <ComparisonRiskDialog isOpen={Boolean(sim && data)} onClose={onClose} shouldReturnFocusOnClose={false} title={sim ? `${sim.label} 리스크 · 전체 ${list.length}건` : ''} className={"cmp-risk-dialog"}>
       {data && <>
         <ComparisonRdTabs className={"cmp-rd-tabs"}>
           <SegmentedControl size="small" value={tab} onValueChange={setTab} options={[{

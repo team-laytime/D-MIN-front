@@ -6,13 +6,11 @@ import { useApp } from "../../stores/AppProvider.jsx";
 import { useInbox } from "../../hooks/useInbox.js";
 import { useState } from "react";
 import { Icon, Button, Checkbox, Dialog, DialogBody } from "@blueprintjs/core";
-import St from "../common/St.jsx";
 import { changeText } from "../../utils/incidents.js";
-/** 11-25 받은 메일의 조건 변경 요청: 여기서 바로 반영하거나 반영하지 않기로 정한다. 반영하면 계획 조건에 들어가고, 후보는 「다시 계산」해야 바뀐다 */
 /**
- * 11-26 받은 메일의 조건 변경: 체크리스트로 반영할 메일을 고르고, 화면 위 「후보 비교」를 누르면 한꺼번에 결정한다
- *   (체크한 것 반영 · 나머지 반영 안 함 → 바뀐 조건으로 후보를 다시 계산하고 후보 비교로). 결정 뒤에는 「결정 되돌리기」.
- *   메일을 누르면 원본이 팝업으로 뜬다.
+ * 받은 메일의 조건 변경: 반영할 요청을 체크한다. 체크는 결정이 아니다(서버 ADR 0044) — 언제든 바꿀 수 있고, 후보 비교의 체크와 같은 상태다.
+ *   「계산하기」를 누르면 체크한 요청을 넣은 후보를 계산해 보고, 계획 조건에는 확정할 때 체크한 것만 반영한다.
+ *   이미 결정한 요청(확정 등)은 반영함 · 반영 안 함으로 보인다. 메일을 누르면 원본이 팝업으로 뜬다.
  */
 // 12-07 반영한 요청이 후보에 들어갔는지(계획 조건 화면의 계산 상태 ok · run · warn · bad)
 const WHERE = {
@@ -23,15 +21,15 @@ const WHERE = {
 };
 function MailChanges({
   scen,
-  pick,
-  setPick,
   calcState = 'ok'
 }) {
   const {
     isScheduler,
     pendingIncs,
     mailDecision,
-    undoMailDecision
+    undoMailDecision,
+    condSel,
+    toggleCondition
   } = useApp();
   const {
     alerts
@@ -40,7 +38,6 @@ function MailChanges({
   const [reading, setReading] = useState(null);
   if (!rows.length) return null;
   const pendingIds = new Set(pendingIncs.map(i => i.id));
-  const pickedN = pendingIncs.filter(i => pick[i.id]).length;
   return <PiMail className={"pi-mail"} data-tour="mail-changes">
       <PiMailHead className={"pi-mail-head"}>
         <Icon icon="envelope" size={14} />
@@ -53,15 +50,10 @@ function MailChanges({
         {rows.map(a => {
         const inc = scen.incidents.find(i => i.id === a.incId);
         const open = pendingIds.has(a.incId);
-        return <li key={a.id} className={open ? pick[a.incId] ? 'picked' : '' : a.status}>
+        return <li key={a.id} className={open ? condSel.includes(a.incId) ? 'picked' : '' : a.status}>
               <PiMailCheck className={"pi-mail-check"}>
-                {open ? <Checkbox checked={Boolean(pick[a.incId])} disabled={!isScheduler || !inc?.change} aria-label={`${inc?.kind ?? ''} 반영`} onChange={e => {
-              const on = e.currentTarget.checked;
-              setPick(p => ({
-                ...p,
-                [a.incId]: on
-              }));
-            }} /> : a.status === 'applied' ? <St tone="ok">반영함</St> : <St tone="idle">반영 안 함</St>}
+                {/* 결정한 요청도 체크박스 그대로(반영함 = 체크, 반영 안 함 = 빈칸). 바꾸려면 「결정 되돌리기」 */}
+                <Checkbox checked={open ? condSel.includes(a.incId) : a.status === 'applied'} disabled={!open || !isScheduler || !inc?.change} aria-label={`${inc?.kind ?? ''} 반영`} onChange={() => toggleCondition(a.incId)} />
               </PiMailCheck>
               <PiMailKind className={"pi-mail-kind"}>{inc?.kind ?? '변경'}</PiMailKind>
               <PiMailBody type="button" className={"pi-mail-body"} onClick={() => setReading(a)} title="메일 원본 보기">
@@ -72,9 +64,6 @@ function MailChanges({
             </li>;
       })}
       </ul>
-      {pendingIncs.length > 0 && <PiMailFoot className={"small muted"}>
-          {pickedN ? <>체크한 <b>{pickedN}건</b>은 「계산하기」를 누르면 계획 조건에 넣고 후보를 다시 계산합니다.</> : <>반영할 요청을 체크하세요.</>} 체크하지 않은 요청은 반영 안 함으로 정해집니다.
-        </PiMailFoot>}
       <PiMailDialog isOpen={Boolean(reading)} onClose={() => setReading(null)} title={reading?.subject} icon="envelope" className={"pi-mail-dialog"}>
         {reading && <DialogBody>
             <MailPaper className={"ml-paper"}>
@@ -199,7 +188,4 @@ const PiMailDialog = styled(Dialog)`
   & .ml-paper {
     margin: 0;
   }
-`;
-const PiMailFoot = styled.p`
-  margin: 6px 0 0;
 `;
