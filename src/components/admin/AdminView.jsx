@@ -311,6 +311,54 @@ const DminAdmin = styled.div`
   & select:focus-visible {
     outline-color: var(--sk-red);
   }
+  /* 12-07 전역 :root .bp6-button:not([class*='bp6-intent-']):hover(0,4,0)가 색 버튼 배경을 덮지 않게 우선순위를 올린다: 호버와 눌림은 &&(0,6,0), .bp6-dark &&(0,7,0), 비활성은 &&(0,5,0), .bp6-dark &&(0,6,0)로 모두 전역 0,4,0보다 높다.
+     이 블록에서 그려지는 색 버튼만 넣음(상세: am-primary, am-deactivate, 계정 비활성화 버튼은 disabled가 없음) */
+  && .bp6-button.am-primary:hover:not(:disabled) {
+    background: linear-gradient(90deg, var(--sk-red), var(--sk-orange));
+    color: #fff;
+    filter: brightness(1.05);
+  }
+  .bp6-dark && .bp6-button.am-primary:hover:not(:disabled) {
+    background: linear-gradient(90deg, var(--sk-red), var(--sk-orange));
+    color: #fff;
+    filter: brightness(1.05);
+  }
+  && .bp6-button.am-primary:active:not(:disabled) {
+    background: linear-gradient(90deg, var(--sk-red), var(--sk-orange));
+    color: #fff;
+    filter: brightness(0.92);
+  }
+  .bp6-dark && .bp6-button.am-primary:active:not(:disabled) {
+    background: linear-gradient(90deg, var(--sk-red), var(--sk-orange));
+    color: #fff;
+    filter: brightness(0.92);
+  }
+  && .bp6-button.am-primary:disabled {
+    background: var(--bg-4);
+    color: var(--fg-3);
+    filter: none;
+  }
+  .bp6-dark && .bp6-button.am-primary:disabled {
+    background: var(--bg-4);
+    color: var(--fg-3);
+    filter: none;
+  }
+  && .bp6-button.am-deactivate:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--am-danger) 6%, var(--am-card));
+    color: var(--am-danger);
+  }
+  .bp6-dark && .bp6-button.am-deactivate:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--am-danger) 6%, var(--am-card));
+    color: var(--am-danger);
+  }
+  && .bp6-button.am-deactivate:active:not(:disabled) {
+    background: color-mix(in srgb, var(--am-danger) 12%, var(--am-card));
+    color: var(--am-danger);
+  }
+  .bp6-dark && .bp6-button.am-deactivate:active:not(:disabled) {
+    background: color-mix(in srgb, var(--am-danger) 12%, var(--am-card));
+    color: var(--am-danger);
+  }
 `;
 const AdminLayout = styled.div`
   display: flex;
@@ -1290,6 +1338,54 @@ const DminAdminDialogAdminInspectorDialog = styled(Dialog)`
   }
   & textarea:focus-visible {
     outline-color: var(--sk-red);
+  }
+  /* 12-07 전역 :root .bp6-button:not([class*='bp6-intent-']):hover(0,4,0)가 색 버튼 배경을 덮지 않게 우선순위를 올린다: 호버와 눌림은 &&(0,6,0), .bp6-dark &&(0,7,0), 비활성은 &&(0,5,0), .bp6-dark &&(0,6,0)로 모두 전역 0,4,0보다 높다.
+     이 블록에서 그려지는 색 버튼만 넣음(상세: am-primary, am-deactivate, 계정 비활성화 버튼은 disabled가 없음) */
+  && .bp6-button.am-primary:hover:not(:disabled) {
+    background: linear-gradient(90deg, var(--sk-red), var(--sk-orange));
+    color: #fff;
+    filter: brightness(1.05);
+  }
+  .bp6-dark && .bp6-button.am-primary:hover:not(:disabled) {
+    background: linear-gradient(90deg, var(--sk-red), var(--sk-orange));
+    color: #fff;
+    filter: brightness(1.05);
+  }
+  && .bp6-button.am-primary:active:not(:disabled) {
+    background: linear-gradient(90deg, var(--sk-red), var(--sk-orange));
+    color: #fff;
+    filter: brightness(0.92);
+  }
+  .bp6-dark && .bp6-button.am-primary:active:not(:disabled) {
+    background: linear-gradient(90deg, var(--sk-red), var(--sk-orange));
+    color: #fff;
+    filter: brightness(0.92);
+  }
+  && .bp6-button.am-primary:disabled {
+    background: linear-gradient(90deg, var(--sk-red), var(--sk-orange));
+    color: #fff;
+    filter: none;
+  }
+  .bp6-dark && .bp6-button.am-primary:disabled {
+    background: linear-gradient(90deg, var(--sk-red), var(--sk-orange));
+    color: #fff;
+    filter: none;
+  }
+  && .bp6-button.am-deactivate:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--am-danger) 6%, var(--am-card));
+    color: var(--am-danger);
+  }
+  .bp6-dark && .bp6-button.am-deactivate:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--am-danger) 6%, var(--am-card));
+    color: var(--am-danger);
+  }
+  && .bp6-button.am-deactivate:active:not(:disabled) {
+    background: color-mix(in srgb, var(--am-danger) 12%, var(--am-card));
+    color: var(--am-danger);
+  }
+  .bp6-dark && .bp6-button.am-deactivate:active:not(:disabled) {
+    background: color-mix(in srgb, var(--am-danger) 12%, var(--am-card));
+    color: var(--am-danger);
   }
 `;
 const AdminInspectorTools = styled.div`
