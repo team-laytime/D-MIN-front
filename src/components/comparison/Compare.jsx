@@ -1,5 +1,4 @@
 import DataTable from "../common/DataTable.jsx";
-import Sev from "../precedents/primitives/Sev.jsx";
 import PlanStack from "../planning/primitives/PlanStack.jsx";
 import ComparisonScroll from "./primitives/ComparisonScroll.jsx";
 import GanttBody from "../timeline/primitives/GanttBody.jsx";
@@ -13,7 +12,7 @@ import Screen from "../common/Screen.jsx";
 import StackSkeleton from "../skeleton/StackSkeleton.jsx";
 import ConditionBar from "./ConditionBar.jsx";
 import CompareLoading from "./CompareLoading.jsx";
-import { CANDIDATE_LABELS, EMPTY_DECISION, TOP } from "../../utils/views/Compare.js";
+import { CANDIDATE_LABELS, EMPTY_DECISION } from "../../utils/views/Compare.js";
 import { NOW, fmtDur, money, fmt } from "../../utils/time.js";
 import { Button, SegmentedControl, Callout, Spinner } from "@blueprintjs/core";
 import Panel from "../common/Panel.jsx";
@@ -26,10 +25,11 @@ import DemList from "./DemList.jsx";
 import { solverDiagnosticContext, comparisonContext } from "../../utils/precedentComparison.js";
 import SimilarCases from "../precedents/SimilarCases.jsx";
 import { decisionScope, newDecisionId } from "../../utils/precedentDecision.js";
-import { checkRisks, riskLabel, riskShip, SEV } from "../../utils/risk.js";
+import { checkRisks, riskLabel, riskShip } from "../../utils/risk.js";
 import { changeText } from "../../utils/incidents.js";
 import CompareView from "./CompareView.jsx";
 import { useRecommendation } from "./Recommendation.jsx";
+import RiskSummary from "./RiskSummary.jsx";
 function Compare() {
   const app = useApp();
   const {
@@ -454,24 +454,11 @@ function Compare() {
     const rk = riskOf(sim.id);
     if (rk.state === 'running') return <span className={"muted"}>—</span>;
     if (rk.state === 'error') return <span className={"c-red small"}>{rk.error}</span>;
-    const list = checkRisks(rk.data);
-    const low = rk.data.counts?.LOW ?? 0;
-    if (!list.length) return <span className={"c-green small"}>높음·중간 리스크 없음{low ? ` · 낮음 ${low}건` : ''}</span>;
-    return <>
-        <ComparisonRiskList className={"cmp-risk-list"}>{list.slice(0, TOP).map(r => <li key={r.id} title={r.title} onClick={e => {
-          e.stopPropagation();
-          pickRisk(sim.id, r);
-        }}>
-            <Sev className={`sev ${SEV[r.severity].tone}`}>{SEV[r.severity].text}</Sev><ComparisonRiskT className={"cmp-risk-t"}>{riskLabel(r, vname)}</ComparisonRiskT>
-          </li>)}</ComparisonRiskList>
-        <ComparisonRiskMore type="button" className={"cmp-risk-more"} onClick={e => {
-        e.stopPropagation();
+    if (!rk.data) return <span className={"muted small"}>리스크 정보를 기다리고 있습니다.</span>;
+    return <RiskSummary data={rk.data} vname={vname} onOpen={() => {
         setRiskTab('ALL');
         setRiskOpen(sim.id);
-      }}>
-          {list.length > TOP ? `외 ${list.length - TOP}건 · ` : ''}전체 {rk.data.risks.length}건 보기
-        </ComparisonRiskMore>
-      </>;
+      }} />;
   };
   const demOf = sim => sim.placements.filter(p => p.dem.cents > 0);
   return <CompareView all={all} asking={asking} attempt={attempt} bById={bById} baseTotals={baseTotals} blocked={blocked} cardsRef={cardsRef} chain={chain} checkKey={checkKey} checkTotal={checkTotal} checkedN={checkedN} checks={checks} cols={cols} computingSlot={computingSlot} condCached={condCached} condSel={condSel} context={context} currentDraft={currentDraft} cv={cv} decideMails={decideMails} decidedIncs={decidedIncs} decisionError={decisionError} demOf={demOf} dim={dim} enterConditionView={enterConditionView} failed={failed} fix={fix} fixedNow={fixedNow} flash={flash} focus={focus} focusRisk={focusRisk} focusSim={focusSim} gRef={gRef} gSim={gSim} ganttRef={ganttRef} incomplete={incomplete} isScheduler={isScheduler} leaveConditionView={leaveConditionView} liveOn={liveOn} liveSlot={liveSlot} liveTabs={liveTabs} mailDecision={mailDecision} mails={mails} minTotal={minTotal} onGanttFocus={onGanttFocus} openVessel={openVessel} pend={pend} pendingCells={pendingCells} pick={pick} pickRisk={pickRisk} range={range} rec={rec} recRef={recRef} reference={reference} restCells={restCells} result={result} riskCell={riskCell} riskOf={riskOf} riskOpen={riskOpen} riskTab={riskTab} riskText={riskText} riskWait={riskWait} scen={scen} scenarioKey={scenarioKey} scope={scope} setAsking={setAsking} setChain={setChain} setCheck={setCheck} setDraft={setDraft} setLiveSlot={setLiveSlot} setRiskOpen={setRiskOpen} setRiskTab={setRiskTab} setSeenCase={setSeenCase} setShowCands={setShowCands} showReq={showReq} shownStale={shownStale} td={td} toCheck={toCheck} toGantt={toGantt} toggleCondition={toggleCondition} uncheckedRisks={uncheckedRisks} undoMailDecision={undoMailDecision} updateDraft={updateDraft} version={version} vname={vname} waitBC={waitBC} />;
@@ -591,43 +578,4 @@ const FixReason = styled.p`
 const ScCandidateStatus = styled.ul`
   margin: 6px 0 0;
   padding-left: 19px;
-`;
-const ComparisonRiskList = styled.ul`
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 4px;
-
-  & li {
-    display: flex;
-    align-items: flex-start;
-    gap: 6px;
-    padding: 2px 4px;
-    margin: 0 -4px;
-    font-size: calc(11.5px * var(--fs));
-    line-height: 1.4;
-  }
-  & li:hover {
-    background: var(--bg-4);
-  }
-`;
-const ComparisonRiskT = styled.span`
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-`;
-const ComparisonRiskMore = styled.button`
-  margin-top: 6px;
-  padding: 2px 8px;
-  border: 1px solid var(--line-2);
-  background: var(--bg-3);
-  color: var(--blue);
-  font: 600 calc(11px * var(--fs)) var(--sans);
-  cursor: pointer;
-
-  &:hover {
-    background: var(--bg-4);
-  }
 `;

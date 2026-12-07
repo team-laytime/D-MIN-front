@@ -5,7 +5,6 @@ const pctText = (a, b) => {
   return `${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p)}%`;
 };
 const shortBerth = (b, id) => !b ? id : /^\d+$/.test(b.code) ? `${b.code}부두` : b.code;
-const TOP = 4;
 const EMPTY_DECISION = {
   reason: '',
   recheck: '',
@@ -15,6 +14,5 @@ const CANDIDATE_LABELS = [['후보 A', '기본'], ['후보 B', '상황형'], ['�
 export { engineText };
 export { pctText };
 export { shortBerth };
-export { TOP };
 export { EMPTY_DECISION };
 export { CANDIDATE_LABELS };
