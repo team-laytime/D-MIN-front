@@ -1,4 +1,5 @@
 import { get, post } from "./client.js";
+import { ROLE_TO_SERVER } from "./accounts.js";
 export const ROLE_OF = {
   SCHEDULER: 'scheduler',
   VIEWER: 'user',
@@ -49,7 +50,7 @@ export async function signOut() {
   } catch {/* 세션이 이미 끝났어도 화면은 로그아웃한다 */}
 }
 
-/** 계정 신청(AUTH-04). role: 'scheduler' | 'user'. 승인하면 사번이 로그인 아이디가 된다. */
+/** 계정 신청(AUTH-04). role: 'scheduler' | 'user' | 'payer' | 'contract'. 승인하면 사번이 로그인 아이디가 된다. */
 export function submitSignup({
   name,
   employeeNo,
@@ -62,7 +63,7 @@ export function submitSignup({
     name,
     employeeNo,
     email,
-    requestedRole: role === 'scheduler' ? 'SCHEDULER' : 'VIEWER',
+    requestedRole: ROLE_TO_SERVER[role],
     team,
     password
   });

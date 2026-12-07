@@ -7,6 +7,11 @@
 // 서버 규칙: D-MIN-server README 「API 규칙」 · 「인증 · 권한」 · 「숫자·시간 규칙」.
 
 export const BASE = '/api';
+/**
+ * 청구 · 계약 화면이 서버를 부르는가(빌드 때 VITE_CLAIM_CONTRACT_API=server). 기본은 목업:
+ * 래퍼 배포 위치가 정해지기 전에 머지돼도 배포 화면(목업으로 도는 청구 · 계약)이 그대로다.
+ */
+export const CLAIM_CONTRACT_SERVER = import.meta.env?.VITE_CLAIM_CONTRACT_API === 'server';
 export class ApiError extends Error {
   constructor(status, problem, fallback) {
     super(problem?.detail || problem?.title || fallback || `서버 오류 (${status})`);

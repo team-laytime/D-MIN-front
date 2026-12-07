@@ -11,6 +11,7 @@ import Crop from "./Crop.jsx";
 function Detail({
   row,
   rv,
+  locked,
   cur,
   peers,
   autoFocus,
@@ -29,7 +30,7 @@ function Detail({
   const pick = row.reason === 'diff' || row.reason === 'rate' || row.reason === 'unread' && row.value != null;
   // 값이 없으니 「일치」가 아니라 받은 값을 넣어 끝낸다(계산에 쓰는 칸)
   const fill = row.edit && row.value == null && (row.reason === 'missing' || row.reason === 'unread');
-  const todo = row.status === 'review' && !rv;
+  const todo = row.status === 'review' && !rv && !locked;
   const verb = CONFIRM[row.reason] ?? '원문과 일치';
   return <CtDetailBody className={"ct-detail-body"} ref={ref}>
       {row.note && <CtNote className={"ct-note"}>{row.note}</CtNote>}
@@ -41,7 +42,7 @@ function Detail({
         {todo && pick && row.sources.filter(s => s.value != null && !s.clause).map(s => <Button key={s.doc_id} intent={norm(s.value) === norm(row.value) ? 'primary' : 'none'} icon="tick" text={`${KIND[s.kind]} 값 적용`} onClick={() => onPick(s)} />)}
         {rv && 'value' in rv && <span className={"faint small"}>파서 값 <Val text={fmtValue(row, row.value, cur)} /></span>}
         <CtEditOr className={"ct-edit-or faint small"}>{todo && !fill ? '원본과 다르면' : ''}</CtEditOr>
-        <Editor row={row} current={rv && 'value' in rv ? rv.value : row.value} onSave={onSave} />
+        {locked ? <span className={"faint small"}>검토가 끝나 잠긴 청구 계산 값입니다. 고치려면 위의 「다시 열기」를 누르세요.</span> : <Editor row={row} current={rv && 'value' in rv ? rv.value : row.value} onSave={onSave} />}
         {!row.edit && <span className={"faint small"}>고친 값은 「직접 수정」으로 남습니다. 계산에는 「계산」 표시가 있는 4개만 쓰입니다.</span>}
       </CtActions>
       {/* 같은 쪽 · 같은 이유의 다른 검토 필수: 한꺼번에 확인(다른 값이 있으면 그 행을 열어 고친다) */}

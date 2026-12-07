@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { DONE, addServerNote, cancelRun, cancelRunOnLeave, editChanges, findOrCreatePlanInput, findPlanInput, loadPreviewScen, loadAlerts, loadConfirmedSchedule, loadHistory, loadNotes, recordMail, removeServerNote, selectPlanInput, setAlertRead, loadTanks, loadRunResult, loadRates, withRates, loadServerIndex, latestRun, loadServerScen, saveEdits, setRiskCheck, submitRun, toServerPlan, watchRun } from "../api/planning.js";
+import { DONE, addServerNote, cancelRun, cancelRunOnLeave, editChanges, findOrCreatePlanInput, findPlanInput, loadPreviewScen, loadAlerts, loadConfirmedSchedule, loadHistory, loadNotes, recordMail, removeServerNote, selectPlanInput, setAlertRead, loadTanks, loadRunResult, loadRates, withRates, loadServerIndex, latestRun, loadServerScen, saveEdits, scheduleBase, setRiskCheck, submitRun, toServerPlan, watchRun } from "../api/planning.js";
+import { setTimeBase } from "../utils/time.js";
 import { post, setUnauthorizedHandler } from "../api/client.js";
 import { applyChange } from "../utils/incidents.js";
 import { diffScen } from "../utils/scenDiff.js";
@@ -1043,9 +1044,22 @@ export function AppProvider({
     }).catch(() => {/* 확정이 없거나 서버가 응답하지 않으면 화면 기록만 */});
     return () => ctl.abort();
   }, [roleNow]);
+  // 지불 · 계약 담당의 머리글 시계: 확정 일정 기준 시각(이용자와 같은 규칙). null 모름 · false 확정 없음 · true 기준 시각 맞춤
+  const [scheduleKnown, setScheduleKnown] = useState(null);
+  useEffect(() => {
+    setScheduleKnown(null);
+    if (roleNow !== 'payer' && roleNow !== 'contract') return;
+    const ctl = new AbortController();
+    loadConfirmedSchedule(ctl.signal).then(sc => {
+      const at = scheduleBase(sc);
+      if (at) setTimeBase(at);
+      setScheduleKnown(Boolean(at));
+    }).catch(() => {/* 서버가 응답하지 않으면 「-」 그대로 */});
+    return () => ctl.abort();
+  }, [roleNow]);
   const [serverAlerts, setServerAlerts] = useState([]);
   useEffect(() => {
-    if (!['scheduler', 'user', 'payer'].includes(roleNow)) {
+    if (!['scheduler', 'user', 'payer', 'contract'].includes(roleNow)) {
       setServerAlerts([]);
       return;
     }
@@ -1331,6 +1345,7 @@ export function AppProvider({
     });
   }, [open]);
   const value = {
+    scheduleKnown,
     wsRev,
     role,
     isScheduler,

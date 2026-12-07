@@ -18,7 +18,7 @@ function FormLine({
   return <li>
       <CtFormDoc className={"ct-form-doc"}>{KIND[doc.kind]} <span className={"num"}>{doc.doc_id}</span></CtFormDoc>
       <CtFormInfo className={"ct-form-info"}>
-        {changed ? <span className={"tiny"}><span className={"c-blue"}>{pickedLabel(chosen.choice)}(으)로 고침</span> <span className={"faint"}>· {chosen.by} · <span className={"num"}>{chosen.at.slice(11)}</span> · 다음 추출부터 반영</span></span> : f ? <><St tone="ok">양식 {f.id}</St> <span className={"faint tiny"}>확인 문서 <span className={"num"}>{f.checked_docs}</span>건 · {similarityText(f.similarity)}{f.fields ? <> · 양식 기억으로 채운 칸 <span className={"num"}>{f.fields}</span></> : ''}</span></> : <><St tone="idle">새 양식</St> <span className={"faint tiny"}>처음 보는 모양</span></>}
+        {changed ? <span className={"tiny"}><span className={"c-blue"}>{pickedLabel(chosen.choice)}(으)로 고침</span> <span className={"faint"}>· {chosen.by}{chosen.at && <> · <span className={"num"}>{chosen.at.slice(11)}</span></>} · 다음 추출부터 반영</span></span> : f ? <><St tone="ok">양식 {f.id}</St> <span className={"faint tiny"}>확인 문서 <span className={"num"}>{f.checked_docs}</span>건 · {similarityText(f.similarity)}{f.fields ? <> · 양식 기억으로 채운 칸 <span className={"num"}>{f.fields}</span></> : ''}</span></> : <><St tone="idle">새 양식</St> <span className={"faint tiny"}>처음 보는 모양</span></>}
       </CtFormInfo>
       {changed ? <Button size="small" variant="minimal" icon="undo" text="되돌리기" onClick={() => chooseForm(doc.doc_id, 'auto', by)} /> : <HTMLSelect size="small" fill value="" aria-label={`${doc.doc_id} 양식이 틀림`} onChange={e => e.target.value && chooseForm(doc.doc_id, e.target.value, by)} options={[{
       value: '',

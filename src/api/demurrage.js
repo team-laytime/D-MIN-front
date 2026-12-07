@@ -1,3 +1,7 @@
+// 체선료 청구 검토 API 층. 화면은 이 파일의 함수만 부른다. 빌드 때 VITE_CLAIM_CONTRACT_API=server면 각 함수가 서버(serverClaim.js)를 부르고,
+// 아니면(기본) 아래 가짜 서버(목업)를 쓴다(D-MIN-server docs/onboarding/domains-claim-contract.md · docs/integration/claim-wrapper-api.md).
+import { CLAIM_CONTRACT_SERVER as SERVER } from "./client.js";
+import * as server from "./serverClaim.js";
 import { ACTIONS, REQUIRED_DOCS, byPriority, lastLive, applyEdits as rerun, detectDoc, itemsOf, pipelineOf, scenarioKey, workflowOf } from "../utils/demurrage.js";
 import FORM_STATS from "../mock/demurrage/forms/stats.json";
 import WORKFLOW from "../mock/demurrage/workflow.json";
@@ -17,8 +21,9 @@ const wait = v => new Promise(ok => setTimeout(() => ok(structuredClone(v)), LAT
 const fail = msg => new Promise((_, no) => setTimeout(() => no(new Error(msg)), LATENCY));
 
 // 시연 시계: 계약 화면과 같이 상단 기준 시각(2025-11-09 09:00 KST)에서 화면을 연 뒤 흐른 만큼
-const T0 = Date.parse('2025-11-09T09:00:00+09:00');
+// 목업은 합성 청구에 맞춘 기준 시각(2025-11-09)에서 흐르고, 서버 모드는 실제 지금이다(오늘 접수한 청구가 현황 기본 기간에 들게)
 const OPENED = Date.now();
+const T0 = SERVER ? OPENED : Date.parse('2025-11-09T09:00:00+09:00');
 export const nowIso = () => `${new Date(T0 + Date.now() - OPENED + 9 * 3600e3).toISOString().slice(0, 19)}+09:00`;
 let db;
 let gen = 0; // 시연 초기화 횟수: 초기화 전에 시작한 「추출 중」이 끝나도 새 저장소에 붙지 않게
@@ -50,6 +55,7 @@ export function resetMock() {
 const listeners = new Set();
 const emit = () => listeners.forEach(l => l());
 export const onChange = fn => {
+  if (SERVER) return server.onChange(fn);
   listeners.add(fn);
   return () => listeners.delete(fn);
 };
@@ -116,6 +122,7 @@ const has = id => Boolean(db.claims[id]);
 
 /** GET /claims */
 export function listClaims() {
+  if (SERVER) return server.listClaims();
   return wait(Object.keys(db.claims).map(id => {
     const r = current(id);
     const rc = r.reconcile;
@@ -179,20 +186,21 @@ const archivedEvents = h => [{
   amount_cents: h.paid_cents
 }] : [])];
 /** GET /claims/{id}/run → Run(+edits_log) */
-export const getRun = id => has(id) ? wait(current(id)) : ARCHIVE[id] ? wait({
+export const getRun = id => SERVER ? server.getRun(id) : has(id) ? wait(current(id)) : ARCHIVE[id] ? wait({
   archived: true,
   ...ARCHIVE[id],
   events: archivedEvents(ARCHIVE[id])
 }) : fail('청구를 찾지 못함');
 /** GET /claims/{id}/items → Item[] (중요한 순서) */
-export const getItems = id => has(id) ? wait(itemsOf(current(id))) : ARCHIVE[id] ? wait([]) : fail('청구를 찾지 못함');
+export const getItems = id => SERVER ? server.getItems(id) : has(id) ? wait(itemsOf(current(id))) : ARCHIVE[id] ? wait([]) : fail('청구를 찾지 못함');
 /** GET /claims/{id}/edits */
-export const getEdits = id => has(id) ? wait(current(id).edits_log) : fail('청구를 찾지 못함');
+export const getEdits = id => SERVER ? server.getEdits(id) : has(id) ? wait(current(id).edits_log) : fail('청구를 찾지 못함');
 /**
  * POST /claims/{id}/edits: 고치기를 목록 끝에 붙이고(by · at은 서버가 채움) 원래 추출 + 전체 목록으로 다시 부른다.
  * @returns {Promise<{ run: Run, results: EditLogEntry[] }>} results = 이번에 보낸 고치기의 결과
  */
 export function applyEdits(id, edits, by) {
+  if (SERVER) return server.applyEdits(id, edits);
   if (!has(id)) return fail('청구를 찾지 못함');
   const at = nowIso();
   const n = db.claims[id].edits.length;
@@ -215,6 +223,7 @@ export function applyEdits(id, edits, by) {
  * @returns {Promise<{ run: Run, dropped: number }>}
  */
 export function chooseForm(id, formId) {
+  if (SERVER) return server.chooseForm(id, formId);
   if (!has(id)) return fail('청구를 찾지 못함');
   const c = db.claims[id];
   const dropped = c.edits.length;
@@ -234,6 +243,7 @@ export function chooseForm(id, formId) {
  * 같은 청구로 다시 부르면 앞 기록을 바꿔 넣는다(두 번 세지 않음). 반환은 숫자 · form_id만. 막는 이유가 남아 있으면 끝내지 않는다(화면 규칙).
  */
 export function finishReview(id, by) {
+  if (SERVER) return server.finishReview(id);
   if (!has(id)) return fail('청구를 찾지 못함');
   const run = current(id);
   if (!run.extract) return fail('추출 결과가 없어 검토를 끝낼 수 없음');
@@ -270,6 +280,10 @@ export function workflowAction(id, action, {
   amount_cents,
   note
 } = {}, by) {
+  if (SERVER) return server.workflowAction(id, action, {
+    amount_cents,
+    note
+  });
   if (!has(id)) return fail('청구를 찾지 못함');
   const c = db.claims[id];
   const a = ACTIONS[action];
@@ -295,6 +309,7 @@ export function workflowAction(id, action, {
  * POST /claims/{id}/workflow/void { note }: 마지막 기록 정정 — 지우지 않고 {action: 'void', ref: 순번, note}를 덧붙인다(사유 필수).
  */
 export function voidLast(id, note, by) {
+  if (SERVER) return server.voidLast(id, note);
   if (!has(id)) return fail('청구를 찾지 못함');
   const c = db.claims[id];
   const ref = lastLive(c.events);
@@ -315,6 +330,7 @@ export function voidLast(id, note, by) {
  * row = { claim_id, synthetic, vessel, owner, port, received_at, claimed_cents, recalculated_cents, issues, stage, agreed_cents, agreed_at, paid_cents, paid_at }
  */
 export function dashboardRows() {
+  if (SERVER) return server.dashboardRows();
   const live = Object.keys(db.claims).map(id => {
     const r = current(id);
     const rc = r.reconcile;
@@ -339,9 +355,15 @@ export function dashboardRows() {
   return wait([...HISTORY, ...live]);
 }
 /** GET /forms/stats → { [form_id]: { docs, edits_first, edits_later, items, trusted, dropped, not_learned } } (엔진 form_stats, 숫자만) */
-export const formStats = () => wait(db.forms);
+export const formStats = () => SERVER ? server.formStats() : wait(db.forms);
+// 청구 ↔ SOF · 계약 짝(CLAIM-19 · 20)은 서버 모드에만 있다. 목업 화면은 버튼을 보이지 않는다
+const SERVER_ONLY = '서버 모드에서만 됩니다';
+export const getPairing = id => SERVER ? server.getPairing(id) : fail(SERVER_ONLY);
+export const choosePairing = (id, pick) => SERVER ? server.choosePairing(id, pick) : fail(SERVER_ONLY);
+export const refreshTerms = (id, note) => SERVER ? server.refreshTerms(id, note) : fail(SERVER_ONLY);
 /** POST /claims/{id}/scenarios */
 export function runScenario(id, choices) {
+  if (SERVER) return server.runScenario(id, choices);
   if (!has(id)) return fail('청구를 찾지 못함');
   const sc = withForm(db.claims[id].original, db.claims[id].form).scenarios;
   const hit = sc[scenarioKey(choices)] ?? {
@@ -354,9 +376,10 @@ export function runScenario(id, choices) {
   }); // 서버처럼 받은 조합을 그대로 돌려준다(대조 불가 건은 미리 계산할 때 빈 조합이었다)
 }
 /** GET /claims/{id}/scenarios/saved → [{name, choices, by, at}] */
-export const listScenarios = id => has(id) ? wait(db.claims[id].scenarios) : fail('청구를 찾지 못함');
+export const listScenarios = id => SERVER ? server.listScenarios(id) : has(id) ? wait(db.claims[id].scenarios) : fail('청구를 찾지 못함');
 /** PUT /claims/{id}/scenarios/saved: 같은 이름이면 바꾼다. choices = null이면 그 이름을 지운다 */
 export function saveScenario(id, name, choices, by) {
+  if (SERVER) return server.saveScenario(id, name, choices);
   if (!has(id)) return fail('청구를 찾지 못함');
   const rest = db.claims[id].scenarios.filter(s => s.name !== name);
   db.claims[id].scenarios = choices ? [...rest, {
@@ -375,6 +398,7 @@ export function saveScenario(id, name, choices, by) {
  * 목업은 파일 내용을 읽지 않고 파일 이름(붙여 넣기는 본문)으로 판정해 미리 만든 결과(POOL)를 붙인다.
  */
 export function receive(items, by, target = null) {
+  if (SERVER) return server.receive(items, by, target);
   const at = nowIso();
   const made = items.map(({
     name,
@@ -502,9 +526,10 @@ function settle(r, probe) {
   });
 }
 /** GET /receipts (최근 받은 순) */
-export const listReceipts = () => wait([...db.receipts].reverse());
+export const listReceipts = () => SERVER ? server.listReceipts() : wait([...db.receipts].reverse());
 /** DELETE /receipts/{no}: 예외 접수 지우기 */
 export function removeReceipt(no) {
+  if (SERVER) return server.removeReceipt(no);
   db.receipts = db.receipts.filter(r => r.no !== no);
   emit();
   return wait(null);

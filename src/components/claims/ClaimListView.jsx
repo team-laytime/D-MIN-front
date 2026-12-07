@@ -15,6 +15,7 @@ import { timeText, STAGE, STATUS, usd, DOC_KIND } from "../../utils/demurrage.js
 import ReceiptState from "./ReceiptState.jsx";
 import { removeReceipt } from "../../api/demurrage.js";
 import St from "../common/St.jsx";
+import { CLAIM_CONTRACT_SERVER } from "../../api/client.js";
 function ClaimListView({
   adding,
   all,
@@ -43,7 +44,7 @@ function ClaimListView({
   text,
   th
 }) {
-  return <Screen tab="claims" title="청구 목록" desc="선주가 보낸 체선료 청구를 접수하고, 처리할 청구를 골라 검토합니다." actions={<><Chip className={"chip"}>SYNTHETIC</Chip>
+  return <Screen tab="claims" title="청구 목록" desc="선주가 보낸 체선료 청구를 접수하고, 처리할 청구를 골라 검토합니다." actions={<>{!CLAIM_CONTRACT_SERVER && <Chip className={"chip"}>SYNTHETIC</Chip>}
         <Button intent="primary" icon={adding ? 'cross' : 'add'} text={adding ? '등록 닫기' : '청구 등록'} onClick={() => setAdding(v => !v)} aria-expanded={adding} /></>}>
       <ClaimPage className={"dm-page"}>
         {!adding && busy > 0 && <ClaimCallout className={"dm-callout"} icon="time" intent="primary">접수 문서 {busy}건을 판독하고 있습니다. 「청구 등록」에서 진행 상황을 볼 수 있습니다.</ClaimCallout>}
@@ -133,7 +134,7 @@ function ClaimListView({
                         <td className={"r num"}>{usd(c.recalculated_cents)}</td>
                         <td className={`r num ${c.diff_cents ? 'c-accent' : ''}`}>{usd(c.diff_cents)}</td>
                         <ClaimNowrap className={"dm-nowrap"}><St tone={STAGE[c.stage].tone}>{STAGE[c.stage].label}</St></ClaimNowrap>
-                        <ClaimNowrap className={"dm-nowrap"}><span title={c.status}><St tone={STATUS[c.status].tone}>{STATUS[c.status].label}</St></span></ClaimNowrap>
+                        <ClaimNowrap className={"dm-nowrap"}>{c.status ? <span title={c.status}><St tone={STATUS[c.status].tone}>{STATUS[c.status].label}</St></span> : <span className="faint tiny">대조 전</span>}</ClaimNowrap>
                         <ClaimNowrap className={"dm-nowrap"}>{c.archived ? <span className={"faint tiny"}>—</span> : c.docs_missing.length ? <span className={"c-red tiny"}>{c.docs_missing.map(k => DOC_KIND[k]).join(' · ')} 미접수</span> : <span className={"c-green tiny"}>완비</span>}</ClaimNowrap>
                         <td className={`r num ${c.items ? 'c-amber' : 'faint'}`}>{c.items ?? '—'}</td>
                       </tr>)}

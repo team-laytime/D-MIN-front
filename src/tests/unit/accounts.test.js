@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ROLE_LABELS, accountTime, requestFor, toView } from "../../api/accounts.js";
+import { ROLE_LABELS, ROLE_TO_SERVER, SCHEDULER_TEAM, TEAMS, accountTime, requestFor, teamsOf, toView } from "../../api/accounts.js";
 const request = (over = {}) => ({
   id: 7,
   name: '김민수',
@@ -175,6 +175,20 @@ test('계정 처리는 권한 변경 · 상태 변경 요청이 되고, 화면�
     team: '5부두 하역 1팀',
     managerApproved: true
   }).body.managerApproved, false);
+  assert.deepEqual(requestFor(active, 'role', {
+    role: 'payer',
+    team: '해상운송 정산팀',
+    managerApproved: true
+  }).body, {
+    role: 'PAYER',
+    team: '해상운송 정산팀',
+    managerApproved: false,
+    expected: {
+      role: 'VIEWER',
+      status: 'ACTIVE',
+      team: '3부두 하역 1팀'
+    }
+  });
   assert.deepEqual(requestFor(active, 'toggle', {
     expected: {
       status: 'active'
@@ -190,10 +204,10 @@ test('계정 처리는 권한 변경 · 상태 변경 요청이 되고, 화면�
   assert.throws(() => requestFor(active, 'approve'), /이미 처리/);
   assert.throws(() => requestFor(undefined, 'toggle'), /찾을 수 없/);
 });
-test('체선료 지불 · 계약 담당은 이름은 보이되 화면 선택지에는 나오지 않는다', () => {
+test('체선료 지불 · 계약 담당도 관리자 화면 선택지에 나온다', () => {
   assert.equal(ROLE_LABELS.payer, '체선료 지불 담당');
   assert.equal(ROLE_LABELS.contract, '계약 문서 담당');
-  assert.deepEqual(Object.keys(ROLE_LABELS), ['user', 'scheduler']);
+  assert.deepEqual(Object.keys(ROLE_LABELS), ['user', 'scheduler', 'payer', 'contract']);
   assert.equal(toView({
     accounts: [account({
       role: 'PAYER'
@@ -202,4 +216,13 @@ test('체선료 지불 · 계약 담당은 이름은 보이되 화면 선택지�
 });
 test('잘못된 시각은 대시로 보인다', () => {
   assert.equal(accountTime('invalid date'), '—');
+});
+
+test('가입 신청은 지불 담당 · 계약 담당도 자기 팀으로 고른다', () => {
+  assert.deepEqual(teamsOf('user'), TEAMS);
+  assert.deepEqual(teamsOf('scheduler'), [SCHEDULER_TEAM]);
+  assert.deepEqual(teamsOf('payer'), ['해상운송 정산팀']);
+  assert.deepEqual(teamsOf('contract'), ['용선 계약팀']);
+  assert.equal(ROLE_TO_SERVER.payer, 'PAYER');
+  assert.equal(ROLE_TO_SERVER.contract, 'CONTRACT');
 });

@@ -44,13 +44,18 @@ export const EDIT_ERROR = {
 export const REASON = {
   'SOF not found': 'SOF가 없어 대조할 수 없음',
   'CP not found': '용선계약 조건이 없어 대조할 수 없음',
+  // 서버가 계약 검토가 끝난 조건만 엔진에 넘겨(서버 ADR 0036 §4.5) 막힌 것. 엔진 「CP not found」를 화면에서 바꿔 단다(serverClaim.toRun)
+  'CP under review': '계약 검토가 끝나지 않아 대조할 수 없음',
+  // 계약서 양식(cp_form)이 비었거나 계산하는 양식(ASBATANKVOY 2025)이 아님(D-MIN-claim pre_blockers, 서버 ADR 0045)
+  'CP form missing': '계약서 양식(cp_form)이 비어 계산하지 못함 — 계약서 검토에서 양식을 입력',
+  'CP form not supported': '이 계약서 양식은 아직 자동 계산하지 않음 — 사람 확인 필요',
   'file not found': '청구서 파일이 없음',
   'no claim lines': '청구 내역을 판독하지 못함',
   'port timezone unknown': '항구 시간대를 모름',
   'claim period does not overlap SOF': '청구 기간이 SOF 기간과 겹치지 않음',
   'claim period extends outside SOF': '청구 기간이 SOF 기간을 벗어남',
   'vessel not confirmed by document': '문서에서 선박명을 확인하지 못함',
-  'SOF pairing not confirmed by period': '기간으로 SOF 짝을 확인하지 못함',
+  'SOF pairing not confirmed by period': '기간으로 SOF 연결을 확인하지 못함',
   ocr: '스캔본 OCR 판독 · 원본 확인',
   llm: 'AI 판독 값',
   time: '시각 판독 확인',
@@ -143,7 +148,7 @@ export const UNEXPLAINED = {
 };
 export const ITEM_KIND = {
   blocker: '대조 불가',
-  pairing: 'SOF 짝 확인',
+  pairing: 'SOF 연결 확인',
   extract: '판독 확인',
   unexplained: '설명 안 되는 시간',
   finding: '쟁점'
@@ -161,7 +166,13 @@ export const RECEIPT_ERROR = {
   empty: '빈 파일 · 빈 본문',
   duplicate: '중복 등록',
   nomatch: '첨부할 청구를 찾지 못함(선박명 · 청구 번호)',
-  pool: '시연용 판독 결과 없음'
+  port: 'SOF 항구 시간대를 몰라 시각을 한국 시간으로 바꾸지 못함(항구 시간대 등록 필요)',
+  pool: '시연용 판독 결과 없음',
+  // 서버 접수 오류(claim-wrapper-api.md): SOF 짝이 여럿 · 래퍼 판독 실패 · 시간 초과 · 받지 않는 형식
+  ambiguous: 'SOF와 맞는 청구가 여러 건이라 고르지 못 했습니다',
+  failed: '판독 실패',
+  timeout: '판독 시간 초과',
+  unsupported: '지원하지 않는 파일 형식'
 };
 /** 파일 이름 · 메일 본문으로 서류 종류 판정(목업). 서버가 붙으면 서버 판정을 쓴다. */
 export function detectDoc(text) {
@@ -173,8 +184,11 @@ export function detectDoc(text) {
   if (/laytime|invoice|demurrage|claim|체선/.test(s)) return 'invoice';
   return null;
 }
+const PIPELINE_ERROR = '이 서류 · 계약 조건으로는 계산하지 못했습니다 — 연결한 계약 거래의 기간 · 검토 상태와 서류를 확인해 주세요';
 export function reasonText(code) {
   if (REASON[code] ?? FINDING[code] ?? UNEXPLAINED[code]) return REASON[code] ?? FINDING[code] ?? UNEXPLAINED[code];
+  // 엔진 내부 오류(ValueError 등)는 사용자에게 의미가 없어 할 일만 알린다
+  if (/^(자동 대조 불가: )?pipeline error:/.test(code)) return PIPELINE_ERROR;
   if (code.startsWith(NOT_CONFIRMED)) return `확인 전에는 대조하지 않음 — ${reasonText(code.slice(NOT_CONFIRMED.length))}`;
   const m = /^line (\d+): (.*)$/.exec(code);
   if (m) return `${m[1]}행: ${reasonText(m[2])}`;
@@ -186,6 +200,11 @@ export function reasonText(code) {
 /** 줄 이름: 서버(review.line_id)와 같게, 추출 줄은 e<줄 번호>, 사람이 넣은 줄은 그 id */
 export const lineId = l => l.id ?? `e${l.line_no}`;
 
+/** 요약 카드용: 달러 단위로 반올림(센트 생략). 표 · 협상 금액은 usd()로 센트까지 */
+export function usdWhole(cents) {
+  if (cents == null) return '—';
+  return `${cents < 0 ? '-' : ''}USD ${Math.round(Math.abs(cents) / 100).toLocaleString('en-US')}`;
+}
 /** USD 센트 정수 → "USD 12,345.67". null은 '—' */
 export function usd(cents) {
   if (cents == null) return '—';
@@ -536,7 +555,7 @@ export function extractReview(ex) {
   return [...new Set([...ex.review.filter(r => !r.startsWith('line ')), ...lines])].filter(r => !done.has(r));
 }
 // 추출 전에 막는 이유(서버 pre_blockers · run_claim 예외). 이게 있으면 서버는 추출 사유도 근거 없는 값 막기도 보지 않는다
-const PRE_EXTRACT = /^(SOF not found|CP not found|file not found|SOF pairing: |pipeline error: )/;
+const PRE_EXTRACT = /^(SOF not found|CP not found|CP under review|CP form missing|CP form not supported|file not found|SOF pairing: |pipeline error: )/;
 /**
  * 고친 추출로 pipeline 다시(서버 after_extract의 앞부분): 근거 없는 모델 값이 남은 줄마다 'not confirmed: line N: 사유'로 막는다.
  * 대조(reconcile) · SOF 짝 확인은 목업이 다시 하지 않는다.
@@ -772,6 +791,8 @@ export function dashboardOf(rows, p) {
         claimed_cents: sum(open.filter(r => r.stage === k), 'claimed_cents')
       })
     })).filter(g => g.count),
+    // 위쪽 할 일 카드(기간과 상관없이 지금): 지급 대기(합의)는 합의액도
+    to_pay_agreed_cents: sum(open.filter(r => r.stage === 'agreed'), 'agreed_cents'),
     by_owner: group(received, r => r.owner ?? '선주 미상'),
     by_issue: group(received.filter(r => r.issues?.length), r => [...new Set(r.issues)])
   };

@@ -1,0 +1,119 @@
+// 청구 서버 응답(camelCase 봉투 + snake_case 엔진 run) → 화면이 읽는 목업 꼴. 서버와 붙인 흐름은 로컬 통합 환경에서 본다(docs/server-integration.md).
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { toClaimRow, toDashboardRow, toKst, toReceipt, toRun } from '../../api/serverClaim.js'
+import { reasonText } from '../../utils/demurrage.js'
+
+const envelope = (over = {}) => ({
+  claimId: 'CLM-2026-0001', sourceType: 'SYNTHETIC', vessel: 'SYN TEST', owner: 'SYN OWNER', receivedAt: '2026-12-04T03:00:00Z', sofRef: null,
+  processing: null, documents: [{ id: 7, kind: 'invoice', name: '청구서.pdf', at: '2026-12-04T03:00:00Z', by: '지불 담당', channel: 'paste' }],
+  pairing: { status: 'UNMATCHED' }, cpTerms: { demurrage_rate_per_day: 34000 }, cpTermsStale: true,
+  contractLink: { dealId: 3, cpDocIds: ['CD-000001'], state: 'review', reviewLeft: 2 },
+  workflow: { stage: 'negotiating', before: null, offerCents: 100, counterCents: null, agreedCents: null, agreedAt: null, paidCents: null, paidAt: null,
+    events: [{ seq: 1, action: 'start', at: '2026-12-04T04:00:00Z', by: 'A' }, { seq: 2, action: 'offer', at: '2026-12-04T05:00:00Z', by: 'A', amountCents: 100 },
+      { seq: 3, action: 'void', at: '2026-12-04T06:00:00Z', by: 'A', note: '잘못 넣음', ref: 2 }] },
+  finished: { at: '2026-12-04T07:00:00Z', by: 'A', formId: 'F0002', edits: 3, stale: false }, formDocs: { F0002: 4 },
+  run: { claim_id: 'CLM-2026-0001', extract: { claim_lines: [] }, reconcile: { status: 'OK' }, pipeline: { blockers: [] }, edits_log: [{ op: 'confirm' }] },
+  ...over,
+})
+
+test('서버 시각은 목업처럼 한국 시각 +09:00 글자로', () => {
+  assert.equal(toKst('2026-12-04T15:30:00Z'), '2026-12-05T00:30:00+09:00')
+  assert.equal(toKst('2026-12-05T00:30:00.123+09:00'), '2026-12-05T00:30:00+09:00')
+  assert.equal(toKst(null), null)
+})
+
+test('검토 봉투 → 엔진 run에 봉투 칸을 snake_case로 얹는다', () => {
+  const run = toRun(envelope())
+  assert.equal(run.claim_id, 'CLM-2026-0001')
+  assert.deepEqual(run.reconcile, { status: 'OK' })
+  assert.equal(run.synthetic, true)
+  assert.equal(run.received_at, '2026-12-04T12:00:00+09:00')
+  assert.deepEqual(run.documents, [{ kind: 'invoice', name: '청구서.pdf', at: '2026-12-04T12:00:00+09:00', by: '지불 담당' }])
+  assert.deepEqual(run.finished, { at: '2026-12-04T16:00:00+09:00', by: 'A', form_id: 'F0002', edits: 3, stale: false })
+  assert.equal(run.workflow.stage, 'negotiating')
+  assert.equal(run.workflow.offer_cents, 100)
+  assert.deepEqual(run.form_docs, { F0002: 4 })
+  assert.deepEqual(run.edits_log, [{ op: 'confirm' }])
+  assert.deepEqual(run.cp_terms, { demurrage_rate_per_day: 34000 })
+  assert.equal(run.cp_terms_stale, true)
+  assert.deepEqual(run.contract_link, { cps: ['CD-000001'], left: 2, state: 'review' })
+})
+
+test('계약 값이 바뀌어 서버가 다시 계산한 청구: 바꾼 시각 · 바뀐 칸(전 → 지금) · 전 재계산액', () => {
+  const run = toRun(envelope({
+    cpTerms: { demurrage_rate_per_day: 35000, laytime_load_h: 40, bad_weather_half: true },
+    cpTermsChange: { at: '2026-12-04T08:00:00Z', previousCpTerms: { demurrage_rate_per_day: 34000, laytime_load_h: 40, nor_notice_h: 6 }, previousRecalculatedCents: 4000000 },
+  }))
+  assert.deepEqual(run.cp_terms_change, {
+    at: '2026-12-04T17:00:00+09:00',
+    previous_recalculated_cents: 4000000,
+    changed: [
+      { key: 'demurrage_rate_per_day', before: 34000, after: 35000 },
+      { key: 'nor_notice_h', before: 6, after: null },
+      { key: 'bad_weather_half', before: null, after: true },
+    ],
+  })
+  assert.equal(toRun(envelope()).cp_terms_change, null)
+  assert.deepEqual(toRun(envelope({ cpTermsChange: { at: '2026-12-04T08:00:00Z', previousCpTerms: null, previousRecalculatedCents: null } })).cp_terms_change.changed,
+    [{ key: 'demurrage_rate_per_day', before: null, after: 34000 }])
+})
+
+test('처리 기록의 취소 ref는 서버 seq → 화면 배열 순번', () => {
+  const { events } = toRun(envelope()).workflow
+  assert.deepEqual(events.map((e) => e.action), ['start', 'offer', 'void'])
+  assert.equal(events[1].amount_cents, 100)
+  assert.equal(events[2].ref, 1)
+  assert.equal(events[2].note, '잘못 넣음')
+})
+
+test('run이 없으면(추출 전 · 지난 청구) 읽기 전용 요약', () => {
+  const run = toRun(envelope({ run: null, processing: 'EXTRACTING' }))
+  assert.equal(run.archived, true)
+  assert.equal(run.processing, 'EXTRACTING')
+  assert.equal(run.stage, 'negotiating')
+  assert.equal(run.events.length, 3)
+})
+
+test('목록 · 현황 · 접수 줄', () => {
+  const row = toClaimRow({ claimId: 'C1', sourceType: 'REAL', vessel: 'V', owner: 'O', port: 'KRUSN', portTz: 'Asia/Seoul', receivedAt: '2026-12-04T03:00:00Z',
+    sofRef: 'S1', stage: 'reviewing', status: 'DIFF', claimedCents: 10, recalculatedCents: 8, diffCents: 2, items: 3, docsMissing: ['sof'], processing: null, archived: false })
+  assert.deepEqual([row.claim_id, row.synthetic, row.port_tz, row.diff_cents, row.docs_missing[0], row.received_at],
+    ['C1', false, 'Asia/Seoul', 2, 'sof', '2026-12-04T12:00:00+09:00'])
+  const dash = toDashboardRow({ claimId: 'C1', sourceType: 'SYNTHETIC', agreedCents: 5, agreedAt: '2026-12-04T03:00:00Z', issues: null })
+  assert.deepEqual([dash.agreed_cents, dash.agreed_at, dash.issues], [5, '2026-12-04T12:00:00+09:00', []])
+  assert.equal(toReceipt({ no: 1, claimId: 'C1', at: '2026-12-04T03:00:00Z' }).at, '2026-12-04T12:00:00+09:00')
+})
+
+test('계약 검토가 남은 거래와 짝지은 청구는 「CP not found」 대신 계약 검토 중으로 보인다', () => {
+  const blocked = (state) => toRun(envelope({
+    cpTerms: null, contractLink: { dealId: 3, cpDocIds: ['CD-000001'], state, reviewLeft: 2 },
+    run: { claim_id: 'CLM-2026-0001', extract: null, reconcile: null, pipeline: { blockers: ['CP not found'] }, edits_log: [] },
+  })).pipeline.blockers
+  assert.deepEqual(blocked('review'), ['CP under review'])
+  assert.deepEqual(blocked('missing'), ['CP not found'])
+  assert.equal(reasonText('CP under review'), '계약 검토가 끝나지 않아 대조할 수 없음')
+})
+
+test('지금 짝(CLAIM-19)을 run.pairing으로, 바꾸기 요청은 바뀐 칸만', async () => {
+  const run = toRun(envelope({ pairing: { status: 'MANUAL', sofDocumentId: 7, contractDealId: 3, decidedBy: '지불 담당', at: '2026-12-04T03:00:00Z' } }))
+  assert.deepEqual(run.pairing, { status: 'MANUAL', sof_id: 7, deal_id: 3, by: '지불 담당', at: '2026-12-04T12:00:00+09:00' })
+  const { pairingRequest, pairReasonText } = await import('../../utils/views/ClaimReview.js')
+  const cur = { sofDocumentId: 7, contractDealId: 3 }
+  assert.equal(pairingRequest(cur, { sof: 7, deal: 3 }), null)
+  assert.deepEqual(pairingRequest(cur, { sof: 7, deal: 4 }), { sofDocumentId: null, contractDealId: 4 })
+  assert.deepEqual(pairingRequest(cur, { sof: 8, deal: 3 }), { sofDocumentId: 8, contractDealId: null })
+  assert.deepEqual(pairingRequest(null, { sof: null, deal: 4 }), { sofDocumentId: null, contractDealId: 4 })
+  assert.equal(pairReasonText({ reasons: ['cp terms refreshed', 'new reason'] }), '지금 계약 값으로 다시 계산함 · new reason')
+})
+
+test('바뀐 계약 값은 칸 이름 대신 화면 이름 · 읽는 값으로 보인다(cpField · cpText)', async () => {
+  const { cpField, cpText } = await import('../../utils/views/ClaimReview.js')
+  const [, label, f] = cpField('demurrage_rate_per_day')
+  assert.equal(label, '체선료율')
+  assert.equal(cpText(62000, f), 'USD 62,000.00 /일')
+  const [, weather, wf] = cpField('bad_weather_counted')
+  assert.equal(weather, '기상 대기 산입 비율')
+  assert.equal(cpText(0.5, wf), '50%')
+  assert.equal(cpText('NONE', cpField('weather_rule')[2]), '악천후 산입 안 함')
+})

@@ -928,11 +928,13 @@ const IN_BIZ = new Set(['수입', '국내 입고']);
  * 계획 입력이 열려 있지 않으면(이용자) 화면 시각 기준을 첫 접안 시각으로 둔다(화면 시각은 기준 시각부터의 분이라 보이는 시각은 같다).
  * 이용자 응답에는 금액 · 판단 근거 · 작업 시각이 빠져 있다(서버가 가림).
  */
+/** 확정 일정의 기준 시각(가장 이른 ETB). 확정이 없거나 배가 없으면 null */
+export const scheduleBase = sc => sc?.confirmed && sc.vessels?.length ? sc.vessels.reduce((m, v) => Date.parse(v.etb) < Date.parse(m) ? v.etb : m, sc.vessels[0].etb) : null;
 export function toServerPlan(sc, {
   setBase = false
 } = {}) {
   if (!sc?.confirmed) return null;
-  if (setBase && sc.vessels?.length) setTimeBase(sc.vessels.reduce((m, v) => Date.parse(v.etb) < Date.parse(m) ? v.etb : m, sc.vessels[0].etb));
+  if (setBase && scheduleBase(sc)) setTimeBase(scheduleBase(sc));
   const placements = (sc.vessels ?? []).map(v => {
     const eta = toMin(v.eta),
       etb = toMin(v.etb);
@@ -1069,7 +1071,7 @@ const CHANNEL = {
   WEATHER: 'weather',
   PLAN: 'plan',
   MENTION: 'plan',
-  CONTRACT: 'plan'
+  CONTRACT: 'contract'
 };
 const TONE = {
   BAD: 'bad',
@@ -1106,7 +1108,16 @@ export async function loadAlerts(signal) {
     decisionId: a.link?.type === 'PLAN' ? a.link.id : null,
     incidentId: a.incident?.id ?? null,
     serverStatus: a.status,
-    action: {
+    // CLAIM 링크(지불 담당 「계약 값이 바뀜」)는 그 청구 검토로, 나머지는 채널별 화면으로
+    action: a.link?.type === 'CLAIM' ? {
+      tab: 'claim',
+      claimId: a.link.claimNo
+    } : a.link?.type === 'CONTRACT_DEAL' ? {
+      tab: 'terms',
+      dealId: a.link.id
+    } : a.channel === 'CONTRACT' ? {
+      tab: 'terms'
+    } : {
       tab: a.channel === 'PLAN' ? 'ops' : a.channel === 'INCIDENT' ? 'compare' : 'input'
     }
   }));

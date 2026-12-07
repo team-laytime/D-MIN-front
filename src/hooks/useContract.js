@@ -1,6 +1,13 @@
+// 계약 문서 등록 · 추출값 검토 상태. 두 화면이 같이 쓰므로 workspace.js처럼 작은 외부 저장소로 둔다.
+// 목업(기본, 시연용, 새로고침하면 처음으로): 날짜는 기준 시각 2025-11-09 09:00 기준. 「올리기」는 흉내다 — 몇 초 「추출 중」 뒤,
+//   미리 만든 파서 결과(src/mock/contract, D-MIN-contract eval4_llm)를 종류별로 차례로 붙인다.
+// 서버(빌드 때 VITE_CLAIM_CONTRACT_API=server): 같은 함수가 서버를 부르고(serverContract.js), 저장소에는 서버에서 받은 등록 · 거래 · 파서 출력을 둔다.
+//   화면 모델(dealRows)은 파서 출력과 엔진 거래 묶음을 그대로 읽으므로 목업과 같은 코드다.
 import { useSyncExternalStore } from "react";
+import { CLAIM_CONTRACT_SERVER as SERVER } from "../api/client.js";
 import { registerDemoReset, SESSION_OPENED } from "../stores/demoReset.js";
 import { dealRows, detectKind, vesselOf } from "../utils/contract.js";
+import * as server from "../api/serverContract.js";
 import DEALS from "../mock/contract/deals.json";
 import FORM_IDS from "../mock/contract/forms.json";
 const DOCS = Object.fromEntries(Object.values(import.meta.glob('../mock/contract/SYN-*.json', {
@@ -20,8 +27,13 @@ export const ERROR = {
   kind: '문서 종류 미확인',
   empty: '판독 불가',
   duplicate: '중복 등록',
-  pool: '시연용 추출 결과 없음'
+  pool: '시연용 추출 결과 없음',
+  // 서버만 내는 것(파서 래퍼 작업 실패 · 시간 초과 · 받지 않는 형식)
+  failed: '추출 실패',
+  timeout: '추출 시간 초과',
+  unsupported: '지원하지 않는 형식'
 };
+export { SERVER as CONTRACT_SERVER };
 const EXTRACT_MS = 1800;
 // 시연 시계: 상단 기준 시각(데이터셋 기본 2025-11-09 09:00)에서 화면을 연 뒤 흐른 만큼. 등록 · 검토 시각이 실제 오늘 날짜와 섞이지 않게 한다.
 // shortcut: 기준 시각을 다른 날로 골라도 따라가지 않는다. 계약 화면이 데이터셋 시각을 쓰게 되면 app 상태의 T를 받는다.
@@ -61,6 +73,19 @@ const reg = (docId, form, name, at, error = null, by = BY) => {
 };
 const fresh = () => {
   seq = 0;
+  // 서버 모드: 등록 · 검토 기록은 서버에서 받는다(refresh). deals · docs · texts · formList는 서버 모드에서만 쓴다
+  if (SERVER) return {
+    regs: [],
+    reviews: {},
+    forms: {},
+    pick: null,
+    deals: [],
+    docs: {},
+    texts: {},
+    formList: [],
+    error: null,
+    loading: true
+  };
   return {
     regs: SEED.map(([id, form, name, md, err]) => reg(id, form, name, `2025-${md}`, err)),
     reviews: {},
@@ -82,8 +107,47 @@ const set = patch => {
 };
 const subscribe = l => {
   listeners.add(l);
+  if (SERVER && !loaded) {
+    loaded = true;
+    refresh();
+  }
   return () => listeners.delete(l);
 };
+// 서버 모드: 처음 구독할 때 한 번, 바꾸는 요청 뒤마다, 「추출 중」 문서가 있는 동안 3초마다 다시 받는다
+let loaded = false;
+let polling = null;
+async function refresh() {
+  try {
+    const got = await server.load(state.texts);
+    set({
+      ...got,
+      reviews: server.reviewsOf(got.deals),
+      forms: server.formsOf(got.deals),
+      error: got.error?.message ?? null,
+      loading: false
+    });
+  } catch (e) {
+    set({
+      error: e.message,
+      loading: false
+    });
+  }
+  clearTimeout(polling);
+  if (state.regs.some(r => r.status === 'extracting')) polling = setTimeout(refresh, 3000);
+}
+// 바꾸는 요청: 실패하면 오류를 저장소에 두고(화면 상단에 보임), 성공 · 실패 모두 서버 상태로 다시 맞춘다
+const send = request => request.then(res => {
+  const rejected = res?.results?.filter(r => r.status === 'rejected') ?? [];
+  if (rejected.length) set({
+    error: `검토 기록이 거절됨: ${rejected.map(r => `${r.field}(${r.error === 'locked' ? '검토가 끝나 잠김' : r.error})`).join(', ')}`
+  });
+  return refresh();
+}, e => {
+  set({
+    error: e.message
+  });
+  return refresh();
+});
 /** 구독 훅: 바뀔 때마다 새 state 객체를 돌려준다. */
 export const useContract = () => {
   useSyncExternalStore(subscribe, () => rev);
@@ -146,6 +210,7 @@ function add({
   }, EXTRACT_MS);
 }
 export function registerFiles(files, by) {
+  if (SERVER) return send(server.registerFiles(files));
   for (const f of files) {
     const form = extDoc(f.name);
     // shortcut: 파일 이름이 같으면 중복으로 본다. 실제 파서가 붙으면 내용 해시로 바꾼다.
@@ -160,6 +225,7 @@ export function registerFiles(files, by) {
 }
 /** 붙여 넣은 메일 본문: 이름은 첫 줄(제목), 같은 본문이면 중복, 종류는 본문 전체로 판정. */
 export function registerText(text, by) {
+  if (SERVER) return send(server.registerText(text));
   add({
     form: 'paste',
     name: text.trim().split('\n')[0].slice(0, 80),
@@ -170,7 +236,15 @@ export function registerText(text, by) {
 }
 export function pickDeal(key) {
   set({
-    pick: key
+    pick: key,
+    pickDealId: null
+  });
+}
+/** 서버 계약 거래 id로 고른다(계약 담당 메일함 「계약 값 확인 요청」 → 그 거래). 거래 목록을 읽기 전이어도 화면이 읽은 뒤 찾는다 */
+export function pickDealById(dealId) {
+  set({
+    pick: null,
+    pickDealId: dealId
   });
 }
 /** 시연 초기화(상단 메뉴): 등록 문서 · 검토 기록을 처음 상태로. 다른 화면처럼 메모리에만 있어 새로고침해도 처음으로 돌아간다. */
@@ -178,9 +252,11 @@ export function resetContract() {
   gen++;
   state = fresh();
   set({});
+  if (SERVER) refresh();
 }
 /** 검토 기록. value가 없으면 「원문과 일치」, 있으면 고친 값(이것도 검토 완료). from = 문서 간 불일치에서 고른 문서 종류(C/P · 매매계약서 …). */
 export function review(dealKey, field, by, value, from) {
+  if (SERVER) return send(server.recordReviews([server.toReviewRow(viewOf(dealKey), field, value, from)]));
   set({
     reviews: {
       ...state.reviews,
@@ -202,6 +278,7 @@ export function review(dealKey, field, by, value, from) {
  * 양식 기억은 다음 추출 때 edits.jsonl로 다시 만들어진다 — 화면 값은 그때 바뀐다. 되돌리기는 'auto'(고른 양식을 지우고 지문으로 다시 맞춤, D-MIN-contract #21).
  */
 export function chooseForm(docId, choice, by) {
+  if (SERVER) return send(server.chooseForm(docId, choice));
   set({
     forms: {
       ...state.forms,
@@ -214,9 +291,10 @@ export function chooseForm(docId, choice, by) {
   });
 }
 /** 고를 수 있는 양식 번호: forms.json의 id + 지금 문서들이 맞춘 양식(정렬) */
-export const formIds = () => [...new Set([...FORM_IDS.map(f => f.id), ...Object.values(DOCS).map(d => d.form?.id).filter(Boolean)])].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+export const formIds = () => [...new Set(SERVER ? [...state.formList.map(f => f.id), ...Object.values(state.docs).map(d => d?.form?.id)].filter(Boolean) : [...FORM_IDS.map(f => f.id), ...Object.values(DOCS).map(d => d.form?.id).filter(Boolean)])].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
 /** 같은 쪽 · 같은 이유의 검토 필수를 한 번에 「원문과 일치」(스캔본 특약 기본값이면 「변경 조항 없음」)로. */
 export function reviewMany(dealKey, fields, by) {
+  if (SERVER) return send(server.recordReviews(fields.map(f => server.toReviewRow(viewOf(dealKey), f))));
   const at = clock().slice(0, 16);
   set({
     reviews: {
@@ -230,6 +308,7 @@ export function reviewMany(dealKey, fields, by) {
 }
 /** 등록 한 건 지우기. 추출이 끝난 문서면 그 선박(거래)의 문서 조합이 바뀌므로 그 선박의 검토 기록도 처음으로 돌린다. */
 export function removeReg(no) {
+  if (SERVER) return send(server.removeDoc(no));
   const docId = state.regs.find(r => r.no === no)?.docId;
   const deal = docId && DEALS.find(d => d.documents.includes(docId));
   const reviews = deal ? Object.fromEntries(Object.entries(state.reviews).filter(([k]) => !k.startsWith(`${deal.documents[0]}:`))) : state.reviews;
@@ -242,10 +321,11 @@ export function removeReg(no) {
 /** 거래(선박)별 화면 모델: 등록이 끝난 문서만으로 행을 만든다. 선박명을 못 읽은 문서는 빠진다. */
 export function dealViews(s) {
   const ids = new Set(s.regs.filter(r => r.status === 'done' && !r.error).map(r => r.docId));
-  return DEALS.flatMap(deal => {
-    const docs = deal.documents.filter(id => ids.has(id)).map(id => DOCS[id]);
+  // [이 거래의 파서 문서들, 엔진 거래 묶음]: 서버는 거래마다 둘 다 준다. 목업은 deals.json과 등록이 끝난 문서로 만든다
+  const groups = SERVER ? s.deals.map(d => [d.documents, d.reconcile, d]) : DEALS.map(deal => [deal.documents.filter(id => ids.has(id)).map(id => DOCS[id]), deal, null]);
+  return groups.flatMap(([docs, deal, meta]) => {
     if (!docs.length) return [];
-    const key = deal.documents[0];
+    const key = deal?.documents?.[0] ?? docs[0].doc_id;
     const rows = dealRows(docs, deal);
     const left = rows.filter(r => r.status === 'review' && !s.reviews[`${key}:${r.key}`]);
     return [{
@@ -254,13 +334,27 @@ export function dealViews(s) {
       docs,
       rows,
       left,
-      recapOnly: docs.some(d => d.kind === 'recap') && !docs.some(d => d.kind === 'cp')
+      recapOnly: docs.some(d => d.kind === 'recap') && !docs.some(d => d.kind === 'cp'),
+      // 서버 모드만: 거래 id와 잠금 상태 { locked, complete, by, at, note }(CONTRACT-12)
+      dealId: meta?.dealId ?? null,
+      lock: meta?.lock ?? null
     }];
   });
 }
+/** 이 행을 지금 고칠 수 없는가: 검토가 끝나 잠긴 거래의 청구 계산 칸(서버 모드만, 목업은 잠그지 않음). */
+export const isLockedRow = (view, row) => Boolean(SERVER && view.lock?.locked && server.isTermsField(row.key));
+/** 잠긴 거래를 다시 연다(사유 필수). 실패하면 오류를 그대로 던진다(대화 상자가 보임). */
+export async function reopenDeal(dealKey, note) {
+  await server.changeLock(viewOf(dealKey).dealId, false, note);
+  await refresh();
+}
+/** 다시 연 거래를 다시 잠근다. */
+export const lockDeal = dealKey => send(server.changeLock(viewOf(dealKey).dealId, true));
 /** 등록 문서 한 건의 남은 검토 필수 수(이 문서가 출처인 행). */
 export const leftFor = (view, docId) => view.left.filter(r => r.sources.some(x => x.doc_id === docId)).length;
-export const docOf = docId => DOCS[docId] ?? null;
+const viewOf = key => dealViews(state).find(v => v.key === key);
+export const docOf = docId => (SERVER ? state.docs[docId] : DOCS[docId]) ?? null;
+const regOf = docId => state.regs.find(r => r.docId === docId);
 // 원본 쪽 이미지: 합성 계약서 원본 PDF 쪽을 그림으로 바꿔 넣은 것(pages/<doc_id>-<쪽>.jpg|png). 없으면 null → 화면은 자리 표시.
 // PDF 16건의 파서 출력은 D-MIN-contract scan-review-info(153e2f9)의 LLM 최종본(data/out/front/llm, qwen3:8b · tesseract). recap 2건은 eval4_llm 그대로.
 // shortcut: 파서를 붙이면 서버가 쪽 이미지를 내보내는 주소로 바꾼다.
@@ -270,8 +364,8 @@ const PAGES = Object.fromEntries(Object.entries(import.meta.glob('../mock/contra
   query: '?url',
   import: 'default'
 })).map(([path, url]) => [path.split('/').pop().replace(/\.(jpg|png)$/, ''), url]));
-export const pageImage = (docId, page) => PAGES[`${docId}-${page}`] ?? null;
-export const pageCount = docId => Object.keys(PAGES).filter(k => k.startsWith(`${docId}-`)).length;
+export const pageImage = (docId, page) => SERVER ? page && page <= pageCount(docId) ? server.pageUrl(docId, page) : null : PAGES[`${docId}-${page}`] ?? null;
+export const pageCount = docId => SERVER ? server.pagesOf(docOf(docId), regOf(docId)) : Object.keys(PAGES).filter(k => k.startsWith(`${docId}-`)).length;
 // 원본 전체 보기: PDF는 위 쪽 이미지(없으면 files/의 PDF를 브라우저 PDF 보기로), recap은 텍스트 원본(files/).
 const name = path => path.split('/').pop().replace(/\.\w+$/, '');
 const PDFS = Object.fromEntries(Object.entries(import.meta.glob('../mock/contract/files/*.pdf', {
@@ -285,7 +379,7 @@ const TEXTS = Object.fromEntries(Object.entries(import.meta.glob('../mock/contra
   import: 'default'
 })).map(([p, t]) => [name(p), t]));
 /** 원본 파일: { pages: 스캔본 쪽 수 } | { pdf: 주소 } | { text: 본문 } | null */
-export const docFile = docId => pageCount(docId) ? {
+export const docFile = docId => SERVER ? server.fileOf(docOf(docId), regOf(docId), state.texts[docId]) : pageCount(docId) ? {
   pages: pageCount(docId)
 } : PDFS[docId] ? {
   pdf: PDFS[docId]
@@ -299,6 +393,7 @@ export const docFile = docId => pageCount(docId) ? {
  * shortcut: 화면끼리 메모리 저장소를 직접 읽는다. 서버가 붙으면 청구 run에 서버가 계약 조건을 넣어 준다(D-MIN-server docs/onboarding/domains-claim-contract.md).
  */
 export function contractTermsOf(s, vessel) {
+  if (SERVER) return null; // 서버는 청구 run에 contract_link를 넣어 준다(ClaimReview)
   const view = dealViews(s).find(v => v.vessel === vessel && v.docs.some(d => d.kind === 'cp'));
   if (!view) return null;
   const terms = view.rows.filter(r => r.edit).map(r => {
