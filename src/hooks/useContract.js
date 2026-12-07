@@ -326,7 +326,14 @@ export function dealViews(s) {
   return groups.flatMap(([docs, deal, meta]) => {
     if (!docs.length) return [];
     const key = deal?.documents?.[0] ?? docs[0].doc_id;
-    const rows = dealRows(docs, deal);
+    // 서버는 계산에 쓰는 칸을 계약 담당이 모두 확인해야 그 거래를 계획 · 청구에 쓴다(ContractTermsService state ok, ADR 0036 §4.5).
+    // 규칙으로 읽어 검사를 통과한 칸도 그래서 검토 필수로 둔다. 양식 기본값(C/P에서 읽지 않은 칸)은 계산 조건에 들지 않아 그대로다.
+    const rows = dealRows(docs, deal).map(r => SERVER && r.status === 'rule' && server.isTermsField(r.key) ? {
+      ...r,
+      status: 'review',
+      reason: 'calc',
+      note: '계획 · 청구 계산에 쓰는 값입니다. 계약 담당이 원문과 확인해야 계산에 쓰입니다.'
+    } : r);
     const left = rows.filter(r => r.status === 'review' && !s.reviews[`${key}:${r.key}`]);
     return [{
       key,
