@@ -96,6 +96,7 @@ try {
   await b.waitFor('document.querySelectorAll(".cmp-risk-summary").length === 3');
   await check("JSON.stringify([...document.querySelectorAll('.cmp-risk-more')].map(el => el.textContent)) === JSON.stringify(['전체 17건 자세히 보기','전체 20건 자세히 보기','전체 17건 자세히 보기'])", 'A/B/C total labels');
   await check("document.querySelectorAll('.cmp-risk-summary')[0].textContent.includes('2.9시간') && document.querySelectorAll('.cmp-risk-summary')[1].textContent.includes('4.32시간') && document.querySelectorAll('.cmp-risk-summary')[2].textContent.includes('1.17시간')", 'Candidate-specific facts');
+  await check("[...document.querySelectorAll('.cmp-risk-summary [aria-live]')].every(el => [...el.querySelectorAll('strong')].some(strong => /시간/.test(strong.textContent)) && el.childNodes.length > el.querySelectorAll('strong').length)", 'Key times are bold while explanatory text stays normal');
   await check("document.querySelector('.cmp-risk-summary').textContent.includes('하역 속도 근거는 이번 평가에 포함되지 않았습니다.')", 'Assessment coverage remains visible');
   await b.screenshot(join(output, 'comparison.png'));
   for (const [index, total] of [17, 20, 17].entries()) {

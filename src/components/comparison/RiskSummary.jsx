@@ -1,15 +1,18 @@
 import styled from '@emotion/styled';
 import { summarizeRisks } from '../../utils/riskSummary.js';
 import { RISK_SUMMARY_PREVIEW, compactSourceSummary } from '../../utils/riskSummaryPreview.js';
+import { riskSummaryEmphasis } from '../../utils/riskSummaryEmphasis.js';
 
 export default function RiskSummary({ data, vname, onOpen, aiSummary, aiFailed }) {
   const summary = summarizeRisks(data, vname);
   const waiting = RISK_SUMMARY_PREVIEW && data.risks?.length > 0 && !aiSummary && !aiFailed;
+  const text = aiSummary?.text ?? (RISK_SUMMARY_PREVIEW ? compactSourceSummary(data, vname) : summary.text);
   return <Summary className="cmp-risk-summary" data-summary-source={aiSummary ? 'AI' : 'RULE'} aria-busy={waiting || undefined}>
     {!waiting && <>
       <SummaryHead className="cmp-risk-heading">[{aiSummary ? aiSummary.heading ?? '주요 리스크' : data.risks?.length ? '데이터 기반 요약' : '확인된 리스크 없음'}]</SummaryHead>
       {aiFailed && !aiSummary && <SummaryNote>AI 요약을 불러오지 못해 원본 데이터로 표시합니다.</SummaryNote>}
-      <SummaryText aria-live="polite">{aiSummary?.text ?? (RISK_SUMMARY_PREVIEW ? compactSourceSummary(data, vname) : summary.text)}</SummaryText>
+      <SummaryText aria-live="polite">{riskSummaryEmphasis(text, data, vname).map((part, index) =>
+        part.strong ? <strong key={index}>{part.text}</strong> : part.text)}</SummaryText>
       {summary.notes.length > 0 && <SummaryNote>{summary.notes.join(' · ')}</SummaryNote>}
     </>}
     <SummaryMore type="button" className="cmp-risk-more" onClick={event => {
@@ -38,6 +41,10 @@ const SummaryText = styled.p`
   line-height: 1.65;
   word-break: keep-all;
   overflow-wrap: anywhere;
+  & strong {
+    font-weight: 700;
+    color: var(--fg);
+  }
 `;
 const SummaryNote = styled.p`
   margin: 0;
