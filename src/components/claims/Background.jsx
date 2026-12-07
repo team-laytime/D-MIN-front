@@ -30,7 +30,7 @@ function Background({
           <FormBar run={run} by={by} onDone={onFormDone} />
           <ClaimTwo className={"dm-two"}>
             <DocsPanel run={run} receipts={receipts} by={by} />
-            <ContractPanel run={run} />
+            <ContractPanel run={run} onDone={onFormDone} />
           </ClaimTwo>
         </ClaimBgBody>}
     </ClaimBg>;

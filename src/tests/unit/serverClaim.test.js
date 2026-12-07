@@ -94,3 +94,26 @@ test('계약 검토가 남은 거래와 짝지은 청구는 「CP not found」 �
   assert.deepEqual(blocked('missing'), ['CP not found'])
   assert.equal(reasonText('CP under review'), '계약 검토가 끝나지 않아 대조할 수 없음')
 })
+
+test('지금 짝(CLAIM-19)을 run.pairing으로, 바꾸기 요청은 바뀐 칸만', async () => {
+  const run = toRun(envelope({ pairing: { status: 'MANUAL', sofDocumentId: 7, contractDealId: 3, decidedBy: '지불 담당', at: '2026-12-04T03:00:00Z' } }))
+  assert.deepEqual(run.pairing, { status: 'MANUAL', sof_id: 7, deal_id: 3, by: '지불 담당', at: '2026-12-04T12:00:00+09:00' })
+  const { pairingRequest, pairReasonText } = await import('../../utils/views/ClaimReview.js')
+  const cur = { sofDocumentId: 7, contractDealId: 3 }
+  assert.equal(pairingRequest(cur, { sof: 7, deal: 3 }), null)
+  assert.deepEqual(pairingRequest(cur, { sof: 7, deal: 4 }), { sofDocumentId: null, contractDealId: 4 })
+  assert.deepEqual(pairingRequest(cur, { sof: 8, deal: 3 }), { sofDocumentId: 8, contractDealId: null })
+  assert.deepEqual(pairingRequest(null, { sof: null, deal: 4 }), { sofDocumentId: null, contractDealId: 4 })
+  assert.equal(pairReasonText({ reasons: ['cp terms refreshed', 'new reason'] }), '지금 계약 값으로 다시 계산함 · new reason')
+})
+
+test('바뀐 계약 값은 칸 이름 대신 화면 이름 · 읽는 값으로 보인다(cpField · cpText)', async () => {
+  const { cpField, cpText } = await import('../../utils/views/ClaimReview.js')
+  const [, label, f] = cpField('demurrage_rate_per_day')
+  assert.equal(label, '체선료율')
+  assert.equal(cpText(62000, f), 'USD 62,000.00 /일')
+  const [, weather, wf] = cpField('bad_weather_counted')
+  assert.equal(weather, '기상 대기 산입 비율')
+  assert.equal(cpText(0.5, wf), '50%')
+  assert.equal(cpText('NONE', cpField('weather_rule')[2]), '악천후 산입 안 함')
+})

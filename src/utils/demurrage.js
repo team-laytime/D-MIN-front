@@ -55,7 +55,7 @@ export const REASON = {
   'claim period does not overlap SOF': '청구 기간이 SOF 기간과 겹치지 않음',
   'claim period extends outside SOF': '청구 기간이 SOF 기간을 벗어남',
   'vessel not confirmed by document': '문서에서 선박명을 확인하지 못함',
-  'SOF pairing not confirmed by period': '기간으로 SOF 짝을 확인하지 못함',
+  'SOF pairing not confirmed by period': '기간으로 SOF 연결을 확인하지 못함',
   ocr: '스캔본 OCR 판독 · 원본 확인',
   llm: 'AI 판독 값',
   time: '시각 판독 확인',
@@ -148,7 +148,7 @@ export const UNEXPLAINED = {
 };
 export const ITEM_KIND = {
   blocker: '대조 불가',
-  pairing: 'SOF 짝 확인',
+  pairing: 'SOF 연결 확인',
   extract: '판독 확인',
   unexplained: '설명 안 되는 시간',
   finding: '쟁점'
@@ -184,8 +184,11 @@ export function detectDoc(text) {
   if (/laytime|invoice|demurrage|claim|체선/.test(s)) return 'invoice';
   return null;
 }
+const PIPELINE_ERROR = '이 서류 · 계약 조건으로는 계산하지 못했습니다 — 연결한 계약 거래의 기간 · 검토 상태와 서류를 확인해 주세요';
 export function reasonText(code) {
   if (REASON[code] ?? FINDING[code] ?? UNEXPLAINED[code]) return REASON[code] ?? FINDING[code] ?? UNEXPLAINED[code];
+  // 엔진 내부 오류(ValueError 등)는 사용자에게 의미가 없어 할 일만 알린다
+  if (/^(자동 대조 불가: )?pipeline error:/.test(code)) return PIPELINE_ERROR;
   if (code.startsWith(NOT_CONFIRMED)) return `확인 전에는 대조하지 않음 — ${reasonText(code.slice(NOT_CONFIRMED.length))}`;
   const m = /^line (\d+): (.*)$/.exec(code);
   if (m) return `${m[1]}행: ${reasonText(m[2])}`;
@@ -197,12 +200,12 @@ export function reasonText(code) {
 /** 줄 이름: 서버(review.line_id)와 같게, 추출 줄은 e<줄 번호>, 사람이 넣은 줄은 그 id */
 export const lineId = l => l.id ?? `e${l.line_no}`;
 
-/** USD 센트 정수 → "USD 12,345.67". null은 '—' */
 /** 요약 카드용: 달러 단위로 반올림(센트 생략). 표 · 협상 금액은 usd()로 센트까지 */
 export function usdWhole(cents) {
   if (cents == null) return '—';
   return `${cents < 0 ? '-' : ''}USD ${Math.round(Math.abs(cents) / 100).toLocaleString('en-US')}`;
 }
+/** USD 센트 정수 → "USD 12,345.67". null은 '—' */
 export function usd(cents) {
   if (cents == null) return '—';
   const a = Math.abs(cents);

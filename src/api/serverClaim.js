@@ -66,6 +66,9 @@ export function toRun(env) {
     cp_terms_change: toTermsChange(env.cpTermsChange, env.cpTerms),
     // 청구 검토의 「계약 조건」 줄: 계약 담당 화면 상태(목업 contractTermsOf의 cps · left와 같은 뜻)
     contract_link: env.contractLink ? { cps: env.contractLink.cpDocIds, left: env.contractLink.reviewLeft, state: env.contractLink.state } : null,
+    // 지금 짝(CLAIM-19): MATCHED 자동 · MANUAL 직접 · UNMATCHED 없음
+    pairing: env.pairing ? { status: env.pairing.status, sof_id: env.pairing.sofDocumentId ?? null, deal_id: env.pairing.contractDealId ?? null,
+      by: env.pairing.decidedBy ?? null, at: toKst(env.pairing.at) } : null,
   }
 }
 
@@ -130,16 +133,35 @@ export async function applyEdits(id, edits) {
   const res = await post(`/claims/${encodeURIComponent(id)}/edits`, { edits }, { idempotencyKey: true })
   return { run: toRun(res.run), results: res.results }
 }
-/** 양식을 바꿔 다시 추출(202) → 다시 추출이 끝날 때까지 run을 다시 읽는다(목업처럼 끝난 run을 돌려준다). */
-export async function chooseForm(id, formId) {
-  const res = await post(`/claims/${encodeURIComponent(id)}/form`, { formId: formId ?? null })
+// 다시 추출(202)이 끝날 때까지 run을 다시 읽는다(목업처럼 끝난 run을 돌려준다).
+async function untilExtracted(id) {
   const end = Date.now() + FORM_WAIT_MS
   for (;;) {
     await sleep(POLL_MS)
     const run = await getRun(id)
-    if (!run.processing) return { run, dropped: res.droppedEdits }
+    if (!run.processing) return run
     if (Date.now() > end) throw new Error('다시 추출이 끝나지 않았습니다. 잠시 뒤 다시 열어 주세요.')
   }
+}
+/** 양식을 바꿔 다시 추출(202). */
+export async function chooseForm(id, formId) {
+  const res = await post(`/claims/${encodeURIComponent(id)}/form`, { formId: formId ?? null })
+  return { run: await untilExtracted(id), dropped: res.droppedEdits }
+}
+/** 지금 짝과 후보(CLAIM-19 GET): {current, sofCandidates, contractCandidates}. */
+export const getPairing = (id) => get(`/claims/${encodeURIComponent(id)}/pairing`)
+/** 짝 바꾸기(CLAIM-19 PUT). SOF를 바꾸면 다시 추출(202)이 끝난 run, 계약 거래만 바꾸면 바로 다시 계산한 run. */
+export async function choosePairing(id, { sofDocumentId = null, contractDealId = null }) {
+  const res = await put(`/claims/${encodeURIComponent(id)}/pairing`, { sofDocumentId, contractDealId })
+  const out = sofDocumentId == null ? { run: toRun(res) } : { run: await untilExtracted(id), dropped: res.droppedEdits }
+  notify()
+  return out
+}
+/** 짝지은 계약 거래의 지금 값으로 다시 계산(CLAIM-20). 의견을 보낸 뒤에는 사유가 필요하다. */
+export async function refreshTerms(id, note) {
+  const run = toRun(await post(`/claims/${encodeURIComponent(id)}/cp-terms/refresh`, { note: note?.trim() || null }))
+  notify()
+  return run
 }
 export async function finishReview(id) {
   const res = await post(`/claims/${encodeURIComponent(id)}/finish`)
