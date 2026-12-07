@@ -25,7 +25,7 @@ function VesselNotes({
   const tag = p => setText(x => `${x}${x && !x.endsWith(' ') ? ' ' : ''}@${p} `);
   return <Panel code="NOTES" title="메모">
       {canWrite && <VesselNotesForm className={"vessel-notes-form"}>
-          <TextArea fill rows={3} value={text} placeholder="예: @대리점 담당 NOR 제출 예정 시각 변동 없음 확인 부탁" aria-label="메모 내용" onChange={e => setText(e.target.value)} onKeyDown={e => {
+          <TextArea fill rows={3} value={text} placeholder="예: @3부두 하역 1팀 접안 준비 시각 변동 없음 확인 부탁" aria-label="메모 내용" onChange={e => setText(e.target.value)} onKeyDown={e => {
         if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit();
       }} />
           <VdTags className={"vd-tags"}>{PEOPLE.map(p => <button type="button" key={p} onClick={() => tag(p)}>@{p}</button>)}</VdTags>

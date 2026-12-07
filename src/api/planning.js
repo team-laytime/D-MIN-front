@@ -1051,7 +1051,7 @@ export async function loadNotes(planInputId, vid, signal) {
   });
   return (res.items ?? []).map(toNote).sort((a, b) => a.ts - b.ts);
 }
-/** 메모 쓰기. @표시(대리점 · 하역팀 …)는 태그로 남긴다. 모두에게 보인다(ALL) */
+/** 메모 쓰기. @표시(하역팀 …)는 태그로 남긴다. 모두에게 보인다(ALL) */
 export async function addServerNote(planInputId, vid, text) {
   const tags = [...new Set([...text.matchAll(/@(\S+)/g)].map(m => m[1]))].slice(0, 20);
   const res = await post(notesPath(planInputId, vid), {
