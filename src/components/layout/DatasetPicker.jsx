@@ -3,7 +3,8 @@ import { useState, useRef, useEffect } from "react";
 import { HTMLSelect, Icon, Button } from "@blueprintjs/core";
 import { clashesOf } from "../../utils/views/Shell.js";
 /**
- * 11-26 데이터셋 고르기: 상단에는 「기준 시각 2025/11/09 09:00」 버튼 하나. 누르면 시연 날짜(바로 열림)와 직접 고르기(날짜 · 정시 + 열기).
+ * 11-26 데이터셋 고르기: 시연 날짜(바로 열림)와 직접 고르기(날짜 · 정시 + 열기).
+ * 12-07 상단에는 「현재 2025-11-09 09:00 KST」 시계만 두고, 그것을 누르면 고르는 창이 열린다(따로 있던 「기준 시각」 버튼은 뺌).
  * 직접 고를 때 「열기」를 눌러야 바뀐다(바꿀 때마다 하역 속도 · 후보 계산이 돌기 때문). 날짜별 파일은 예전처럼 목록.
  */
 function DatasetPicker({
@@ -70,10 +71,8 @@ function DatasetPicker({
     length: 24
   }, (_, h) => `${String(h).padStart(2, '0')}:00`);
   return <ScenWrap className={"scen-wrap"} ref={wrapRef}>
-      <ScenSelectScenTrigger type="button" className={"scen-select scen-trigger"} id="scen" data-tour="scen" aria-expanded={open} onClick={() => open ? close() : setOpen(true)} aria-label="기준 시각 고르기">
-        <Icon icon="calendar" size={13} className={"faint"} />
-        <span className={"faint tiny"}>기준 시각</span>
-        <b className={"num"}>{start ? start.replace(/-/g, '/') : '불러오는 중'}</b>
+      <ScenSelectScenTrigger type="button" className={"scen-select scen-trigger clock mono"} id="scen" data-tour="scen" aria-expanded={open} onClick={() => open ? close() : setOpen(true)} aria-label="현재 시각 바꾸기" title="눌러서 현재 시각 바꾸기. 이 시각 뒤의 일은 계획에 쓰지 않습니다">
+        <span className={"faint"}>현재</span> <b>{start ?? '불러오는 중'}</b> <span className={"faint"}>KST</span>
         <Icon icon={open ? 'caret-up' : 'caret-down'} size={12} className={"faint"} />
       </ScenSelectScenTrigger>
       {open && <ScenPop className={"scen-pop"} role="dialog" aria-label="기준 시각 고르기">
@@ -119,32 +118,22 @@ const ScenWrap = styled.div`
 const ScenSelectScenTrigger = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   height: 28px;
-  padding-left: 10px;
-  border: 1px solid var(--line-2);
-  background: var(--bg-2);
+  padding: 0 8px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--fg);
+  font-size: calc(12px * var(--fs));
+  cursor: pointer;
 
-  & .bp6-html-select select {
-    background: transparent !important;
-    box-shadow: none !important;
-    font-size: calc(12px * var(--fs));
-    height: 26px;
-  }
-  & {
-    gap: 8px;
-    padding-right: 8px;
-    color: var(--fg);
-    font: inherit;
-    cursor: pointer;
-  }
   & b {
-    font-size: calc(13px * var(--fs));
-    font-weight: 600;
-    letter-spacing: 0.01em;
+    font-weight: 500;
   }
-  &:hover {
-    border-color: var(--line-3);
+  &:hover,
+  &[aria-expanded='true'] {
+    border-color: var(--line-2);
+    background: var(--bg-2);
   }
 `;
 const ScenPop = styled.div`

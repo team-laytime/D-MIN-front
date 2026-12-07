@@ -6,6 +6,6 @@ const LiveGantt = memo(function LiveGantt({
   scen,
   range
 }) {
-  return <PlanGantt sim={sim} scen={scen} range={range} focus={null} onFocus={noop} onOpenCard={noop} />;
+  return <PlanGantt sim={sim} scen={scen} range={range} focus={null} onFocus={noop} />;
 }, (a, b) => a.sim === b.sim);
 export default LiveGantt;

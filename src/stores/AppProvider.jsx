@@ -31,6 +31,8 @@ const EMPTY_CALC = {
   runId: null
 };
 const CANDIDATE_ERROR = '후보 A · B · C 모두 배치를 찾지 못했습니다.';
+/** 조건 변경 요청 체크 두 묶음이 같은지(순서 무관) */
+const sameIds = (a, b) => a.length === b.length && a.every(x => b.includes(x));
 
 /** 실행의 후보 진행 → 처음 열 때 진행 표시(boot) 단계 */
 const bootStep = run => {
@@ -238,7 +240,7 @@ export function AppProvider({
     setLoadError(null);
     bootRef.current?.abort();
     runCtlRef.current?.abort();
-    conditionCtlRef.current?.abort();
+    dropConditionRun();
     setConditionView(null);
     const ctl = new AbortController();
     bootRef.current = ctl;
@@ -516,7 +518,7 @@ export function AppProvider({
     }
     // 12-04 이 화면이 접수한 앞 계산만 취소한다(따라만 간 다른 사람 계산은 두기)
     cancelOwnRun();
-    conditionCtlRef.current?.abort();
+    dropConditionRun();
     setConditionView(null);
     setCalc(c => ({
       ...c,
@@ -656,31 +658,33 @@ export function AppProvider({
   const conditionViewRef = useRef(null);
   conditionViewRef.current = conditionView;
   const conditionCtlRef = useRef(null);
+  // 12-07 조건 반영 계산을 버린다: 화면은 따라가기를 멈추고, 서버에서 아직 돌고 있으면 진행도와 상관없이 취소한다(돌리던 결과는 쓰지 않음).
+  //   안 그러면 버린 계산이 엔진을 계속 붙잡아 새로 체크한 조건의 계산이 그 뒤에서 기다린다
+  const dropConditionRun = () => {
+    conditionCtlRef.current?.abort();
+    conditionCtlRef.current = null;
+    const v = conditionViewRef.current;
+    if (v?.running && v.runId != null) cancelRun(v.runId);
+  };
   // 12-03 체크박스는 계속 켜고 끈다(condSel). 계산한 조합은 기준 실행마다 저장해 두고(condCache), 다시 그 조합이 되면 바로 띄운다.
   //   서버에는 결정하지 않는다 — 확정할 때 체크한 조건을 한 번에 반영한다(Compare fix). 체크를 풀면 그게 되돌리기다.
   const [condSel, setCondSel] = useState([]);
+  // 12-07 마지막으로 「계산하기」(조건 반영)한 체크. 기준 후보가 아직 없거나 새로 계산되면 기준이 끝난 뒤 이 체크로 다시 들어간다(아래 effect)
+  const [condRequest, setCondRequest] = useState([]);
   const condCacheRef = useRef(new Map());
   const condKey = ids => `${calcRef.current.runId}:${[...ids].sort((a, b) => String(a).localeCompare(String(b))).join(',')}`;
-  const leaveConditionView = useCallback(() => {
-    conditionCtlRef.current?.abort();
-    conditionCtlRef.current = null;
-    setConditionView(null);
-    setCondSel([]);
-  }, []);
   const toggleCondition = useCallback(incId => {
     const cur = condSelRef.current;
     const next = cur.includes(incId) ? cur.filter(x => x !== incId) : [...cur, incId];
     setCondSel(next);
     if (!next.length) {
-      conditionCtlRef.current?.abort();
-      conditionCtlRef.current = null;
+      dropConditionRun();
       setConditionView(null);
       return;
     }
     const hit = condCacheRef.current.get(condKey(next));
     if (hit) {
-      conditionCtlRef.current?.abort();
-      conditionCtlRef.current = null;
+      dropConditionRun();
       setConditionView({
         ...hit,
         incIds: next
@@ -693,19 +697,23 @@ export function AppProvider({
   const enterConditionView = useCallback(async incIds => {
     const s = scenRef.current.scen;
     const baseRunId = calcRef.current.runId;
-    if (!s?.server || !baseRunId || !incIds.length) return;
+    if (!s?.server || !incIds.length) return;
+    setCondRequest(incIds); // 기준 후보가 없으면 기준 계산이 끝난 뒤 이 체크로 들어간다
+    if (!baseRunId) return;
+    // 같은 체크를 이미 보고 있거나 계산 중이면 다시 접수하지 않는다(계획 조건에서 돌아와 「계산하기」를 또 눌러도 그 결과 그대로)
+    const shown = conditionViewRef.current;
+    if (shown && !shown.error && sameIds(shown.incIds, incIds) && (shown.running || shown.sims.length)) return;
     const key = condKey(incIds);
     const hit = condCacheRef.current.get(key);
     if (hit) {
-      conditionCtlRef.current?.abort();
-      conditionCtlRef.current = null;
+      dropConditionRun();
       setConditionView({
         ...hit,
         incIds
       });
       return;
     }
-    conditionCtlRef.current?.abort();
+    dropConditionRun(); // 다른 체크로 돌던 계산은 멈추고 버린 뒤 새 체크로 접수한다
     const ctl = new AbortController();
     conditionCtlRef.current = ctl;
     const serverIds = incIds.map(id => s.incidents.find(i => i.id === id)?.serverId).filter(x => x != null);
@@ -724,7 +732,11 @@ export function AppProvider({
       const item = await post(`/runs/${baseRunId}/what-ifs`, {
         incidentIds: serverIds
       });
-      if (!mine()) return;
+      if (!mine()) {
+        // 접수 응답을 기다리는 사이에 버렸으면(다른 체크 · 기준 바뀜) 그 계산도 취소한다
+        if (item.state !== 'DONE' && item.runId != null) cancelRun(item.runId);
+        return;
+      }
       const runId = item.runId;
       setConditionView(v => v && {
         ...v,
@@ -781,13 +793,17 @@ export function AppProvider({
     }
   }, []);
 
-  // 기준 후보가 바뀌면(다시 계산 · 결정 · 날짜 변경) 체크와 조건 반영 화면을 비운다. 저장해 둔 조합은 기준 실행 id로 나뉘어 있어 그대로 둔다
+  // 기준 후보가 바뀌면(다시 계산 · 결정) 조건 반영 화면만 비운다. 체크와 마지막 「계산하기」는 남겨 기준이 끝나면 다시 들어간다(아래 effect).
+  //   저장해 둔 조합은 기준 실행 id로 나뉘어 있어 그대로 둔다
   useEffect(() => {
-    conditionCtlRef.current?.abort();
-    conditionCtlRef.current = null;
+    dropConditionRun();
     setConditionView(null);
+  }, [calc.runId]);
+  // 날짜를 바꾸면 체크도 비운다
+  useEffect(() => {
     setCondSel([]);
-  }, [calc.runId, scenarioId]);
+    setCondRequest([]);
+  }, [scenarioId]);
   const [tab, setTab] = useState('home');
   tabRef.current = tab;
   const prevTabRef = useRef(tab);
@@ -800,6 +816,15 @@ export function AppProvider({
   useEffect(() => {
     if (tab === 'compare' && scenLoaded) ensureRunRef.current?.();
   }, [tab, scenLoaded]);
+  // 12-07 마지막으로 「계산하기」한 체크가 지금 체크와 같으면, 후보 비교에서 기준 후보가 준비되는 대로 그 조건 반영 결과를 보인다
+  //   (계획 조건에서 체크하고 「계산하기」를 눌렀는데 기준 후보가 없었거나, 기준이 다시 계산된 경우). 이미 결정한 요청은 뺀다
+  useEffect(() => {
+    if (tab !== 'compare' || conditionView || !condRequest.length) return;
+    if (!calc.runId || calc.running || !calc.sims.length) return;
+    const pend = new Set(pendingIncs.map(i => i.id));
+    const ids = condRequest.filter(id => pend.has(id));
+    if (ids.length && sameIds(ids, condSel.filter(id => pend.has(id)))) enterConditionView(ids);
+  }, [tab, conditionView, condRequest, condSel, calc.runId, calc.running, calc.sims.length, pendingIncs, enterConditionView]);
   // 화면을 닫을 때 이 화면이 접수한 계산이 아직 대기 중이면 취소한다(돌고 있으면 다른 사람이 같이 볼 수 있어 둔다)
   useEffect(() => {
     const onLeave = e => {
@@ -1189,7 +1214,7 @@ export function AppProvider({
       },
       risks: view.risks
     } : null;
-    conditionCtlRef.current?.abort();
+    dropConditionRun();
     setConditionView(null); // 조건 반영 화면에서 「이 조건 반영」이면 나와서 실제로 반영(같은 요청이라 서버가 결과를 다시 씀)
     await flushRef.current();
     try {
@@ -1403,7 +1428,6 @@ export function AppProvider({
     whatIfKey,
     conditionView,
     enterConditionView,
-    leaveConditionView,
     condSel,
     toggleCondition,
     condCached,

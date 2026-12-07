@@ -60,7 +60,7 @@ function Report() {
     downloadMarkdown(md, sel.id);
     logActivity('보고서', '보고서 내려받기', sel.label, '.md');
   };
-  return <Screen tab="report" title="접안계획 보고서" step={3} bodyClass="rpt-page" actions={<Button icon="envelope" text="메일 작성" endIcon="arrow-right" onClick={() => go('mail')} />} bodyAs={ReportPage}>
+  return <Screen tab="report" title="접안계획 보고서" bodyClass="rpt-page" actions={<Button icon="envelope" text="메일 작성" endIcon="arrow-right" onClick={() => go('mail')} />} bodyAs={ReportPage}>
       <p className={"muted small"}>「후보 비교·확정」에서 고른 안으로 보고서를 만듭니다. 금액은 계산 결과를 그대로 넣고 자동 대조합니다 (문서와 메일 금액 {check.count}개, {check.bad.length ? '대조 실패' : '대조 통과'}).</p>
       {check.bad.length > 0 && <Callout intent="danger" icon="error">숫자 대조 실패: {check.bad.join(', ')}. 사용 금지.</Callout>}
       {copyError && <Callout intent="danger" icon="error" role="alert">{copyError}</Callout>}
