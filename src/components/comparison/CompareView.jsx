@@ -88,6 +88,7 @@ function CompareView({
   restCells,
   result,
   riskCell,
+  riskSummaryPending,
   riskOf,
   riskOpen,
   riskTab,
@@ -167,7 +168,14 @@ function CompareView({
                   return td(sim, <>{d.length}척 <span className={"muted small"}>· {hm(d.reduce((s, p) => s + p.dem.excessMin, 0))}</span></>, `num ${dim}`);
                 })}{restCells}</tr>
                   <tr><th>고정한 배</th>{cols.map(sim => td(sim, `${sim.placements.filter(p => p.fixed).length}척`, `num ${dim}`))}{restCells}</tr>
-                  <ComparisonRiskRow className={"cmp-risk-row"}><th>리스크</th>{cols.map(sim => td(sim, riskCell(sim)))}{restCells}</ComparisonRiskRow>
+                  {riskSummaryPending && <SummaryLoadingRow className="cmp-risk-loading-row">
+                    <th rowSpan={2}>AI 리스크 요약</th>
+                    <td colSpan={cols.length + pend.length + failed.length}>
+                      <div role="status">후보별 핵심 위험과 영향을 요약하고 있습니다.</div>
+                      <small>완성되면 이 자리에 표시됩니다. 원본 리스크는 아래에서 바로 확인할 수 있습니다.</small>
+                    </td>
+                  </SummaryLoadingRow>}
+                  <ComparisonRiskRow className={"cmp-risk-row"}>{!riskSummaryPending && <th>AI 리스크 요약</th>}{cols.map(sim => td(sim, riskCell(sim)))}{restCells}</ComparisonRiskRow>
                 </tbody>
               </CandidateTable>
             </Panel>
@@ -338,6 +346,22 @@ const ComparisonRiskRow = styled.tr`
   & td {
     padding-top: 8px;
     padding-bottom: 8px;
+  }
+`;
+const SummaryLoadingRow = styled.tr`
+  & > td {
+    cursor: default;
+    color: var(--fg-2);
+    padding: 12px 10px 6px;
+    font-size: calc(11.5px * var(--fs));
+    line-height: 1.6;
+  }
+  & > td:hover { background: transparent; }
+  & small {
+    display: block;
+    margin-top: 3px;
+    color: var(--fg-3);
+    font-size: calc(10.5px * var(--fs));
   }
 `;
 const ComparisonTopSide = styled.div`

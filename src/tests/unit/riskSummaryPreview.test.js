@@ -61,6 +61,17 @@ test('현재 실행의 검증된 요약만 실제 이름으로 표시하고 모�
   assert.deepEqual(readPreviewSummaries(response, prepared.request, { 'entity:vessel-0': '가'.repeat(301) }), {});
 });
 
+test('소제목은 본문과 분리해 읽고 본문 내용은 유지한다', () => {
+  const prepared = prepareRiskSummary(context());
+  const response = { local_preview: true, run_id: 71, candidates: [{ slot: 'A', status: 'DONE', source: 'AI', total: 2,
+    heading: '추가 지연 시 체선 우려', summary_template: '{{entity:vessel-0}}의 체선 여유는 1.17시간입니다.' }] };
+  assert.deepEqual(readPreviewSummaries(response, prepared.request, prepared.bindings).A,
+    { heading: '추가 지연 시 체선 우려', text: '비공개 선박의 체선 여유는 1.17시간입니다.' });
+  response.candidates[0].heading = '[허용하지 않은 표제]';
+  assert.deepEqual(readPreviewSummaries(response, prepared.request, prepared.bindings).A,
+    { text: '비공개 선박의 체선 여유는 1.17시간입니다.' });
+});
+
 test('데이터 기반 대체 요약도 300자를 넘지 않고 임의로 문장을 자르지 않는다', () => {
   const args = context();
   const text = compactSourceSummary(args.risks.A.data, () => '긴선박명'.repeat(100));

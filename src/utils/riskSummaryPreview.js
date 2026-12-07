@@ -99,7 +99,10 @@ export function readPreviewSummaries(response, request, bindings) {
       }
       return value + particle;
     });
-    if (valid && !/[{}]/.test(text) && Array.from(text).length <= 300) result[expected.slot] = { text };
+    if (valid && !/[{}]/.test(text) && Array.from(text).length <= 300) {
+      const heading = typeof item.heading === 'string' && /^[가-힣 ·]{1,24}$/.test(item.heading.trim()) ? item.heading.trim() : null;
+      result[expected.slot] = { text, ...(heading ? { heading } : {}) };
+    }
   }
   return result;
 }
