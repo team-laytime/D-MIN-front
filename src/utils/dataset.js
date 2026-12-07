@@ -21,6 +21,13 @@ export const berthLabel = id => {
   return n ? `${pier}부두 ${Number(n)}번` : `${pier}부두`;
 };
 
+// 부두 머리줄 아래 선석 줄: 「3부두 1번」 → 「1번 선석」(부이는 「9번 부이」). 이름이 부두 이름으로 시작하지 않으면 그대로
+export const berthRowLabel = b => {
+  const full = b.label ?? b.code;
+  const rest = b.pierName && full.startsWith(`${b.pierName} `) ? full.slice(b.pierName.length + 1) : '';
+  return /^\d+번$/.test(rest) ? `${rest} ${b.pier === 'BUOY' ? '부이' : '선석'}` : full;
+};
+
 // ── 화물·방향 ─────────────────────────────────────────────────────────
 export const CARGO = {
   FO: '연료유',
