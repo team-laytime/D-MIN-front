@@ -117,3 +117,20 @@ test('바뀐 계약 값은 칸 이름 대신 화면 이름 · 읽는 값으로 �
   assert.equal(cpText(0.5, wf), '50%')
   assert.equal(cpText('NONE', cpField('weather_rule')[2]), '악천후 산입 안 함')
 })
+
+test('toRun: 협상 근거 메일(보낸 메일 · 받은 선주 메일)과 의견 메일 받는 사람 기본값', () => {
+  const run = toRun(envelope({
+    ownerContact: { name: 'SYN Owner', address: 'claims@owner.example', subject: '체선료 청구' },
+    workflow: { stage: 'negotiating', events: [
+      { seq: 0, action: 'offer', at: '2026-12-04T05:00:00Z', by: 'A', amountCents: 100, mail: { to: 'claims@owner.example', subject: 'Re: 체선료 청구', body: '제안' } },
+      { seq: 1, action: 'counter', at: '2026-12-04T06:00:00Z', by: 'A', amountCents: 300,
+        ownerMail: { id: 9, senderName: 'SYN Owner', senderAddress: null, subject: 'Re: 의견', body: null, receivedAt: '2026-12-04T05:30:00Z', fileNames: ['회신.pdf'] } }] },
+  }))
+  assert.equal(run.owner_contact.address, 'claims@owner.example')
+  assert.deepEqual(run.workflow.events[0].mail, { to: 'claims@owner.example', subject: 'Re: 체선료 청구', body: '제안' })
+  assert.equal(run.workflow.events[0].owner_mail, undefined)
+  const got = run.workflow.events[1].owner_mail
+  assert.equal(got.body, '')
+  assert.deepEqual(got.files, [{ name: '회신.pdf', url: '/api/claims/mails/9/files/0' }])
+  assert.equal(toRun(envelope()).owner_contact, null)
+})

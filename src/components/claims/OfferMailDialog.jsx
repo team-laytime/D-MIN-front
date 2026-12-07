@@ -1,0 +1,53 @@
+import styled from "@emotion/styled";
+import { Button, Callout, Dialog, DialogBody, DialogFooter, FormGroup, InputGroup, TextArea } from "@blueprintjs/core";
+
+/**
+ * 「선주에게 의견 보냄」: 우리 제안액과 함께 선주에게 보낼 메일을 쓴다. 받는 사람 · 제목은 이 청구를 보낸 선주 메일에서, 본문은 제안액으로
+ * 채워 두고(본문을 고치기 전까지는 제안액을 바꾸면 같이 바뀜) 보낸 내용을 처리 기록에 남긴다. 시연이라 실제로 보내지는 않는다.
+ */
+function OfferMailDialog({
+  amount,
+  setAmount,
+  amountOk,
+  warn,
+  mail,
+  setMail,
+  bodyText,
+  busy,
+  err,
+  onSubmit,
+  onClose
+}) {
+  const set = key => e => setMail(m => ({ ...m, [key]: e.target.value }));
+  const ready = amountOk && /\S+@\S+\.\S+/.test(mail.to.trim()) && mail.subject.trim() && bodyText.trim();
+  return <WideDialog isOpen onClose={busy ? undefined : onClose} title="선주에게 의견 메일 보내기" icon="send-message">
+      <form onSubmit={onSubmit}>
+        <DialogBody>
+          <p className="small muted">우리 제안액과 근거를 선주에게 보내고, 보낸 메일을 처리 기록에 남깁니다. 시연이라 실제 메일은 나가지 않습니다.</p>
+          <FormGroup label="우리 제안액(USD)" labelFor="om-amount" helperText={warn} intent={warn && !amountOk ? 'danger' : warn ? 'warning' : 'none'}>
+            <InputGroup id="om-amount" className="num" value={amount} onChange={e => setAmount(e.target.value)} inputMode="decimal" autoFocus />
+          </FormGroup>
+          <Row>
+            <FormGroup label="받는 사람" labelFor="om-to"><InputGroup id="om-to" value={mail.to} placeholder="예: claims@owner.example" onChange={set('to')} /></FormGroup>
+            <FormGroup label="제목" labelFor="om-subj"><InputGroup id="om-subj" value={mail.subject} onChange={set('subject')} /></FormGroup>
+          </Row>
+          <FormGroup label="본문" labelFor="om-body"><TextArea id="om-body" fill rows={11} value={bodyText} onChange={set('body')} /></FormGroup>
+          {err && <Callout intent="danger" icon="error">{err}</Callout>}
+        </DialogBody>
+        <DialogFooter actions={<>
+            <Button text="취소" disabled={busy} onClick={onClose} />
+            <Button type="submit" intent="primary" icon="send-message" text="보내고 기록" loading={busy} disabled={!ready} />
+          </>} />
+      </form>
+    </WideDialog>;
+}
+export default OfferMailDialog;
+const WideDialog = styled(Dialog)`
+  width: 680px;
+  max-width: calc(100vw - 32px);
+`;
+const Row = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 10px;
+`;
