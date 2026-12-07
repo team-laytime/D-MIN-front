@@ -64,20 +64,25 @@ function ContractTermsView({
         </Panel>
 
         <Panel code="TERMS" title={view.vessel} actions={<>
-            {view.lock?.locked && <CtLock className={"ct-lock"}>
-                <St tone="ok" className={"tiny"}><Icon icon="lock" size={11} /> 계산 값 잠김</St>
-                <Button size="small" variant="outlined" icon="unlock" text="다시 열기" title="검토가 끝난 청구 계산 값을 고치려면 사유를 적고 다시 엽니다" onClick={() => setReopen(true)} />
-              </CtLock>}
-            {view.lock && !view.lock.locked && view.lock.complete && <CtLock className={"ct-lock"}>
-                <St tone="warn" className={"tiny"}>다시 열림</St>
-                <span className={"faint tiny"} title={view.lock.note ?? undefined}>{view.lock.by} · {kstText(view.lock.at)} · {view.lock.note}</span>
-                <Button size="small" intent="primary" icon="lock" text="다시 잠그기" onClick={relock} />
-              </CtLock>}
-            <span role="status" aria-live="polite" className={view.left.length || view.recapOnly ? 'c-amber small' : 'c-green small'}>
+            <CtNoWrap role="status" aria-live="polite" className={view.left.length || view.recapOnly ? 'c-amber small' : 'c-green small'}>
               {view.left.length ? `검토 필수 ${view.left.length}건 남음` : view.recapOnly ? '서명된 C/P 없음' : '검토 끝'}
-            </span>
+            </CtNoWrap>
             <CtCheck className={"ct-check"} checked={showEmpty} onChange={e => setShowEmpty(e.currentTarget.checked)} label={`값 없는 항목 보기 (${emptyCount})`} />
           </>}>
+          {/* 잠금 상태는 머리줄이 아니라 본문 첫 줄에 둔다: 다시 연 사유가 길어도 머리줄이 줄바꿈되지 않게 */}
+          {view.lock?.locked && <CtLock className={"ct-lock"}>
+              <St tone="ok" className={"tiny"}><Icon icon="lock" size={11} /> 계산 값 잠김</St>
+              <span className={"faint tiny"}>검토가 끝나 청구 계산에 쓰는 값입니다</span>
+              <Button size="small" variant="outlined" icon="unlock" text="다시 열기" title="검토가 끝난 청구 계산 값을 고치려면 사유를 적고 다시 엽니다" onClick={() => setReopen(true)} />
+            </CtLock>}
+          {view.lock && !view.lock.locked && view.lock.complete && <CtLock className={"ct-lock open"}>
+              <St tone="warn" className={"tiny"}>다시 열림</St>
+              <CtLockNote className={"tiny"} title={view.lock.note ?? undefined}>
+                <span className={"faint"}>{view.lock.by} · {kstText(view.lock.at)}</span>
+                {view.lock.note && <> · 사유: {view.lock.note}</>}
+              </CtLockNote>
+              <Button size="small" intent="primary" icon="lock" text="다시 잠그기" onClick={relock} />
+            </CtLock>}
           {s.error && <p className={"c-red tiny"} role="alert">{s.error}</p>}
           <CtDocbar className={"ct-docbar"}>
             <span className={"faint small"}>원본</span>
@@ -140,6 +145,7 @@ function ContractTermsView({
 export default ContractTermsView;
 const CtCheck = styled(Checkbox)`
   margin: 0;
+  white-space: nowrap;
 `;
 const CtGrid = styled.div`
   display: grid;
@@ -291,9 +297,27 @@ const CtDetail = styled.tr`
     background: var(--bg-1);
   }
 `;
-const CtLock = styled.span`
-  display: inline-flex;
+const CtLock = styled.div`
+  display: flex;
   align-items: center;
   gap: 8px;
-  margin-right: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+
+  &.open {
+    background: color-mix(in srgb, var(--amber) 8%, transparent);
+  }
+  & .bp6-button {
+    flex: none;
+    margin-left: auto;
+  }
+`;
+const CtLockNote = styled.span`
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`;
+const CtNoWrap = styled.span`
+  white-space: nowrap;
 `;

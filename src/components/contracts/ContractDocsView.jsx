@@ -38,9 +38,10 @@ function ContractDocsView({
         value: s.regs.filter(r => r.status === 'extracting').length,
         tone: 'accent'
       }, {
-        label: '검토 필수 남음',
+        label: '검토 필수 남은 항목',
         value: views.reduce((n, v) => n + v.left.length, 0),
-        sub: `${views.filter(v => v.left.length).length}척`,
+        // 값은 남은 항목 수, 아래는 그 항목이 있는 계약(선박별 거래) 수
+        sub: `계약 ${views.filter(v => v.left.length).length}건`,
         tone: 'amber'
       }, {
         label: '예외',
