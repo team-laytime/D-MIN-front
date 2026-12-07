@@ -32,19 +32,13 @@ function ContractTerms() {
     pickDeal(key);
     setOpen(null);
   };
-  // 다음 검토 항목: 이 선박에서 지금 행 뒤의 남은 것 → 없으면 남은 것이 있는 다음 선박의 첫 항목
+  // 다음 검토 항목: 이 선박(거래)에서 지금 행 뒤의 남은 것 → 없으면 앞쪽 남은 것. 다 끝나면 그 거래에 머문다(다른 거래로 넘기지 않음).
   const next = (doneKeys, fromKey) => {
     focusNext.current = true;
     const left = view.left.filter(r => !doneKeys.includes(r.key));
     const i = view.rows.findIndex(r => r.key === fromKey);
     const after = left.find(r => view.rows.indexOf(r) > i) ?? left[0];
-    if (after) return setOpen(after.key);
-    const vi = views.indexOf(view);
-    const other = [...views.slice(vi + 1), ...views.slice(0, vi)].find(v => v.left.length);
-    if (other) {
-      pickDeal(other.key);
-      setOpen(other.left[0].key);
-    } else setOpen(null);
+    setOpen(after?.key ?? null);
   };
   // 한 번에 확인할 수 있는 같은 묶음: 같은 스캔 쪽의 문자 인식 값, 또는 스캔본 특약 기본값 전부
   const locked = row => isLockedRow(view, row);
