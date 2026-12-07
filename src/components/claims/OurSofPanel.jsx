@@ -5,7 +5,7 @@ import St from "../common/St.jsx";
 import { useEffect, useState } from "react";
 import { Button, NonIdealState } from "@blueprintjs/core";
 import { compareSof } from "../../api/serverClaim.js";
-import { timeText, usd } from "../../utils/demurrage.js";
+import { reasonText, timeText, usd } from "../../utils/demurrage.js";
 import { SOF_STOPS } from "../../utils/sof.js";
 import { diffText, orderEvents, pairStops, EVENT_LABELS } from "../../utils/sofDiff.js";
 
@@ -17,7 +17,10 @@ const NOT_OK = {
 };
 const callText = c => `호출부호 ${c.callSign} · ${c.entryYear}년 ${Number(c.entryCount)}번째 입항`;
 const stopText = s => `${SOF_STOPS[s.kind] ?? s.kind} ${timeText(s.start)} ~ ${s.end ? timeText(s.end) : '진행 중'}${s.reason ? `, ${s.reason}` : ''}`;
-const Late = () => <St tone="warn" className="tiny">청구 접수 뒤 입력</St>;
+const LATE_TIP = '선주 청구가 접수된 뒤에 넣거나 고친 기록입니다. 협상 근거로는 약합니다.';
+const Late = () => <span title={LATE_TIP}><St tone="warn" className="tiny">청구 후 기록</St></span>;
+// 우리 기록이 선주 SOF보다 늦으면 주황, 빠르면 파랑(어느 쪽이 유리한지는 사건마다 달라 색은 방향만 나타낸다)
+const diffClass = min => (min > 0 ? 'c-amber strong' : min < 0 ? 'c-blue strong' : '');
 function moneyDiff(cents) {
   if (cents === 0) return '두 계산이 같음';
   return `우리 SOF로 계산하면 ${usd(Math.abs(cents))} ${cents > 0 ? '더 많음' : '더 적음'}`;
@@ -26,6 +29,7 @@ function moneyDiff(cents) {
 /**
  * 선주 SOF(대리점 작성)와 우리 SOF(부두 하역팀 기록)를 대조한다(서버 CLAIM-21). 금액은 같은 청구서 판독 · 수정 · 계약 조건에 SOF만 바꿔 다시 계산한 것이다.
  * 차이는 참고로 보여 주기만 하고 청구를 감액하지 않는다. 청구 접수 뒤에 넣거나 고친 우리 기록은 협상 근거로 약해 따로 표시한다.
+ * 탭을 열 때마다 새로 대조하므로 다시 대조 버튼은 불러오기에 실패했을 때만 둔다.
  */
 function OurSofPanel({ claimId }) {
   const [res, setRes] = useState(null);
@@ -44,35 +48,35 @@ function OurSofPanel({ claimId }) {
     setRes(null);
     load();
   }, [claimId]);
-  const again = <Button size="small" variant="minimal" icon="refresh" text="다시 대조" loading={busy} onClick={load} />;
+  const again = <Button size="small" variant="minimal" icon="refresh" text="다시 불러오기" loading={busy} onClick={load} />;
   if (!res) return <Panel code="OUR-SOF" title={TITLE} pad><p className="small muted">우리 SOF로 다시 계산하는 중…</p></Panel>;
   if (res.error) return <Panel code="OUR-SOF" title={TITLE} actions={again} pad><p className="small c-red" role="alert">{res.error}</p></Panel>;
   const d = res.data;
   if (d.status !== 'OK') {
     const [title, desc] = NOT_OK[d.status] ?? [d.status, ''];
-    return <Panel code="OUR-SOF" title={TITLE} actions={again} pad>
+    return <Panel code="OUR-SOF" title={TITLE} pad>
         <NonIdealState icon="search" title={title} description={<>{desc}{d.candidates?.length > 0 && <div className="small">{d.candidates.map(c => `${c.vesselName ?? ''} ${callText(c)}`.trim()).join(', ')}</div>}</>} />
       </Panel>;
   }
   const late = new Set(d.afterClaimLineIds);
   const m = d.money;
-  return <Panel code="OUR-SOF" title={TITLE} desc={`${d.call.vesselName}, ${callText(d.call)}. 차이는 참고용이며 청구 금액에 자동으로 반영되지 않습니다`} actions={again}>
+  return <Panel code="OUR-SOF" title={TITLE} desc={`${d.call.vesselName}, ${callText(d.call)}. 차이는 참고용이며 청구 금액에 자동으로 반영되지 않습니다`}>
       <OurSofMoney className="small">
         <span>선주 SOF 기준 재계산 <b className="num">{m.ownerSofRecalculatedCents != null ? usd(m.ownerSofRecalculatedCents) : '—'}</b></span>
         <span>우리 SOF 기준 재계산 <b className="num">{m.ourSofRecalculatedCents != null ? usd(m.ourSofRecalculatedCents) : '—'}</b></span>
         {m.diffCents != null && <b>{moneyDiff(m.diffCents)}</b>}
-        {m.ourSofRecalculatedCents == null && <span className="c-amber">우리 SOF로 계산하지 못함{m.ourReason ? `: ${m.ourReason}` : ''}</span>}
-        {late.size > 0 && <St tone="warn">청구 접수 뒤 입력 {late.size}줄</St>}
+        {m.ourSofRecalculatedCents == null && <span className="c-amber">우리 SOF로 계산하지 못함{m.ourReason ? ` — ${reasonText(m.ourReason)}` : ''}</span>}
+        {late.size > 0 && <span title={LATE_TIP}><St tone="warn">청구 후 기록 {late.size}줄</St></span>}
       </OurSofMoney>
       <DataTable className="dt">
-        <thead><tr><th>사건</th><th>선주 SOF</th><th>우리 SOF</th><th className="r">우리 기록 차이</th></tr></thead>
+        <thead><tr><th>사건</th><th>선주 SOF</th><th>우리 SOF</th><th className="r">우리 기록 (선주 SOF 대비)</th></tr></thead>
         <tbody>{orderEvents(d.events).map(e => {
           const oneSided = !e.owner.length || !e.ours.length;
           return <tr key={e.code} className={oneSided ? 'muted' : ''}>
               <td className={oneSided ? '' : 'strong'}>{EVENT_LABELS[e.code] ?? e.code}</td>
               <td><span className="num">{e.owner.map(t => timeText(t)).join(', ') || '—'}</span></td>
               <td><span className="num">{e.ours.map(t => timeText(t)).join(', ') || '—'}</span> {e.lineIds.some(id => late.has(id)) && <Late />}</td>
-              <td className="r num"><span className={e.diffMinutes ? 'c-amber strong' : ''}>{diffText(e.diffMinutes)}</span></td>
+              <td className="r num"><span className={diffClass(e.diffMinutes)}>{diffText(e.diffMinutes)}</span></td>
             </tr>;
         })}</tbody>
       </DataTable>
