@@ -66,8 +66,9 @@ test('낮음만 있거나 빈 목록이어도 평가 범위와 개수를 유지�
   const empty = summarizeRisks({ risks: [], notes: ['하역 속도 근거는 미평가'] }, name);
   assert.equal(empty.total, 0);
   assert.deepEqual(empty.notes, ['하역 속도 근거는 미평가']);
-  assert.deepEqual(summarizeRisks({ risks: [], notes: ['전처리 응답(rates)이 없어 RATE_BASIS를 보지 않았습니다'] }).notes,
-    ['하역 속도 근거는 이번 평가에 포함되지 않았습니다.']);
+  // 팀 합의로 보지 않는 하역 속도 근거 리스크의 미평가 안내는 보이지 않는다(서버 ADR 0046)
+  assert.deepEqual(summarizeRisks({ risks: [], notes: ['전처리 응답(rates)이 없어 RATE_BASIS를 보지 않았습니다', '예보가 없어 WEATHER를 보지 않았습니다'] }).notes,
+    ['예보가 없어 WEATHER를 보지 않았습니다']);
   const unknown = summarizeRisks({ risks: [risk('NEW_KIND', 'NEW_LEVEL')] }, name);
   assert.match(unknown.text, /등급을 확인할 추가 리스크 1건/);
 });

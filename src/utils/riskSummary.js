@@ -1,4 +1,4 @@
-import { KIND, sortRisks } from './risk.js';
+import { KIND, shownRiskNotes, sortRisks } from './risk.js';
 
 const unique = values => [...new Set(values.filter(Boolean))];
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -77,7 +77,6 @@ export function summarizeRisks(data, name = id => id) {
   if (!high.length && !medium.length) sentences.unshift('높음·중간 등급으로 분류된 리스크는 없습니다.');
   if (low.length) sentences.push(`낮음 등급은 ${groupedText(low, name)}입니다.`);
   if (unclassified.length) sentences.push(`등급을 확인할 추가 리스크 ${unclassified.length}건이 있습니다.`);
-  const notes = (data?.notes ?? []).map(note => note.includes('RATE_BASIS를 보지 않았습니다')
-    ? '하역 속도 근거는 이번 평가에 포함되지 않았습니다.' : note);
+  const notes = shownRiskNotes(data?.notes);
   return { text: sentences.join(' '), counts, total: risks.length, notes };
 }

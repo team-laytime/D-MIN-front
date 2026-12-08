@@ -22,6 +22,11 @@ export const KIND = {
   BERTH_FIT: '부두 한도',
   DELAY: '지연 시 조건 위반'
 };
+/**
+ * 리스크 모델의 평가 범위 안내 중 보일 것. 팀 합의로 하역 속도 근거(RATE_BASIS) 리스크는 보지 않으므로(서버 ADR 0046)
+ * 늘 붙는 「rates가 없어 RATE_BASIS를 보지 않았습니다」는 뺀다. 서버도 내보낼 때 빼며, 이것은 예전 응답 · 로컬 검수 경로 대비다.
+ */
+export const shownRiskNotes = notes => (notes ?? []).filter(note => !String(note).includes('RATE_BASIS를 보지 않았습니다'));
 /** 확정 전에 확인할 리스크 심각도. 낮음은 목록에만 둔다 */
 export const CHECK_SEV = ['HIGH', 'MEDIUM'];
 const t = iso => fmt(toMin(iso));

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareRiskSummary, readPreviewSummaries, riskSummaryFingerprint, compactSourceSummary } from '../../utils/riskSummaryPreview.js';
+import { prepareRiskSummary, readPreviewSummaries, readServerSummaries, riskSummaryFingerprint, compactSourceSummary } from '../../utils/riskSummaryPreview.js';
 
 function context() {
   const candidate = { id: 'A' };
@@ -101,4 +101,31 @@ test('보조 체선 수치는 전체 입력에 남기되 본문 필수 수치로
   const contextFact = risks.find(risk => risk.severity === 'MEDIUM').facts.find(fact => fact.key === 'slack');
   assert.match(contextFact.value, /3.43/);
   assert.equal(contextFact.required, false);
+});
+
+test('서버 위험 요약: 이름을 채우고, 요약 중 · 실패를 후보별로, 꺼 둔 기능은 조용히', () => {
+  const nameOf = id => ({ V1: '한유 프론티어', V2: '오션 스타' })[id] ?? id;
+  const response = { status: 'PENDING', candidates: [
+    { slot: 'A', status: 'READY', source: 'AI', heading: '체선 여유 부족', summaryTemplate: '{{entity:vessel-0}}는 체선까지 여유가 짧습니다.', vesselRefs: { 'entity:vessel-0': 'V1' }, total: 2 },
+    { slot: 'B', status: 'READY', source: 'AI', heading: '기상 제약', summaryTemplate: '{{entity:vessel-1}}는 바람에 취약합니다.', vesselRefs: { 'entity:vessel-1': 'V2' }, total: 5 },
+    { slot: 'C', status: 'PENDING', vesselRefs: {}, total: null },
+  ] };
+  const read = readServerSummaries(response, { A: 2, B: 3, C: 4 }, nameOf);
+  assert.equal(read.active, true);
+  assert.deepEqual(read.summaries, { A: { text: '한유 프론티어는 체선까지 여유가 짧습니다.', heading: '체선 여유 부족' } });
+  assert.deepEqual(read.failedSlots, ['B']);
+  assert.deepEqual(read.pendingSlots, ['C']);
+
+  // 아직 리스크 평가 전인 후보(totals에 없음)는 건너뛴다
+  assert.deepEqual(readServerSummaries(response, { A: 2 }, nameOf).pendingSlots, []);
+
+  const tooLong = { status: 'DONE', candidates: [{ slot: 'A', status: 'READY', source: 'NONE', fallback: 'SUMMARY_TOO_LONG', vesselRefs: {}, total: null }] };
+  assert.deepEqual(readServerSummaries(tooLong, { A: 3 }, nameOf).failedSlots, ['A']);
+
+  const disabled = { status: 'DONE', candidates: ['A', 'B'].map(slot => ({ slot, status: 'READY', source: 'NONE', fallback: 'RISK_SUMMARY_DISABLED', vesselRefs: {} })) };
+  assert.deepEqual(readServerSummaries(disabled, { A: 2, B: 3 }, nameOf), { active: false, summaries: {}, pendingSlots: [], failedSlots: [] });
+  assert.deepEqual(readServerSummaries({ status: 'NONE', candidates: [] }, { A: 1 }, nameOf), { active: false, summaries: {}, pendingSlots: [], failedSlots: [] });
+
+  const rule = { status: 'DONE', candidates: [{ slot: 'A', status: 'READY', source: 'RULE', summaryTemplate: '이번 평가에서 확인된 리스크는 없습니다.', vesselRefs: {}, total: 0 }] };
+  assert.deepEqual(readServerSummaries(rule, { A: 0 }, nameOf).summaries, { A: { text: '이번 평가에서 확인된 리스크는 없습니다.' } });
 });
