@@ -943,7 +943,7 @@ export function shortTimeline(lines, keep = 4) {
 // 「제시 금액」 카드는 지금 고른 조합으로 계산한 값이다. 선주에게 보낸 마지막 제시와 다르면 함께 보여 준다.
 export function sentOfferNote(computedCents, sentCents) {
   if (sentCents == null || sentCents === computedCents) return null;
-  return `선주에게 보낸 마지막 제시 ${usd(sentCents)}`;
+  return `보낸 제시 ${usd(sentCents)}`;
 }
 
 // 처리 기록 표: 최근 keep줄만 먼저(가려지는 줄이 하나뿐이면 다 보임).

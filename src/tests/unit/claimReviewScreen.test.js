@@ -6,7 +6,7 @@ import { sentOfferNote, logRows } from "../../utils/demurrage.js";
 test('sent offer note only when it differs from the computed offer', () => {
   assert.equal(sentOfferNote(14_179_861, null), null);
   assert.equal(sentOfferNote(14_179_861, 14_179_861), null);
-  assert.equal(sentOfferNote(14_179_861, 13_790_972), '선주에게 보낸 마지막 제시 USD 137,909.72');
+  assert.equal(sentOfferNote(14_179_861, 13_790_972), '보낸 제시 USD 137,909.72');
 });
 
 // 처리 기록 표는 최근 줄만 먼저 보이고, 나머지는 「모두 보기」로.
