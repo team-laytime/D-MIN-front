@@ -119,18 +119,23 @@ export function readPreviewSummaries(response, request, bindings) {
 const QUIET_FALLBACKS = new Set(['RISK_SUMMARY_DISABLED', 'REAL_BLOCKED']);
 
 /**
- * 서버가 실행 안에서 남긴 위험 요약(GET /runs/{id}/risk-summaries)을 후보별 글로 바꾼다.
- * vesselRefs(익명 참조 → 선박 ID)를 nameOf로 이름을 채운다. 화면의 리스크 건수(totals[slot])와 다르면 쓰지 않는다.
- * 돌려주는 값: { active: AI 요약을 쓰는 실행인지, summaries: {slot: {text, heading}}, failed: 리스크가 있는데 요약을 못 쓴 후보가 있는지 }
+ * 서버가 후보마다 남긴 위험 요약(GET /runs/{id}/risk-summaries)을 후보별 글로 바꾼다.
+ * vesselRefs(익명 참조 → 선박 ID)를 nameOf로 이름을 채운다. 화면의 리스크 건수(totals[slot], 평가가 끝난 후보만)와 다르면 쓰지 않는다.
+ * 돌려주는 값: { active: AI 요약을 쓰는 실행인지, summaries: {slot: {text, heading}}, pendingSlots: 요약 중, failedSlots: 리스크가 있는데 요약을 못 쓴 후보 }
  */
 export function readServerSummaries(response, totals, nameOf) {
-  const candidates = response?.status === 'DONE' ? response.candidates ?? [] : [];
+  const candidates = ['DONE', 'PENDING'].includes(response?.status) ? response.candidates ?? [] : [];
   const active = candidates.some(candidate => !QUIET_FALLBACKS.has(candidate.fallback));
   const summaries = {};
-  let failed = false;
+  const pendingSlots = [];
+  const failedSlots = [];
   for (const item of candidates) {
     const total = totals[item.slot];
     if (total === undefined || QUIET_FALLBACKS.has(item.fallback)) continue;
+    if (item.status === 'PENDING') {
+      pendingSlots.push(item.slot);
+      continue;
+    }
     const bindings = Object.fromEntries(Object.entries(item.vesselRefs ?? {}).map(([ref, id]) => [ref, nameOf(id)]));
     const text = (item.source === 'AI' || item.source === 'RULE') && item.total === total && typeof item.summaryTemplate === 'string'
       ? fillSummaryTemplate(item.summaryTemplate, bindings) : null;
@@ -138,10 +143,10 @@ export function readServerSummaries(response, totals, nameOf) {
       const heading = item.source === 'AI' ? cleanHeading(item.heading) : null;
       summaries[item.slot] = { text, ...(heading ? { heading } : {}) };
     } else if (total > 0) {
-      failed = true;
+      failedSlots.push(item.slot);
     }
   }
-  return { active, summaries, failed };
+  return { active, summaries, pendingSlots, failedSlots };
 }
 
 export function compactSourceSummary(data, name) {

@@ -1,6 +1,6 @@
 # 실제 모델을 사용하는 로컬 리스크 요약 검수
 
-> **2026-12-08 운영 경로 추가.** 위험 요약은 이제 서버가 실행 안(RISK_SUMMARY 단계, RISK_C 뒤 · RECOMMEND 앞)에서 만들어 `run_risk_summary`에 저장하고, 화면은 `GET /api/runs/{id}/risk-summaries`로 읽는다(D-MIN-server `RunRiskSummaryService`). 서버 설정 `dmin.agent.risk-summary.enabled`가 꺼져 있으면 화면은 지금처럼 데이터 기반 요약만 보여 준다. 길이·문장 품질에 걸린 후보 다시 생성은 에이전트 `POST /risk-summaries` 안으로 옮겼다. 아래 로컬 연결(8004)은 `VITE_RISK_SUMMARY_PREVIEW=1`인 개발 화면에서만 쓰는 검수 경로로 남는다.
+> **2026-12-08 운영 경로 추가.** 위험 요약은 이제 서버가 후보마다 리스크 평가(RISK_A · B · C)가 끝나는 대로 그 후보 하나를 요약해 `run_risk_summary`에 저장하고(실행 단계는 기다리지 않음, 앞서 만든 다른 후보의 소제목을 참고해 겹치지 않게), 화면은 계산 중에도 `GET /api/runs/{id}/risk-summaries`로 읽어 후보별로 보여 준다(D-MIN-server `RunRiskSummaryService`). 서버 설정 `dmin.agent.risk-summary.enabled`가 꺼져 있으면 화면은 지금처럼 데이터 기반 요약만 보여 준다. 길이·문장 품질에 걸린 후보 다시 생성은 에이전트 `POST /risk-summaries` 안으로 옮겼다. 아래 로컬 연결(8004)은 `VITE_RISK_SUMMARY_PREVIEW=1`인 개발 화면에서만 쓰는 검수 경로로 남는다.
 
 현재 범위는 **로컬 검수**다. 서버 코드를 변경하거나 서비스를 재시작·배포하지 않는다. 요약은 서버에 저장하지 않는다. 화면은 다 받은 요약을 메모리에 두어(실행 번호 + 원본 데이터 해시, 최근 20개), 다른 메뉴에 갔다가 돌아와도 같은 실행·같은 리스크면 모델을 다시 부르지 않는다. 일부 후보가 빠졌거나 실패한 요약은 두지 않아 다음에 다시 부른다. 후보 선택·상세창 열기처럼 단순 화면 조작마다 모델을 다시 부르지는 않는다.
 
