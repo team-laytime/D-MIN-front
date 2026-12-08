@@ -2,7 +2,7 @@ import Chip from "../common/Chip.jsx";
 import ClaimList from "./primitives/ClaimList.jsx";
 import styled from "@emotion/styled";
 import Panel from "../common/Panel.jsx";
-import { timeText, STATUS, reasonText, usd, hoursText, portText } from "../../utils/demurrage.js";
+import { timeText, STATUS, reasonText, usd, usdWhole, hoursText, portText } from "../../utils/demurrage.js";
 import St from "../common/St.jsx";
 import { Callout } from "@blueprintjs/core";
 import Stats from "../common/Stats.jsx";
