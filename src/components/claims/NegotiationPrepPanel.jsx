@@ -2,7 +2,7 @@ import styled from "@emotion/styled";
 import Chip from "../common/Chip.jsx";
 import Panel from "../common/Panel.jsx";
 import { Button } from "@blueprintjs/core";
-import { negotiationReasonLabel, usd, vsCounterLabel } from "../../utils/demurrage.js";
+import { canPickOption, negotiationReasonLabel, usd, vsCounterLabel } from "../../utils/demurrage.js";
 
 const STANCE = { ACCEPTED: '받아들임', REJECTED: '거부', NOT_MENTIONED: '언급 없음' };
 const FACT = { CONFIRMED: '선주 말이 맞음(확인)', REFUTED: '선주 말이 틀림(확인)', UNCHECKED: '확인 못 함', NONE: null };
@@ -11,7 +11,8 @@ const FACT = { CONFIRMED: '선주 말이 맞음(확인)', REFUTED: '선주 말�
 function NegotiationPrepPanel({
   prep,
   pollExpired,
-  onPick
+  onPick,
+  stage
 }) {
   if (!prep) return null;
   const title = "협상 준비";
@@ -25,7 +26,8 @@ function NegotiationPrepPanel({
   return <Panel code="NEGO" title={title} desc="AI가 선주 회신을 읽고 쟁점별 입장과 다음 제시안을 냈습니다. 금액은 엔진 계산입니다" pad>
       {prep.handoff && <Warn>{prep.handoff}</Warn>}
       {prep.replySummary && <Block><h4>회신 요약</h4><div>{prep.replySummary}</div></Block>}
-      {prep.options?.length > 0 && <Block>
+      {prep.options?.length > 0 && !canPickOption(stage) && <Block><span className={"faint tiny"}>협상이 끝난 단계라 제시안은 숨겼습니다. 아래는 마지막 회신 때의 기록입니다</span></Block>}
+      {prep.options?.length > 0 && canPickOption(stage) && <Block>
           <h4>제시안</h4>
           <Cards>{prep.options.map((o, i) => <li key={i}>
                 <Row>

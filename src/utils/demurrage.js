@@ -951,3 +951,6 @@ export function logRows(rows, open, keep = 8) {
   if (open || rows.length <= keep + 1) return { shown: rows, hidden: 0 };
   return { shown: rows.slice(0, keep), hidden: rows.length - keep };
 }
+
+// 협상 준비 제시안은 의견을 보낼 수 있는 단계에서만 고를 수 있다.
+export const canPickOption = stage => ACTIONS.offer.from.includes(stage);

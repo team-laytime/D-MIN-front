@@ -16,3 +16,12 @@ test('log rows keep the newest rows until opened', () => {
   assert.deepEqual(logRows(rows, true, 8), { shown: rows, hidden: 0 });
   assert.deepEqual(logRows(rows.slice(0, 9), false, 8), { shown: rows.slice(0, 9), hidden: 0 });
 });
+
+// 협상 준비의 제시안 · 「이 안으로 의견 메일 쓰기」는 의견을 보낼 수 있는 단계에서만(합의 · 지급 뒤에는 지난 기록).
+test('prep options only where an offer can be sent', async () => {
+  const { canPickOption } = await import("../../utils/demurrage.js");
+  assert.equal(canPickOption('negotiating'), true);
+  assert.equal(canPickOption('reviewing'), true);
+  assert.equal(canPickOption('agreed'), false);
+  assert.equal(canPickOption('paid'), false);
+});
