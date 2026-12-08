@@ -2,7 +2,7 @@ import ClaimActs from "./primitives/ClaimActs.jsx";
 import ClaimStageLog from "./primitives/ClaimStageLog.jsx";
 import styled from "@emotion/styled";
 import Panel from "../common/Panel.jsx";
-import { STAGE_FLOW, STAGE, usd, timeText, ACTIONS } from "../../utils/demurrage.js";
+import { STAGE_FLOW, STAGE, usd, timeText, ACTIONS, logRows } from "../../utils/demurrage.js";
 import St from "../common/St.jsx";
 import { Button, Alert, FormGroup, HTMLSelect, InputGroup } from "@blueprintjs/core";
 import OfferMailDialog from "./OfferMailDialog.jsx";
@@ -10,6 +10,8 @@ import MailRecordDialog from "./MailRecordDialog.jsx";
 import DecisionMemo from "./DecisionMemo.jsx";
 function WorkflowPanelView({
   act,
+  logOpen,
+  setLogOpen,
   allowed,
   amount,
   amountOk,
@@ -111,10 +113,10 @@ function WorkflowPanelView({
       {w.events.length > 0 && <ClaimStageLog className={"dt dm-stage-log"}>
           <colgroup><col className={"dm-c-at"} /><col className={"dm-c-by"} /><col className={"dm-c-act"} /><col /><col className={"dm-c-amt"} /><col className={"dm-c-fix"} /></colgroup>
           <thead><tr><th>일시</th><th>담당자</th><th>처리</th><th>메모</th><th className={"r"}>금액</th><th aria-label="정정" /></tr></thead>
-          <tbody>{w.events.map((e, idx) => ({
+          <tbody>{logRows(w.events.map((e, idx) => ({
           e,
           idx
-        })).reverse().map(({
+        })).reverse(), logOpen).shown.map(({
           e,
           idx
         }) => <tr key={idx} className={voided.has(idx) ? 'dm-voided' : ''}>
@@ -130,6 +132,8 @@ function WorkflowPanelView({
             }} disabled={busy} />}</ClaimActs>
             </tr>)}</tbody>
         </ClaimStageLog>}
+      {logRows(w.events, logOpen).hidden > 0 && <Button size="small" variant="minimal" icon="chevron-down" text={`앞 기록 ${logRows(w.events, logOpen).hidden}건 모두 보기`} onClick={() => setLogOpen(true)} />}
+      {logOpen && logRows(w.events, false).hidden > 0 && <Button size="small" variant="minimal" icon="chevron-up" text="최근 기록만 보기" onClick={() => setLogOpen(false)} />}
       {showMail && <MailRecordDialog event={showMail} onClose={() => setShowMail(null)} />}
     </Panel>;
 }
