@@ -61,11 +61,13 @@ function useHomeMap() {
   const [gPier, setGPier] = useState(null);
   const [gTab, setGTab] = useState('all'); // 'all' = 부두별 접안 일정(전체 선석), 'pier' = 부두별 작업 현황(부두 하나씩)
   // 11-25 스케줄 현황 패널은 아래 일정(그래프, 표)과 겹쳐 없앴다. 부두를 누르면 그 부두로 확대한다.
-  const bById = useMemo(() => Object.fromEntries(scen.berths.map(b => [b.id, b])), [scen]);
+  // 기준정보에 좌표(position)가 없는 선석은 지도에 그리지 않는다(그 선석의 배도 지도에서 빠짐). 없으면 지도 전체가 죽었다.
+  const mapBerths = useMemo(() => scen.berths.filter(b => b.pos), [scen]);
+  const bById = useMemo(() => Object.fromEntries(mapBerths.map(b => [b.id, b])), [mapBerths]);
   const zoomTo = (pos, z = 15.5) => mapRef.current?.setView(pos, z);
   const setBerthSel = id => {
     setBerthSelRaw(id);
-    if (id) zoomTo(bById[id].pos, 16);
+    if (bById[id]) zoomTo(bById[id].pos, 16);
   };
   const pickPier = pier => {
     setBerthSelRaw(null);
@@ -105,7 +107,7 @@ function useHomeMap() {
   // 부두(묶음): 데이터셋의 선석 순서를 그대로 따른다.
   const piers = useMemo(() => {
     const out = new Map();
-    for (const b of scen.berths) {
+    for (const b of mapBerths) {
       if (!out.has(b.pier)) out.set(b.pier, {
         id: b.pier,
         name: b.pierName,
@@ -117,7 +119,7 @@ function useHomeMap() {
       ...p,
       pos: [Math.max(...p.berths.map(b => b.pos[0])) + 0.0013, p.berths[0].pos[1]]
     }));
-  }, [scen]);
+  }, [mapBerths]);
 
   // 풍속: 지금 시각부터 24시간 안의 최댓값. 기준 이상일 때만 칩을 띄운다.
   const windAhead = useMemo(() => {
@@ -195,6 +197,7 @@ function useHomeMap() {
   const near = zoom >= BERTH_ZOOM;
   usePortMarkers({
     bById,
+    mapBerths,
     berthSel,
     berthStatus,
     berthStatuses,
