@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { finishReview, getRun, requestMailDraft, voidLast, workflowAction } from "../../api/demurrage.js";
-import { ACTIONS, usd, lastLive, STAGE_FLOW, isDraftStale, mailDraftLabel, shouldConfirmOverwrite, shouldPollPrep, PREP_POLL_MS } from "../../utils/demurrage.js";
+import { ACTIONS, usd, lastLive, isReplyFromOffer, STAGE_FLOW, isDraftStale, mailDraftLabel, shouldConfirmOverwrite, shouldPollPrep, PREP_POLL_MS } from "../../utils/demurrage.js";
 import { choicesOf, setChoices } from "../../hooks/useDemurrage.js";
 import NegotiationPrepPanel from "./NegotiationPrepPanel.jsx";
 import WorkflowPanelView from "./WorkflowPanelView.jsx";
@@ -31,7 +31,7 @@ function WorkflowPanel({
   const {
     serverAlerts
   } = useApp();
-  const replyMails = serverAlerts.filter(a => a.action?.ownerMailId).map(a => ({
+  const replyMails = serverAlerts.filter(a => a.action?.ownerMailId && isReplyFromOffer(a, w.events)).map(a => ({
     value: String(a.action.ownerMailId),
     label: `${a.at.slice(5, 16)} · ${a.from} · ${a.title.replace(/^\[선주 청구\]\s*/, '')}`
   }));

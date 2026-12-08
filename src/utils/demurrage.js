@@ -715,6 +715,13 @@ export function workflowOf(events) {
   return w;
 }
 /** 취소할 수 있는 마지막 기록의 순번(취소 · 이미 취소된 기록은 건너뜀). 없으면 -1 */
+// 선주 회신 근거 메일은 마지막(취소 안 된) 의견 보냄의 받는 주소에서 온 것만. 서버도 같은 규칙으로 AI에 보낼지 정한다(REPLY_NOT_LINKED).
+export function isReplyFromOffer(alert, events) {
+  const voided = new Set(events.filter(e => e.action === 'void').map(e => e.ref));
+  const offer = events.findLast((e, i) => e.action === 'offer' && !voided.has(i));
+  const to = offer?.mail?.to?.trim().toLowerCase();
+  return !!to && alert.fromAddr?.trim().toLowerCase() === to;
+}
 export function lastLive(events) {
   const voided = new Set(events.filter(e => e.action === 'void').map(e => e.ref));
   for (let i = events.length - 1; i >= 0; i--) if (events[i].action !== 'void' && !voided.has(i)) return i;
@@ -873,6 +880,7 @@ const NEGOTIATION_REASON = {
   REAL_BLOCKED: '실데이터는 AI에 보내지 않습니다',
   NO_REPLY_MAIL: '선주 회신 메일을 붙이지 않고 기록했습니다',
   NO_OFFER_CHOICES: '앞서 보낸 의견에 고른 쟁점 조합이 남아 있지 않습니다',
+  REPLY_NOT_LINKED: '의견을 보낸 주소에서 온 회신이 아니라 AI에 보내지 않았습니다',
   NO_RUN: '청구를 다시 계산하지 못했습니다',
   NO_ISSUES: '더 다툴 쟁점이 없습니다',
   AGENT_UNAVAILABLE: 'AI에 연결하지 못했습니다',
