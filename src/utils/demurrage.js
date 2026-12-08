@@ -118,7 +118,7 @@ export const FINDING = {
   START_NO_NOTICE: 'NOR 없이 기산',
   SHIFT_COUNTED: '이동 시간 산입',
   SHIP_STOP_COUNTED: '선박 사유 정지 산입',
-  WEATHER_HALF_NOT_APPLIED: '기상 중단 시간을 계약보다 많이 셈',
+  WEATHER_HALF_NOT_APPLIED: '기상 중단 시간 과다 계산',
   AFTER_HOSE_OFF: '호스 분리 뒤 산입',
   RATE_ERROR: '요율 오류',
   CONVERSION_ERROR: '단위 환산 오류',
