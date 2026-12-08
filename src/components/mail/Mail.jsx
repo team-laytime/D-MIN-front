@@ -28,8 +28,7 @@ function Mail() {
   const [justSent, setJustSent] = useState(null); // 방금 보낸 받는 곳 id (단추에 잠깐 「보냄」)
   const [done, setDone] = useState(null); // 보낸 뒤 완료 창에 띄울 받는 곳 목록
   const bodyApi = useRef(null);
-  // 11-26 확정 전: 받는 곳 · 템플릿은 그대로 쓰고, 미리보기는 늘 같은 더미 계획(mailSample)으로 채운다.
-  //   맨 위에 「미리보기용 예시」를 붙이고, 복사 · 보내기는 확정 뒤에만
+  // 11-26 확정 전: 받는 곳 · 템플릿은 그대로 쓰고, 미리보기는 늘 같은 더미 계획(mailSample)으로 채운다. 복사 · 보내기는 확정 뒤에만
   const locked = !plan;
   const sample = useMemo(() => plan ? null : samplePlan({
     no: ws.plans.length + 1,

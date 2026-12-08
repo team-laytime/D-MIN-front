@@ -43,14 +43,8 @@ function MailView({
   usedTags,
   viewing
 }) {
-  return <Screen tab="mail" title="확정 통보 메일" bodyClass="rpt-page ml-page" bodyAs={ReportPageMailPage}>
-      {locked && <MailLockbar className={"ml-lockbar"} role="status">
-          <Icon icon="lock" size={14} />
-          <div>
-            <b>아직 확정한 접안 계획이 없습니다</b>
-          </div>
-          <Button size="small" intent="primary" icon="comparison" onClick={() => go('compare')}>후보 비교·확정으로</Button>
-        </MailLockbar>}
+  // 확정 전: 안내 · 후보 비교로 가는 단추를 제목 줄에 (따로 띠를 두지 않는다)
+  return <Screen tab="mail" title="확정 통보 메일" bodyClass="rpt-page ml-page" bodyAs={ReportPageMailPage} desc={locked ? '아직 확정한 접안 계획이 없습니다' : undefined} actions={locked && <Button size="small" intent="primary" icon="comparison" onClick={() => go('compare')}>후보 비교·확정으로</Button>}>
       <MailGrid3 className={"ml-grid3"}>
         {/* 받는 곳: 왼쪽 목록, 부서 종류마다 접고 펴는 드롭다운 */}
         <MailCardMailSide className={"ml-card ml-side"}>
@@ -85,7 +79,7 @@ function MailView({
               // 12-05 이 기준 시각에 다 보냈으면 전체를 다시 보낸다(보내기 전 「이미 보낸 이력」 확인 창)
               const unsent = groups.filter(g => !sentOf(g));
               setAsking(unsent.length ? unsent : groups);
-            }}>{justSent === 'all' ? '모두 보냈습니다' : sentCount === groups.length ? '다시 모두 보내기' : '안 보낸 곳 모두 보내기'}</Button>
+            }}>{locked ? '모두 이미 보냄' : justSent === 'all' ? '모두 보냈습니다' : sentCount === groups.length ? '다시 모두 보내기' : '안 보낸 곳 모두 보내기'}</Button>
           </MailSideFoot>
         </MailCardMailSide>
 
@@ -125,14 +119,13 @@ function MailView({
             <h3>미리보기</h3>
             <MailCardActions className={"ml-card-actions"}>
               <Button icon={copied ? 'tick' : 'duplicate'} disabled={locked} onClick={copy}>{copied ? '복사됨' : '복사'}</Button>
-              <Button intent="primary" icon={locked ? 'lock' : justSent === group.id ? 'tick' : 'send-message'} disabled={locked || !isScheduler} title={locked ? '후보를 확정한 뒤에 보낼 수 있습니다' : undefined} onClick={() => setAsking([group])}>{justSent === group.id ? '보냈습니다' : sent ? '다시 보내기' : '보내기'}</Button>
+              <Button intent="primary" icon={locked ? 'lock' : justSent === group.id ? 'tick' : 'send-message'} disabled={locked || !isScheduler} title={locked ? '후보를 확정한 뒤에 보낼 수 있습니다' : undefined} onClick={() => setAsking([group])}>{locked ? '이미 보냄' : justSent === group.id ? '보냈습니다' : sent ? '다시 보내기' : '보내기'}</Button>
             </MailCardActions>
           </MailCardHead>
           <MailCardBodyMailPaperWrap className={"ml-card-body ml-paper-wrap"}>
             {!out ? <MailPaperMailPaperLocked className={"ml-paper ml-paper-locked"}>
                 <MailLocked className={"ml-locked"}><Icon icon="lock" size={20} /><b>후보를 확정하면 미리보기가 나옵니다</b></MailLocked>
               </MailPaperMailPaperLocked> : <MailPaperArticle className={`ml-paper ${locked ? 'is-sample' : ''}`}>
-              {locked && <MailSampleNote className={"ml-sample-note"}>미리보기용 예시 · 확정하면 확정한 일정으로 바뀝니다</MailSampleNote>}
               {/* 12-05 날짜나 시간을 바꿔도 새로 확정하지 않았으면 마지막 확정안으로 보낸다. 무엇을 기준으로 보내는지 밝힌다 */}
               {!locked && shown && <MailBasisNote className={"ml-basis-note"}>이 메일은 {shown.at} 확정한 접안 계획 v{shown.no}({[shown.scenName, shown.label].filter(Boolean).join(', ')}) 기준입니다</MailBasisNote>}
               <MailHead className={"ml-head"}>
@@ -218,35 +211,6 @@ const ReportPageMailPage = styled.div`
       flex: none;
       align-items: start;
     }
-  }
-`;
-const MailLockbar = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
-  padding: 10px 14px;
-  border: 1px solid var(--line-2);
-  border-left: 3px solid var(--accent);
-  background: var(--bg-2);
-
-  & > .bp6-icon {
-    color: var(--accent);
-  }
-  & > div {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-    font-size: calc(12.5px * var(--fs));
-  }
-  & > div span {
-    color: var(--fg-2);
-    font-size: calc(12px * var(--fs));
-  }
-  & > .bp6-button {
-    margin-left: auto;
-    flex: none;
   }
 `;
 const MailGrid3 = styled.div`
@@ -1081,15 +1045,6 @@ const MailPaperArticle = styled.article`
     font-weight: 400;
     fill: #4a5768;
   }
-`;
-const MailSampleNote = styled.div`
-  margin: 0 0 12px;
-  padding: 6px 10px;
-  border: 1px solid #cd4246;
-  background: #fff5f5;
-  color: #cd4246;
-  font-size: calc(11.5px * var(--fs));
-  font-weight: 600;
 `;
 const MailBasisNote = styled.div`
   margin: 0 0 12px;
