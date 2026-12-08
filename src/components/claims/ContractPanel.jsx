@@ -32,7 +32,7 @@ function ContractPanel({
   const claimRate = run.extract?.claim_totals?.rate_per_day_cents;
   const linkLine = link ? <><span className={"num"}>C/P {link.cps.join(' · ')}</span>{link.left ? <St tone="warn">검토 남은 항목 {link.left}개</St> : <St tone="ok">검토 완료</St>}</> : <span className={"faint"}>이 배의 C/P가 아직 없습니다</span>;
   return <Panel code="C/P" title="계약 조건" desc="이 청구 계산에 쓴 용선계약 조건">
-      {!cp ? <ClaimPad className={"dm-pad tiny"}><St tone="warn">계약 조건 없음</St> 이 청구와 연결된 용선계약 조건이 없습니다.{canPair && !run.pairing?.deal_id && ' 아래 「연결 확인 · 바꾸기」에서 계약 거래를 고르세요.'}</ClaimPad> : <ClaimTermsGrid className={"dm-terms-grid"}>{CP.filter(([k]) => cp[k] != null).map(([k, label, f]) => {
+      {!cp ? <ClaimPad className={"dm-pad tiny"}><St tone="warn">계약 조건 없음</St> 이 청구와 연결된 용선계약 조건이 없습니다.{canPair && !run.pairing?.deal_id && ' 아래 「연결된 계약 · SOF 보기」에서 계약 거래를 고르세요.'}</ClaimPad> : <ClaimTermsGrid className={"dm-terms-grid"}>{CP.filter(([k]) => cp[k] != null).map(([k, label, f]) => {
         const differ = k === 'demurrage_rate_per_day' && claimRate != null && Math.round(cp[k] * 100) !== claimRate;
         return <div key={k}>
               <dt className={"faint tiny"}>{label}</dt>
@@ -60,11 +60,11 @@ function ContractPanel({
         <dt className={"faint"}>계약 담당 화면</dt>
         <dd>{linkLine}</dd>
         {canPair && <>
-          <dt className={"faint"}>계약 거래 연결</dt>
+          <dt className={"faint"}>계약 · SOF 연결</dt>
           <dd>
             <St tone={pairTone}>{pairLabel}</St>
             {run.pairing?.status === 'MANUAL' && run.pairing.by && <span className={"faint"}>{run.pairing.by} · {timeText(run.pairing.at)}</span>}
-            <Button size="small" icon="swap-horizontal" text="연결 확인 · 바꾸기" disabled={Boolean(run.processing)} onClick={() => setDialog('pair')} />
+            <Button size="small" icon="link" text="연결된 계약 · SOF 보기" disabled={Boolean(run.processing)} onClick={() => setDialog('pair')} />
           </dd>
         </>}
       </ClaimLinks>
@@ -73,7 +73,7 @@ function ContractPanel({
     </Panel>;
 }
 export default ContractPanel;
-// 아래 두 줄(계약 담당 화면 · 계약 거래 연결)은 이름 칸을 맞춘 표로 둔다
+// 아래 두 줄(계약 담당 화면 · 계약 · SOF 연결)은 이름 칸을 맞춘 표로 둔다
 const ClaimLinks = styled.dl`
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);

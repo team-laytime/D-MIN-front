@@ -2,6 +2,7 @@ import { useState } from "react";
 import { finishReview, getRun, voidLast, workflowAction } from "../../api/demurrage.js";
 import { ACTIONS, usd, lastLive, STAGE_FLOW } from "../../utils/demurrage.js";
 import WorkflowPanelView from "./WorkflowPanelView.jsx";
+import { useApp } from "../../stores/AppProvider.jsx";
 // 처리 상태: 접수 → 검토 중 → 협상 중 → 합의 → 지급 완료(+ 보류). 대조 결과와 따로 사람이 진행하는 단계이고, 기록은 덧붙이기만 한다(서버 저장).
 // 「선주에게 의견 보냄」은 검토를 끝낸 뒤(양식 줄의 「검토 끝내기」)에만. 금액 기본값: 제안 = 선택한 시나리오 예상 지급액, 역제안 = 청구액, 합의 = 마지막 역제안 · 제안, 지급 = 합의액.
 function WorkflowPanel({
@@ -16,6 +17,17 @@ function WorkflowPanel({
   const [note, setNote] = useState('');
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
+  // 협상 근거: 의견 보냄은 선주에게 보낼 메일(body null = 제안액으로 채운 기본 본문), 선주 회신 · 합의는 메일함에 받은 선주 메일 중 하나
+  const [mail, setMail] = useState(null);
+  const [replyMail, setReplyMail] = useState('');
+  const [showMail, setShowMail] = useState(null);
+  const {
+    serverAlerts
+  } = useApp();
+  const replyMails = serverAlerts.filter(a => a.action?.ownerMailId).map(a => ({
+    value: String(a.action.ownerMailId),
+    label: `${a.at.slice(5, 16)} · ${a.from} · ${a.title.replace(/^\[선주 청구\]\s*/, '')}`
+  }));
   const claimed = run.reconcile.claimed?.amount_cents ?? run.extract?.claim_totals?.amount_cents ?? null;
   const suggest = {
     offer: scen?.amount_cents ?? w.offer_cents,
@@ -51,11 +63,19 @@ function WorkflowPanel({
     setNote('');
     setErr(null);
     setAmount(suggest[k] != null ? (suggest[k] / 100).toFixed(2) : '');
+    setReplyMail('');
+    const c = run.owner_contact;
+    setMail(k !== 'offer' ? null : {
+      to: c?.address ?? '',
+      subject: c?.subject ? `Re: ${c.subject}` : `${run.vessel} - demurrage claim ${run.claim_id}`,
+      body: null
+    });
   };
   // 금액 입력: 쉼표 · 띄어쓰기는 빼고 읽는다(1,000 → 1000). 청구액보다 크거나 지급액이 합의액과 다르면 경고만(막지 않음)
   const parsed = amount.trim() === '' ? NaN : Number(amount.replace(/[,\s]/g, ''));
   const amountOk = Number.isFinite(parsed) && parsed >= 0;
   const cents = amountOk ? Math.round(parsed * 100) : null;
+  const bodyText = mail?.body ?? offerBody(run, claimed, cents, by);
   const warn = !act || !ACTIONS[act].amount || amount.trim() === '' ? null : !amountOk ? '숫자로 넣어 주세요(쉼표는 괜찮습니다)' : act === 'pay' && w.agreed_cents != null && cents !== w.agreed_cents ? `합의액 ${usd(w.agreed_cents)}과 다릅니다. 맞는지 확인해 주세요` : ['offer', 'agree', 'pay'].includes(act) && claimed != null && cents > claimed ? `청구액 ${usd(claimed)}보다 큽니다. 맞는지 확인해 주세요` : null;
   // 기록 정정: 마지막 기록을 지우지 않고 「기록 취소」 줄을 덧붙인다(사유 필수)
   const live = lastLive(w.events);
@@ -84,7 +104,13 @@ function WorkflowPanel({
     try {
       onDone(await workflowAction(run.claim_id, act, {
         amount_cents: ACTIONS[act].amount ? cents : undefined,
-        note: note.trim() || undefined
+        note: note.trim() || undefined,
+        mail: act === 'offer' ? {
+          to: mail.to.trim(),
+          subject: mail.subject.trim(),
+          body: bodyText
+        } : undefined,
+        owner_mail_id: replyMail ? Number(replyMail) : undefined
       }, by));
       setAct(null);
     } catch (x) {
@@ -95,7 +121,23 @@ function WorkflowPanel({
   };
   const at = STAGE_FLOW.indexOf(w.stage === 'on_hold' ? w.before : w.stage);
   const money = [['우리 제안액', w.offer_cents], ['선주 역제안액', w.counter_cents], ['합의액', w.agreed_cents], ['지급액', w.paid_cents]].filter(([, v]) => v != null);
-  return <WorkflowPanelView act={act} allowed={allowed} amount={amount} amountOk={amountOk} askFinish={askFinish} at={at} blocked={blocked} busy={busy} doVoid={doVoid} err={err} fin={fin} finish={finish} formLabel={formLabel} labelOf={labelOf} live={live} money={money} note={note} open={open} run={run} setAct={setAct} setAmount={setAmount} setAskFinish={setAskFinish} setErr={setErr} setNote={setNote} setVoidNote={setVoidNote} setVoiding={setVoiding} showFinish={showFinish} stale={stale} submit={submit} voidNote={voidNote} voided={voided} voiding={voiding} w={w} warn={warn} why={why} />;
+  return <WorkflowPanelView act={act} allowed={allowed} amount={amount} amountOk={amountOk} askFinish={askFinish} at={at} blocked={blocked} busy={busy} doVoid={doVoid} err={err} fin={fin} finish={finish} formLabel={formLabel} labelOf={labelOf} live={live} money={money} note={note} open={open} run={run} setAct={setAct} setAmount={setAmount} setAskFinish={setAskFinish} setErr={setErr} setNote={setNote} setVoidNote={setVoidNote} setVoiding={setVoiding} showFinish={showFinish} mail={mail} setMail={setMail} bodyText={bodyText} replyMail={replyMail} setReplyMail={setReplyMail} replyMails={replyMails} showMail={showMail} setShowMail={setShowMail} stale={stale} submit={submit} voidNote={voidNote} voided={voided} voiding={voiding} w={w} warn={warn} why={why} />;
+}
+
+// 의견 메일 기본 본문(선주 메일과 같은 영문). 금액이 비면 자리만 둔다
+function offerBody(run, claimed, cents, by) {
+  return `Dear Sirs,
+
+Re: ${run.vessel} - demurrage claim ${run.claim_id}
+
+Thank you for your demurrage claim${claimed != null ? ` of ${usd(claimed)}` : ''}.
+We have checked it against the charter party and the statement of facts, and propose to settle at ${cents != null ? usd(cents) : 'USD ___'}.
+
+Please let us know whether this is acceptable.
+
+Best regards,
+${by ?? ''}
+Demurrage Settlement`;
 }
 
 // 받은 서류: 검토에 필요한 서류(청구서 · laytime 계산서 · SOF · NOR)가 다 왔는지. 빠진 것은 그 자리에서 올린다.

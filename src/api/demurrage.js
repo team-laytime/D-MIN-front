@@ -278,11 +278,15 @@ export function finishReview(id, by) {
  */
 export function workflowAction(id, action, {
   amount_cents,
-  note
+  note,
+  mail,
+  owner_mail_id
 } = {}, by) {
   if (SERVER) return server.workflowAction(id, action, {
     amount_cents,
-    note
+    note,
+    mail,
+    owner_mail_id
   });
   if (!has(id)) return fail('청구를 찾지 못함');
   const c = db.claims[id];
@@ -300,6 +304,10 @@ export function workflowAction(id, action, {
     } : {}),
     ...(note ? {
       note
+    } : {}),
+    // 목업에는 받은 선주 메일이 없어 보낸 메일만 남는다
+    ...(mail ? {
+      mail
     } : {})
   }];
   emit();

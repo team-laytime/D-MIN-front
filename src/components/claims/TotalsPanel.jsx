@@ -24,7 +24,7 @@ function TotalsPanel({
           {TOTALS.map(k => <tr key={k}>
               <td className={"faint"}>{FIELD[k]}</td>
               <td className={"num"}>{valText(k, t[k], tz)} {changed.has(k) && <ClaimChip className={"chip accent dm-chip"}>수정됨</ClaimChip>}{byLlm.has(k) && !changed.has(k) && <ClaimChip className={"chip amber dm-chip"} title="AI가 채운 칸 — 원문 확인">AI</ClaimChip>}{byForm.has(k) && !changed.has(k) && <ClaimChip className={"chip amber dm-chip"} title="양식 기억으로 읽은 칸 — 확인">양식 기억</ClaimChip>}</td>
-              <ClaimActs className={"dm-acts"}><Button size="small" variant="minimal" icon="edit" aria-label={`${FIELD[k]} 수정`} title="수정" onClick={() => ed.edit({
+              <ClaimActs className={"dm-acts"}><Button size="small" variant="minimal" text="수정" aria-label={`${FIELD[k]} 수정`} onClick={() => ed.edit({
               title: `${FIELD[k]} 수정`,
               fields: [k],
               values: t,

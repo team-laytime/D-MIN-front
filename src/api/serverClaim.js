@@ -20,7 +20,17 @@ function toEvents(events = []) {
     ...(e.amountCents != null ? { amount_cents: e.amountCents } : {}),
     ...(e.note ? { note: e.note } : {}),
     ...(e.ref != null ? { ref: events.findIndex((x) => x.seq === e.ref) } : {}),
+    ...(e.mail ? { mail: e.mail } : {}),
+    ...(e.ownerMail ? { owner_mail: toOwnerMail(e.ownerMail) } : {}),
   }))
+}
+
+// 협상 근거로 붙인 받은 선주 메일. 첨부는 원본 주소(CLAIM-MAIL-03)로 연다
+function toOwnerMail(m) {
+  return {
+    id: m.id, from: m.senderName, from_addr: m.senderAddress, subject: m.subject, body: m.body ?? '', at: toKst(m.receivedAt),
+    files: (m.fileNames ?? []).map((name, i) => ({ name, url: `/api/claims/mails/${m.id}/files/${i}` })),
+  }
 }
 
 // 계약 값이 바뀌어 서버가 계약 조건을 바꿔 다시 계산한 짝(서버 ADR 0036 §4.6): 바뀐 칸만 전 → 지금. laytime_basis_note는 엔진이 읽지 않는 기록 칸이라 뺀다.
@@ -60,6 +70,8 @@ export function toRun(env) {
     workflow: { stage: w.stage, before: w.before ?? null, offer_cents: w.offerCents ?? null, counter_cents: w.counterCents ?? null,
       agreed_cents: w.agreedCents ?? null, agreed_at: toKst(w.agreedAt), paid_cents: w.paidCents ?? null, paid_at: toKst(w.paidAt), events },
     form_docs: env.formDocs ?? {},
+    // 이 청구를 보낸 선주 메일의 보낸 사람(의견 메일 받는 사람 기본값). 메일로 받은 청구가 아니면 null
+    owner_contact: env.ownerContact ?? null,
     edits_log: env.run.edits_log ?? [],
     cp_terms: env.cpTerms ?? env.run.cp_terms ?? null,
     cp_terms_stale: Boolean(env.cpTermsStale),
@@ -168,13 +180,14 @@ export async function finishReview(id) {
   notify()
   return { form_id: res.formId, docs: res.docs }
 }
-export async function workflowAction(id, action, { amount_cents, note } = {}) {
-  const run = toRun(await post(`/claims/${encodeURIComponent(id)}/workflow`, { action, amountCents: amount_cents ?? null, note: note ?? null }))
+export async function workflowAction(id, action, { amount_cents, note, mail, owner_mail_id } = {}) {
+  const body = { action, amountCents: amount_cents ?? null, note: note ?? null, mail: mail ?? null, ownerMailId: owner_mail_id ?? null }
+  const run = toRun(await post(`/claims/${encodeURIComponent(id)}/workflow`, body, { idempotencyKey: true }))
   notify()
   return run
 }
 export async function voidLast(id, note) {
-  const run = toRun(await post(`/claims/${encodeURIComponent(id)}/workflow/void`, { note }))
+  const run = toRun(await post(`/claims/${encodeURIComponent(id)}/workflow/void`, { note }, { idempotencyKey: true }))
   notify()
   return run
 }

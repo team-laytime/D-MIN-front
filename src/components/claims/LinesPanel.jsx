@@ -22,7 +22,7 @@ function LinesPanel({
   const ex = run.extract;
   const tz = ex.port_tz;
   const ed = useEditor(apply, tz);
-  return <Panel code="LINES" title="청구 내역" desc={`시각은 KST${tz !== 'Asia/Seoul' ? `, 아래는 현지 시각(${tz})` : ''}`} actions={<><Checks checks={ex.checks} /><Button size="small" icon="add" text="행 추가" onClick={() => ed.edit({
+  return <Panel code="LINES" title="청구 내역 (KST)" desc={tz !== 'Asia/Seoul' ? `아래 작은 글씨는 현지 시각(${tz})` : undefined} actions={<><Checks checks={ex.checks} /><Button size="small" icon="add" text="행 추가" onClick={() => ed.edit({
       title: '행 추가',
       add: true,
       fields: ['start', 'end', 'counted_ratio', 'rate_factor', 'description'],
@@ -33,7 +33,7 @@ function LinesPanel({
       make: adds('add_line', nextId(ex.claim_lines, 'h'))
     })} /></>}>
       <ClaimLines className={"dt dm-lines"}>
-        <thead><tr><th>#</th><th>시작</th><th>끝</th><th className={"r"}>시간</th><th className={"r"}>산입</th><th className={"r"}>요율</th><th className={"r"}>산입 시간</th><th>설명</th><th>출처</th><th>확인 필요</th><th aria-label="동작" /></tr></thead>
+        <thead><tr><th>#</th><th>시작 시각</th><th>종료 시각</th><th className={"r"}>시간</th><th className={"r"}>산입</th><th className={"r"}>요율</th><th className={"r"}>산입 시간</th><th>설명</th><th>출처</th><th>비고</th><th aria-label="동작" /></tr></thead>
         <tbody>
           {!ex.claim_lines.length && <tr><td colSpan={11} className={"faint"}>청구 내역이 없습니다. 행을 추가해 주세요.</td></tr>}
           {ex.claim_lines.map(l => {
@@ -53,7 +53,7 @@ function LinesPanel({
               <ClaimActs className={"dm-acts"} onClick={e => e.stopPropagation()}>
                 <ClaimActStack className={"dm-act-stack"}>
                   <span>
-                    <Button size="small" variant="minimal" icon="edit" aria-label={`${l.line_no}행 수정`} title="수정" onClick={() => ed.edit({
+                    <Button size="small" variant="minimal" text="수정" aria-label={`${l.line_no}행 수정`} onClick={() => ed.edit({
                     title: `${l.line_no}행 수정`,
                     fields: LINE_EDIT,
                     values: l,
