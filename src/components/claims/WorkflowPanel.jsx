@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { finishReview, getRun, requestMailDraft, voidLast, workflowAction } from "../../api/demurrage.js";
-import { ACTIONS, usd, lastLive, STAGE_FLOW, isDraftStale, mailDraftLabel, shouldConfirmOverwrite } from "../../utils/demurrage.js";
+import { ACTIONS, usd, lastLive, STAGE_FLOW, isDraftStale, mailDraftLabel, shouldConfirmOverwrite, shouldPollPrep, PREP_POLL_MS } from "../../utils/demurrage.js";
+import { setChoices } from "../../hooks/useDemurrage.js";
+import NegotiationPrepPanel from "./NegotiationPrepPanel.jsx";
 import WorkflowPanelView from "./WorkflowPanelView.jsx";
 import { useApp } from "../../stores/AppProvider.jsx";
 // 처리 상태: 접수 → 검토 중 → 협상 중 → 합의 → 지급 완료(+ 보류). 대조 결과와 따로 사람이 진행하는 단계이고, 기록은 덧붙이기만 한다(서버 저장).
@@ -63,11 +65,12 @@ function WorkflowPanel({
   };
   const why = k => k === 'offer' && w.stage === 'reviewing' && !reviewDone ? '먼저 「검토 끝내기」를 해 주세요' : null;
   const allowed = Object.entries(ACTIONS).filter(([, a]) => a.from.includes(w.stage));
-  const open = k => {
+  // cents: 협상 준비 제시안을 고른 경우 그 엔진 금액(시나리오가 다시 계산되기 전에 창이 열리므로)
+  const open = (k, cents = suggest[k]) => {
     setAct(k);
     setNote('');
     setErr(null);
-    setAmount(suggest[k] != null ? (suggest[k] / 100).toFixed(2) : '');
+    setAmount(cents != null ? (cents / 100).toFixed(2) : '');
     setReplyMail('');
     setDraftLabel(null);
     setDrafted(null);
@@ -137,7 +140,9 @@ function WorkflowPanel({
           subject: mail.subject.trim(),
           body: bodyText
         } : undefined,
-        owner_mail_id: replyMail ? Number(replyMail) : undefined
+        owner_mail_id: replyMail ? Number(replyMail) : undefined,
+        // 의견 보냄에 그때 고른 쟁점 조합을 남긴다(선주 회신 뒤 협상 준비의 기준)
+        choices: act === 'offer' ? scen?.choices ?? undefined : undefined
       }, by));
       setAct(null);
     } catch (x) {
@@ -146,9 +151,39 @@ function WorkflowPanel({
       setBusy(false);
     }
   };
+  // 협상 준비가 만드는 중이면 5초마다 다시 묻고 4분 뒤 멈춘다(서버가 뒤에서 만든다)
+  const prep = run.negotiation_prep;
+  const pollFrom = useRef({ key: null, at: 0 });
+  const prepKey = prep?.status === 'PENDING' ? `${run.claim_id}:${prep.createdAt}` : null;
+  if (prepKey && pollFrom.current.key !== prepKey) pollFrom.current = { key: prepKey, at: Date.now() };
+  const [pollExpired, setPollExpired] = useState(false);
+  useEffect(() => {
+    if (!prepKey) return undefined;
+    if (!shouldPollPrep(prep, pollFrom.current.at, Date.now())) {
+      setPollExpired(true);
+      return undefined;
+    }
+    setPollExpired(false);
+    const timer = setTimeout(async () => {
+      try {
+        onDone(await getRun(run.claim_id));
+      } catch {
+        // 다음 기록 · 새로고침 때 다시 보인다
+      }
+    }, PREP_POLL_MS);
+    return () => clearTimeout(timer);
+  });
+  // 제시안 고르기: 시나리오를 그 조합으로 바꾸고(금액 · 메일 초안이 따라옴) 의견 메일 창을 연다
+  const pickOption = option => {
+    setChoices(run.claim_id, option.choices);
+    open('offer', option.amountCents);
+  };
   const at = STAGE_FLOW.indexOf(w.stage === 'on_hold' ? w.before : w.stage);
   const money = [['제시한 금액', w.offer_cents], ['선주 역제안액', w.counter_cents], ['합의액', w.agreed_cents], ['지급액', w.paid_cents]].filter(([, v]) => v != null);
-  return <WorkflowPanelView act={act} allowed={allowed} amount={amount} amountOk={amountOk} askFinish={askFinish} at={at} blocked={blocked} busy={busy} doVoid={doVoid} err={err} fin={fin} finish={finish} formLabel={formLabel} labelOf={labelOf} live={live} money={money} note={note} open={open} run={run} setAct={setAct} setAmount={setAmount} setAskFinish={setAskFinish} setErr={setErr} setNote={setNote} setVoidNote={setVoidNote} setVoiding={setVoiding} showFinish={showFinish} mail={mail} setMail={setMail} bodyText={bodyText} draftMail={requestMailDraft ? draftMail : null} drafting={drafting} draftLabel={draftLabel} draftStale={act === 'offer' && isDraftStale(drafted, cents, mail?.body)} replyMail={replyMail} setReplyMail={setReplyMail} replyMails={replyMails} showMail={showMail} setShowMail={setShowMail} stale={stale} submit={submit} voidNote={voidNote} voided={voided} voiding={voiding} w={w} warn={warn} why={why} />;
+  return <>
+    <WorkflowPanelView act={act} allowed={allowed} amount={amount} amountOk={amountOk} askFinish={askFinish} at={at} blocked={blocked} busy={busy} doVoid={doVoid} err={err} fin={fin} finish={finish} formLabel={formLabel} labelOf={labelOf} live={live} money={money} note={note} open={open} run={run} setAct={setAct} setAmount={setAmount} setAskFinish={setAskFinish} setErr={setErr} setNote={setNote} setVoidNote={setVoidNote} setVoiding={setVoiding} showFinish={showFinish} mail={mail} setMail={setMail} bodyText={bodyText} draftMail={requestMailDraft ? draftMail : null} drafting={drafting} draftLabel={draftLabel} draftStale={act === 'offer' && isDraftStale(drafted, cents, mail?.body)} replyMail={replyMail} setReplyMail={setReplyMail} replyMails={replyMails} showMail={showMail} setShowMail={setShowMail} stale={stale} submit={submit} voidNote={voidNote} voided={voided} voiding={voiding} w={w} warn={warn} why={why} />
+    <NegotiationPrepPanel prep={prep} pollExpired={pollExpired} onPick={pickOption} />
+  </>;
 }
 
 // 의견 메일 기본 본문(선주 메일과 같은 영문). 금액이 비면 자리만 둔다
