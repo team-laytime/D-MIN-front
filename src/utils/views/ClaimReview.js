@@ -199,7 +199,36 @@ const pairingRequest = (current, pick) => {
     contractDealId: deal
   };
 };
+// 연결 창 「추천 근거」: 후보마다 [이름, 맞음(true · false · 모르면 null), 짧은 설명]. 앞의 둘(기간 · 체선료율)만 청구서와 맞춰 보는 칸이다
+const dayOf = iso => iso ? timeText(iso).slice(0, 10) : '—';
+const dealChecks = (c, inv) => [['기간', inv?.laytimeStart ? Boolean(c.startInLaycan) : null, `청구 기산 ${inv?.laytimeStart ? timeText(inv.laytimeStart) : '모름'} · laycan ${dayOf(c.laycanFrom)} ~ ${dayOf(c.laycanTo)}(±7일)`], ['체선료율', c.rateCents != null && inv?.rateCents != null ? c.rateCents === inv.rateCents : null, `청구서 ${usd(inv?.rateCents)} /일 · 계약 ${usd(c.rateCents)} /일`], ['계약 검토', c.termsState === 'ok' ? true : c.termsState ? false : null, c.termsState === 'ok' ? '계약 담당 검토 끝남' : c.termsState === 'review' ? `계약 담당이 아직 ${c.reviewLeft}개 항목 검토 중` : '계약 조건 값이 아직 없음'], ['양식 · 선주', null, `${c.cpForm ?? '양식 모름'} · ${c.owner ?? '선주 모름'}`]];
+/** 맞춰 본 칸이 하나도 어긋나지 않고 맞는 칸이 가장 많은 후보 하나(같은 점수가 둘 이상이면 고르지 않음) */
+const bestDeal = (cands, inv) => {
+  const scored = cands.map(c => {
+    const ch = dealChecks(c, inv);
+    return {
+      c,
+      bad: ch.slice(0, 2).some(([, ok]) => ok === false),
+      good: ch.slice(0, 2).filter(([, ok]) => ok).length + (ch[2][1] ? 0.5 : 0)
+    };
+  }).filter(o => !o.bad && o.good >= 1);
+  const top = Math.max(...scored.map(o => o.good));
+  const best = scored.filter(o => o.good === top);
+  return best.length === 1 ? best[0].c.dealId : null;
+};
+const dealLine = (checks, best) => {
+  const [period, rate, review] = checks;
+  const same = [period, rate].filter(([, ok]) => ok).map(([n]) => n);
+  const diff = [period, rate].filter(([, ok]) => ok === false).map(([n]) => n === '기간' ? '기간 밖' : `${n} 다름`);
+  const parts = [...(same.length ? [`${same.join(' · ')}이 청구서와 맞음`] : []), ...diff, ...(review[1] === false ? [review[2]] : [])];
+  return `${best ? '추천 — ' : ''}${parts.join(', ') || '청구서와 맞춰 볼 값이 없음'}`;
+};
+// SOF는 아직 내용(시각)을 청구서와 맞춰 보지 않는다: 받은 시각 · 지금 계산에 쓰는지만 보이고, 가장 최근에 받은 것을 추천한다
+const sofChecks = (s, cur) => [['받은 시각', null, s.receivedAt ? timeText(s.receivedAt) : '모름'], ['쓰임', null, cur?.sofDocumentId === s.documentId ? '지금 청구 계산에 쓰는 SOF' : '앞서 받은 SOF(지금 계산에는 안 씀)']];
+const bestSof = cands => cands.length ? [...cands].sort((a, b) => String(b.receivedAt ?? '').localeCompare(String(a.receivedAt ?? '')) || b.documentId - a.documentId)[0].documentId : null;
+const sofLine = (cands, best) => cands.length < 2 ? '이 청구의 SOF는 이것 하나' : best ? '추천 — 가장 최근에 받은 SOF' : '앞서 받은 SOF';
 export { PAIR_STATUS };
+export { dealChecks, bestDeal, dealLine, sofChecks, bestSof, sofLine };
 export { pairReasonText };
 export { pairingRequest };
 export { esc };

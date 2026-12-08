@@ -4,7 +4,7 @@ import { Dialog, DialogBody, DialogFooter, Button, Radio, Spinner, Callout } fro
 import St from "../common/St.jsx";
 import { getPairing, choosePairing } from "../../api/demurrage.js";
 import { timeText } from "../../utils/demurrage.js";
-import { PAIR_STATUS, pairReasonText, pairingRequest } from "../../utils/views/ClaimReview.js";
+import { PAIR_STATUS, pairReasonText, pairingRequest, dealChecks, bestDeal, dealLine, sofChecks, bestSof, sofLine } from "../../utils/views/ClaimReview.js";
 const day = iso => iso ? timeText(iso).slice(0, 10) : '—';
 // 청구 ↔ SOF · 계약 거래 연결 확인 · 바꾸기(서버 CLAIM-19). 후보는 서버가 준다: 계약은 같은 배의 거래, SOF는 이 청구에 붙은 서류
 function PairingDialog({
@@ -37,6 +37,12 @@ function PairingDialog({
   const cur = data?.current;
   const req = data ? pairingRequest(cur, pick) : null;
   const [statusLabel, tone] = PAIR_STATUS[cur?.status ?? 'UNMATCHED'] ?? [cur?.status, 'idle'];
+  // 추천 후보를 맨 위로(나머지는 서버 순서)
+  const goodDeal = data ? bestDeal(data.contractCandidates, data.invoice) : null;
+  const goodSof = data ? bestSof(data.sofCandidates) : null;
+  const first = id => (x, y) => (y === id) - (x === id);
+  const deals = data ? [...data.contractCandidates].sort((x, y) => first(goodDeal)(x.dealId, y.dealId)) : [];
+  const sofs = data ? [...data.sofCandidates].sort((x, y) => first(goodSof)(x.documentId, y.documentId)) : [];
   const submit = async () => {
     setBusy(true);
     setErr(null);
@@ -58,36 +64,76 @@ function PairingDialog({
               {cur?.status === 'MANUAL' && cur.decidedBy && <span>{cur.decidedBy} · {timeText(cur.at)}</span>}
               {pairReasonText(cur?.basis) && <span className={"faint"}>{pairReasonText(cur.basis)}</span>}
             </ClaimPairNow>
-            <ClaimPairHead><b>계약</b><span className={"faint tiny"}>같은 배({run.vessel})의 계약 · 기산 시각이 laycan ±7일 안이면 「기간 맞음」</span></ClaimPairHead>
-            {data.contractCandidates.length ? <ClaimPairList role="radiogroup" aria-label="계약">{data.contractCandidates.map(c => <li key={c.dealId}>
+            <ClaimPairHead><b>계약</b><span className={"faint tiny"}>같은 배({run.vessel})의 계약 · 청구서와 맞춰 본 근거로 하나를 추천합니다</span></ClaimPairHead>
+            {deals.length ? <ClaimPairList role="radiogroup" aria-label="계약">{deals.map(c => <li key={c.dealId}>
                   <Radio checked={pick.deal === c.dealId} disabled={frozen || busy} onChange={() => setPick(p => ({
               ...p,
               deal: c.dealId
             }))} labelElement={<>
                       <b>{c.label}</b>
                       <span className={"faint tiny num"}>laycan {day(c.laycanFrom)} ~ {day(c.laycanTo)}</span>
-                      <St tone={c.startInLaycan ? 'ok' : 'warn'}>{c.startInLaycan ? '기간 맞음' : '기간 밖'}</St>
+                      {goodDeal === c.dealId && <St tone="ok">추천</St>}
                       {cur?.contractDealId === c.dealId && <span className={"c-blue tiny"}>지금 연결</span>}
                     </>} />
-                </li>)}</ClaimPairList> : <ClaimPairEmpty className={"faint tiny"}>이 배의 계약가 없습니다. 계약 담당이 C/P를 등록하면 여기에 나옵니다.</ClaimPairEmpty>}
-            <ClaimPairHead><b>SOF</b><span className={"faint tiny"}>이 청구에 붙은 SOF 서류(앞서 바꾼 서류 포함)</span></ClaimPairHead>
-            {data.sofCandidates.length ? <ClaimPairList role="radiogroup" aria-label="SOF">{data.sofCandidates.map(s => <li key={s.documentId}>
+                  <Why line={dealLine(dealChecks(c, data.invoice), goodDeal === c.dealId)} checks={dealChecks(c, data.invoice)} />
+                </li>)}</ClaimPairList> : <ClaimPairEmpty className={"faint tiny"}>이 배의 계약이 없습니다. 계약 담당이 C/P를 등록하면 여기에 나옵니다.</ClaimPairEmpty>}
+            <ClaimPairHead><b>SOF</b><span className={"faint tiny"}>이 청구에 붙은 SOF 서류(앞서 바꾼 서류 포함) · SOF 안의 시각은 아직 청구서와 맞춰 보지 않습니다</span></ClaimPairHead>
+            {sofs.length ? <ClaimPairList role="radiogroup" aria-label="SOF">{sofs.map(s => <li key={s.documentId}>
                   <Radio checked={pick.sof === s.documentId} disabled={frozen || busy || data.sofCandidates.length < 2} onChange={() => setPick(p => ({
               ...p,
               sof: s.documentId
             }))} labelElement={<>
                       <b>{s.name ?? `SOF ${s.documentId}`}</b>
+                      {goodSof === s.documentId && sofs.length > 1 && <St tone="ok">추천</St>}
                       {cur?.sofDocumentId === s.documentId && <span className={"c-blue tiny"}>지금 연결</span>}
                     </>} />
+                  <Why line={sofLine(sofs, goodSof === s.documentId)} checks={sofChecks(s, cur)} />
                 </li>)}</ClaimPairList> : <ClaimPairEmpty className={"faint tiny"}>이 청구에 SOF가 없습니다. 「서류」에서 SOF를 접수하면 연결할 수 있습니다.</ClaimPairEmpty>}
           </>}
       </DialogBody>
       <DialogFooter actions={<><Button text="취소" disabled={busy} onClick={onClose} /><Button intent="primary" text={busy && req?.sofDocumentId != null ? '다시 판독 중' : '바꾸기'} loading={busy} disabled={!req || frozen} onClick={submit} /></>}>
-        <span className={"faint tiny"}>{frozen ? '합의 · 지급 뒤에는 연결을 바꾸지 않습니다.' : req?.sofDocumentId != null ? `SOF를 바꾸면 청구서를 다시 판독합니다(몇 분 걸릴 수 있음). 지금까지의 수정 이력 ${run.edits_log?.length ?? 0}건은 새 판독에 적용되지 않습니다.` : '계약를 바꾸면 그 거래의 계약 조건으로 바로 다시 계산합니다.'}</span>
+        <span className={"faint tiny"}>{frozen ? '합의 · 지급 뒤에는 연결을 바꾸지 않습니다.' : req?.sofDocumentId != null ? `SOF를 바꾸면 청구서를 다시 판독합니다(몇 분 걸릴 수 있음). 지금까지의 수정 이력 ${run.edits_log?.length ?? 0}건은 새 판독에 적용되지 않습니다.` : '계약을 바꾸면 그 계약 조건으로 바로 다시 계산합니다.'}</span>
       </DialogFooter>
     </ClaimPairDialog>;
 }
+// 후보 아래 추천 근거 한 줄 + 「근거」를 펼치면 칸마다 청구서와 맞는지
+function Why({
+  line,
+  checks
+}) {
+  const [open, setOpen] = useState(false);
+  return <ClaimPairWhy className={"tiny"}>
+      <span className={line.startsWith('추천') ? 'c-green' : 'faint'}>{line}</span>
+      <Button size="small" variant="minimal" icon={open ? 'chevron-up' : 'chevron-down'} text="근거" aria-expanded={open} onClick={() => setOpen(v => !v)} />
+      {open && <ClaimPairChecks>{checks.map(([n, ok, t]) => <li key={n}>
+            <span className={ok === true ? 'c-green' : ok === false ? 'c-red' : 'faint'} aria-label={ok === true ? '맞음' : ok === false ? '다름' : '참고'}>{ok === true ? '✓' : ok === false ? '✗' : '·'}</span>
+            <b>{n}</b><span>{t}</span>
+          </li>)}</ClaimPairChecks>}
+    </ClaimPairWhy>;
+}
 export default PairingDialog;
+const ClaimPairWhy = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  margin: 2px 0 0 26px;
+`;
+const ClaimPairChecks = styled.ul`
+  flex-basis: 100%;
+  margin: 4px 0 2px;
+  padding: 6px 10px;
+  list-style: none;
+  background: var(--bg-3);
+  border: 1px solid var(--line);
+
+  & > li {
+    display: grid;
+    grid-template-columns: 1em 6em minmax(0, 1fr);
+    gap: 6px;
+    padding: 2px 0;
+  }
+`;
 const ClaimPairDialog = styled(Dialog)`
   width: 640px;
 `;

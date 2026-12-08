@@ -44,7 +44,7 @@ function ContractPanel({
   const claimRate = run.extract?.claim_totals?.rate_per_day_cents;
   const linkLine = link ? <><span className={"num"}>{link.cps.join(' · ')}</span>{link.left ? <St tone="warn">계약 담당이 아직 {link.left}개 항목 검토 중</St> : <St tone="ok">계약 담당 검토 끝남</St>}</> : <span className={"faint"}>이 배의 용선계약서가 아직 없습니다</span>;
   return <Panel code="C/P" title="계약 조건" desc="계약 기준 금액을 계산할 때 쓴 용선계약 조건">
-      {!cp ? <ClaimPad className={"dm-pad tiny"}><St tone="warn">계약 조건 없음</St> 이 청구와 연결된 용선계약 조건이 없습니다.{canPair && !run.pairing?.deal_id && ' 아래 「연결된 계약 · SOF 보기」에서 계약를 고르세요.'}</ClaimPad> : <ClaimTermsGrid className={"dm-terms-grid"}>{CP.filter(([k]) => cp[k] != null).map(([k, label, f]) => {
+      {!cp ? <ClaimPad className={"dm-pad tiny"}><St tone="warn">계약 조건 없음</St> 이 청구와 연결된 용선계약 조건이 없습니다.{canPair && !run.pairing?.deal_id && ' 아래 「연결된 계약 · SOF 보기」에서 계약을 고르세요.'}</ClaimPad> : <ClaimTermsGrid className={"dm-terms-grid"}>{CP.filter(([k]) => cp[k] != null).map(([k, label, f]) => {
         const differ = k === 'demurrage_rate_per_day' && claimRate != null && Math.round(cp[k] * 100) !== claimRate;
         // 계약서 근거(계약 담당 화면의 근거와 같은 꼴): 문서 · 쪽, 원본에서 자른 근거 줄, 값을 칠한 원문 문장
         const ev = run.cp_evidence?.[k];
