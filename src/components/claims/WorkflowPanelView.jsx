@@ -38,6 +38,9 @@ function WorkflowPanelView({
   mail,
   setMail,
   bodyText,
+  draftMail,
+  drafting,
+  draftLabel,
   replyMail,
   setReplyMail,
   replyMails,
@@ -71,7 +74,7 @@ function WorkflowPanelView({
         <p>{run.extract?.form?.id ? `이 청구서는 전에 본 서식(${formLabel})입니다.` : '이 청구서는 처음 보는 서식입니다.'} 검토를 끝내면 이 서식{run.edits_log.length ? `과 검토하며 고친 내용 ${run.edits_log.length}건` : ''}을 기억해 두었다가, 같은 서식의 청구서가 다시 오면 더 정확하게 읽습니다.</p>
         <p className={"faint tiny"}>끝낸 뒤에 값을 더 고치면 「다시 끝내기」로 고친 내용을 다시 기억시킬 수 있습니다.</p>
       </Alert>
-      {act === 'offer' && <OfferMailDialog amount={amount} setAmount={setAmount} amountOk={amountOk} warn={warn} mail={mail} setMail={setMail} bodyText={bodyText} busy={busy} err={err} onSubmit={submit} onClose={() => setAct(null)} />}
+      {act === 'offer' && <OfferMailDialog amount={amount} setAmount={setAmount} amountOk={amountOk} warn={warn} mail={mail} setMail={setMail} bodyText={bodyText} draftMail={draftMail} drafting={drafting} draftLabel={draftLabel} busy={busy} err={err} onSubmit={submit} onClose={() => setAct(null)} />}
       {act && act !== 'offer' && <ClaimStageForm className={"dm-stage-form"} onSubmit={submit}>
           {ACTIONS[act].amount && <FormGroup label={`${ACTIONS[act].amount}(USD)`} labelFor="dm-wf-amount" inline>
               <InputGroup id="dm-wf-amount" className={"num"} value={amount} onChange={e => setAmount(e.target.value)} autoFocus inputMode="decimal" aria-describedby={warn ? 'dm-wf-warn' : undefined} />

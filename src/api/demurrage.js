@@ -367,6 +367,8 @@ export const formStats = () => SERVER ? server.formStats() : wait(db.forms);
 // 청구 ↔ SOF · 계약 짝(CLAIM-19 · 20)은 서버 모드에만 있다. 목업 화면은 버튼을 보이지 않는다
 const SERVER_ONLY = '서버 모드에서만 됩니다';
 export const getPairing = id => SERVER ? server.getPairing(id) : fail(SERVER_ONLY);
+// 의견 메일 AI 초안(서버 모드에서만). 목업에는 없어 null → 화면은 「AI 초안」 버튼을 그리지 않는다
+export const requestMailDraft = SERVER ? server.requestMailDraft : null;
 export const choosePairing = (id, pick) => SERVER ? server.choosePairing(id, pick) : fail(SERVER_ONLY);
 export const refreshTerms = (id, note) => SERVER ? server.refreshTerms(id, note) : fail(SERVER_ONLY);
 /** POST /claims/{id}/scenarios */

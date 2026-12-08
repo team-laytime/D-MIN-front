@@ -1,9 +1,10 @@
 import styled from "@emotion/styled";
-import { Button, Callout, Dialog, DialogBody, DialogFooter, FormGroup, InputGroup, TextArea } from "@blueprintjs/core";
+import { Button, Callout, Dialog, DialogBody, DialogFooter, FormGroup, InputGroup, Tag, TextArea } from "@blueprintjs/core";
 
 /**
  * 「선주에게 의견 보냄」: 우리 제안액과 함께 선주에게 보낼 메일을 쓴다. 받는 사람 · 제목은 이 청구를 보낸 선주 메일에서, 본문은 제안액으로
  * 채워 두고(본문을 고치기 전까지는 제안액을 바꾸면 같이 바뀜) 보낸 내용을 처리 기록에 남긴다. 시연이라 실제로 보내지는 않는다.
+ * 「AI 초안」(서버 모드에서만, draftMail): 숫자 · 쟁점 표는 서버 규칙, 설명 문단은 AI로 본문을 채운다. 출처는 draftLabel.
  */
 function OfferMailDialog({
   amount,
@@ -13,6 +14,9 @@ function OfferMailDialog({
   mail,
   setMail,
   bodyText,
+  draftMail,
+  drafting,
+  draftLabel,
   busy,
   err,
   onSubmit,
@@ -31,7 +35,11 @@ function OfferMailDialog({
             <FormGroup label="받는 사람" labelFor="om-to"><InputGroup id="om-to" value={mail.to} placeholder="예: claims@owner.example" onChange={set('to')} /></FormGroup>
             <FormGroup label="제목" labelFor="om-subj"><InputGroup id="om-subj" value={mail.subject} onChange={set('subject')} /></FormGroup>
           </Row>
-          <FormGroup label="본문" labelFor="om-body"><TextArea id="om-body" fill rows={11} value={bodyText} onChange={set('body')} /></FormGroup>
+          <FormGroup label={<BodyLabel>
+                본문
+                {draftMail && <Button small minimal icon="predictive-analysis" text="AI 초안" loading={drafting} disabled={!amountOk || busy} onClick={draftMail} />}
+                {draftLabel && <Tag minimal>{draftLabel}</Tag>}
+              </BodyLabel>} labelFor="om-body"><TextArea id="om-body" fill rows={11} value={bodyText} onChange={set('body')} /></FormGroup>
           {err && <Callout intent="danger" icon="error">{err}</Callout>}
         </DialogBody>
         <DialogFooter actions={<>
@@ -45,6 +53,11 @@ export default OfferMailDialog;
 const WideDialog = styled(Dialog)`
   width: 680px;
   max-width: calc(100vw - 32px);
+`;
+const BodyLabel = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 `;
 const Row = styled.div`
   display: grid;
