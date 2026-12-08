@@ -896,8 +896,8 @@ export const shouldPollPrep = (prep, startedAt, now) => prep?.status === 'PENDIN
 // 제시안 금액이 선주 역제안액 이상이면 표시(사람이 판단)
 export const vsCounterLabel = vs => vs === 'ABOVE' ? '역제안 이상' : vs === 'AT' ? '역제안과 같음' : null;
 // ── 지급 결정 메모(합의 · 지급 창): 경과 줄 · 금액 확인은 화면이 바로, 문단 · 남은 위험은 서버 POST /claims/{id}/decision-memo ──
-const TIMELINE_LABEL = { offer: '제시', counter: '역제안' };
-// 청구액(있으면) 다음 산 제시 · 역제안을 기록 순서대로(취소한 기록은 뺌)
+const TIMELINE_LABEL = { offer: '제시', counter: '역제안', agree: '합의' };
+// 청구액(있으면) 다음 산 제시 · 역제안 · 합의를 기록 순서대로(취소한 기록은 뺌)
 export function decisionTimeline(events, claimedCents) {
   const voided = new Set(events.filter(e => e.action === 'void').map(e => e.ref));
   const lines = events.filter((e, i) => TIMELINE_LABEL[e.action] && !voided.has(i)).map(e => ({ label: TIMELINE_LABEL[e.action], cents: e.amount_cents, at: e.at }));
@@ -923,6 +923,12 @@ const DECISION_MEMO_REASON = {
   AGENT_UNAVAILABLE: 'AI에 연결하지 못했습니다',
   AGENT_TIMEOUT: 'AI 응답이 너무 오래 걸렸습니다',
   INVALID_ANSWER: 'AI 답을 읽지 못했습니다',
-  ALL_DROPPED: 'AI 문단이 숫자 검사에 걸렸습니다'
+  ALL_DROPPED: 'AI 문단이 검사에 걸렸습니다'
 };
 export const decisionMemoReasonLabel = reason => DECISION_MEMO_REASON[reason] ?? 'AI 문단을 만들지 못했습니다';
+// 메모 문단 밑 작은 글. 협상 준비가 아직 만드는 중이면 그것부터(선주 새 주장 줄 · 규칙 문단이 아직 없음), 규칙 문단이면 까닭, AI 문단이면 없음
+export function decisionMemoCaption(memo, prepPending) {
+  if (prepPending) return '선주 회신의 협상 준비를 아직 만드는 중입니다. 끝나면 메모를 다시 만듭니다';
+  if (memo?.source !== 'RULE') return null;
+  return `${memo.paragraph ? '규칙으로 만든 요약' : '요약 없음'} · ${decisionMemoReasonLabel(memo.reason)}`;
+}

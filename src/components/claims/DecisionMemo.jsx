@@ -1,13 +1,15 @@
 import styled from "@emotion/styled";
-import { decisionMemoReasonLabel, usd, timeText } from "../../utils/demurrage.js";
+import { decisionMemoCaption, usd, timeText } from "../../utils/demurrage.js";
 
 // 지급 결정 메모(합의 · 지급 창, 금액 칸 위). 보여 주기만 하고 저장하지 않는다(근거는 처리 기록에 다 남음).
 // timeline · checks는 화면이 바로 만들고(금액을 고치면 확인 줄이 바로 바뀜), memo는 서버 답(null · {loading} · {failed} · {paragraph, source, reason, risks})
 function DecisionMemo({
   timeline,
   memo,
-  checks
+  checks,
+  prepPending
 }) {
+  const caption = decisionMemoCaption(memo, prepPending);
   return <Memo aria-label="지급 결정 메모">
       <h4>지급 결정 메모</h4>
       <dl>
@@ -18,7 +20,7 @@ function DecisionMemo({
           {memo?.loading && <div className={"faint"}>메모 만드는 중…</div>}
           {memo?.failed && <div className={"faint"}>메모를 불러오지 못했습니다. 아래 금액 확인은 그대로 볼 수 있습니다</div>}
           {memo?.paragraph && <p>{memo.paragraph}</p>}
-          {memo?.source === 'RULE' && <div className={"faint tiny"}>규칙으로 만든 요약 · {decisionMemoReasonLabel(memo.reason)}</div>}
+          {caption && <div className={"faint tiny"}>{caption}</div>}
         </dd>
         {memo?.risks?.length > 0 && <>
             <dt>남은 위험</dt>

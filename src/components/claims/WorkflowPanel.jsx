@@ -132,7 +132,15 @@ function WorkflowPanel({
   const checks = deciding ? decisionChecks(act, cents, w, claimed) : [];
   const failed = checks.find(c => !c.ok);
   const warn = !act || !ACTIONS[act].amount || amount.trim() === '' ? null : !amountOk ? '숫자로 넣어 주세요(쉼표는 괜찮습니다)' : failed ? `${failed.text}. 맞는지 확인해 주세요` : act === 'offer' && claimed != null && cents > claimed ? `청구액 ${usd(claimed)}보다 큽니다. 맞는지 확인해 주세요` : null;
-  const decisionMemo = deciding ? { timeline: decisionTimeline(w.events, claimed), memo, checks } : null;
+  // 협상 준비가 창을 연 뒤 끝나면(READY · 건너뜀) 메모를 다시 만든다(선주 새 주장 · 규칙 문단이 그 판정에서 나옴)
+  const prepStatus = run.negotiation_prep?.status;
+  const memoPrep = useRef(prepStatus);
+  useEffect(() => {
+    const before = memoPrep.current;
+    memoPrep.current = prepStatus;
+    if (before === 'PENDING' && prepStatus !== 'PENDING' && ['agree', 'pay'].includes(act)) askMemo(act);
+  });
+  const decisionMemo = deciding ? { timeline: decisionTimeline(w.events, claimed), memo, checks, prepPending: prepStatus === 'PENDING' } : null;
   // 기록 정정: 마지막 기록을 지우지 않고 「기록 취소」 줄을 덧붙인다(사유 필수)
   const live = lastLive(w.events);
   const [voiding, setVoiding] = useState(false);

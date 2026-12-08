@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { decisionChecks, decisionMemoReasonLabel, decisionTimeline } from "../../utils/demurrage.js";
+import { decisionChecks, decisionMemoCaption, decisionMemoReasonLabel, decisionTimeline } from "../../utils/demurrage.js";
 
 // 경과 줄은 처리 기록의 산 제시 · 역제안만(취소한 기록과 그 취소 줄은 뺌), 맨 앞은 청구액.
 test('decision timeline skips voided records', () => {
@@ -40,4 +40,24 @@ test('decision memo reason label is plain Korean', () => {
     assert.ok(label && !/[A-Z_]{4,}/.test(label), reason);
   }
   assert.equal(decisionMemoReasonLabel('SOMETHING_NEW'), 'AI 문단을 만들지 못했습니다');
+  assert.ok(!decisionMemoReasonLabel('ALL_DROPPED').includes('숫자'));
+});
+
+// 지급 창 경과에는 합의 줄도(합의액 · 날짜를 보고 지급).
+test('decision timeline shows the agreement in the pay window', () => {
+  const events = [
+    { action: 'offer', amount_cents: 100, at: '2025-12-03T10:00:00+09:00' },
+    { action: 'agree', amount_cents: 100, at: '2025-12-04T10:00:00+09:00' }
+  ];
+  assert.deepEqual(decisionTimeline(events, null).map(t => t.label), ['제시', '합의']);
+});
+
+// 메모 문단 밑 작은 글: AI면 없음, 규칙 문단이면 「규칙으로 만든 요약 · 까닭」, 문단도 없으면 「요약 없음 · 까닭」.
+// 협상 준비가 아직 만드는 중이면 그 사실을 먼저 알린다(선주 새 주장 줄이 아직 없음).
+test('decision memo caption explains a missing or rule paragraph', () => {
+  assert.equal(decisionMemoCaption({ source: 'AGENT', paragraph: 'x' }, false), null);
+  assert.equal(decisionMemoCaption({ source: 'RULE', reason: 'REAL_BLOCKED', paragraph: 'x' }, false), '규칙으로 만든 요약 · 실데이터는 AI에 보내지 않습니다');
+  assert.equal(decisionMemoCaption({ source: 'RULE', reason: 'NO_REPLY', paragraph: null }, false), '요약 없음 · 붙인 선주 회신 메일이 없습니다');
+  assert.match(decisionMemoCaption({ source: 'AGENT', paragraph: 'x' }, true), /협상 준비/);
+  assert.equal(decisionMemoCaption(null, false), null);
 });
