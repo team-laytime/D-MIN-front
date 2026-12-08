@@ -60,10 +60,24 @@ jobs:
             echo "D-MIN-infra 실행 기록: https://github.com/team-laytime/D-MIN-infra/actions/workflows/front.yml"
           } >> "$GITHUB_STEP_SUMMARY"
 
+  revert:
+    # 12-08 main push에서 test가 실패하면 그 커밋을 되돌리는 PR을 열고, 가능하면 자동 머지를 건다(test 통과 시 GitHub가 머지).
+    # 자동 머지가 안 되면 사람이 머지하는 흐름으로 넘어간다. Slack에 「{이름}님이 실수했습니다!!」로 알린다.
+    # deploy 실패(테스트 통과 뒤 배포 요청 실패)는 코드 탓이 아니라 되돌리지 않는다.
+    needs: [test]
+    if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions: { contents: write, pull-requests: write }
+    uses: team-laytime/D-MIN-infra/.github/workflows/revert-on-failure.yml@main
+    with:
+      auto_merge: true
+      slack_mentions: ${{ vars.SLACK_MENTIONS }}
+    secrets: inherit
+
   notify-failure:
     # 12-05 위 잡이 실패하면 Slack에 누가, 어느 저장소, 어느 PR이나 커밋에서 실패했는지 알린다
+    # 12-08 main push에서 test가 실패한 경우는 revert 잡이 알리므로 여기서는 빼서 알림이 둘 가지 않게 한다
     needs: [test, deploy]
-    if: failure()
+    if: failure() && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.result == 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions: {}
