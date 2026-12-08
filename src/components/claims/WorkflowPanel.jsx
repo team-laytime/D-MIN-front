@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { finishReview, getRun, requestMailDraft, voidLast, workflowAction } from "../../api/demurrage.js";
-import { ACTIONS, usd, lastLive, isReplyFromOffer, STAGE_FLOW, isDraftStale, mailDraftLabel, shouldConfirmOverwrite, shouldPollPrep, PREP_POLL_MS } from "../../utils/demurrage.js";
+import { finishReview, getRun, requestDecisionMemo, requestMailDraft, voidLast, workflowAction } from "../../api/demurrage.js";
+import { ACTIONS, usd, lastLive, isReplyFromOffer, STAGE_FLOW, isDraftStale, mailDraftLabel, shouldConfirmOverwrite, shouldPollPrep, PREP_POLL_MS, decisionChecks, decisionTimeline } from "../../utils/demurrage.js";
 import { choicesOf, setChoices } from "../../hooks/useDemurrage.js";
 import NegotiationPrepPanel from "./NegotiationPrepPanel.jsx";
 import WorkflowPanelView from "./WorkflowPanelView.jsx";
@@ -28,6 +28,12 @@ function WorkflowPanel({
   const [draftLabel, setDraftLabel] = useState(null);
   // 받은 AI 초안과 그때 제시액(바뀌면 본문의 제시액이 옛 값)
   const [drafted, setDrafted] = useState(null);
+  // 지급 결정 메모(합의 · 지급 창): 창을 열 때 한 번 묻는다. 다시 열거나 다른 청구로 바뀌면 순번이 올라 늦은 답은 버린다
+  const [memo, setMemo] = useState(null);
+  const memoAsk = useRef(0);
+  useEffect(() => () => {
+    memoAsk.current += 1;
+  }, [run.claim_id]);
   const {
     serverAlerts
   } = useApp();
@@ -74,12 +80,26 @@ function WorkflowPanel({
     setReplyMail('');
     setDraftLabel(null);
     setDrafted(null);
+    askMemo(k);
     const c = run.owner_contact;
     setMail(k !== 'offer' ? null : {
       to: c?.address ?? '',
       subject: c?.subject ? `Re: ${c.subject}` : `${run.vessel} - demurrage claim ${run.claim_id}`,
       body: null
     });
+  };
+  const askMemo = async k => {
+    const ask = ++memoAsk.current;
+    setMemo(null);
+    if (!['agree', 'pay'].includes(k) || !requestDecisionMemo) return;
+    setMemo({ loading: true });
+    try {
+      const r = await requestDecisionMemo(run.claim_id);
+      if (memoAsk.current === ask) setMemo(r);
+    } catch {
+      // 메모가 없어도 창은 그대로 쓴다
+      if (memoAsk.current === ask) setMemo({ failed: true });
+    }
   };
   // 금액 입력: 쉼표 · 띄어쓰기는 빼고 읽는다(1,000 → 1000). 청구액보다 크거나 지급액이 합의액과 다르면 경고만(막지 않음)
   const parsed = amount.trim() === '' ? NaN : Number(amount.replace(/[,\s]/g, ''));
@@ -107,7 +127,20 @@ function WorkflowPanel({
       setDrafting(false);
     }
   };
-  const warn = !act || !ACTIONS[act].amount || amount.trim() === '' ? null : !amountOk ? '숫자로 넣어 주세요(쉼표는 괜찮습니다)' : act === 'pay' && w.agreed_cents != null && cents !== w.agreed_cents ? `합의액 ${usd(w.agreed_cents)}과 다릅니다. 맞는지 확인해 주세요` : ['offer', 'agree', 'pay'].includes(act) && claimed != null && cents > claimed ? `청구액 ${usd(claimed)}보다 큽니다. 맞는지 확인해 주세요` : null;
+  // 합의 · 지급 금액 확인은 메모의 확인 줄과 같은 규칙(첫 실패 줄을 경고로). 의견 보냄은 청구액만 본다
+  const deciding = ['agree', 'pay'].includes(act);
+  const checks = deciding ? decisionChecks(act, cents, w, claimed) : [];
+  const failed = checks.find(c => !c.ok);
+  const warn = !act || !ACTIONS[act].amount || amount.trim() === '' ? null : !amountOk ? '숫자로 넣어 주세요(쉼표는 괜찮습니다)' : failed ? `${failed.text}. 맞는지 확인해 주세요` : act === 'offer' && claimed != null && cents > claimed ? `청구액 ${usd(claimed)}보다 큽니다. 맞는지 확인해 주세요` : null;
+  // 협상 준비가 창을 연 뒤 끝나면(READY · 건너뜀) 메모를 다시 만든다(선주 새 주장 · 규칙 문단이 그 판정에서 나옴)
+  const prepStatus = run.negotiation_prep?.status;
+  const memoPrep = useRef(prepStatus);
+  useEffect(() => {
+    const before = memoPrep.current;
+    memoPrep.current = prepStatus;
+    if (before === 'PENDING' && prepStatus !== 'PENDING' && ['agree', 'pay'].includes(act)) askMemo(act);
+  });
+  const decisionMemo = deciding ? { timeline: decisionTimeline(w.events, claimed), memo, checks, prepPending: prepStatus === 'PENDING' } : null;
   // 기록 정정: 마지막 기록을 지우지 않고 「기록 취소」 줄을 덧붙인다(사유 필수)
   const live = lastLive(w.events);
   const [voiding, setVoiding] = useState(false);
@@ -182,7 +215,7 @@ function WorkflowPanel({
   const at = STAGE_FLOW.indexOf(w.stage === 'on_hold' ? w.before : w.stage);
   const money = [['제시한 금액', w.offer_cents], ['선주 역제안액', w.counter_cents], ['합의액', w.agreed_cents], ['지급액', w.paid_cents]].filter(([, v]) => v != null);
   return <>
-    <WorkflowPanelView act={act} allowed={allowed} amount={amount} amountOk={amountOk} askFinish={askFinish} at={at} blocked={blocked} busy={busy} doVoid={doVoid} err={err} fin={fin} finish={finish} formLabel={formLabel} labelOf={labelOf} live={live} money={money} note={note} open={open} run={run} setAct={setAct} setAmount={setAmount} setAskFinish={setAskFinish} setErr={setErr} setNote={setNote} setVoidNote={setVoidNote} setVoiding={setVoiding} showFinish={showFinish} mail={mail} setMail={setMail} bodyText={bodyText} draftMail={requestMailDraft ? draftMail : null} drafting={drafting} draftLabel={draftLabel} draftStale={act === 'offer' && isDraftStale(drafted, cents, mail?.body)} replyMail={replyMail} setReplyMail={setReplyMail} replyMails={replyMails} showMail={showMail} setShowMail={setShowMail} stale={stale} submit={submit} voidNote={voidNote} voided={voided} voiding={voiding} w={w} warn={warn} why={why} />
+    <WorkflowPanelView act={act} allowed={allowed} amount={amount} amountOk={amountOk} askFinish={askFinish} at={at} blocked={blocked} busy={busy} doVoid={doVoid} err={err} fin={fin} finish={finish} formLabel={formLabel} labelOf={labelOf} live={live} money={money} note={note} open={open} run={run} setAct={setAct} setAmount={setAmount} setAskFinish={setAskFinish} setErr={setErr} setNote={setNote} setVoidNote={setVoidNote} setVoiding={setVoiding} showFinish={showFinish} mail={mail} setMail={setMail} bodyText={bodyText} draftMail={requestMailDraft ? draftMail : null} drafting={drafting} draftLabel={draftLabel} draftStale={act === 'offer' && isDraftStale(drafted, cents, mail?.body)} replyMail={replyMail} setReplyMail={setReplyMail} replyMails={replyMails} showMail={showMail} setShowMail={setShowMail} stale={stale} submit={submit} voidNote={voidNote} voided={voided} voiding={voiding} w={w} warn={warn} why={why} decisionMemo={decisionMemo} />
     <NegotiationPrepPanel prep={prep} pollExpired={pollExpired} onPick={pickOption} />
   </>;
 }

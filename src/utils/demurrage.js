@@ -895,3 +895,47 @@ const PREP_POLL_LIMIT_MS = 4 * 60_000;
 export const shouldPollPrep = (prep, startedAt, now) => prep?.status === 'PENDING' && now - startedAt <= PREP_POLL_LIMIT_MS;
 // 제시안 금액이 선주 역제안액 이상이면 표시(사람이 판단)
 export const vsCounterLabel = vs => vs === 'ABOVE' ? '역제안 이상' : vs === 'AT' ? '역제안과 같음' : null;
+// ── 지급 결정 메모(합의 · 지급 창): 경과 줄 · 금액 확인은 화면이 바로, 문단 · 남은 위험은 서버 POST /claims/{id}/decision-memo ──
+const TIMELINE_LABEL = { offer: '제시', counter: '역제안', agree: '합의' };
+// 청구액(있으면) 다음 산 제시 · 역제안 · 합의를 기록 순서대로(취소한 기록은 뺌)
+export function decisionTimeline(events, claimedCents) {
+  const voided = new Set(events.filter(e => e.action === 'void').map(e => e.ref));
+  const lines = events.filter((e, i) => TIMELINE_LABEL[e.action] && !voided.has(i)).map(e => ({ label: TIMELINE_LABEL[e.action], cents: e.amount_cents, at: e.at }));
+  return claimedCents != null ? [{ label: '청구', cents: claimedCents, at: null }, ...lines] : lines;
+}
+// 창에 넣은 금액(cents)의 확인 줄. 합의: 마지막 역제안 · 제시와 같은가, 지급: 합의액과 같은가, 둘 다 청구액 이하인가
+export function decisionChecks(act, cents, w, claimedCents) {
+  if (cents == null) return [];
+  const out = [];
+  if (act === 'agree' && (w.counter_cents != null || w.offer_cents != null)) {
+    out.push(cents === w.counter_cents ? { ok: true, text: '합의액 = 마지막 역제안' } : cents === w.offer_cents ? { ok: true, text: '합의액 = 마지막 제시' } : { ok: false, text: '마지막 역제안 · 제시와 다릅니다' });
+  }
+  if (act === 'pay' && w.agreed_cents != null) {
+    out.push(cents === w.agreed_cents ? { ok: true, text: '지급액 = 합의액' } : { ok: false, text: `합의액 ${usd(w.agreed_cents)}과 다릅니다` });
+  }
+  if (claimedCents != null) out.push(cents <= claimedCents ? { ok: true, text: '청구액 이하' } : { ok: false, text: `청구액 ${usd(claimedCents)}보다 큽니다` });
+  return out;
+}
+const DECISION_MEMO_REASON = {
+  DECISION_MEMO_DISABLED: 'AI 문단이 꺼져 있습니다',
+  REAL_BLOCKED: '실데이터는 AI에 보내지 않습니다',
+  NO_REPLY: '붙인 선주 회신 메일이 없습니다',
+  AGENT_UNAVAILABLE: 'AI에 연결하지 못했습니다',
+  AGENT_TIMEOUT: 'AI 응답이 너무 오래 걸렸습니다',
+  INVALID_ANSWER: 'AI 답을 읽지 못했습니다',
+  ALL_DROPPED: 'AI 문단이 검사에 걸렸습니다'
+};
+export const decisionMemoReasonLabel = reason => DECISION_MEMO_REASON[reason] ?? 'AI 문단을 만들지 못했습니다';
+// 메모 문단 밑 작은 글. 협상 준비가 아직 만드는 중이면 그것부터(선주 새 주장 줄 · 규칙 문단이 아직 없음), 규칙 문단이면 까닭, AI 문단이면 없음
+export function decisionMemoCaption(memo, prepPending) {
+  if (prepPending) return '선주 회신의 협상 준비를 아직 만드는 중입니다. 끝나면 메모를 다시 만듭니다';
+  if (memo?.source !== 'RULE') return null;
+  return `${memo.paragraph ? '규칙으로 만든 요약' : '요약 없음'} · ${decisionMemoReasonLabel(memo.reason)}`;
+}
+// 경과 줄이 길면(협상이 오래 감) 청구 줄 + 마지막 keep줄만 보이고, 가운데는 {skipped: N} 한 줄
+export function shortTimeline(lines, keep = 4) {
+  const head = lines[0]?.label === '청구' ? [lines[0]] : [];
+  const rest = lines.slice(head.length);
+  if (rest.length <= keep + 1) return lines;
+  return [...head, { skipped: rest.length - keep }, ...rest.slice(-keep)];
+}
