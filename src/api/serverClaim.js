@@ -74,6 +74,8 @@ export function toRun(env) {
     owner_contact: env.ownerContact ?? null,
     // AI 브리핑(서버 칸 camelCase 그대로, BriefingPanel이 읽음). 옛 청구 · 서버가 아직 안 주면 null
     briefing: env.briefing ?? null,
+    // 협상 준비(마지막 살아 있는 선주 회신의 것, NegotiationPrepPanel이 읽음). 없으면 null
+    negotiation_prep: env.negotiationPrep ?? null,
     edits_log: env.run.edits_log ?? [],
     cp_terms: env.cpTerms ?? env.run.cp_terms ?? null,
     cp_terms_stale: Boolean(env.cpTermsStale),
@@ -189,8 +191,8 @@ export async function finishReview(id) {
   notify()
   return { form_id: res.formId, docs: res.docs }
 }
-export async function workflowAction(id, action, { amount_cents, note, mail, owner_mail_id } = {}) {
-  const body = { action, amountCents: amount_cents ?? null, note: note ?? null, mail: mail ?? null, ownerMailId: owner_mail_id ?? null }
+export async function workflowAction(id, action, { amount_cents, note, mail, owner_mail_id, choices } = {}) {
+  const body = { action, amountCents: amount_cents ?? null, note: note ?? null, mail: mail ?? null, ownerMailId: owner_mail_id ?? null, choices: choices ?? null }
   const run = toRun(await post(`/claims/${encodeURIComponent(id)}/workflow`, body, { idempotencyKey: true }))
   notify()
   return run

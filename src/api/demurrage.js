@@ -280,13 +280,15 @@ export function workflowAction(id, action, {
   amount_cents,
   note,
   mail,
-  owner_mail_id
+  owner_mail_id,
+  choices
 } = {}, by) {
   if (SERVER) return server.workflowAction(id, action, {
     amount_cents,
     note,
     mail,
-    owner_mail_id
+    owner_mail_id,
+    choices
   });
   if (!has(id)) return fail('청구를 찾지 못함');
   const c = db.claims[id];

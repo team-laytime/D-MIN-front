@@ -715,6 +715,13 @@ export function workflowOf(events) {
   return w;
 }
 /** 취소할 수 있는 마지막 기록의 순번(취소 · 이미 취소된 기록은 건너뜀). 없으면 -1 */
+// 선주 회신 근거 메일은 마지막(취소 안 된) 의견 보냄의 받는 주소에서 온 것만. 서버도 같은 규칙으로 AI에 보낼지 정한다(REPLY_NOT_LINKED).
+export function isReplyFromOffer(alert, events) {
+  const voided = new Set(events.filter(e => e.action === 'void').map(e => e.ref));
+  const offer = events.findLast((e, i) => e.action === 'offer' && !voided.has(i));
+  const to = offer?.mail?.to?.trim().toLowerCase();
+  return !!to && alert.fromAddr?.trim().toLowerCase() === to;
+}
 export function lastLive(events) {
   const voided = new Set(events.filter(e => e.action === 'void').map(e => e.ref));
   for (let i = events.length - 1; i >= 0; i--) if (events[i].action !== 'void' && !voided.has(i)) return i;
@@ -867,3 +874,24 @@ export const mailDraftLabel = (source, reason) => source === 'AGENT' ? 'AI 초�
 export const shouldConfirmOverwrite = body => body != null;
 // AI 초안을 받은 뒤 본문은 그대로인데 제시액만 바뀌었으면 본문의 제시액이 옛 값이다(보내기 막음). 본문을 고쳤으면 사람 몫
 export const isDraftStale = (drafted, cents, body) => drafted != null && body === drafted.body && cents !== drafted.cents;
+// 협상 준비(서버 negotiationPrep)를 건너뛰거나 못 만든 까닭. 모르는 이유는 일반 문구
+const NEGOTIATION_REASON = {
+  NEGOTIATION_DISABLED: '협상 준비가 꺼져 있습니다',
+  REAL_BLOCKED: '실데이터는 AI에 보내지 않습니다',
+  NO_REPLY_MAIL: '선주 회신 메일을 붙이지 않고 기록했습니다',
+  NO_OFFER_CHOICES: '앞서 보낸 의견에 고른 쟁점 조합이 남아 있지 않습니다',
+  REPLY_NOT_LINKED: '의견을 보낸 주소에서 온 회신이 아니라 AI에 보내지 않았습니다',
+  NO_RUN: '청구를 다시 계산하지 못했습니다',
+  NO_ISSUES: '더 다툴 쟁점이 없습니다',
+  AGENT_UNAVAILABLE: 'AI에 연결하지 못했습니다',
+  AGENT_TIMEOUT: 'AI 응답이 너무 오래 걸렸습니다',
+  INVALID_ANSWER: 'AI 답을 읽지 못했습니다',
+  ALL_DROPPED: 'AI 답이 검사에 모두 걸렸습니다'
+};
+export const negotiationReasonLabel = reason => NEGOTIATION_REASON[reason] ?? '협상 준비를 만들지 못했습니다';
+// 「만드는 중」이면 5초마다 다시 묻되 4분이 지나면 멈춘다(서버는 10분 지나면 실패로 보임)
+export const PREP_POLL_MS = 5_000;
+const PREP_POLL_LIMIT_MS = 4 * 60_000;
+export const shouldPollPrep = (prep, startedAt, now) => prep?.status === 'PENDING' && now - startedAt <= PREP_POLL_LIMIT_MS;
+// 제시안 금액이 선주 역제안액 이상이면 표시(사람이 판단)
+export const vsCounterLabel = vs => vs === 'ABOVE' ? '역제안 이상' : vs === 'AT' ? '역제안과 같음' : null;
