@@ -50,6 +50,8 @@ on:
     secrets:
       SLACK_WEBHOOK_URL:
         required: false
+      SLACK_WEBHOOK_URL_2:
+        required: false
       DEPLOY_APP_ID:
         required: false
       DEPLOY_APP_PRIVATE_KEY:
@@ -87,6 +89,7 @@ jobs:
           AUTO_MERGE: ${{ inputs.auto_merge }}
           SLACK_MENTIONS: ${{ inputs.slack_mentions }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_WEBHOOK_URL_2: ${{ secrets.SLACK_WEBHOOK_URL_2 }}
           SHA: ${{ github.sha }}
           REPO: ${{ github.repository }}
           ACTOR: ${{ github.actor }}
@@ -197,11 +200,11 @@ jobs:
           echo "$state" >> "$GITHUB_STEP_SUMMARY"
 
           # 부르는 저장소에는 scripts/slack.sh가 없어서 여기서 바로 보낸다. 비밀값이 없거나 실패해도 작업 결과는 바꾸지 않는다.
-          if [ -n "${SLACK_WEBHOOK_URL:-}" ]; then
+          if [ -n "${SLACK_WEBHOOK_URL:-}${SLACK_WEBHOOK_URL_2:-}" ]; then
             commit=$(printf '%s' "$subject" | esc)
             text=$(printf '[main 실패] %s님이 실수했습니다!!\n%s 커밋 %s "%s"이 main에서 실패했습니다.\n%s\n<%s|실행 기록>' \
               "$name" "${REPO#*/}" "$short" "$commit" "$state" "$RUN_URL")
             jq -n --arg text "$text" '{text: $text}' |
-              curl -fsS --retry 2 -X POST -H 'Content-Type: application/json' --data @- "$SLACK_WEBHOOK_URL" >/dev/null ||
+              { payload=$(cat); sent=1; for hook in "${SLACK_WEBHOOK_URL:-}" "${SLACK_WEBHOOK_URL_2:-}"; do [ -n "$hook" ] || continue; printf '%s' "$payload" | curl -fsS --retry 2 -X POST -H 'Content-Type: application/json' --data @- "$hook" >/dev/null || sent=0; done; [ "$sent" = 1 ]; } ||
               echo "::warning::Slack 알림을 보내지 못했다"
           fi
