@@ -1284,7 +1284,9 @@ export function AppProvider({
       return false;
     }
   }, [reloadAfterServer]); // eslint-disable-line react-hooks/exhaustive-deps
-  const undoMailDecisionCore = useCallback(async () => {
+  // keep: 되돌린 뒤 체크해 둘 요청(기본: 그 결정에서 반영한 것). 되돌리면 결정한 요청이 다시 「정하지 않음」이 되는데,
+  //   반영했던 것은 체크한 채로 두어 그대로 다시 반영하거나 하나씩 풀 수 있게 한다. 결정한 요청의 체크를 바꾸면 그 체크로 keep을 준다
+  const undoMailDecisionCore = useCallback(async keep => {
     const md = mailDecisionRef.current;
     if (!md) return;
     if (md.scenarioId !== scenarioIdRef.current) {
@@ -1297,6 +1299,7 @@ export function AppProvider({
         baseVersion: scenRef.current.scen.server.version
       });
       setMailDecision(null);
+      setCondSel(Array.isArray(keep) ? keep : md.applied);
       logActivity('입력', '조건 변경 결정 되돌림', `반영 ${md.applied.length}건 · 반영하지 않음 ${md.dismissed.length}건 취소`);
       const before = beforeDecisionRef.current?.scenarioId === scenarioIdRef.current ? beforeDecisionRef.current : null;
       beforeDecisionRef.current = null;
@@ -1320,7 +1323,7 @@ export function AppProvider({
     }
   }, []);
   const decideMails = useCallback((...args) => whileDeciding(() => decideMailsCore(...args)), [whileDeciding, decideMailsCore]);
-  const undoMailDecision = useCallback(() => whileDeciding(() => undoMailDecisionCore()), [whileDeciding, undoMailDecisionCore]);
+  const undoMailDecision = useCallback(keep => whileDeciding(() => undoMailDecisionCore(keep)), [whileDeciding, undoMailDecisionCore]);
   // 12-07 결정은 화면 메모리에만 있어 다시 로그인 · 새로고침하면 「되돌리기」가 사라졌다. 서버 요청마다 남은 결정 번호(decisionId)로
   //   마지막 결정을 되살린다(되돌릴 수 있는지는 서버가 다시 본다).
   useEffect(() => {

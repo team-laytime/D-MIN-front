@@ -38,12 +38,15 @@ function MailChanges({
   const [reading, setReading] = useState(null);
   if (!rows.length) return null;
   const pendingIds = new Set(pendingIncs.map(i => i.id));
+  // 마지막 결정에 든 요청은 체크를 바꿀 수 있다: 바꾸면 그 결정을 되돌리고(서버) 바꾼 체크를 남긴다. 그 전 결정의 요청은 되돌릴 수 없어 잠근다
+  const lastIds = mailDecision ? [...mailDecision.applied, ...mailDecision.dismissed] : [];
+  const toggleDecided = incId => undoMailDecision(mailDecision.applied.includes(incId) ? mailDecision.applied.filter(id => id !== incId) : [...mailDecision.applied, incId]);
   return <PiMail className={"pi-mail"} data-tour="mail-changes">
       <PiMailHead className={"pi-mail-head"}>
         <Icon icon="envelope" size={14} />
         <b>메일로 요청받은 조건 변경</b>
         <PiMailBtns className={"pi-mail-btns"}>
-          {mailDecision && <Button size="small" variant="minimal" icon="undo" disabled={!isScheduler} onClick={undoMailDecision}>결정 되돌리기</Button>}
+          {mailDecision && <Button size="small" variant="minimal" icon="undo" disabled={!isScheduler} title="결정 전으로 돌립니다. 반영했던 요청은 체크한 채로 남습니다" onClick={() => undoMailDecision()}>결정 되돌리기</Button>}
         </PiMailBtns>
       </PiMailHead>
       <ul>
@@ -52,8 +55,8 @@ function MailChanges({
         const open = pendingIds.has(a.incId);
         return <li key={a.id} className={open ? condSel.includes(a.incId) ? 'picked' : '' : a.status}>
               <PiMailCheck className={"pi-mail-check"}>
-                {/* 결정한 요청도 체크박스 그대로(반영함 = 체크, 반영하지 않음 = 빈칸). 바꾸려면 「결정 되돌리기」 */}
-                <Checkbox checked={open ? condSel.includes(a.incId) : a.status === 'applied'} disabled={!open || !isScheduler || !inc?.change} aria-label={`${inc?.kind ?? ''} 반영`} onChange={() => toggleCondition(a.incId)} />
+                {/* 결정한 요청도 체크박스 그대로(반영함 = 체크, 반영하지 않음 = 빈칸). 마지막 결정의 요청은 바꾸면 그 결정을 되돌린다 */}
+                <Checkbox checked={open ? condSel.includes(a.incId) : a.status === 'applied'} disabled={!isScheduler || !inc?.change || !open && !lastIds.includes(a.incId)} aria-label={`${inc?.kind ?? ''} 반영`} onChange={() => open ? toggleCondition(a.incId) : toggleDecided(a.incId)} />
               </PiMailCheck>
               <PiMailKind className={"pi-mail-kind"}>{inc?.kind ?? '변경'}</PiMailKind>
               <PiMailBody type="button" className={"pi-mail-body"} onClick={() => setReading(a)} title="메일 원본 보기">
