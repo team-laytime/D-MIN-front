@@ -6,6 +6,7 @@ import { applyChange } from "../utils/incidents.js";
 import { diffScen } from "../utils/scenDiff.js";
 import { ROLES, activePlan, adoptServerPlan, canUse, dropPlan, groupOf, logActivity, markPlanSaved, nowText, recordChange, resetWorkspace, restoreAlertStatus, role as currentRole, setAccount, setAlertStatus, setPlanServerHooks, setServerHistory, setServerNotes, useWorkspace, ws } from "./workspace.js";
 import { fetchMe, signIn, signOut } from "../api/auth.js";
+import { viewBase } from "./timeBase.js";
 import { loadTeams } from "../api/accounts.js";
 import { TOUR as TOUR_ALL } from "../constants/tour.js";
 import { resetDemoStores } from "./demoReset.js";
@@ -1092,29 +1093,27 @@ export function AppProvider({
     return () => setPlanServerHooks(null);
   }, []);
   // 스케줄러 · 이용자로 로그인하면 서버의 적용 중인 확정을 받아 둔다(다른 브라우저에서 한 확정 · 새로고침 뒤에도 보임)
+  // 이용자 · 지불 · 계약 담당은 계획을 열지 않으므로 화면 기준 시각을 먼저 맞춘다: 이 브라우저에서 고른 시각, 없으면 스케줄러 기준 시각.
+  // scheduleKnown: null 모름 · false 확정 없음 · true 기준 시각 맞춤. schedulerAt: 그 확정의 스케줄러 기준 시각(고르기 화면의 기본값)
   const roleNow = ws.roleId;
-  useEffect(() => {
-    if (roleNow !== 'scheduler' && roleNow !== 'user') return;
-    const ctl = new AbortController();
-    loadConfirmedSchedule(ctl.signal).then(sc => {
-      const p = toServerPlan(sc, {
-        setBase: roleNow === 'user'
-      });
-      if (p) adoptServerPlan(p);
-    }).catch(() => {/* 확정이 없거나 서버가 응답하지 않으면 화면 기록만 */});
-    return () => ctl.abort();
-  }, [roleNow]);
-  // 지불 · 계약 담당의 머리글 시계: 확정 일정 기준 시각(이용자와 같은 규칙). null 모름 · false 확정 없음 · true 기준 시각 맞춤
   const [scheduleKnown, setScheduleKnown] = useState(null);
+  const [schedulerAt, setSchedulerAt] = useState(null);
   useEffect(() => {
     setScheduleKnown(null);
-    if (roleNow !== 'payer' && roleNow !== 'contract') return;
+    setSchedulerAt(null);
+    if (!['scheduler', 'user', 'payer', 'contract'].includes(roleNow)) return;
     const ctl = new AbortController();
     loadConfirmedSchedule(ctl.signal).then(sc => {
-      const at = scheduleBase(sc);
-      if (at) setTimeBase(at);
-      setScheduleKnown(Boolean(at));
-    }).catch(() => {/* 서버가 응답하지 않으면 「-」 그대로 */});
+      if (roleNow !== 'scheduler') {
+        const at = viewBase(roleNow, sc);
+        if (at) setTimeBase(at);
+        setScheduleKnown(Boolean(at));
+        setSchedulerAt(scheduleBase(sc));
+      }
+      if (roleNow === 'payer' || roleNow === 'contract') return;
+      const p = toServerPlan(sc);
+      if (p) adoptServerPlan(p);
+    }).catch(() => {/* 확정이 없거나 서버가 응답하지 않으면 화면 기록만 · 시계는 「-」 */});
     return () => ctl.abort();
   }, [roleNow]);
   const [serverAlerts, setServerAlerts] = useState([]);
@@ -1424,6 +1423,7 @@ export function AppProvider({
   }, [open]);
   const value = {
     scheduleKnown,
+    schedulerAt,
     wsRev,
     role,
     isScheduler,

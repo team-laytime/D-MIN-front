@@ -968,16 +968,13 @@ export async function loadWhatIfs(runId, signal) {
 const IN_BIZ = new Set(['수입', '국내 입고']);
 /**
  * 서버 확정 일정(SCHEDULE-01) → 화면 확정 기록(workspace planSnapshot 모양). 이용자 · 새로고침 뒤 스케줄러가 같은 확정을 본다.
- * 계획 입력이 열려 있지 않으면(이용자) 화면 시각 기준을 첫 접안 시각으로 둔다(화면 시각은 기준 시각부터의 분이라 보이는 시각은 같다).
+ * 화면 시각은 지금 기준 시각부터의 분이므로, 계획 입력을 열지 않는 역할은 먼저 기준 시각을 맞추고 부른다(stores/timeBase.js).
  * 이용자 응답에는 금액 · 판단 근거 · 작업 시각이 빠져 있다(서버가 가림).
  */
-/** 확정 일정의 기준 시각(가장 이른 ETB). 확정이 없거나 배가 없으면 null */
-export const scheduleBase = sc => sc?.confirmed && sc.vessels?.length ? sc.vessels.reduce((m, v) => Date.parse(v.etb) < Date.parse(m) ? v.etb : m, sc.vessels[0].etb) : null;
-export function toServerPlan(sc, {
-  setBase = false
-} = {}) {
+/** 확정 일정의 기준 시각: 스케줄러가 그 확정을 계산한 시각(planAt). 예전 서버면 가장 이른 ETB. 확정이 없으면 null */
+export const scheduleBase = sc => !sc?.confirmed ? null : sc.planAt ?? (sc.vessels?.length ? sc.vessels.reduce((m, v) => Date.parse(v.etb) < Date.parse(m) ? v.etb : m, sc.vessels[0].etb) : null);
+export function toServerPlan(sc) {
   if (!sc?.confirmed) return null;
-  if (setBase && scheduleBase(sc)) setTimeBase(scheduleBase(sc));
   const placements = (sc.vessels ?? []).map(v => {
     const eta = toMin(v.eta),
       etb = toMin(v.etb);

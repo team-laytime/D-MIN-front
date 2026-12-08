@@ -362,12 +362,14 @@ test('후보 탱크를 병렬로 읽고 응답 순서와 무관하게 A/B/C를 �
   }
 });
 
-test('확정 일정 기준 시각은 가장 이른 ETB, 확정이 없으면 null', async () => {
+test('확정 일정 기준 시각은 스케줄러 기준 시각(planAt), 없으면 가장 이른 ETB, 확정이 없으면 null', async () => {
   const { scheduleBase } = await import('../../api/planning.js')
   assert.equal(scheduleBase({ confirmed: true, vessels: [{ etb: '2026-12-05T03:00:00Z' }, { etb: '2026-12-04T22:00:00Z' }] }), '2026-12-04T22:00:00Z')
   assert.equal(scheduleBase({ confirmed: false, vessels: [] }), null)
   assert.equal(scheduleBase({ confirmed: true, vessels: [] }), null)
   assert.equal(scheduleBase(null), null)
+  // 서버가 확정의 스케줄러 기준 시각을 주면 그 시각이 먼저다
+  assert.equal(scheduleBase({ confirmed: true, planAt: '2025-03-04T00:00:00+09:00', vessels: [{ etb: '2025-03-04T13:00:00+09:00' }] }), '2025-03-04T00:00:00+09:00')
 })
 
 test('지불 담당 받은메일함은 서버 알림(계약 값이 바뀜)만 보이고, 청구 링크를 잇는다', async () => {
