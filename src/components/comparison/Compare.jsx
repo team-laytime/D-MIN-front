@@ -434,7 +434,7 @@ function Compare() {
     if (rk.state === 'running') return <CandidateStatus>리스크 계산 중</CandidateStatus>;
     if (rk.state === 'error') return <span className={"c-red small"}>{rk.error}</span>;
     if (!rk.data) return <span className={"muted small"}>리스크 정보를 기다리고 있습니다.</span>;
-    return <RiskSummary data={rk.data} vname={vname} aiSummary={riskPreview?.summaries?.[sim.id]} aiFailed={riskPreview?.failed} status={riskPreview?.loading ? <CandidateStatus>진행 중</CandidateStatus> : <CandidateStatus waiting>대기 중</CandidateStatus>} onOpen={() => {
+    return <RiskSummary data={rk.data} vname={vname} aiSummary={riskPreview?.summaries?.[sim.id]} aiFailed={riskPreview?.failed} aiActive={!!riskPreview?.active} status={riskPreview?.loading ? <CandidateStatus>진행 중</CandidateStatus> : <CandidateStatus waiting>대기 중</CandidateStatus>} onOpen={() => {
       setRiskTab('ALL');
       setRiskOpen(sim.id);
     }} />;

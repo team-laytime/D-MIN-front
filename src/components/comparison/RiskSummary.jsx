@@ -1,13 +1,13 @@
 import styled from '@emotion/styled';
 import { summarizeRisks } from '../../utils/riskSummary.js';
-import { RISK_SUMMARY_PREVIEW, compactSourceSummary } from '../../utils/riskSummaryPreview.js';
+import { compactSourceSummary } from '../../utils/riskSummaryPreview.js';
 import { riskSummaryEmphasis } from '../../utils/riskSummaryEmphasis.js';
 
-/** status: AI 요약을 기다리는 동안 본문 대신 보일 상태(「대기 중」 · 「진행 중」) */
-export default function RiskSummary({ data, vname, onOpen, aiSummary, aiFailed, status }) {
+/** status: AI 요약을 기다리는 동안 본문 대신 보일 상태(「대기 중」 · 「진행 중」). aiActive: 이 실행이 AI 요약을 쓰는지(서버에서 꺼 두었으면 false) */
+export default function RiskSummary({ data, vname, onOpen, aiSummary, aiFailed, aiActive, status }) {
   const summary = summarizeRisks(data, vname);
-  const waiting = RISK_SUMMARY_PREVIEW && data.risks?.length > 0 && !aiSummary && !aiFailed;
-  const text = aiSummary?.text ?? (RISK_SUMMARY_PREVIEW ? compactSourceSummary(data, vname) : summary.text);
+  const waiting = aiActive && data.risks?.length > 0 && !aiSummary && !aiFailed;
+  const text = aiSummary?.text ?? (aiActive ? compactSourceSummary(data, vname) : summary.text);
   return <Summary className="cmp-risk-summary" data-summary-source={aiSummary ? 'AI' : 'RULE'} aria-busy={waiting || undefined}>
     {waiting && status}
     {!waiting && <>
