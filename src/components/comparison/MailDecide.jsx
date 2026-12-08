@@ -5,7 +5,7 @@ import { Button, Checkbox } from "@blueprintjs/core";
 import { changeText } from "../../utils/incidents.js";
 import { fmt } from "../../utils/time.js";
 /**
- * 11-25 조건 변경 요청: 받은 메일 중 반영할 것을 골라 한꺼번에 결정한다. 고른 것은 반영, 나머지는 반영 안 함으로 모두 해소.
+ * 11-25 조건 변경 요청: 받은 메일 중 반영할 것을 골라 한꺼번에 결정한다. 고른 것은 반영, 나머지는 반영하지 않음으로 모두 해소.
  * 체크한 조합마다 A · B · C를 계산해 저장해 두고, 체크를 바꾸면 그 조합의 후보로 바뀐다. 계획 조건 반영은 확정할 때 한 번.
  */
 function MailDecide({
@@ -38,8 +38,8 @@ function MailDecide({
         inc,
         status
       }) => <li key={inc.id} className={`md-done ${status === 'applied' ? 'on' : 'off'}`}>
-            <Checkbox checked={status === 'applied'} disabled aria-label={`${inc.title} ${status === 'applied' ? '반영됨' : '반영 안 함'}`} />
-            <span><Sev className={`sev ${status === 'applied' ? 'ok' : 'low'}`}>{status === 'applied' ? '반영됨' : '반영 안 함'}</Sev> {changeText(scen, inc)}
+            <Checkbox checked={status === 'applied'} disabled aria-label={`${inc.title} ${status === 'applied' ? '반영됨' : '반영하지 않음'}`} />
+            <span><Sev className={`sev ${status === 'applied' ? 'ok' : 'low'}`}>{status === 'applied' ? '반영됨' : '반영하지 않음'}</Sev> {changeText(scen, inc)}
               <small>{inc.from} · {fmt(inc.at)}</small>
             </span>
           </li>)}

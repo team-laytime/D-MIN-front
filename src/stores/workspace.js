@@ -323,14 +323,14 @@ export function setServerHistory(scenarioId, entries) {
   emit();
 }
 
-/** 받은 메일 상태. status: 'read'(읽음) | 'applied'(돌발 상황 반영) | 'dismissed'(반영 안 함) | null(안 읽음으로) */
+/** 받은 메일 상태. status: 'read'(읽음) | 'applied'(돌발 상황 반영) | 'dismissed'(반영하지 않음) | null(안 읽음으로) */
 export function setAlertStatus(id, status, title) {
   if (status) ws.inbox[id] = {
     status,
     at: nowText(),
     who: role()?.name
   };else delete ws.inbox[id];
-  if (status !== 'read') addLog('메일', status === 'applied' ? '조건 변경 반영' : status === 'dismissed' ? '조건 변경 반영 안 함' : '안 읽음으로', title);
+  if (status !== 'read') addLog('메일', status === 'applied' ? '조건 변경 반영' : status === 'dismissed' ? '조건 변경 반영하지 않음' : '안 읽음으로', title);
   emit();
 }
 /** 11-25 조건 변경 결정 되돌리기: 메일 상태를 결정 전 값으로 그대로 돌린다(기록은 부르는 쪽에서 한 번만). */
@@ -498,7 +498,7 @@ export function planSnapshot({
     label: cand.label,
     total: cand.total,
     reason,
-    // 11-26 판단 근거 = 작업자 판단 근거 · 조건(반영 / 반영 안 함) · 리스크(확인 / 확인 안 함)
+    // 11-26 판단 근거 = 작업자 판단 근거 · 조건(반영 / 반영하지 않음) · 리스크(확인 / 확인 안 함)
     appliedChanges: [],
     skippedChanges: [],
     checkedRisks: [],
