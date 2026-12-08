@@ -108,5 +108,5 @@ export const TOUR = [{
   tab: 'home',
   target: '[data-tour="help-btn"]',
   title: '다시 보기',
-  body: '오른쪽 위 「사용법」에서 이 안내를 다시 열 수 있습니다.'
+  body: '오른쪽 위 사용자 이름을 누르고 「사용법」을 고르면 이 안내를 다시 열 수 있습니다.'
 }];

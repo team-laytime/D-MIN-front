@@ -7,6 +7,7 @@ import { Icon, TextArea, Button, Checkbox, Alert } from "@blueprintjs/core";
 import { CONTRACT_SERVER, docOf, FORM, removeReg } from "../../hooks/useContract.js";
 import { KIND, vesselOf } from "../../utils/contract.js";
 import Status from "./Status.jsx";
+import FailedAlert from "./FailedAlert.jsx";
 function ContractDocsView({
   del,
   drag,
@@ -117,6 +118,7 @@ function ContractDocsView({
     }} onCancel={() => setDel(null)}>
         {del && <p><span className={"num"}>{del.docId}</span>({del.name})의 등록을 삭제합니다. 이 문서에서 나온 값이 추출값 검토에서 빠지고, 이 선박의 검토 기록도 처음으로 돌아갑니다.</p>}
       </Alert>
+      <FailedAlert message={s.failed} />
     </Screen>;
 }
 export default ContractDocsView;

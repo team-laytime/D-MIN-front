@@ -1,4 +1,5 @@
 import DataTable from "../common/DataTable.jsx";
+import Sev from "../precedents/primitives/Sev.jsx";
 import PlanStack from "../planning/primitives/PlanStack.jsx";
 import ComparisonScroll from "./primitives/ComparisonScroll.jsx";
 import GanttBody from "../timeline/primitives/GanttBody.jsx";
@@ -10,9 +11,9 @@ import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { spanOf, stateAt } from "../../utils/plan.js";
 import Screen from "../common/Screen.jsx";
 import StackSkeleton from "../skeleton/StackSkeleton.jsx";
-import ConditionBar from "./ConditionBar.jsx";
 import CompareLoading from "./CompareLoading.jsx";
-import { CANDIDATE_LABELS, EMPTY_DECISION } from "../../utils/views/Compare.js";
+import { CANDIDATE_LABELS, EMPTY_DECISION, TOP } from "../../utils/views/Compare.js";
+import DecideButton from "./DecideButton.jsx";
 import { NOW, fmtDur, money, fmt } from "../../utils/time.js";
 import { Button, SegmentedControl, Callout, Spinner } from "@blueprintjs/core";
 import Panel from "../common/Panel.jsx";
@@ -22,13 +23,11 @@ import St from "../common/St.jsx";
 import FixList from "./FixList.jsx";
 import DecisionHistory from "./DecisionHistory.jsx";
 import DemList from "./DemList.jsx";
-import { solverDiagnosticContext, comparisonContext } from "../../utils/precedentComparison.js";
-import SimilarCases from "../precedents/SimilarCases.jsx";
 import { decisionScope, newDecisionId } from "../../utils/precedentDecision.js";
-import { checkRisks, riskLabel, riskShip } from "../../utils/risk.js";
-import { changeText } from "../../utils/incidents.js";
+import { checkRisks, riskLabel, riskShip, SEV } from "../../utils/risk.js";
+import { changeText, newestFirst } from "../../utils/incidents.js";
 import CompareView from "./CompareView.jsx";
-import { useRecommendation } from "./Recommendation.jsx";
+import { useRecommendation } from "../../hooks/comparison/useRecommendation.js";
 import RiskSummary from "./RiskSummary.jsx";
 import useRiskSummaryPreview from "../../hooks/useRiskSummaryPreview.js";
 function Compare() {
@@ -36,9 +35,9 @@ function Compare() {
   const {
     scen,
     recalc,
+    go,
     focusId,
     setFocusId,
-    openVessel,
     version,
     current,
     isScheduler,
@@ -51,7 +50,6 @@ function Compare() {
     undoMailDecision,
     conditionView: cv,
     enterConditionView,
-    leaveConditionView,
     condSel,
     toggleCondition,
     condCached
@@ -74,7 +72,6 @@ function Compare() {
   const baseTotals = Object.fromEntries(app.all.map(s => [s.id, s.total])); // 조건 반영 때 「기준 대비」
   useWorkspace(); // 확정, 취소, 보낸 메일이 바로 보이게 구독
   const [draft, setDraft] = useState(null);
-  const [seenCase, setSeenCase] = useState(null);
   const [decisionError, setDecisionError] = useState('');
   const attempt = useRef(null);
   const [asking, setAsking] = useState(false);
@@ -100,22 +97,11 @@ function Compare() {
   })), []);
   const onGanttFocus = useCallback(vid => focusVessel(vid, false), [focusVessel]);
   const ganttRef = useRef(null);
-  const cardsRef = useRef(null); // AI 추천의 「후보 ○ 보기」를 누르면 그 후보를 고른 맨 위 후보 비교로 간다
-  const recRef = useRef(null); // 후보 열의 「AI 추천」 칩을 누르면 근거(추천 패널)로 간다
   // 후보 추천: 보이는 계산이 끝난 뒤 그 실행의 추천을 받는다. 조건 반영 화면(cv)이면 그 What-If 실행의 추천(기준 실행 것이 아님)
   const rec = useRecommendation(result.runId, isScheduler && !result.running && !result.settling);
   const riskPreview = useRiskSummaryPreview({ runId: result.runId, scen, candidates: all, risks,
     enabled: isScheduler && !result.running && !result.settling && !result.stale && !result.pending,
     sourceType: app.datasets.find(dataset => dataset.id === scenarioId?.split('@')[0])?.source });
-  // 배치 결과에서 아직 안 끝난 후보 탭(실시간 계산)을 골랐으면 그 후보 글자. 그 후보가 끝나면 그 후보 배치로 넘어간다
-  const [liveSlot, setLiveSlot] = useState(null);
-  useEffect(() => {
-    if (!liveSlot) return;
-    if (all.some(s => s.id === liveSlot)) {
-      setFocusId(liveSlot);
-      setLiveSlot(null);
-    } else if (!result.running) setLiveSlot(null);
-  }, [liveSlot, all, result.running, setFocusId]);
 
   // 직전에 보인 금액과 비교해 바뀐 칸을 강조한다
   const shownTotals = useRef({});
@@ -133,11 +119,11 @@ function Compare() {
     end: 1
   }, [ready, all]);
   if (!scen || result.loading) {
-    return <Screen tab="compare" title="후보 비교·확정">{result.error ? <ComparisonNone className={"cmp-none"}>{result.error}</ComparisonNone> : <StackSkeleton panels={[['후보 비교', 5, 4], ['배치 결과', 'gantt', 8]]} />}</Screen>;
+    return <Screen tab="compare" title="후보 비교·확정" actions={isScheduler && <DecideButton disabled />}>{result.error ? <ComparisonNone className={"cmp-none"}>{result.error}</ComparisonNone> : <StackSkeleton panels={[['후보 비교', 5, 4], ['배치 결과', 'gantt', 8]]} />}</Screen>;
   }
   if (!all.length && (result.boot || result.running || result.idle && isScheduler)) {
     // 처음 계산 중이거나, 처음 계산을 버리고 다시 계산 중(아직 A 없음). 12-04 계산 전(idle)이면 이 화면에 들어온 순간 접수한다(ensureRun)
-    return <Screen tab="compare" title="후보 비교·확정">{cv && <ConditionBar scen={scen} cv={cv} onBack={leaveConditionView} />}<CompareLoading result={result} labels={CANDIDATE_LABELS} /></Screen>;
+    return <Screen tab="compare" title="후보 비교·확정" actions={isScheduler && <DecideButton disabled />}><CompareLoading result={result} labels={CANDIDATE_LABELS} /></Screen>;
   }
   const scenarioKey = scen.id ?? scen.name;
   const vById = Object.fromEntries(scen.vessels.map(v => [v.id, v]));
@@ -147,7 +133,8 @@ function Compare() {
   const fixedNow = current && current.version === version;
   const toGantt = (vid, risk = null, riskSim = null) => {
     focusVessel(vid, Boolean(vid), risk, riskSim);
-    ganttRef.current?.scrollIntoView({
+    // 12-07 배를 짚으면 PlanGantt가 그 막대로 한 번만 옮긴다(배치 그림 위치로도 같이 스크롤하면 두 스크롤이 서로 끊겨 엉뚱한 곳에 멈춤)
+    if (!vid) ganttRef.current?.scrollIntoView({
       block: 'start',
       behavior: 'smooth'
     });
@@ -233,9 +220,7 @@ function Compare() {
         <div className={"stack"}>
           <Panel code="BERTH PLAN" title="확정 일정 · 부두별 배치" bodyClass="pg-body" ref={ganttRef} bodyAs={GanttBody}>
             <GanttLegend keys={['bar', 'dem', 'wait', 'pin', 'night']} />
-            <PlanGantt sim={psim} scen={scen} range={prange} focus={focus} onFocus={onGanttFocus} onOpenCard={vid => openVessel(plan.candId, vid, {
-            mode: 'card'
-          })} />
+            <PlanGantt sim={psim} scen={scen} range={prange} focus={focus} onFocus={onGanttFocus} />
           </Panel>
           <Panel code="PLAN-MONITOR" title="확정안 모니터링" actions={<SegmentedControl size="small" value={monFilter} onValueChange={setMonFilter} options={filters} />}>
             <ComparisonScroll className={"cmp-scroll"}>
@@ -293,13 +278,11 @@ function Compare() {
   }
   if (cv && !all.length) {
     return <Screen tab="compare" title="후보 비교·확정" bodyClass="plan-stack" bodyAs={PlanStack}>
-        <ConditionBar scen={scen} cv={cv} onBack={leaveConditionView} />
         <Callout intent="danger" icon="error" title="조건 반영 결과가 없습니다">{cv.error ?? '이 조건으로는 후보를 찾지 못했습니다.'}</Callout>
       </Screen>;
   }
   if (!all.length) {
     const availability = result.availability;
-    const context = availability && solverDiagnosticContext(scen, availability);
     return <Screen tab="compare" title="후보 비교·확정" bodyClass="plan-stack" actions={isScheduler && <>
           {fixedNow && plan && <Button icon="comparison" onClick={() => setShowCands(false)}>확정 일정 보기</Button>}
           <Button icon="refresh" disabled={result.running} onClick={recalc}>다시 계산</Button>
@@ -311,7 +294,6 @@ function Compare() {
                 {Number.isFinite(candidate.timeLimit) && ` · 계산 한도 ${candidate.timeLimit}초`}
               </li>)}</ScCandidateStatus>}
           </Callout>}
-        {!result.running && isScheduler && context && <SimilarCases context={context} />}
       </Screen>;
   }
   const best = all[0];
@@ -326,11 +308,11 @@ function Compare() {
 
   // ── 확정 전: 후보 3개 비교 + 배치 그림 + 바뀐 선박 + 확정 ──────────────────
   // 반영 여부를 정하지 않은 조건 변경 메일과 그 「반영하면?」 미리 계산(app.jsx가 백그라운드에서 돌림)
-  const mails = pendingIncs.map(inc => ({
+  const mails = newestFirst(pendingIncs).map(inc => ({
     inc
   }));
   const incStatus = inc => ws.inbox[`inc:${scenarioId}:${inc.id}`]?.status;
-  const decidedIncs = scen.incidents.filter(i => i.change && ['applied', 'dismissed'].includes(incStatus(i))).map(inc => ({
+  const decidedIncs = newestFirst(scen.incidents.filter(i => i.change && ['applied', 'dismissed'].includes(incStatus(i)))).map(inc => ({
     inc,
     status: incStatus(inc)
   }));
@@ -368,14 +350,6 @@ function Compare() {
   const pendingCells = [...pend.map(([id]) => <td key={id} className={"muted"}>—</td>), ...failed.map(([id]) => <td key={id} rowSpan={5} className={"cmp-failed"}>{failNote(id)}</td>)]; // 실패 칸은 다섯 줄을 한 칸으로
   const restCells = pend.map(([id]) => <td key={id} className={"muted"}>—</td>); // rowSpan으로 덮인 실패 칸은 둘째 줄부터 빼고 그린다
   const riskWait = focusRisk.state === 'running';
-  const context = comparisonContext(scen, focusSim, all, currentRisks);
-  // 유사 과거 사례 패널이 보여 준 사례. 확정하면 「함께 본 유사 사례」로 기록에 남는다(확정 근거가 아니다)
-  const reference = seenCase?.scope === scope ? seenCase : null;
-  // AI 추천 근거 칩(risk:<자리>/<riskId>)에 붙일 리스크 한 줄
-  const riskText = (slot, id) => {
-    const r = riskOf(slot).data?.risks?.find(x => x.id === id);
-    return r ? riskLabel(r, vname) : null;
-  };
   const fix = (force, d = currentDraft) => {
     if (!isScheduler || blocked || incomplete || riskWait || force && attempt.current?.scope !== scope) return;
     setDecisionError('');
@@ -418,12 +392,12 @@ function Compare() {
         candidates: all,
         risks: currentRisks,
         alternativeSlot: d.alternativeSlot,
-        reference,
         recheck: d.recheck.trim()
       });
       setAsking(false);
       setDraft(null);
       setShowCands(false);
+      go('mail'); // 12-07 확정하면 다음 단계(확정 통보 메일)로 넘어간다
     } catch (error) {
       setDecisionError(`확정 기록을 저장하지 못했습니다. ${error.message}`);
     }
@@ -431,16 +405,8 @@ function Compare() {
   const pick = id => {
     setAsking(false);
     setDecisionError('');
-    setLiveSlot(null);
     setFocusId(id);
   };
-  const computingSlot = result.running && pend.length ? pend[0][0].slice(-1) : null; // 지금 푸는 후보(차례로 푼다)
-  const liveTabs = pend.map(([id], i) => ({
-    value: `live:${id.slice(-1)}`,
-    label: `${id} · ${id.slice(-1) === computingSlot ? '계산 중' : '대기'}`,
-    prev: i ? pend[i - 1][0] : null
-  }));
-  const liveOn = liveSlot && pend.some(([id]) => id.slice(-1) === liveSlot);
   const pickRisk = (simId, r) => {
     pick(simId);
     toGantt(riskShip(r), r, simId);
@@ -459,13 +425,13 @@ function Compare() {
     if (rk.state === 'running') return <span className={"muted"}>—</span>;
     if (rk.state === 'error') return <span className={"c-red small"}>{rk.error}</span>;
     if (!rk.data) return <span className={"muted small"}>리스크 정보를 기다리고 있습니다.</span>;
-    return <RiskSummary data={rk.data} vname={vname} aiSummary={riskPreview?.summaries?.[sim.id]} aiLoading={riskPreview?.loading} aiFailed={riskPreview?.failed} onOpen={() => {
-        setRiskTab('ALL');
-        setRiskOpen(sim.id);
-      }} />;
+    return <RiskSummary data={rk.data} vname={vname} aiSummary={riskPreview?.summaries?.[sim.id]} aiFailed={riskPreview?.failed} onOpen={() => {
+      setRiskTab('ALL');
+      setRiskOpen(sim.id);
+    }} />;
   };
   const demOf = sim => sim.placements.filter(p => p.dem.cents > 0);
-  return <CompareView all={all} asking={asking} attempt={attempt} bById={bById} baseTotals={baseTotals} blocked={blocked} cardsRef={cardsRef} chain={chain} checkKey={checkKey} checkTotal={checkTotal} checkedN={checkedN} checks={checks} cols={cols} computingSlot={computingSlot} condCached={condCached} condSel={condSel} context={context} currentDraft={currentDraft} cv={cv} decideMails={decideMails} decidedIncs={decidedIncs} decisionError={decisionError} demOf={demOf} dim={dim} enterConditionView={enterConditionView} failed={failed} fix={fix} fixedNow={fixedNow} flash={flash} focus={focus} focusRisk={focusRisk} focusSim={focusSim} gRef={gRef} gSim={gSim} ganttRef={ganttRef} incomplete={incomplete} isScheduler={isScheduler} leaveConditionView={leaveConditionView} liveOn={liveOn} liveSlot={liveSlot} liveTabs={liveTabs} mailDecision={mailDecision} mails={mails} minTotal={minTotal} onGanttFocus={onGanttFocus} openVessel={openVessel} pend={pend} pendingCells={pendingCells} pick={pick} pickRisk={pickRisk} range={range} rec={rec} recRef={recRef} reference={reference} restCells={restCells} result={result} riskCell={riskCell} riskSummaryPending={Boolean(riskPreview?.loading)} riskOf={riskOf} riskOpen={riskOpen} riskTab={riskTab} riskText={riskText} riskWait={riskWait} scen={scen} scenarioKey={scenarioKey} scope={scope} setAsking={setAsking} setChain={setChain} setCheck={setCheck} setDraft={setDraft} setLiveSlot={setLiveSlot} setRiskOpen={setRiskOpen} setRiskTab={setRiskTab} setSeenCase={setSeenCase} setShowCands={setShowCands} showReq={showReq} shownStale={shownStale} td={td} toCheck={toCheck} toGantt={toGantt} toggleCondition={toggleCondition} uncheckedRisks={uncheckedRisks} undoMailDecision={undoMailDecision} updateDraft={updateDraft} version={version} vname={vname} waitBC={waitBC} />;
+  return <CompareView recalc={recalc} all={all} asking={asking} attempt={attempt} bById={bById} baseTotals={baseTotals} blocked={blocked} chain={chain} checkKey={checkKey} checkTotal={checkTotal} checkedN={checkedN} checks={checks} cols={cols} condCached={condCached} condSel={condSel} currentDraft={currentDraft} cv={cv} decideMails={decideMails} decidedIncs={decidedIncs} decisionError={decisionError} demOf={demOf} dim={dim} enterConditionView={enterConditionView} failed={failed} fix={fix} fixedNow={fixedNow} flash={flash} focus={focus} focusRisk={focusRisk} focusSim={focusSim} gRef={gRef} gSim={gSim} ganttRef={ganttRef} incomplete={incomplete} isScheduler={isScheduler} mailDecision={mailDecision} mails={mails} minTotal={minTotal} onGanttFocus={onGanttFocus} pend={pend} pendingCells={pendingCells} pick={pick} pickRisk={pickRisk} range={range} rec={rec} restCells={restCells} result={result} riskCell={riskCell} riskSummaryPending={Boolean(riskPreview?.loading)} riskOf={riskOf} riskOpen={riskOpen} riskTab={riskTab} riskWait={riskWait} scen={scen} scenarioKey={scenarioKey} scope={scope} setAsking={setAsking} setChain={setChain} setCheck={setCheck} setDraft={setDraft} setRiskOpen={setRiskOpen} setRiskTab={setRiskTab} setShowCands={setShowCands} showReq={showReq} shownStale={shownStale} td={td} toCheck={toCheck} toGantt={toGantt} toggleCondition={toggleCondition} uncheckedRisks={uncheckedRisks} undoMailDecision={undoMailDecision} updateDraft={updateDraft} version={version} vname={vname} waitBC={waitBC} />;
 }
 export default Compare;
 const PlanStackComparisonFixed = styled.div`
@@ -582,4 +548,43 @@ const FixReason = styled.p`
 const ScCandidateStatus = styled.ul`
   margin: 6px 0 0;
   padding-left: 19px;
+`;
+const ComparisonRiskList = styled.ul`
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+
+  & li {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 2px 4px;
+    margin: 0 -4px;
+    font-size: calc(11.5px * var(--fs));
+    line-height: 1.4;
+  }
+  & li:hover {
+    background: var(--bg-4);
+  }
+`;
+const ComparisonRiskT = styled.span`
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+`;
+const ComparisonRiskMore = styled.button`
+  margin-top: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--line-2);
+  background: var(--bg-3);
+  color: var(--blue);
+  font: 600 calc(11px * var(--fs)) var(--sans);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--bg-4);
+  }
 `;

@@ -43,7 +43,12 @@ const server = createServer(async (req, res) => {
         res.writeHead(401, { 'Content-Type': 'application/json' }).end('{}'); return;
       }
       let data;
-      if (p === '/runs/1/risks') data = { candidates: Object.entries(lists).map(([key, normal]) => {
+      if (p === '/runs/queue') data = { items: [] };
+      else if (p === '/runs/1/recommendation') data = { status: 'DONE', source: 'AI', recommendedSlot: 'C', confidence: 'MEDIUM',
+        reason: '합성 검증: 작업 지연 여유를 고려합니다.', whenToChooseOther: [
+          { slot: 'A', condition: '합성 검증: 도착 일정이 안정적일 때' }, { slot: 'B', condition: '합성 검증: 재고 여유를 우선할 때' },
+        ] };
+      else if (p === '/runs/1/risks') data = { candidates: Object.entries(lists).map(([key, normal]) => {
         const risks = mode === 'empty' ? [] : mode === 'low' ? low(2) : normal;
         return { key, status: mode === 'error' ? 'FAILED' : mode === 'pending' ? 'RUNNING' : 'DONE',
           error: '합성 검증: 리스크 계산 실패', risks,
@@ -72,7 +77,7 @@ const results = [];
 const check = async (expression, label) => { assert.ok(await b.evaluate(expression), label); results.push(label); };
 const compare = async () => {
   await b.waitFor('!!document.querySelector(".home-map-vessel")');
-  await b.evaluate("[...document.querySelectorAll('.rail-item')].find(el => el.textContent.includes('후보 비교·확정')).click()");
+  await b.evaluate("[...document.querySelectorAll('[aria-label=메뉴] button')].find(el => el.textContent.includes('후보 비교·확정')).click()");
   await b.waitFor('!!document.querySelector(".cmp-risk-row")');
 };
 const open = async index => {
@@ -114,7 +119,24 @@ try {
   await b.evaluate("document.querySelector('.cmp-rd-list li').click()");
   await b.waitFor("document.querySelector('.rc-head')?.textContent.includes('후보 B')");
   await check("document.querySelector('[data-tour=order] .panel-title').textContent.includes('후보 B') && !!document.querySelector('.pg-bar.focus')", 'Detail selection opens candidate B Gantt and risk context');
-  await check("document.querySelectorAll('.cmp-check').length === 5", 'Existing confirmation checklist remains complete');
+  await b.waitFor("document.querySelector('.cmp-report').textContent.includes('합성 검증: 작업 지연 여유를 고려합니다.')");
+  await check("[...document.querySelectorAll('.cmp-report tbody tr')].some(row => row.querySelector('th')?.textContent === 'AI 의견' && row.textContent.includes('합성 검증: 도착 일정이 안정적일 때') && row.textContent.includes('합성 검증: 재고 여유를 우선할 때'))", 'Latest main AI opinion row and per-candidate content remain intact');
+  await check("!!document.querySelector('.screen-actions button[title*=새로]')", 'Latest main fresh recalculation action remains available');
+  await b.evaluate("document.querySelector('button[aria-label=\"계산 대기열 0건\"]').click()");
+  await b.waitFor("document.body.textContent.includes('대기 중인 계산이 없습니다')");
+  await check("document.body.textContent.includes('대기 중인 계산이 없습니다')", 'Latest main run queue opens normally');
+  await b.evaluate("document.querySelector('button[aria-label=\"계산 대기열 0건\"]').click()");
+  await b.evaluate("document.querySelectorAll('button[title=\"체선 발생 선박 보기\"]')[1].click()");
+  await b.waitFor("document.querySelector('.bp6-dialog')?.textContent.includes('후보 B 체선 발생 선박')");
+  await check("document.querySelector('.bp6-dialog').textContent.includes('후보 B 체선 발생 선박')", 'Latest main demurrage dialog opens the selected candidate');
+  await b.evaluate("document.querySelector('.bp6-dialog-close-button').click()");
+  await b.waitFor('!document.querySelector(".bp6-dialog")');
+  await b.click('확정하기');
+  await b.waitFor('!!document.querySelector(".risk-decision")');
+  await check("document.querySelectorAll('.cmp-check').length === 5 && !!document.querySelector('.bp6-dialog .risk-decision')", 'Latest main confirmation dialog keeps the full checklist');
+  await b.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await b.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await b.waitFor('!document.querySelector(".risk-decision")');
   for (const state of ['low', 'empty', 'error', 'pending']) {
     mode = state;
     await b.reload(); await compare();

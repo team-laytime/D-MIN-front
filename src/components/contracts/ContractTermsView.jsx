@@ -9,6 +9,7 @@ import { Checkbox, Button, Callout, Icon } from "@blueprintjs/core";
 import { docFile, formIds } from "../../hooks/useContract.js";
 import { DATE_HINT, checkTitle } from "../../utils/views/ContractTerms.js";
 import FormLine from "./FormLine.jsx";
+import FailedAlert from "./FailedAlert.jsx";
 import { Fragment } from "react";
 import Val from "./Val.jsx";
 import SrcLabel from "./SrcLabel.jsx";
@@ -140,6 +141,7 @@ function ContractTermsView({
       focusNext.current = true;
       setOpen(k);
     }} onClose={() => setViewer(null)} />}
+      <FailedAlert message={s.failed} />
     </Screen>;
 }
 export default ContractTermsView;

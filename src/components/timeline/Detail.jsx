@@ -3,7 +3,7 @@ import Sev from "../precedents/primitives/Sev.jsx";
 import styled from "@emotion/styled";
 import { demCentsOf, demMinOf, hm } from "../../utils/views/PlanGantt.js";
 import { fmt, money } from "../../utils/time.js";
-import { Icon, Button } from "@blueprintjs/core";
+import { Icon } from "@blueprintjs/core";
 import { SEV, riskLabel } from "../../utils/risk.js";
 /** 배 상세: 시각 · 체선 · 이유 · 이 배의 리스크 */
 function Detail({
@@ -12,8 +12,7 @@ function Detail({
   bById,
   name,
   risks,
-  onClose,
-  onOpenCard
+  onClose
 }) {
   const berth = bid => bById[bid]?.label ?? bid;
   const cents = demCentsOf(p),
@@ -43,9 +42,6 @@ function Detail({
       </dl>
       <GanttReasons className={"pg-reasons"}>{reasons.map(r => <li key={r}>{r}</li>)}</GanttReasons>
       {risks.length > 0 && <GanttRisks className={"pg-risks"}>{risks.map(r => <li key={r.id} title={r.title}><Sev className={`sev ${SEV[r.severity].tone}`}>{SEV[r.severity].text}</Sev>{riskLabel(r, name)}</li>)}</GanttRisks>}
-      {onOpenCard && <GanttActions className={"pg-actions"}>
-          <Button size="small" variant="minimal" icon="document-open" onClick={() => onOpenCard(p.vid)}>선박 카드</Button>
-        </GanttActions>}
     </GanttShip>;
 }
 export default Detail;
@@ -99,9 +95,4 @@ const GanttRisks = styled.ul`
     gap: 6px;
     align-items: flex-start;
   }
-`;
-const GanttActions = styled.div`
-  display: flex;
-  gap: 6px;
-  margin-top: 10px;
 `;

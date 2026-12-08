@@ -43,7 +43,7 @@ function MailView({
   usedTags,
   viewing
 }) {
-  return <Screen tab="mail" title="확정 통보 메일" step={3} bodyClass="rpt-page ml-page" bodyAs={ReportPageMailPage}>
+  return <Screen tab="mail" title="확정 통보 메일" bodyClass="rpt-page ml-page" bodyAs={ReportPageMailPage}>
       {locked && <MailLockbar className={"ml-lockbar"} role="status">
           <Icon icon="lock" size={14} />
           <div>

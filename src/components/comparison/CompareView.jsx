@@ -8,9 +8,9 @@ import PlanStack from "../planning/primitives/PlanStack.jsx";
 import GanttBody from "../timeline/primitives/GanttBody.jsx";
 import styled from "@emotion/styled";
 import Screen from "../common/Screen.jsx";
-import ConditionBar from "./ConditionBar.jsx";
-import { Callout, SegmentedControl, Checkbox, TextArea, Button } from "@blueprintjs/core";
+import { Callout, SegmentedControl, Checkbox, TextArea, Button, Dialog } from "@blueprintjs/core";
 import RunOnce from "./RunOnce.jsx";
+import DecideButton from "./DecideButton.jsx";
 import { EMPTY_DECISION, pctText, shortBerth } from "../../utils/views/Compare.js";
 import Panel from "../common/Panel.jsx";
 import { tankSoftSides, TANK_SOFT_NOTE, riskLabel, KIND, riskShip, SEV } from "../../utils/risk.js";
@@ -19,16 +19,15 @@ import CountMoney from "./CountMoney.jsx";
 import { money, fmt, toMin } from "../../utils/time.js";
 import { hm } from "../../utils/views/PlanGantt.js";
 import MailDecide from "./MailDecide.jsx";
-import LivePreview from "./LivePreview.jsx";
 import GanttLegend from "./GanttLegend.jsx";
 import PlanGantt from "../timeline/PlanGantt.jsx";
-import DemList from "./DemList.jsx";
-import SimilarCases from "../precedents/SimilarCases.jsx";
-import Recommendation from "./Recommendation.jsx";
+import DemDialog from "./DemDialog.jsx";
+import { useState } from "react";
 import { logActivity } from "../../stores/workspace.js";
 import DecisionHistory from "./DecisionHistory.jsx";
 import RiskDialog from "./RiskDialog.jsx";
 function CompareView({
+  recalc,
   all,
   asking,
   attempt,
@@ -41,10 +40,8 @@ function CompareView({
   checkedN,
   checks,
   cols,
-  computingSlot,
   condCached,
   condSel,
-  context,
   currentDraft,
   cv,
   decideMails,
@@ -65,26 +62,16 @@ function CompareView({
   ganttRef,
   incomplete,
   isScheduler,
-  leaveConditionView,
-  liveOn,
-  liveSlot,
-  liveTabs,
   mailDecision,
   mails,
   minTotal,
   onGanttFocus,
-  openVessel,
   pend,
   pendingCells,
   pick,
   pickRisk,
   range,
   rec,
-  recRef,
-  reference,
-  riskText,
-  setSeenCase,
-  cardsRef,
   restCells,
   result,
   riskCell,
@@ -100,7 +87,6 @@ function CompareView({
   setChain,
   setCheck,
   setDraft,
-  setLiveSlot,
   setRiskOpen,
   setRiskTab,
   setShowCands,
@@ -117,14 +103,35 @@ function CompareView({
   vname,
   waitBC
 }) {
-  const appliedIncs = decidedIncs.filter(d => d.status === 'applied');
-  const appliedNames = appliedIncs.map(({
-    inc
-  }) => inc.kind).join(' · ');
-  return <Screen tab="compare" title="후보 비교·확정" bodyClass="plan-stack" bodyAs={PlanStack}>
+  // 체선 발생 선박 창: 후보 id (표의 「체선 발생 N척」을 누르면)
+  const [demOpen, setDemOpen] = useState(null);
+  const demItems = sim => demOf(sim).sort((a, b) => b.dem.cents - a.dem.cents).map(p => ({
+    vid: p.vid,
+    name: vname(p.vid),
+    berth: shortBerth(bById[p.bid], p.bid),
+    etb: p.etb,
+    cents: p.dem.cents,
+    min: p.dem.excessMin
+  }));
+  const demSim = all.find(s => s.id === demOpen);
+  // AI 의견 줄: 추천이 끝났으면 후보마다(추천 후보는 이유, 나머지는 그 후보가 나은 조건), 아니면 한 칸에 상태만
+  const recDone = rec?.status === 'DONE';
+  const aiNote = sim => (sim.id === rec.slot ? rec.reason : rec.others.find(o => o.slot === sim.id)?.condition) || <span className={"muted"}>—</span>;
+  const recStatus = rec?.status === 'PENDING' ? 'AI 추천을 만드는 중입니다.' : rec?.status === 'ERROR' ? `AI 추천을 불러오지 못했습니다. ${rec.error}` : `AI 추천 없음${rec?.fallbackText ? ` · ${rec.fallbackText}` : ''}`;
+  // 12-07 확정은 맨 위 「확정하기」로 여는 창에서(계획 조건의 「계산하기」처럼). 확정하면 확정 통보 메일로 넘어간다
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  return <Screen tab="compare" title="후보 비교·확정" bodyClass="plan-stack" bodyAs={PlanStack} actions={isScheduler && <>
+        {/* 12-07 후보가 있어도 스케줄러는 언제든 「다시 계산」(새로 계산, fresh)을 누를 수 있다. 계산 중이면 비활성. 조건 반영 화면(cv)은 기준 계산이 아니라 숨긴다 */}
+        {!cv && <Button icon="refresh" disabled={result.running || result.settling} title="지금 계획 조건으로 예전 결과를 쓰지 않고 새로 계산합니다" onClick={() => recalc().catch(() => null)}>다시 계산</Button>}
+        {/* 12-07 확정할 후보는 「확정하기」 옆에서 고른다(후보 비교 표에서 고른 것과 같음) */}
+        <SegmentedControl size="small" intent="primary" value={focusSim.id} options={all.map(s => ({
+        value: s.id,
+        label: s.id
+      }))} onValueChange={pick} />
+        <DecideButton onClick={() => setConfirmOpen(true)} />
+      </>}>
 
       {/* 12-03 「계획 조건이 바뀌었습니다 · 다시 계산」 안내는 띄우지 않는다(저장된 결과를 불러오는 사이에도 떠서). 다시 계산은 계획 조건 화면에서 */}
-      {cv && <ConditionBar scen={scen} cv={cv} onBack={leaveConditionView} />}
       {result.calcError && <Callout intent="danger" icon="error" title="다시 계산하지 못했습니다">{result.calcError}</Callout>}
       {chain && !cv && chain.version !== version && !result.stale && !result.running && !result.settling && !incomplete && !riskWait && <RunOnce run={() => {
       const d = {
@@ -142,20 +149,14 @@ function CompareView({
       {/* 11-26 위: 후보 비교 표와 조건 변경 요청을 나란히(요청은 표 높이에 맞추고 넘치면 스크롤, 없으면 표가 꽉 차게). 이 안으로 확정은 맨 아래 */}
       <div className={"stack"}>
         <ComparisonTop className={`cmp-top ${showReq ? 'with-req' : ''}`}>
-            <Panel code="CAND-REPORT" title="후보 비교" data-tour="cards" ref={cardsRef}>
-              {/* 12-07 조건 변경 요청이 이 후보에 들어갔는지 한 줄로(오른쪽 목록만으로는 후보에 반영됐는지 알기 어려움) */}
-              {(cv || appliedIncs.length > 0) && <CandidateBasis className={`small ${cv ? 'try' : shownStale ? 'stale' : 'on'}`} role="note">
-                  {cv ? <>체크한 조건 변경 <b>{cv.incIds.length}건</b>을 넣어 <b>미리 계산한 후보</b>입니다. 계획 조건에는 확정할 때 반영합니다.</>
-                : shownStale ? <>조건 변경 <b>{appliedIncs.length}건</b>({appliedNames})이 계획 조건에 들어갔지만, 지금 후보는 그 전 조건으로 계산한 것입니다. 다시 계산하면 반영됩니다.</>
-                : <>메일로 요청받은 조건 변경 <b>{appliedIncs.length}건</b>({appliedNames})을 <b>반영해 계산한 후보</b>입니다.</>}
-                </CandidateBasis>}
+            <Panel code="CAND-REPORT" title={result.fresh && !cv ? '후보 비교 (새로 계산함)' : '후보 비교'} data-tour="cards">
               <CandidateTable className={"dt cmp-report"}>
                 <colgroup><col className={"cmp-c-label"} />{cols.map(s => <col key={s.id} />)}{[...pend, ...failed].map(([id]) => <col key={id} />)}</colgroup>
                 <thead><tr><th />{cols.map(sim => <th key={sim.id} className={sim.id === focusSim.id ? 'on' : ''} onClick={() => pick(sim.id)}>
-                  <ComparisonColButton type="button" className={"cmp-col"}><PlanRadio className={"plan-radio"} aria-hidden="true" />{sim.label}<ComparisonColSub className={"cmp-col-sub"}>{sim.preset?.label}</ComparisonColSub>{sim.total === minTotal && <Chip className={"chip green"}>최저</Chip>}{sim.sameAsA && <Chip className={"chip"} title="이 후보의 조건으로 풀어도 후보 A와 배치가 같습니다">A와 같음</Chip>}{tankSoftSides(sim).short.length > 0 && <Chip className={"chip amber"} title={`${TANK_SOFT_NOTE}: ${tankSoftSides(sim).short.join(' · ')}`}>안전 재고 부족</Chip>}{tankSoftSides(sim).over.length > 0 && <Chip className={"chip amber"} title={`${TANK_SOFT_NOTE}: ${tankSoftSides(sim).over.join(' · ')}`}>안전 재고 초과</Chip>}{rec?.slot === sim.id && <RecJump className={"chip violet"} title="눌러서 AI 추천 근거 보기 · 결정 보조용, 확정은 스케줄러" onClick={() => recRef.current?.scrollIntoView({
-                    block: 'start',
-                    behavior: 'smooth'
-                  })}>AI 추천</RecJump>}</ComparisonColButton>
+                  <ComparisonColButton type="button" className={"cmp-col"}><PlanRadio className={"plan-radio"} aria-hidden="true" />{sim.label}<ComparisonColSub className={"cmp-col-sub"}>{sim.preset?.label}</ComparisonColSub>{sim.total === minTotal && <Chip className={"chip green"}>최저</Chip>}{sim.sameAsA && <Chip className={"chip"} title="이 후보의 조건으로 풀어도 후보 A와 배치가 같습니다">A와 같음</Chip>}{tankSoftSides(sim).short.length > 0 && <Chip className={"chip amber"} title={`${TANK_SOFT_NOTE}: ${tankSoftSides(sim).short.join(' · ')}`}>안전 재고 부족</Chip>}{tankSoftSides(sim).over.length > 0 && <Chip className={"chip amber"} title={`${TANK_SOFT_NOTE}: ${tankSoftSides(sim).over.join(' · ')}`}>안전 재고 초과</Chip>}{recDone && rec.slot === sim.id && <>
+                    <Chip className={"chip violet"} title="결정 보조용, 확정은 스케줄러">AI 추천</Chip>
+                    {rec.confidenceText && <Chip className={`chip ${rec.confidence === 'HIGH' ? 'green' : rec.confidence === 'LOW' ? 'amber' : ''}`}>확신 {rec.confidenceText}</Chip>}
+                  </>}</ComparisonColButton>
                   {result.running && !waitBC ? <CandidateStatus>계산 중</CandidateStatus> : riskOf(sim.id).state === 'running' && <CandidateStatus>리스크 계산 중</CandidateStatus>}
                 </th>)}{pend.map(([id, sub]) => <th key={id}><ComparisonCol className={"cmp-col"}>{id}<ComparisonColSub className={"cmp-col-sub"}>{sub}</ComparisonColSub></ComparisonCol><CandidateStatus>계산 중</CandidateStatus></th>)}{failed.map(([id, sub]) => <th key={id} className={"cmp-failed-h"}><ComparisonCol className={"cmp-col"}>{id}<ComparisonColSub className={"cmp-col-sub"}>{sub}</ComparisonColSub></ComparisonCol></th>)}</tr></thead>
                 <tbody>
@@ -165,7 +166,7 @@ function CompareView({
                   <tr><th>최저안 대비</th>{cols.map(sim => td(sim, sim.total === minTotal ? '가장 낮음' : `+${money(sim.total - minTotal)} (${pctText(sim.total, minTotal)})`, `num ${dim} ${sim.total === minTotal ? 'c-green' : 'muted'}`))}{restCells}</tr>
                   <tr><th>체선 발생</th>{cols.map(sim => {
                   const d = demOf(sim);
-                  return td(sim, <>{d.length}척 <span className={"muted small"}>· {hm(d.reduce((s, p) => s + p.dem.excessMin, 0))}</span></>, `num ${dim}`);
+                  return td(sim, <>{d.length ? <DemOpen type="button" title="체선 발생 선박 보기" onClick={() => setDemOpen(sim.id)}>{d.length}척</DemOpen> : '0척'} <span className={"muted small"}>· {hm(d.reduce((s, p) => s + p.dem.excessMin, 0))}</span></>, `num ${dim}`);
                 })}{restCells}</tr>
                   <tr><th>고정한 배</th>{cols.map(sim => td(sim, `${sim.placements.filter(p => p.fixed).length}척`, `num ${dim}`))}{restCells}</tr>
                   {riskSummaryPending && <SummaryLoadingRow className="cmp-risk-loading-row">
@@ -175,7 +176,9 @@ function CompareView({
                       <small>완성되면 이 자리에 표시됩니다. 원본 리스크는 아래에서 바로 확인할 수 있습니다.</small>
                     </td>
                   </SummaryLoadingRow>}
-                  <ComparisonRiskRow className={"cmp-risk-row"}>{!riskSummaryPending && <th>AI 리스크 요약</th>}{cols.map(sim => td(sim, riskCell(sim)))}{restCells}</ComparisonRiskRow>
+                  <ComparisonRiskRow className={"cmp-risk-row"} data-tour="risks">{!riskSummaryPending && <th>AI 리스크 요약</th>}{cols.map(sim => td(sim, riskCell(sim)))}{restCells}</ComparisonRiskRow>
+                  {/* 12-07 AI 추천 칸을 표의 한 줄로: 추천 후보는 추천 이유, 다른 후보는 「이럴 때는 이 후보」 조건 */}
+                  {rec && !rec.hidden && <tr><th>AI 의견</th>{recDone ? cols.map(sim => td(sim, <span className={"small"}>{aiNote(sim)}</span>)) : <td colSpan={cols.length} className={"small muted"}>{recStatus}</td>}{restCells}{failed.map(([id]) => <td key={id} className={"muted"}>—</td>)}</tr>}
                 </tbody>
               </CandidateTable>
             </Panel>
@@ -184,58 +187,19 @@ function CompareView({
           </ComparisonTopSide>}
         </ComparisonTop>
 
-          <Panel code="BERTH PLAN" title={liveOn ? `배치 결과 · 후보 ${liveSlot} · ${liveSlot === computingSlot ? '실시간 계산 중' : '계산 대기'}` : `배치 결과 · ${gSim.label}${gSim.preset ? ` (${gSim.preset.label})` : ''}${shownStale ? ' · 다시 계산 전 값' : ''}`} bodyClass="pg-body" data-tour="order" ref={ganttRef} actions={<>
-              <SegmentedControl size="small" value={liveOn ? `live:${liveSlot}` : gSim.id} options={[...cols.map(s => ({
-          value: s.id,
-          label: s.label
-        })), ...liveTabs.map(({
-          value,
-          label
-        }) => ({
-          value,
-          label
-        }))]} onValueChange={v => v.startsWith('live:') ? setLiveSlot(v.slice(5)) : pick(v)} />
-            </>} bodyAs={GanttBody}>
-            {liveOn ? <LivePreview key={`${result.runId}-${liveSlot}`} runId={result.runId} slot={liveSlot} computing={liveSlot === computingSlot} waitFor={liveTabs.find(t => t.value === `live:${liveSlot}`)?.prev} /> : <>
-                <GanttLegend keys={['bar', 'dem', 'wait', 'pin', 'night']} />
-                <PlanGantt sim={gSim} sims={cols} refId={gRef.id} scen={scen} range={range} focus={focus} onFocus={onGanttFocus} loading={shownStale} risks={riskOf(gSim.id).data?.risks ?? []} onOpenCard={vid => openVessel(focusSim.id, vid, {
-            mode: 'evidence'
-          })} />
-              </>}
+          <Panel code="BERTH PLAN" title={`배치 결과 · ${gSim.label}${gSim.preset ? ` (${gSim.preset.label})` : ''}${shownStale ? ' · 다시 계산 전 값' : ''}`} bodyClass="pg-body" data-tour="order" ref={ganttRef} bodyAs={GanttBody}>
+            <GanttLegend keys={['bar', 'dem', 'wait', 'pin', 'night']} />
+            <PlanGantt sim={gSim} sims={cols} refId={gRef.id} scen={scen} range={range} focus={focus} onFocus={onGanttFocus} loading={shownStale} risks={riskOf(gSim.id).data?.risks ?? []} />
           </Panel>
-
-          <DemList title={`${focusSim.label} 체선 발생 선박`} focusVid={focus.vid} onPick={toGantt} items={demOf(focusSim).sort((a, b) => b.dem.cents - a.dem.cents).map(p => ({
-        vid: p.vid,
-        name: vname(p.vid),
-        berth: shortBerth(bById[p.bid], p.bid),
-        etb: p.etb,
-        cents: p.dem.cents,
-        min: p.dem.excessMin
-      }))} />
-          {isScheduler && !incomplete && <SimilarCases key={scope} context={context} blocked={blocked} onMatch={record => setSeenCase(record ? {
-        ...record,
-        scope
-      } : null)} />}
-          {/* 후보 추천(결정 보조). 확정 바로 위에 둔다. 없으면(NONE) 흐린 한 줄, 기능을 꺼 두었으면 아무것도 */}
-          {rec && <div ref={recRef}><Recommendation rec={rec} riskText={riskText} stale={result.stale} whatIf={Boolean(cv)} onPick={slot => {
-          pick(slot);
-          cardsRef.current?.scrollIntoView({
-            block: 'start',
-            behavior: 'smooth'
-          });
-        }} /></div>}
-
-          <Panel code="PLAN-DECIDE" title="이 안으로 확정" data-tour="decide" pad actions={<SegmentedControl size="small" intent="primary" value={focusSim.id} options={all.map(s => ({
-        value: s.id,
-        label: s.id
-      }))} onValueChange={pick} />}>
+          <DecideDialog isOpen={confirmOpen} onClose={() => setConfirmOpen(false)} shouldReturnFocusOnClose={false}>
+          <Panel code="PLAN-DECIDE" title="이 안으로 확정" pad>
             <div className={"risk-decision stack"}>
               <RiskAmount className={"risk-amount"}>
                 <span className={"strong"}>{focusSim.label}, {focusSim.preset?.label}</span>
                 <RiskTotal className={"risk-total num"}><CountMoney cents={focusSim.total} /></RiskTotal>
                 <span className={"small muted"}>최저안 대비 <span className={`num ${focusSim.total === minTotal ? 'c-green' : ''}`}>{focusSim.total === minTotal ? '가장 낮음' : `+${money(focusSim.total - minTotal)}`}</span></span>
               </RiskAmount>
-              <ComparisonChecks className={"cmp-checks"} data-tour="risks">
+              <ComparisonChecks className={"cmp-checks"}>
                 <ComparisonChecksHead className={"cmp-checks-head"}>
                   <b>확인할 리스크</b>
                   {!riskWait && (focusRisk.state === 'error' ? <span className={"c-red small"}>계산 못 함</span> : <span className={`small ${checkedN < checkTotal ? 'c-amber' : 'c-green'}`}><span className={"num"}>{checkTotal}</span>건 중 <span className={"num"}>{checkedN}</span>건 확인</span>)}
@@ -248,7 +212,10 @@ function CompareView({
                 setCheck(checkKey(r.id), on);
                 logActivity('리스크', on ? '리스크 확인' : '확인 해제', `${focusSim.label}, ${KIND[r.kind] ?? r.kind}`, riskLabel(r, vname));
               }} />
-                    <ComparisonCheckT type="button" className={"cmp-check-t"} title={r.title} onClick={() => toGantt(riskShip(r), r, focusSim.id)}>
+                    <ComparisonCheckT type="button" className={"cmp-check-t"} title={r.title} onClick={() => {
+                setConfirmOpen(false); // 창을 닫고 배치 그림에서 그 리스크를 보인다
+                toGantt(riskShip(r), r, focusSim.id);
+              }}>
                       <Sev className={`sev ${SEV[r.severity].tone}`}>{SEV[r.severity].text}</Sev>
                       <span>{riskLabel(r, vname)}<small>{KIND[r.kind] ?? r.kind} · {fmt(toMin(r.start))} ~ {fmt(toMin(r.end))}</small></span>
                     </ComparisonCheckT>
@@ -275,7 +242,6 @@ function CompareView({
               recheck: e.currentTarget.value
             })} placeholder="어떤 조건이 바뀌면 다시 비교하나요?" />
               </RiskReasonField>
-              {reference && <p className={"small"}>함께 본 유사 사례 {reference.asOf.slice(0, 10)} {reference.title} · 확정하면 기록에 남음</p>}
               {decisionError && <p className={"small c-red"} role="alert">{decisionError}</p>}
               {result.stale && !result.running && <p className={"small c-amber"}>계획 조건이 바뀌어 다시 계산한 뒤에 확정할 수 있습니다.</p>}
               {asking && attempt.current?.scope === scope ? <RiskConfirmation className={"risk-confirmation"} intent="warning" icon="warning-sign">
@@ -285,6 +251,7 @@ function CompareView({
               {isScheduler && <DecisionHistory scenarioId={scenarioKey} />}
             </div>
           </Panel>
+          </DecideDialog>
           {fixedNow && <Button icon="arrow-left" onClick={() => setShowCands(false)}>확정 화면으로</Button>}
       </div>
 
@@ -293,15 +260,31 @@ function CompareView({
       setRiskOpen(null);
       pickRisk(id, r);
     }} />
+      <DemDialog sim={demSim} items={demSim ? demItems(demSim) : []} focusVid={focus.vid} onClose={() => setDemOpen(null)} onPick={vid => {
+      setDemOpen(null);
+      pick(demSim.id);
+      toGantt(vid);
+    }} />
     </Screen>;
 }
 export default CompareView;
-const RecJump = styled(Chip)`
-  cursor: pointer;
-
-  &:hover {
-    text-decoration: underline;
+const DecideDialog = styled(Dialog)`
+  &.bp6-dialog {
+    width: min(820px, calc(100vw - 40px));
+    max-height: calc(100vh - 40px);
+    padding-bottom: 0;
+    overflow: auto;
   }
+`;
+const DemOpen = styled.button`
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
 `;
 const ComparisonColButton = styled.button`
   flex-wrap: wrap;
@@ -498,20 +481,5 @@ const RiskButtons = styled.div`
 
   & > .bp6-button {
     flex: 1;
-  }
-`;
-const CandidateBasis = styled.p`
-  margin: 0 0 8px;
-  padding: 6px 10px;
-  border-left: 3px solid var(--green);
-  background: color-mix(in srgb, var(--green) 7%, transparent);
-
-  &.try {
-    border-left-color: var(--accent);
-    background: var(--accent-wash);
-  }
-  &.stale {
-    border-left-color: var(--amber);
-    background: color-mix(in srgb, var(--amber) 8%, transparent);
   }
 `;

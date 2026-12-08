@@ -9,6 +9,7 @@ import Screen from "../common/Screen.jsx";
 import { useState } from "react";
 import { Button, Spinner, Icon, Callout } from "@blueprintjs/core";
 import MailChanges from "./MailChanges.jsx";
+import CalcButton from "./CalcButton.jsx";
 import TabIcon from "./TabIcon.jsx";
 import VesselTab from "./VesselTab.jsx";
 import BerthTab from "./BerthTab.jsx";
@@ -26,16 +27,15 @@ function ScenarioInputView({
   blocksOf,
   calcState,
   canRecalc,
-  decideMails,
+  condSel,
+  enterConditionView,
   editBlock,
   errors,
   etaDesc,
   fieldOf,
   go,
-  mailPick,
   maxWind,
   mine,
-  pendingIncs,
   piTab,
   piers,
   planWind,
@@ -51,7 +51,6 @@ function ScenarioInputView({
   setBlockTime,
   setEta,
   setEtaDesc,
-  setMailPick,
   setParam,
   setPiTab,
   setQuery,
@@ -65,38 +64,27 @@ function ScenarioInputView({
   windCur,
   windDef
 }) {
-  // 12-05 계산 단추는 「계산하기」 하나. 남은 조건 변경 메일은 체크한 것 반영 · 나머지 반영 안 함으로 정하고 후보 비교로 가서 계산한다.
-  //   메일 결정이 끝날 때까지 다시 누르지 못한다(결정마다 서버가 계산을 접수해 연타하면 계산이 쌓였다)
-  const [deciding, setDeciding] = useState(false);
-  const calculate = async () => {
-    if (deciding) return;
-    if (!pendingIncs.length) {
-      go('compare');
-      return;
-    }
-    setDeciding(true);
-    const picked = pendingIncs.filter(i => mailPick[i.id]).map(i => i.id);
-    setMailPick({});
+  // 12-07 계산 단추는 「계산하기」 하나. 메일 체크는 결정하지 않는다(서버 ADR 0044): 후보 비교로 가서, 체크한 요청이 있으면 그 조건을 넣은 A · B · C를 계산해 본다.
+  //   계획 조건에는 확정할 때 체크한 것만 반영한다. 그 전에는 체크를 언제든 바꿀 수 있다(후보 비교의 체크와 같은 상태).
+  //   계획 조건이 바뀐 상태(stale)면 기준 후보를 새로 계산(recalc, fresh)으로 접수하고, 체크한 요청은 그 기준이 끝난 뒤 들어가게 둔다(afterBase,
+  //   예전 기준으로 조건 반영 계산을 접수하지 않게). recalc를 이동보다 먼저 불러 후보 비교 진입(ensureRun)이 따로 접수하지 않게 한다
+  const calculate = () => {
+    const stale = Boolean(result.stale);
+    if (stale) recalc().catch(() => null);
     go('compare');
-    try {
-      await decideMails(picked);
-    } finally {
-      setDeciding(false);
-    }
+    if (condSel.length) enterConditionView(condSel, {
+      afterBase: stale
+    });
   };
-  const calcTitle = pendingIncs.length ? '체크한 메일은 반영, 나머지는 반영 안 함으로 정하고 후보 비교에서 계산합니다' : '후보 비교로 가서 지금 조건으로 계산합니다';
-  return <Screen tab="input" title="계획 조건" step={1} bodyClass="plan-input plan-stack" actions={<>
-        <Button intent="primary" icon={running || deciding ? <Spinner size={14} /> : 'calculator'} endIcon="arrow-right" disabled={!scen?.server || errors.length > 0 || deciding} title={result.stale ? calcTitle : '계산된 후보를 후보 비교에서 봅니다'} onClick={calculate}>
-          {deciding ? '메일 반영 중' : running ? '계산 중' : '계산하기'}
-        </Button>
-      </>} bodyAs={PlanInputPlanStack}>
+  const calcTitle = condSel.length ? '체크한 요청을 넣은 후보를 후보 비교에서 계산해 봅니다. 계획 조건에는 확정할 때 반영합니다' : '후보 비교로 가서 지금 조건으로 계산합니다';
+  return <Screen tab="input" title="계획 조건" bodyClass="plan-input plan-stack" actions={<CalcButton running={running} disabled={!scen?.server || errors.length > 0} title={result.stale || condSel.length ? calcTitle : '계산된 후보를 후보 비교에서 봅니다'} onClick={calculate} />} bodyAs={PlanInputPlanStack}>
 
       {calcState !== 'ok' && <PiCalc className={`pi-calc ${calcState}`} data-tour="recalc">
         {calcState === 'run' ? <><Spinner size={14} /><b>계산 중, 약 1분</b><span className={"muted"}>후보 {scen.presets.length}개를 동시에 계산합니다.</span></> : calcState === 'bad' ? <><Icon icon="error" size={14} /><b>다시 계산하지 못했습니다</b><span>{result.calcError}</span></> : calcState === 'warn' ? <><Icon icon="warning-sign" size={14} /><b>계획 조건이 바뀌었습니다</b><span>현재 후보는 바뀌기 전 조건으로 계산한 것입니다. 「계산하기」를 누르면 바뀐 조건으로 계산합니다.</span></> : null}
-        {(calcState === 'warn' || calcState === 'bad') && <Button size="small" intent="warning" icon="calculator" disabled={!canRecalc || deciding} title={calcTitle} onClick={calculate}>계산하기</Button>}
+        {(calcState === 'warn' || calcState === 'bad') && <Button size="small" intent="warning" icon="calculator" disabled={!canRecalc} title={calcTitle} onClick={calculate}>계산하기</Button>}
       </PiCalc>}
 
-      <MailChanges scen={scen} pick={mailPick} setPick={setMailPick} calcState={calcState} />
+      <MailChanges scen={scen} calcState={calcState} />
 
       {errors.length > 0 && <PlanErrors intent="danger" icon="error" title={`입력 오류 ${errors.length}건, 고쳐야 다시 계산할 수 있습니다`} className={"plan-errors"}>
           <ul>{errors.map(e => <li key={e}>{e}</li>)}</ul>
