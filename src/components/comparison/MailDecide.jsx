@@ -32,13 +32,16 @@ function MailDecide({
   const same = (a, b) => a.length === b.length && a.every(x => b.includes(x));
   const showing = picked.length > 0 && same(picked, shownIds);
   const applied = decided.filter(d => d.status === 'applied');
-  return <Panel code="CHANGE-REQ" title={`조건 변경 요청 ${mails.length + decided.length}건`} pad actions={decision && <Button size="small" icon="undo" disabled={!canEdit || running} onClick={onUndo} title="마지막으로 반영한 조건을 되돌립니다(그 전 후보로 바로 돌아감)">되돌리기</Button>}>
+  // 마지막 결정의 요청은 체크를 바꿀 수 있다: 그 결정을 되돌리고(서버) 바꾼 체크를 남긴다. 「되돌리기」는 반영했던 것만 체크한 채로 되돌린다
+  const lastIds = decision ? [...decision.applied, ...decision.dismissed] : [];
+  const toggleDecided = id => onUndo(decision.applied.includes(id) ? decision.applied.filter(x => x !== id) : [...decision.applied, id]);
+  return <Panel code="CHANGE-REQ" title={`조건 변경 요청 ${mails.length + decided.length}건`} pad actions={decision && <Button size="small" icon="undo" disabled={!canEdit || running} onClick={() => onUndo()} title="마지막 결정을 되돌립니다. 반영했던 요청은 체크한 채로 남습니다">되돌리기</Button>}>
       <MdList className={"md-list"}>
         {decided.map(({
         inc,
         status
       }) => <li key={inc.id} className={`md-done ${status === 'applied' ? 'on' : 'off'}`}>
-            <Checkbox checked={status === 'applied'} disabled aria-label={`${inc.title} ${status === 'applied' ? '반영됨' : '반영하지 않음'}`} />
+            <Checkbox checked={status === 'applied'} disabled={!canEdit || running || !lastIds.includes(inc.id)} onChange={() => toggleDecided(inc.id)} aria-label={`${inc.title} ${status === 'applied' ? '반영됨' : '반영하지 않음'}`} />
             <span><Sev className={`sev ${status === 'applied' ? 'ok' : 'low'}`}>{status === 'applied' ? '반영됨' : '반영하지 않음'}</Sev> {changeText(scen, inc)}
               <small>{inc.from} · {fmt(inc.at)}</small>
             </span>
