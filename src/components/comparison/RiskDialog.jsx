@@ -1,6 +1,6 @@
 import Sev from "../precedents/primitives/Sev.jsx";
 import styled from "@emotion/styled";
-import { sortRisks, SEV, riskLabel, KIND } from "../../utils/risk.js";
+import { sortRisks, SEV, riskLabel, KIND, shownRiskNotes } from "../../utils/risk.js";
 import { Dialog, SegmentedControl } from "@blueprintjs/core";
 import { fmt, toMin } from "../../utils/time.js";
 function RiskDialog({
@@ -36,7 +36,7 @@ function RiskDialog({
             <Sev className={`sev ${SEV[r.severity].tone}`}>{SEV[r.severity].text}</Sev>
             <ComparisonRdBody className={"cmp-rd-body"}>{riskLabel(r, vname)}<small>{KIND[r.kind] ?? r.kind} · {fmt(toMin(r.start))} ~ {fmt(toMin(r.end))}</small></ComparisonRdBody>
           </li>)}</ComparisonRdList>
-        {data.notes?.length > 0 && <ComparisonRdNote className={"cmp-rd-note"}>{data.notes.join(' · ')}</ComparisonRdNote>}
+        {shownRiskNotes(data.notes).length > 0 && <ComparisonRdNote className={"cmp-rd-note"}>{shownRiskNotes(data.notes).join(' · ')}</ComparisonRdNote>}
       </>}
     </ComparisonRiskDialog>;
 }

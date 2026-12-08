@@ -1,4 +1,4 @@
-import { KIND, riskLabel } from './risk.js';
+import { KIND, riskLabel, shownRiskNotes } from './risk.js';
 
 export const RISK_SUMMARY_PREVIEW = import.meta.env?.DEV && import.meta.env?.VITE_RISK_SUMMARY_PREVIEW === '1';
 const stable = value => Array.isArray(value) ? value.map(stable) : value && typeof value === 'object'
@@ -64,10 +64,10 @@ export function prepareRiskSummary({ runId, scen, candidates, risks, sourceType 
       }
       return { id: `risk:${candidate.id}/r-${index}`, kind: risk.kind, severity: risk.severity, facts };
     });
-    source.push({ slot: candidate.id, notes: state.data.notes ?? [], risks: raw.map(({ checked, ...risk }) => risk) });
+    source.push({ slot: candidate.id, notes: shownRiskNotes(state.data.notes), risks: raw.map(({ checked, ...risk }) => risk) });
     const counts = Object.fromEntries(['HIGH', 'MEDIUM', 'LOW'].map(severity => [severity, normalizedRisks.filter(r => r.severity === severity).length]));
     if (Object.entries(state.data.counts ?? {}).some(([severity, count]) => counts[severity] !== count)) throw Error('전체 리스크 건수가 맞지 않습니다.');
-    return { slot: candidate.id, risk_counts: counts, risks: normalizedRisks, assessment_notes: state.data.notes ?? [] };
+    return { slot: candidate.id, risk_counts: counts, risks: normalizedRisks, assessment_notes: shownRiskNotes(state.data.notes) };
   });
   return {
     request: { request_id: `local-summary-${runId}`, run_id: runId,
