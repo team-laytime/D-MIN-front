@@ -175,21 +175,21 @@ function ClaimReview() {
     }, {
       value: 'lines',
       label: ex?.deduction_form ? '총 기간 · 공제 내역' : '청구 내역'
-    }, {
-      value: 'edits',
-      label: `수정 이력 ${run.edits_log.length}`
-    }, {
-      value: 'scenario',
-      label: '시나리오'
-    }, {
-      value: 'opinion',
-      label: '의견서'
     },
-    // 우리 SOF(부두 하역팀 기록)는 서버에만 있다
+    // 우리 SOF(부두 하역팀 기록)는 서버에만 있다. 탭 순서 = 판단 순서(확인 → 맞대기 → 금액 정하기 → 문서)
     ...(CLAIM_CONTRACT_SERVER ? [{
       value: 'oursof',
       label: '우리 SOF 대조'
-    }] : [])];
+    }] : []), {
+      value: 'scenario',
+      label: '제시 금액 정하기'
+    }, {
+      value: 'opinion',
+      label: '내부 검토 의견서'
+    }, {
+      value: 'edits',
+      label: `수정 이력 ${run.edits_log.length}`
+    }];
     body = <ClaimPage className={"dm-page"}>
         <Summary run={run} scen={scen} />
         <WorkflowPanel run={run} scen={scen} by={role.name} onDone={next => setRes({
@@ -229,7 +229,7 @@ function ClaimReview() {
         {view === 'edits' && <EditsPanel log={run.edits_log} tz={tz} />}
         {view === 'scenario' && <ScenarioPanel run={run} scen={scen} pick={pick} choices={choices} by={role.name} rev={rev} />}
         {view === 'oursof' && <OurSofPanel claimId={run.claim_id} />}
-        {view === 'opinion' && <Panel code="OPINION" title="의견서 미리보기" desc="선주에게 보낼 의견서 초안입니다. 수정한 값은 서버가 다시 계산하면 반영됩니다" pad>
+        {view === 'opinion' && <Panel code="OPINION" title="내부 검토 의견서" desc="팀 안에서 보는 검토 초안입니다. 선주에게 보내는 메일은 위 처리 상태의 「선주에게 의견 보냄」에서 씁니다" pad>
             {/* 마크다운은 html · 링크 · 그림을 글자로 바꿔 렌더한다(위 md) */}
             <ClaimMd className={"dm-md"} dangerouslySetInnerHTML={{
           __html: md.parse(run.opinion_md || '_의견서가 없습니다._', {
@@ -239,7 +239,7 @@ function ClaimReview() {
           </Panel>}
       </ClaimPage>;
   }
-  return <Screen tab="claim" title="청구 검토" desc={`선주 청구를 우리 계산(SOF · 용선계약)과 대조하고 예상 지급액을 정합니다.${CLAIM_CONTRACT_SERVER ? '' : ' 시연용 합성 청구입니다.'}`} actions={picker}>
+  return <Screen tab="claim" title="청구 검토" desc={`선주 청구를 계약 조건대로 다시 계산한 금액과 맞대 보고, 선주에게 제시할 금액을 정합니다.${CLAIM_CONTRACT_SERVER ? '' : ' 시연용 합성 청구입니다.'}`} actions={picker}>
       {body}
     </Screen>;
 }

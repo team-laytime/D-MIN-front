@@ -52,7 +52,7 @@ function WorkflowPanelView({
   warn,
   why
 }) {
-  return <Panel code="STAGE" title="처리 상태" desc="대조 결과와 따로, 담당자가 진행하는 단계입니다. 기록은 지우지 않고 쌓입니다">
+  return <Panel code="STAGE" title="처리 상태" desc="이 청구를 어디까지 처리했는지 표시합니다. 아래 버튼으로 다음 단계로 넘기고, 넘긴 기록은 남습니다">
       <ClaimStageRow className={"dm-stage-row"}>
         <ClaimStage className={"dm-stage"} aria-label="처리 단계">
           {STAGE_FLOW.map((k, i) => <li key={k} className={i < at ? 'done' : i === at ? 'on' : ''} aria-current={i === at ? 'step' : undefined}>{STAGE[k].label}</li>)}

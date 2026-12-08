@@ -16,7 +16,8 @@ const NOT_OK = {
   AMBIGUOUS: ['우리 SOF가 여럿입니다', '같은 배가 선주 SOF 기간 앞뒤 2일 안에 두 번 이상 입항해, 어느 기록인지 고르지 않았습니다.']
 };
 const callText = c => `호출부호 ${c.callSign} · ${c.entryYear}년 ${Number(c.entryCount)}번째 입항`;
-const stopText = s => `${SOF_STOPS[s.kind] ?? s.kind} ${timeText(s.start)} ~ ${s.end ? timeText(s.end) : '진행 중'}${s.reason ? `, ${s.reason}` : ''}`;
+const STOP_NAME = { ...SOF_STOPS, SHIFTING: '이동' }; // 선주 SOF에만 있는 이동 구간
+const stopText = s => `${STOP_NAME[s.kind] ?? s.kind} ${timeText(s.start)} ~ ${s.end ? timeText(s.end) : '진행 중'}${s.reason ? `, ${s.reason}` : ''}`;
 const LATE_TIP = '선주 청구가 접수된 뒤에 넣거나 고친 기록입니다. 협상 근거로는 약합니다.';
 const Late = () => <span title={LATE_TIP}><St tone="warn" className="tiny">청구 후 기록</St></span>;
 // 우리 기록이 선주 SOF보다 늦으면 주황, 빠르면 파랑(어느 쪽이 유리한지는 사건마다 달라 색은 방향만 나타낸다)
@@ -62,8 +63,8 @@ function OurSofPanel({ claimId }) {
   const m = d.money;
   return <Panel code="OUR-SOF" title={TITLE} desc={`${d.call.vesselName}, ${callText(d.call)}. 차이는 참고용이며 청구 금액에 자동으로 반영되지 않습니다`}>
       <OurSofMoney className="small">
-        <span>선주 SOF 기준 재계산 <b className="num">{m.ownerSofRecalculatedCents != null ? usd(m.ownerSofRecalculatedCents) : '—'}</b></span>
-        <span>우리 SOF 기준 재계산 <b className="num">{m.ourSofRecalculatedCents != null ? usd(m.ourSofRecalculatedCents) : '—'}</b></span>
+        <span>선주 SOF로 계산한 계약 기준 금액 <b className="num">{m.ownerSofRecalculatedCents != null ? usd(m.ownerSofRecalculatedCents) : '—'}</b></span>
+        <span>우리 SOF로 계산하면 <b className="num">{m.ourSofRecalculatedCents != null ? usd(m.ourSofRecalculatedCents) : '—'}</b></span>
         {m.diffCents != null && <b>{moneyDiff(m.diffCents)}</b>}
         {m.ourSofRecalculatedCents == null && <span className="c-amber">우리 SOF로 계산하지 못함{m.ourReason ? ` — ${reasonText(m.ourReason)}` : ''}</span>}
         {late.size > 0 && <span title={LATE_TIP}><St tone="warn">청구 후 기록 {late.size}줄</St></span>}

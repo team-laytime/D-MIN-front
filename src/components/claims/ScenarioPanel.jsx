@@ -3,7 +3,7 @@ import ClaimState from "./primitives/ClaimState.jsx";
 import { useState, useEffect } from "react";
 import { listScenarios, runScenario, saveScenario } from "../../api/demurrage.js";
 import { setChoices } from "../../hooks/useDemurrage.js";
-import { FINDING, negoKey, NEGO } from "../../utils/demurrage.js";
+import { FINDING, negoKey, NEGO, timeText } from "../../utils/demurrage.js";
 import { Spinner, Callout } from "@blueprintjs/core";
 import ScenarioPanelView from "./ScenarioPanelView.jsx";
 function ScenarioPanel({
@@ -39,7 +39,7 @@ function ScenarioPanel({
   const negos = rc.nego_points ?? [];
   const label = key => FINDING[key] ?? (() => {
     const p = negos.find(x => negoKey(x) === key);
-    return p ? `${NEGO[p.kind] ?? p.kind} (${key})` : key;
+    return p ? `${NEGO[p.kind] ?? p.kind} ${timeText(p.start).slice(5)}~` : key;
   })();
   // 켜고 끌 수 있는 감액 후보 = 서버 scenario의 per_item에 있는 것(이미 뺀 구간은 빠진다)
   const live = new Set((scen?.per_item ?? []).map(p => p.key));

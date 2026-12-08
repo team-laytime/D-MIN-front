@@ -10,7 +10,7 @@ export const SOF_EVENTS = {
   cargo_start: '하역 개시',
   cargo_end: '하역 완료',
   hose_off: '호스 분리',
-  documents_on_board: '서류 완료',
+  documents_on_board: '서류 선적 완료',
   sailed: 'ATD'
 };
 export const SOF_STOPS = {

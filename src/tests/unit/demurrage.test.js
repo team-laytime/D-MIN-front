@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { applyEdits, byPriority, lastLive, dashboardOf, detectDoc, isFormMemory, itemsOf, monthlyOf, periodOf, shiftPeriod, workflowOf, lineId, parseTime, pipelineOf, reasonText, scenarioKey, timeText, usd } from "../../utils/demurrage.js";
+import { applyEdits, byPriority, lastLive, dashboardOf, detectDoc, isFormMemory, itemsOf, monthlyOf, periodOf, shiftPeriod, workflowOf, lineId, parseTime, pipelineOf, reasonText, scenarioKey, timeText, usd, hoursText, negoPlain } from "../../utils/demurrage.js";
 const dir = new URL("../../mock/demurrage/", import.meta.url);
 const load = id => JSON.parse(readFileSync(new URL(`${id}.json`, dir), 'utf8'));
 const ALL = [...readdirSync(dir).filter(f => f.startsWith('SYN-') && f.endsWith('.json')), ...readdirSync(new URL('pool/', dir)).map(f => `pool/${f}`)].map(f => f.replace('.json', ''));
@@ -357,4 +357,17 @@ test('처리 기록 정정: 마지막 기록을 취소 줄로(지우지 않음) 
     amount_cents: 200
   }]).agreed_cents, 200);
   assert.equal(lastLive([]), -1);
+});
+
+test('시간 · 감액 근거 쉬운 말', () => {
+  assert.equal(hoursText(86.3667), '86시간 22분');
+  assert.equal(hoursText(24), '24시간');
+  assert.equal(hoursText(0.83), '50분');
+  assert.equal(hoursText(0), '0분');
+  assert.equal(hoursText(null), '—');
+  assert.match(negoPlain('6조 NOR 뒤 선석 지연(기상, CP 반만 산입 중) — 2025판'), /^날씨 때문에/);
+  assert.match(negoPlain('6조 NOR 뒤 선석 지연 — 2025판에는'), /^선석이 비지 않아/);
+  assert.match(negoPlain('7조 정박지→선석 이동 후보(선석 사이 정박지 경유)'), /^선석 사이 정박지/);
+  assert.match(negoPlain('7조 정박지→선석 이동 — 체선료 중이라 셈'), /^정박지에서 선석으로/);
+  assert.equal(negoPlain('알 수 없는 근거'), null);
 });

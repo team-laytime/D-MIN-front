@@ -26,7 +26,7 @@ function ArchivedView({
         value: usd(run.claimed_cents),
         sub: STATUS[run.status]?.label ?? ''
       }, {
-        label: '재계산 금액',
+        label: '계약 기준 금액',
         value: usd(run.recalculated_cents),
         sub: `차액 ${usd(run.claimed_cents - run.recalculated_cents)}`
       }, {

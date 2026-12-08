@@ -40,7 +40,7 @@ function LinesPanel({
           const g = (l.review ?? []).filter(isGuess);
           const guessed = k => g.some(r => r.startsWith(k)) && <ClaimChip className={"chip red dm-chip"} title="모델 추정 — 확인 필요">추정</ClaimChip>;
           return <tr key={l.id} id={`dm-row-${l.id}`} className={`click ${focusId === l.id ? 'on' : ''} ${g.length ? 'dm-guess' : ''}`} onClick={() => onFocus(l)}>
-              <td className={"num"}>{l.line_no}<div className={"faint tiny"}>{l.id}</div></td>
+              <td className={"num"}>{l.line_no}{!/^e\d+$/.test(l.id) && <div className={"faint tiny"}>추가</div>}</td>
               <td><When iso={l.start} tz={tz} /></td>
               <td><When iso={l.end} tz={tz} /></td>
               <td className={`r num ${l.arith_mismatch ? 'c-amber' : ''}`}>{hoursText(l.hours)}</td>

@@ -17,7 +17,6 @@ function SourcePanel({
               <ClaimSrcHead className={"dm-src-head"}><b className={"num"}>{file}</b><span>{src.page}쪽</span>{focus.reason && <span className={"c-amber"}>{reasonText(focus.reason)}</span>}</ClaimSrcHead>
               <ClaimQuote className={"dm-quote"}>{src.quote}</ClaimQuote>
               {src.review?.some(isGuess) && <p className={"c-red tiny"}>모델 추정 — 확인 필요: 이 원문에는 산입 비율 · 산입 시간 근거가 없습니다. 원본을 보고 청구 내역에서 「값 확인」이나 「값 수정」을 해 주세요.</p>}
-              <p className={"faint tiny"}>원문 인용은 권한 있는 이 화면에만 보이고, 로그 · 분석 도구로 보내지 않습니다.</p>
             </ClaimPadClaimSrc>}
     </ClaimSource>;
 }

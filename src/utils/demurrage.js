@@ -118,7 +118,7 @@ export const FINDING = {
   START_NO_NOTICE: 'NOR 없이 기산',
   SHIFT_COUNTED: '이동 시간 산입',
   SHIP_STOP_COUNTED: '선박 사유 정지 산입',
-  WEATHER_HALF_NOT_APPLIED: '날씨 절반 미적용',
+  WEATHER_HALF_NOT_APPLIED: '기상 중단 시간을 계약보다 많이 셈',
   AFTER_HOSE_OFF: '호스 분리 뒤 산입',
   RATE_ERROR: '요율 오류',
   CONVERSION_ERROR: '단위 환산 오류',
@@ -211,7 +211,34 @@ export function usd(cents) {
   const a = Math.abs(cents);
   return `${cents < 0 ? '-' : ''}USD ${Math.floor(a / 100).toLocaleString('en-US')}.${String(a % 100).padStart(2, '0')}`;
 }
-export const hoursText = h => h == null ? '—' : `${Number(h.toFixed(2))}h`;
+/** 시간(소수 h) → "86시간 22분"(분 단위 반올림). 0분 · 0시간은 뺀다 */
+export function hoursText(h) {
+  if (h == null) return '—';
+  const m = Math.round(Math.abs(h) * 60), sign = h < 0 ? '-' : '';
+  const hh = Math.floor(m / 60), mm = m % 60;
+  return sign + ([hh && `${hh}시간`, mm && `${mm}분`].filter(Boolean).join(' ') || '0분');
+}
+/** 항구 코드 → 화면 이름. 모르는 코드는 그대로 */
+const PORT_NAME = { KRUSN: '울산', KRYOS: '여수', KRPUS: '부산', KRINC: '인천', KRTSN: '대산' };
+export const portText = code => PORT_NAME[code] ? `${PORT_NAME[code]}(${code})` : code;
+/** 감액 요소 근거(엔진 basis 앞머리) → 쉬운 한 줄. 맞는 것이 없으면 null(근거 원문만 접어 보인다) */
+const NEGO_PLAIN = [
+  ['6조 NOR 뒤 선석 지연(기상', '날씨 때문에 접안하지 못하고 기다린 시간입니다. 계약서 기상 조항 · Rider에 따라 뺄 수 있어 확인이 필요합니다'],
+  ['7조 정박지→선석 이동 후보', '선석 사이 정박지를 거쳐 옮긴 시간입니다. 이동 시간으로 볼 수 있으면 뺄 수 있습니다'],
+  ['6조 NOR 뒤 선석 지연', '선석이 비지 않아 기다린 시간입니다. 계약서(판본 · Rider)에 따라 뺄 수 있어 확인이 필요합니다'],
+  ['7조 정박지→선석 이동', '정박지에서 선석으로 옮긴 시간입니다. 계약서상 정박시간에 넣지 않는 시간이라 뺄 수 있습니다'],
+  ['선석→선석 이동', '선석을 옮긴 시간입니다. Rider에 조항이 있으면 뺄 수 있습니다'],
+  ['7조 선박 상태', '배 쪽 고장 · 설비 문제로 멈춘 시간입니다. 계약서상 선주 부담입니다'],
+  ['7조 선박 원인이지만 한 제품만', '배 쪽 원인으로 한 제품만 멈춘 시간입니다. 하역 전체가 늦어졌다는 기록이 있으면 뺄 수 있습니다'],
+  ['7조 야간', '야간이라 접안하지 못하고 기다린 시간입니다. 계약서에 야간 대기 조항이 있어야 뺄 수 있습니다'],
+  ['7조 밸러스트', '밸러스트 · 슬롭 배출 시간입니다. 계약서상 정박시간에 넣지 않습니다'],
+  ['8조 체선료 없음', '선원 · 예선 · 도선사 파업 시간입니다. 체선료 중이면 체선료를 내지 않습니다'],
+  ['8조 반액', '체선료를 반만 내는 사유(계약서 8조)에 해당하는 시간입니다'],
+  ['Rider 반액', '항만 혼잡으로 체선료를 반만 내는 시간입니다(Rider)'],
+  ['CP 기상 조항', '날씨로 멈춘 시간입니다. 계약서 기상 조항상 세지 않습니다'],
+  ['사유 미분류', '사유가 분류되지 않은 정지 시간입니다. 근거를 직접 확인해야 합니다'],
+];
+export const negoPlain = basis => NEGO_PLAIN.find(([k]) => basis?.startsWith(k))?.[1] ?? null;
 const fmt = tz => new Intl.DateTimeFormat('sv-SE', {
   timeZone: tz,
   year: 'numeric',
@@ -616,7 +643,7 @@ export const ACTIONS = {
     label: '선주에게 의견 보냄',
     from: ['reviewing', 'negotiating'],
     to: 'negotiating',
-    amount: '우리 제안액'
+    amount: '제시 금액'
   },
   counter: {
     label: '선주 회신',

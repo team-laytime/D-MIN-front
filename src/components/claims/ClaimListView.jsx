@@ -116,7 +116,7 @@ function ClaimListView({
                 <ClaimClaims className={"dt dm-claims"}>
                   <thead><tr>
                     {th('received_at', '청구 번호 · 접수일')}<th>선박 · 선주</th><th>항구</th>
-                    {th('claimed_cents', '청구액', true)}{th('recalculated_cents', '재계산 금액', true)}{th('diff_cents', '차액', true)}
+                    {th('claimed_cents', '청구액', true)}{th('recalculated_cents', '계약 기준 금액', true)}{th('diff_cents', '차액', true)}
                     <th>처리 상태</th><th>대조 결과</th><th>서류</th><th className={"r"}>검토 항목</th>
                   </tr></thead>
                   <tbody>
