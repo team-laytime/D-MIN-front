@@ -1,7 +1,7 @@
 // 청구 서버 응답(camelCase 봉투 + snake_case 엔진 run) → 화면이 읽는 목업 꼴. 서버와 붙인 흐름은 로컬 통합 환경에서 본다(docs/server-integration.md).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { toClaimRow, toDashboardRow, toKst, toReceipt, toRun } from '../../api/serverClaim.js'
+import { claimDoc, cpDoc, toClaimRow, toDashboardRow, toKst, toReceipt, toRun } from '../../api/serverClaim.js'
 import { reasonText } from '../../utils/demurrage.js'
 
 const envelope = (over = {}) => ({
@@ -133,4 +133,19 @@ test('toRun: 협상 근거 메일(보낸 메일 · 받은 선주 메일)과 의�
   assert.equal(got.body, '')
   assert.deepEqual(got.files, [{ name: '회신.pdf', url: '/api/claims/mails/9/files/0' }])
   assert.equal(toRun(envelope()).owner_contact, null)
+})
+
+test('toRun: 계약 조건마다 계약서 근거(cpEvidence)를 cp_evidence로, 없으면 빈 객체', () => {
+  const ev = { demurrage_rate_per_day: { docId: 'CD-000001', page: 3, section: 'part1', quote: 'Demurrage USD 22,000 per day', boxes: [[0.1, 0.2, 0.5, 0.22]] } }
+  assert.deepEqual(toRun(envelope({ cpEvidence: ev })).cp_evidence, ev)
+  assert.deepEqual(toRun(envelope()).cp_evidence, {})
+})
+
+test('원본 파일 · 쪽 그림 주소: 청구서 · SOF는 kind, 계약서는 청구 쪽 cp-docs', () => {
+  const inv = claimDoc('CLM 1', 'invoice')
+  assert.equal(inv.file, '/api/claims/CLM%201/documents/invoice/file')
+  assert.equal(inv.page(2), '/api/claims/CLM%201/pages/2?kind=invoice')
+  const cp = cpDoc('CLM-1', 'CD-000001')
+  assert.equal(cp.file, '/api/claims/CLM-1/cp-docs/CD-000001/file')
+  assert.equal(cp.page(3), '/api/claims/CLM-1/cp-docs/CD-000001/pages/3')
 })

@@ -542,3 +542,6 @@ export function removeReceipt(no) {
   emit();
   return wait(null);
 }
+// 원본 파일 · 쪽 그림 주소(serverClaim.claimDoc · cpDoc). 목업에는 원본 파일이 없어 null → 화면은 「원본 보기」를 숨긴다
+export const claimDoc = SERVER ? server.claimDoc : () => null;
+export const cpDoc = SERVER ? server.cpDoc : () => null;

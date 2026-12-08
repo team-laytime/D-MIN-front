@@ -1,5 +1,5 @@
 import { Marked } from "marked";
-import { RATIOS, RATE_FACTORS, PERCENTS, timeText, reasonText, hoursText, usd } from "../demurrage.js";
+import { RATIOS, RATE_FACTORS, PERCENTS, timeText, reasonText, hoursText, usd, portText } from "../demurrage.js";
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const md = new Marked({
   renderer: {
@@ -95,6 +95,44 @@ function valText(field, v, tz) {
   return String(v);
 }
 
+// 청구서 합계 값 → 원문에서 찾을 글자들(앞의 것부터). 엔진이 합계 위치를 아직 주지 않아 글자로 찾는다(「자동으로 찾은 위치」).
+// shortcut: 흔한 표기만 본다(2025-03-05 · 05.03.2025 · 05/03/2025 + 0448 · 04:48, 146,902.78, 2d 02h 22m · 50.3667). 엔진이 합계 근거 위치를 주면 그걸 쓴다
+function totalSearch(field, v, tz = 'Asia/Seoul') {
+  if (v == null || v === '') return [];
+  if (TYPE[field] === 'usd') return [...new Set([(v / 100).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }), (v / 100).toFixed(2)])];
+  if (TYPE[field] === 'time') {
+    if (!/\+09:00$/.test(v)) return [String(v)]; // 사람이 넣은 글자는 그대로
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23'
+    }).formatToParts(new Date(v)).map(x => [x.type, x.value]));
+    return [`${p.year}-${p.month}-${p.day}`, `${p.day}.${p.month}.${p.year}`, `${p.day}/${p.month}/${p.year}`].flatMap(d => [`${d} ${p.hour}${p.minute}`, `${d} ${p.hour}:${p.minute}`]);
+  }
+  if (typeof v !== 'number') return [String(v)];
+  const m = Math.round(v * 60);
+  const two = n => String(n).padStart(2, '0');
+  return [...new Set([`${Math.floor(m / 1440)}d ${two(Math.floor(m % 1440 / 60))}h ${two(m % 60)}m`, String(v), v.toFixed(2)])];
+}
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** 원문 글에서 finds 가운데 처음 맞는 글자가 든 줄. 다른 숫자에 붙은 것(2024 속 24)은 빼고, 못 찾으면 null */
+function lineWith(text, finds) {
+  for (const f of finds) {
+    const hit = f && new RegExp(`(?<![\\d.,])${reEsc(f)}(?!\\d|[.,]\\d)`).exec(text);
+    if (!hit) continue;
+    const end = text.indexOf('\n', hit.index);
+    return text.slice(text.lastIndexOf('\n', hit.index) + 1, end < 0 ? undefined : end).trim();
+  }
+  return null;
+}
+
 /** 시각 칸: KST, 항구가 다른 시간대면 아래에 현지 시각 */
 const NEW = 'new';
 const PAST_ACTION = {
@@ -146,7 +184,7 @@ const PAIR_STATUS = {
   UNMATCHED: ['연결 안 됨', 'warn']
 };
 const PAIR_REASON = {
-  'one contract deal of the vessel within laycan ±7 days': '같은 배의 계약 거래 중 기산 시각이 laycan ±7일 안인 것이 하나',
+  'one contract deal of the vessel within laycan ±7 days': '같은 배의 계약 중 기산 시각이 laycan ±7일 안인 것이 하나',
   'cp terms adopted after contract review': '계약 검토가 끝나 그 조건을 씀',
   'cp terms changed after contract review': '계약 담당이 계약 값을 고쳐 다시 계산함',
   'cp terms refreshed': '지금 계약 값으로 다시 계산함'
@@ -161,7 +199,107 @@ const pairingRequest = (current, pick) => {
     contractDealId: deal
   };
 };
+// 연결 창 「추천 근거」: 후보마다 선주 청구서 값과 나란히 놓은 줄 { n: 항목, claim: 청구서, cand: 후보, ok: 맞음(true · false · 모르면 null) }
+// 앞의 MATCH개 줄만 청구서와 맞춰 보고, 그 뒤는 참고(검토 상태 · 양식 등)다
+const dayOf = iso => iso ? timeText(iso).slice(0, 10) : '—';
+const tOf = iso => iso ? timeText(iso) : '—';
+const both = (a, b) => a != null && b != null;
+const sameH = (a, b) => both(a, b) ? Math.abs(a - b) < 0.01 : null;
+const DEAL_MATCH = 3;
+const dealChecks = (c, inv = {}) => [{
+  n: '기간',
+  claim: `기산 ${tOf(inv.laytimeStart)}`,
+  cand: `laycan ${dayOf(c.laycanFrom)} ~ ${dayOf(c.laycanTo)} (±7일)`,
+  ok: inv.laytimeStart ? Boolean(c.startInLaycan) : null
+}, {
+  n: '체선료율',
+  claim: `${usd(inv.rateCents)} /일`,
+  cand: `${usd(c.rateCents)} /일`,
+  ok: both(c.rateCents, inv.rateCents) ? c.rateCents === inv.rateCents : null
+}, {
+  n: '허용시간',
+  claim: inv.allowanceH != null ? hoursText(inv.allowanceH) : '—',
+  cand: c.laytimeDischargeH != null ? `${hoursText(c.laytimeDischargeH)} (양하)` : '—',
+  ok: sameH(inv.allowanceH, c.laytimeDischargeH)
+}, {
+  n: '계약 검토',
+  claim: '',
+  note: true,
+  cand: c.termsState === 'ok' ? '계약 담당 검토 끝남' : c.termsState === 'review' ? `계약 담당이 아직 ${c.reviewLeft}개 항목 검토 중` : '계약 조건 값이 아직 없음',
+  ok: c.termsState === 'ok' ? true : c.termsState ? false : null
+}, {
+  n: '양식 · 선주',
+  claim: '',
+  note: true,
+  cand: `${c.cpForm ?? '양식 모름'} · ${c.owner ?? '선주 모름'}`,
+  ok: null
+}];
+const SOF_MATCH = 3;
+const sofChecks = (s, cur, inv = {}) => {
+  const t = s.times ?? {};
+  const ms = iso => Date.parse(iso);
+  return [{
+    n: '항구',
+    claim: inv.port ? portText(inv.port) : '—',
+    cand: s.port ? portText(s.port) : '—',
+    ok: both(inv.port, s.port) ? inv.port === s.port : null
+  }, {
+    n: 'NOR',
+    claim: `기산 ${tOf(inv.laytimeStart)}`,
+    cand: `NOR 제출 ${tOf(t.nor_tendered)}`,
+    ok: both(inv.laytimeStart, t.nor_tendered) ? ms(t.nor_tendered) <= ms(inv.laytimeStart) : null
+  }, {
+    n: '호스 분리',
+    claim: `청구 끝 ${tOf(inv.laytimeEnd)}`,
+    cand: `호스 분리 ${tOf(t.hose_off)}`,
+    ok: both(inv.laytimeEnd, t.hose_off) ? Math.abs(ms(t.hose_off) - ms(inv.laytimeEnd)) <= 60e3 : null
+  }, {
+    n: '받은 시각',
+    claim: '',
+    note: true,
+    cand: tOf(s.receivedAt),
+    ok: null
+  }, {
+    n: '쓰임',
+    claim: '',
+    note: true,
+    cand: cur?.sofDocumentId === s.documentId ? '지금 청구 계산에 쓰는 SOF' : '앞서 받은 SOF(지금 계산에는 안 씀)',
+    ok: null
+  }];
+};
+/** 맞춰 본 줄 중 어긋난 것이 없고 맞는 줄이 가장 많은 후보 하나. 같으면 extra(큰 쪽)로 가르고, 그래도 같으면 고르지 않음 */
+const pickBest = (cands, rowsOf, match, idOf, extra = () => 0) => {
+  const scored = cands.map(c => {
+    const rows = rowsOf(c).slice(0, match);
+    return {
+      c,
+      bad: rows.some(r => r.ok === false),
+      good: rows.filter(r => r.ok).length,
+      x: extra(c)
+    };
+  }).filter(o => !o.bad && o.good >= 1).sort((a, b) => b.good - a.good || b.x - a.x);
+  const [a, b] = scored;
+  return a && !(b && b.good === a.good && b.x === a.x) ? idOf(a.c) : null;
+};
+const bestDeal = (cands, inv) => pickBest(cands, c => dealChecks(c, inv), DEAL_MATCH, c => c.dealId, c => c.termsState === 'ok' ? 1 : 0);
+const bestSof = (cands, inv) => pickBest(cands, s => sofChecks(s, null, inv), SOF_MATCH, s => s.documentId, s => Date.parse(s.receivedAt ?? '') || 0);
+// 받침이 있으면 「이」, 없으면 「가」
+const batchim = w => (w.charCodeAt(w.length - 1) - 0xac00) % 28 !== 0;
+const iga = w => batchim(w) ? '이' : '가';
+const eunNeun = w => batchim(w) ? '은' : '는';
+const whyLine = (rows, match, best, extra = []) => {
+  const m = rows.slice(0, match);
+  const same = m.filter(r => r.ok).map(r => r.n);
+  const diff = m.filter(r => r.ok === false).map(r => r.n === '기간' ? '기간 밖' : `${r.n} 다름`);
+  // 어긋난 것을 먼저: 「기간 밖 · 체선료율 다름 — 허용시간은 맞음」
+  const bad = [...diff, ...extra];
+  if (bad.length) return `${bad.join(' · ')}${same.length ? ` — ${same.join(' · ')}${eunNeun(same[same.length - 1])} 맞음` : ''}`;
+  return `${best ? '추천 — ' : ''}${same.length ? `${same.join(' · ')}${iga(same[same.length - 1])} 청구서와 맞음` : '청구서와 맞춰 볼 값이 없음'}`;
+};
+const dealLine = (rows, best) => whyLine(rows, DEAL_MATCH, best, rows[3].ok === false ? [rows[3].cand] : []);
+const sofLine = (rows, best) => whyLine(rows, SOF_MATCH, best);
 export { PAIR_STATUS };
+export { dealChecks, bestDeal, dealLine, sofChecks, bestSof, sofLine };
 export { pairReasonText };
 export { pairingRequest };
 export { esc };
@@ -178,6 +316,8 @@ export { TOTALS };
 export { toForm };
 export { fromForm };
 export { valText };
+export { totalSearch };
+export { lineWith };
 export { NEW };
 export { PAST_ACTION };
 export { CP };

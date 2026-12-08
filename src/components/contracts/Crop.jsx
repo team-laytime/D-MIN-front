@@ -5,9 +5,9 @@ import { PAGE_RATIO } from "../../utils/views/ContractTerms.js";
 function Crop({
   s,
   onOpen,
-  small = false
+  small = false,
+  url = pageImage(s.doc_id, s.page) // 청구 검토는 청구 쪽 계약서 주소를 넘긴다
 }) {
-  const url = pageImage(s.doc_id, s.page);
   const bx = s.ev?.boxes;
   if (!url || !bx?.length) return null;
   const lo = Math.min(...bx.map(b => b[0]));
