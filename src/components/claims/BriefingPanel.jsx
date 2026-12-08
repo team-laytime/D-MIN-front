@@ -1,0 +1,77 @@
+import Chip from "../common/Chip.jsx";
+import ClaimList from "./primitives/ClaimList.jsx";
+import styled from "@emotion/styled";
+import Panel from "../common/Panel.jsx";
+import { hoursText, timeText, usd } from "../../utils/demurrage.js";
+import { briefingLine, investigationNote, sourceNote, targetKind } from "../../utils/briefing.js";
+
+// 서버 브리핑(없으면 아무것도 안 그림). 금액 · 시간 · 순서는 엔진 값, 문장만 AI
+function BriefingPanel({
+  briefing: b
+}) {
+  if (!b) return null;
+  const line = briefingLine(b);
+  if (line) return <Panel code="BRIEF" title="AI 브리핑" pad><span className={"faint"}>{line}</span></Panel>;
+  const inv = b.investigation;
+  return <Panel code="BRIEF" title="AI 브리핑" desc="선주 메일 요약, 먼저 볼 쟁점, 차이 원인 조사입니다" pad>
+      {b.mailSummary?.length > 0 && <BriefBlock>
+          <h4>선주 메일 요약</h4>
+          <ClaimList>{b.mailSummary.map((s, i) => <li key={i}>{s}</li>)}</ClaimList>
+        </BriefBlock>}
+      {b.keyIssues?.length > 0 && <BriefBlock>
+          <h4>먼저 볼 쟁점</h4>
+          <BriefRows>{b.keyIssues.map(k => <li key={k.id}>
+                <BriefRow>
+                  <span className={"grow"}>{k.title}</span>
+                  {k.strength && <Chip className={`chip ${k.strength === '강' ? 'green' : 'amber'}`}>{k.strength}</Chip>}
+                  {k.hours != null && <span className={"num"}>{hoursText(k.hours)}</span>}
+                  {k.amountCents != null && <span className={"num c-accent"}>{usd(k.amountCents)}</span>}
+                </BriefRow>
+                {k.why && <div className={"faint tiny"}>{k.why}</div>}
+              </li>)}</BriefRows>
+        </BriefBlock>}
+      {inv && <BriefBlock>
+          <h4>차이 원인 조사</h4>
+          {investigationNote(inv.note) && <div className={"faint"}>{investigationNote(inv.note)}</div>}
+          <BriefRows>{(inv.targets ?? []).map(t => <li key={t.id}>
+                <BriefRow>
+                  <span className={"grow"}>{targetKind(t.kind)}</span>
+                  {t.handoff && <Chip className={"chip red"}>사람 확인 필요</Chip>}
+                  <span className={"faint tiny"}>{timeText(t.start)} ~ {timeText(t.end)} KST</span>
+                  {t.hours != null && <span className={"num"}>{hoursText(t.hours)}</span>}
+                </BriefRow>
+                {t.causes?.length > 0 ? <ClaimList>{t.causes.map((c, i) => <li key={i}>{c.text}</li>)}</ClaimList> : <div className={"faint tiny"}>원인을 찾지 못했습니다</div>}
+              </li>)}</BriefRows>
+        </BriefBlock>}
+      {sourceNote(b.source) && <p className={"faint tiny"}>{sourceNote(b.source)}</p>}
+    </Panel>;
+}
+export default BriefingPanel;
+const BriefBlock = styled.div`
+  margin-bottom: 12px;
+
+  & h4 {
+    margin: 0 0 4px;
+    font-size: calc(12px * var(--fs));
+    color: var(--fg-2);
+  }
+`;
+const BriefRows = styled.ul`
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & > li {
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line);
+  }
+`;
+const BriefRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  & .grow {
+    margin-right: auto;
+  }
+`;

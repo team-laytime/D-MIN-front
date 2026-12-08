@@ -59,6 +59,12 @@ test('계약 값이 바뀌어 서버가 다시 계산한 청구: 바꾼 시각 �
     [{ key: 'demurrage_rate_per_day', before: null, after: 34000 }])
 })
 
+test('AI 브리핑은 서버 칸 그대로 넘기고, 없으면 null', () => {
+  const briefing = { status: 'READY', source: 'RULE', mailSummary: [], keyIssues: [{ id: 'i1', title: 'NOR', strength: '강', hours: 6, amountCents: 750000 }], investigation: null }
+  assert.deepEqual(toRun(envelope({ briefing })).briefing, briefing)
+  assert.equal(toRun(envelope()).briefing, null)
+})
+
 test('처리 기록의 취소 ref는 서버 seq → 화면 배열 순번', () => {
   const { events } = toRun(envelope()).workflow
   assert.deepEqual(events.map((e) => e.action), ['start', 'offer', 'void'])

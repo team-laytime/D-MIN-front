@@ -11,6 +11,7 @@ import { lineId, STAGE, EDIT_ERROR } from "../../utils/demurrage.js";
 import { HTMLSelect, Button, NonIdealState, Spinner, Callout, SegmentedControl } from "@blueprintjs/core";
 import ArchivedView from "./ArchivedView.jsx";
 import Summary from "./Summary.jsx";
+import BriefingPanel from "./BriefingPanel.jsx";
 import WorkflowPanel from "./WorkflowPanel.jsx";
 import Background from "./Background.jsx";
 import { OP, FIELD, md } from "../../utils/views/ClaimReview.js";
@@ -192,6 +193,7 @@ function ClaimReview() {
     }];
     body = <ClaimPage className={"dm-page"}>
         <Summary run={run} scen={scen} />
+        <BriefingPanel briefing={run.briefing} />
         <WorkflowPanel run={run} scen={scen} by={role.name} onDone={next => setRes({
         data: next
       })} />

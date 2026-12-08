@@ -72,6 +72,8 @@ export function toRun(env) {
     form_docs: env.formDocs ?? {},
     // 이 청구를 보낸 선주 메일의 보낸 사람(의견 메일 받는 사람 기본값). 메일로 받은 청구가 아니면 null
     owner_contact: env.ownerContact ?? null,
+    // AI 브리핑(서버 칸 camelCase 그대로, BriefingPanel이 읽음). 옛 청구 · 서버가 아직 안 주면 null
+    briefing: env.briefing ?? null,
     edits_log: env.run.edits_log ?? [],
     cp_terms: env.cpTerms ?? env.run.cp_terms ?? null,
     cp_terms_stale: Boolean(env.cpTermsStale),
