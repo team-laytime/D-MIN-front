@@ -865,3 +865,5 @@ const MAIL_DRAFT_REASON = {
 export const mailDraftLabel = (source, reason) => source === 'AGENT' ? 'AI 초안' : MAIL_DRAFT_REASON[reason] ? `규칙 초안(${MAIL_DRAFT_REASON[reason]})` : '규칙 초안';
 // 본문을 고친 뒤(mail.body가 글)에만 덮어쓰기 전에 묻는다. null이면 아직 제안액으로 채운 기본 본문
 export const shouldConfirmOverwrite = body => body != null;
+// AI 초안을 받은 뒤 본문은 그대로인데 제시액만 바뀌었으면 본문의 제시액이 옛 값이다(보내기 막음). 본문을 고쳤으면 사람 몫
+export const isDraftStale = (drafted, cents, body) => drafted != null && body === drafted.body && cents !== drafted.cents;

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { finishReview, getRun, requestMailDraft, voidLast, workflowAction } from "../../api/demurrage.js";
-import { ACTIONS, usd, lastLive, STAGE_FLOW, mailDraftLabel, shouldConfirmOverwrite } from "../../utils/demurrage.js";
+import { ACTIONS, usd, lastLive, STAGE_FLOW, isDraftStale, mailDraftLabel, shouldConfirmOverwrite } from "../../utils/demurrage.js";
 import WorkflowPanelView from "./WorkflowPanelView.jsx";
 import { useApp } from "../../stores/AppProvider.jsx";
 // 처리 상태: 접수 → 검토 중 → 협상 중 → 합의 → 지급 완료(+ 보류). 대조 결과와 따로 사람이 진행하는 단계이고, 기록은 덧붙이기만 한다(서버 저장).
@@ -24,6 +24,8 @@ function WorkflowPanel({
   // AI 초안: 부르는 중 · 출처 표시(「AI 초안」 · 「규칙 초안(까닭)」)
   const [drafting, setDrafting] = useState(false);
   const [draftLabel, setDraftLabel] = useState(null);
+  // 받은 AI 초안과 그때 제시액(바뀌면 본문의 제시액이 옛 값)
+  const [drafted, setDrafted] = useState(null);
   const {
     serverAlerts
   } = useApp();
@@ -68,6 +70,7 @@ function WorkflowPanel({
     setAmount(suggest[k] != null ? (suggest[k] / 100).toFixed(2) : '');
     setReplyMail('');
     setDraftLabel(null);
+    setDrafted(null);
     const c = run.owner_contact;
     setMail(k !== 'offer' ? null : {
       to: c?.address ?? '',
@@ -85,13 +88,15 @@ function WorkflowPanel({
     if (shouldConfirmOverwrite(mail?.body) && !window.confirm('지금 본문을 AI 초안으로 바꿀까요?')) return;
     setErr(null);
     setDrafting(true);
+    const asked = cents;
     try {
       const r = await requestMailDraft(run.claim_id, {
-        amountCents: cents,
+        amountCents: asked,
         choices: scen?.choices ?? { concede: [], claim_nego: [] }
       });
       setMail(m => ({ ...m, body: r.body }));
       setDraftLabel(mailDraftLabel(r.source, r.reason));
+      setDrafted({ cents: asked, body: r.body });
     } catch (x) {
       setErr(x.message);
     } finally {
@@ -143,7 +148,7 @@ function WorkflowPanel({
   };
   const at = STAGE_FLOW.indexOf(w.stage === 'on_hold' ? w.before : w.stage);
   const money = [['제시한 금액', w.offer_cents], ['선주 역제안액', w.counter_cents], ['합의액', w.agreed_cents], ['지급액', w.paid_cents]].filter(([, v]) => v != null);
-  return <WorkflowPanelView act={act} allowed={allowed} amount={amount} amountOk={amountOk} askFinish={askFinish} at={at} blocked={blocked} busy={busy} doVoid={doVoid} err={err} fin={fin} finish={finish} formLabel={formLabel} labelOf={labelOf} live={live} money={money} note={note} open={open} run={run} setAct={setAct} setAmount={setAmount} setAskFinish={setAskFinish} setErr={setErr} setNote={setNote} setVoidNote={setVoidNote} setVoiding={setVoiding} showFinish={showFinish} mail={mail} setMail={setMail} bodyText={bodyText} draftMail={requestMailDraft ? draftMail : null} drafting={drafting} draftLabel={draftLabel} replyMail={replyMail} setReplyMail={setReplyMail} replyMails={replyMails} showMail={showMail} setShowMail={setShowMail} stale={stale} submit={submit} voidNote={voidNote} voided={voided} voiding={voiding} w={w} warn={warn} why={why} />;
+  return <WorkflowPanelView act={act} allowed={allowed} amount={amount} amountOk={amountOk} askFinish={askFinish} at={at} blocked={blocked} busy={busy} doVoid={doVoid} err={err} fin={fin} finish={finish} formLabel={formLabel} labelOf={labelOf} live={live} money={money} note={note} open={open} run={run} setAct={setAct} setAmount={setAmount} setAskFinish={setAskFinish} setErr={setErr} setNote={setNote} setVoidNote={setVoidNote} setVoiding={setVoiding} showFinish={showFinish} mail={mail} setMail={setMail} bodyText={bodyText} draftMail={requestMailDraft ? draftMail : null} drafting={drafting} draftLabel={draftLabel} draftStale={act === 'offer' && isDraftStale(drafted, cents, mail?.body)} replyMail={replyMail} setReplyMail={setReplyMail} replyMails={replyMails} showMail={showMail} setShowMail={setShowMail} stale={stale} submit={submit} voidNote={voidNote} voided={voided} voiding={voiding} w={w} warn={warn} why={why} />;
 }
 
 // 의견 메일 기본 본문(선주 메일과 같은 영문). 금액이 비면 자리만 둔다

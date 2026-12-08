@@ -17,13 +17,14 @@ function OfferMailDialog({
   draftMail,
   drafting,
   draftLabel,
+  draftStale,
   busy,
   err,
   onSubmit,
   onClose
 }) {
   const set = key => e => setMail(m => ({ ...m, [key]: e.target.value }));
-  const ready = amountOk && /\S+@\S+\.\S+/.test(mail.to.trim()) && mail.subject.trim() && bodyText.trim();
+  const ready = amountOk && !draftStale && /\S+@\S+\.\S+/.test(mail.to.trim()) && mail.subject.trim() && bodyText.trim();
   return <WideDialog isOpen onClose={busy ? undefined : onClose} title="선주에게 의견 메일 보내기" icon="send-message">
       <form onSubmit={onSubmit}>
         <DialogBody>
@@ -40,6 +41,7 @@ function OfferMailDialog({
                 {draftMail && <Button small minimal icon="predictive-analysis" text="AI 초안" loading={drafting} disabled={!amountOk || busy} onClick={draftMail} />}
                 {draftLabel && <Tag minimal>{draftLabel}</Tag>}
               </BodyLabel>} labelFor="om-body"><TextArea id="om-body" fill rows={11} value={bodyText} onChange={set('body')} /></FormGroup>
+          {draftStale && <Callout intent="warning" icon="warning-sign">제시액이 AI 초안을 만들 때와 다릅니다. 「AI 초안」을 다시 누르거나 본문의 금액을 고쳐 주세요.</Callout>}
           {err && <Callout intent="danger" icon="error">{err}</Callout>}
         </DialogBody>
         <DialogFooter actions={<>
