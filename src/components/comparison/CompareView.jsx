@@ -79,6 +79,7 @@ function CompareView({
   result,
   riskCell,
   pendWaitCells,
+  reqLocked,
   riskOf,
   riskOpen,
   riskTab,
@@ -197,7 +198,7 @@ function CompareView({
               </CandidateTable>
             </Panel>
           {showReq && <ComparisonTopSide className={"cmp-top-side"}>
-              <MailDecide scen={scen} mails={mails} decided={decidedIncs} decision={mailDecision} onDecide={decideMails} onUndo={undoMailDecision} onTry={enterConditionView} sel={condSel} onToggle={toggleCondition} isCached={condCached} shownIds={cv?.incIds ?? []} canEdit={isScheduler} running={result.running || waitBC || Boolean(chain)} />
+              <MailDecide scen={scen} mails={mails} decided={decidedIncs} decision={mailDecision} onDecide={decideMails} onUndo={undoMailDecision} onTry={enterConditionView} sel={condSel} onToggle={toggleCondition} isCached={condCached} shownIds={cv?.incIds ?? []} canEdit={isScheduler} running={reqLocked} />
           </ComparisonTopSide>}
         </ComparisonTop>
 
