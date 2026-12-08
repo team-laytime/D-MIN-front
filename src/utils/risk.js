@@ -27,29 +27,33 @@ export const CHECK_SEV = ['HIGH', 'MEDIUM'];
 const t = iso => fmt(toMin(iso));
 const perHour = r => r.cost_per_hour ? ` · 시간당 ${money(Math.round(r.cost_per_hour.amount * 100))}` : '';
 
-/** 리스크 한 줄. name(vid) → 선박명 */
+/** 리스크 한 줄. name(vid) → 선박명.
+ *  12-08 엔진이 같은 구간 · 같은 내용으로 걸린 배들을 한 건으로 묶어 준다(evidence.vessels = 배마다 {vessel_id, berth}). 그때는 배 목록을 적는다 */
 export function riskLabel(r, name) {
   const e = r.evidence ?? {};
   const [a, b] = (r.vessel_ids ?? []).map(name);
+  const ships = e.vessels ? e.vessels.map(v => `${v.berth} ${name(v.vessel_id)}`).join(', ') : `${r.berth} ${a}`;
+  const names = e.vessels ? e.vessels.map(v => name(v.vessel_id)).join(', ') : a;
   const delay = {
     TANK: () => `${r.tank} ${e.side === 'SHORT' ? '하한' : '상한'} 벗어남 (${t(r.start)}~)`,
     REQUIREMENT: () => `${e.requirement} ${e.amount?.toLocaleString()}t 부족`,
-    FIX: () => `고정 ${b ?? ''} 접안 ${e.amount}h 밀림`
+    FIX: () => `고정 ${e.fixed_vessel_id ? name(e.fixed_vessel_id) : b ?? ''} 접안 ${e.amount}h 밀림`
   };
   switch (r.kind) {
     case 'WORK_GAP':
       return `${r.berth} ${e.ships}척 연속 접안 (${a} → … → ${name(r.vessel_ids.at(-1))})${perHour(r)}`;
     case 'WEATHER':
-      return e.margin_ms != null // 12-03부터 배 접안 중 최대 풍속의 하역 중단 풍속까지 여유(σ, 서버 ADR 0042). 그 전 것은 원인 목록
-      ? `${r.berth} ${a} 접안 중 최대 ${e.max_wind_ms}m/s, 하역 중단 ${e.stop_ms}m/s까지 여유 ${e.margin_ms}m/s (${t(r.start)}~)` : `${r.berth} ${a} 접안 중 ${(e.causes ?? []).join(', ')} ${Number(e.max_wind_ms).toFixed(1)}m/s (${t(r.start)}~)`;
+      if (e.margin_ms == null) return `${r.berth} ${a} 접안 중 ${(e.causes ?? []).join(', ')} ${Number(e.max_wind_ms).toFixed(1)}m/s (${t(r.start)}~)`; // 12-03 전 것은 원인 목록
+      // 배 접안 중 최대 풍속의 하역 중단 풍속까지 여유(σ, 서버 ADR 0042). 묶인 건은 바람 · 시각 먼저, 배 목록 뒤
+      return e.vessels ? `${t(r.start)}~ 최대 ${e.max_wind_ms}m/s, 하역 중단 ${e.stop_ms}m/s까지 여유 ${e.margin_ms}m/s: ${ships}` : `${ships} 접안 중 최대 ${e.max_wind_ms}m/s, 하역 중단 ${e.stop_ms}m/s까지 여유 ${e.margin_ms}m/s (${t(r.start)}~)`;
     case 'TANK':
       return e.gap_pct != null ? `${r.tank} ${e.side === 'SHORT' ? '최저' : '최고'} ${e.worst_pct}%, ${e.gap_pct < 0 ? `마지노선 ${e.limit_pct}% 벗어남` : `마지노선 ${e.limit_pct}%까지 ${e.gap_pct}%p`} (${t(r.start)}~)` : `${r.tank} ${e.side === 'SHORT' ? '하한' : '상한'} ${r.severity === 'HIGH' ? '벗어남' : '근접'} (${t(r.start)}~)`;
     case 'LAYTIME':
-      return `체선 임박 · ${a} 정박시간 여유 ${e.slack_h}h${perHour(r)}`;
+      return `체선 임박 · ${names} 정박시간 여유 ${e.slack_h}h${perHour(r)}`;
     case 'DELAY':
-      return `${a} ${e.late_h}h 늦으면 ${delay[e.condition]?.() ?? '조건 위반'}`;
+      return `${names}${e.vessels ? ' 중 한 척이라도' : ''} ${e.late_h}h 늦으면 ${delay[e.condition]?.() ?? '조건 위반'}`;
     case 'RATE_BASIS':
-      return `${r.berth} ${a} 하역 속도 다른 배 평균 (${e.samples}건)`;
+      return `${ships} 하역 속도 다른 배 평균 (${e.samples}건)`;
     default:
       return (r.vessel_ids ?? []).reduce((s, id) => s.replaceAll(id, name(id)), r.title);
   }
