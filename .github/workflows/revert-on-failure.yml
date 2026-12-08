@@ -1,0 +1,189 @@
+name: revert-on-failure
+
+# D-MIN-front는 공개 저장소라 비공개 D-MIN-infra의 재사용 워크플로를 부를 수 없어 같은 파일을 둔다. 고칠 때는 D-MIN-infra/.github/workflows/revert-on-failure.yml과 같이 고친다
+#
+# 12-07 main에 들어간 커밋이 테스트, 적용, 검증에서 실패하면 그 커밋을 되돌리는 브랜치 revert/<커밋 7자리>를 만들고 Slack으로 알린다.
+# 12-08 Slack 문구를 「{이름}님이 실수했습니다!!」로 바꾸고, 자동 머지(켜져 있고 가능할 때만)를 더했다.
+#
+# 잘못한 사람: 그 커밋이 들어온 PR의 작성자 → 없으면 커밋 작성자 GitHub 로그인 → 없으면 실행한 사람(github.actor).
+#   slack_mentions에 그 로그인이 있으면 Slack 멤버를 부른다(<@ID>), 없으면 로그인을 그대로 쓴다.
+#
+# 입력(모두 선택, 없으면 12-07과 같은 흐름에 문구만 새로)
+#   auto_merge     (기본 false) true면 앱 토큰으로 되돌리기 PR을 열고 GitHub auto-merge(gh pr merge --auto --merge)를 건다.
+#                  required check(test)가 되돌리기 PR에서 통과해야 GitHub가 머지한다. ruleset을 우회하지 않는다(--admin, main 직접 push 없음).
+#   slack_mentions (기본 '') {"깃허브아이디": "슬랙 멤버 ID"} JSON. 부르는 쪽이 vars.SLACK_MENTIONS를 넘긴다.
+# 비밀값(secrets: inherit로 온다, 모두 선택)
+#   SLACK_WEBHOOK_URL                      없으면 Slack에 보내지 않는다
+#   DEPLOY_APP_ID, DEPLOY_APP_PRIVATE_KEY  auto_merge일 때 부르는 저장소용 앱 토큰을 만든다
+#
+# 자동 머지는 어느 단계든 안 되면(앱 비밀값 없음, 앱 권한 없음, 저장소 auto-merge 꺼짐 등) 사람 머지 흐름으로 넘어가고,
+# 상태 문구에 「자동 머지를 못 켰다: 이유」를 남긴다. 작업 결과를 실패로 바꾸지 않는다.
+# 자동 머지가 실제로 켜지려면 사람이 바꿔야 하는 설정
+#   1. 부르는 저장소 Settings > General > Pull Requests > "Allow auto-merge" 켜기(allow_auto_merge)
+#   2. GitHub App(DEPLOY_APP_ID)의 Repository permissions에 "Contents: Read and write", "Pull requests: Read and write"를 주고,
+#      설치(Installation)에서 새 권한을 승인하고, 부르는 저장소를 설치 대상에 넣기
+# 사람 머지 흐름에서 PR까지 만들려면 저장소 Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+# 꺼져 있으면 PR 만들기 링크를 준다. GITHUB_TOKEN이 만든 PR은 다른 워크플로를 깨우지 않아 required check가 돌지 않는다.
+#
+# 부르는 쪽(각 저장소 eks.yml, 이 저장소 apply.yml):
+#   revert:
+#     needs: [test]
+#     if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+#     permissions: { contents: write, pull-requests: write }
+#     uses: ./.github/workflows/revert-on-failure.yml
+#     with: { auto_merge: true, slack_mentions: <vars.SLACK_MENTIONS> }   # 선택
+#     secrets: inherit
+on:
+  workflow_call:
+    inputs:
+      auto_merge:
+        description: 되돌리기 PR에 자동 머지를 건다(가능할 때만)
+        type: boolean
+        required: false
+        default: false
+      slack_mentions:
+        description: '{"깃허브아이디": "슬랙 멤버 ID"} JSON'
+        type: string
+        required: false
+        default: ''
+    secrets:
+      SLACK_WEBHOOK_URL:
+        required: false
+      DEPLOY_APP_ID:
+        required: false
+      DEPLOY_APP_PRIVATE_KEY:
+        required: false
+
+permissions: { contents: write, pull-requests: write }
+
+jobs:
+  revert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # 비밀값은 step if에서 바로 못 쓰므로 있는지만 여기서 본다(값은 찍지 않는다)
+      HAS_APP: ${{ secrets.DEPLOY_APP_ID != '' && secrets.DEPLOY_APP_PRIVATE_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: 되돌리기 PR용 앱 토큰 생성
+        id: app-token
+        if: inputs.auto_merge && env.HAS_APP == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ secrets.DEPLOY_APP_ID }}
+          private-key: ${{ secrets.DEPLOY_APP_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: 되돌리기 브랜치와 알림
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_TOKEN_OUTCOME: ${{ steps.app-token.outcome }}
+          AUTO_MERGE: ${{ inputs.auto_merge }}
+          SLACK_MENTIONS: ${{ inputs.slack_mentions }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          ACTOR: ${{ github.actor }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          set -uo pipefail
+          short=${SHA:0:7}
+          branch="revert/$short"
+          subject="${COMMIT_MSG%%$'\n'*}"
+          title="revert: $subject"
+          compare="https://github.com/$REPO/compare/main...$branch?expand=1"
+          esc() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+          # 오류 출력에서 내용이 있는 첫 줄만 짧게 남긴다(Slack 문구용, 이스케이프 포함)
+          reason_of() { printf '%s\n' "$1" | tr -d '\r' | sed -n '/[^[:space:]]/{p;q;}' | cut -c1-160 | esc; }
+
+          # 잘못한 사람: 그 커밋이 들어온 PR 작성자 → 커밋 작성자 로그인 → 실행한 사람
+          who=$(gh api "repos/$REPO/commits/$SHA/pulls" -q '(map(select(.merged_at != null)) + .)[0].user.login // empty' 2>/dev/null || true)
+          if [ -z "$who" ]; then
+            who=$(gh api "repos/$REPO/commits/$SHA" -q '.author.login // empty' 2>/dev/null || true)
+          fi
+          who="${who:-$ACTOR}"
+          slack_id=$(printf '%s' "${SLACK_MENTIONS:-}" | jq -r --arg u "$who" 'try (.[$u] | strings) // empty' 2>/dev/null || true)
+          if [ -n "$slack_id" ]; then name="<@${slack_id}>"; else name="$(printf '%s' "$who" | esc)"; fi
+          echo "잘못한 사람: $who"
+
+          # 주어진 토큰으로 git을 부른다. checkout이 넣어 둔 GITHUB_TOKEN 헤더를 비우고 이 토큰 헤더 하나만 쓴다.
+          # base64 헤더 값도 로그에서 가린다. git_as는 $(...) 안에서 불리므로 add-mask는 fd 3(실제 stdout)으로 내보낸다
+          exec 3>&1
+          git_as() {
+            local tok=$1 b64; shift
+            b64=$(printf 'x-access-token:%s' "$tok" | base64 | tr -d '\n')
+            printf '::add-mask::%s\n' "$b64" >&3
+            git -c "http.https://github.com/.extraheader=" \
+              -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $b64" "$@"
+          }
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin main
+          git switch -q -c "$branch" origin/main
+          parents=$(git rev-list --parents -n 1 "$SHA" | wc -w | tr -d ' ')
+          if [ "$parents" -gt 2 ]; then revert_args=(-m 1); else revert_args=(); fi
+          body=$(printf '%s 커밋이 main에서 실패해 되돌립니다.\n\n- 실패한 실행: %s\n- 확인 뒤 머지하거나, 고친 커밋을 올리고 이 PR을 닫습니다.' "$short" "$RUN_URL")
+
+          state=""
+          if git revert --no-edit "${revert_args[@]}" "$SHA"; then
+            if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+              # 같은 커밋으로 두 번 돌면 PR을 또 만들지 않는다
+              state="되돌리기 브랜치 $branch 가 이미 있습니다: <$compare|PR 확인>"
+            else
+              # 자동 머지: 켜져 있고 앱 토큰이 있을 때만. 안 되면 no_auto에 이유를 남기고 아래 사람 머지 흐름으로 넘어간다
+              no_auto=""
+              if [ "$AUTO_MERGE" = "true" ]; then
+                if [ -z "${APP_TOKEN:-}" ]; then
+                  if [ "${APP_TOKEN_OUTCOME:-}" = "failure" ]; then
+                    no_auto="앱 토큰을 만들지 못했습니다"
+                  else
+                    no_auto="앱 비밀값(DEPLOY_APP_ID, DEPLOY_APP_PRIVATE_KEY)이 없습니다"
+                  fi
+                elif ! err=$(git_as "$APP_TOKEN" push -q origin "$branch" 2>&1); then
+                  no_auto="앱 토큰으로 브랜치를 push하지 못했습니다($(reason_of "$err"))"
+                elif ! url=$(GH_TOKEN="$APP_TOKEN" gh pr create --repo "$REPO" --base main --head "$branch" --title "$title" --body "$body" 2>"$RUNNER_TEMP/pr.err"); then
+                  no_auto="앱 토큰으로 PR을 만들지 못했습니다($(reason_of "$(cat "$RUNNER_TEMP/pr.err")"))"
+                elif ! err=$(GH_TOKEN="$APP_TOKEN" gh pr merge "$url" --repo "$REPO" --auto --merge 2>&1); then
+                  # PR은 열렸으니 사람이 머지한다
+                  state="되돌리기 PR: <$url|열기>, 확인 뒤 머지해 주세요 (자동 머지를 못 켰다: $(reason_of "$err"))"
+                else
+                  state="되돌리기 PR을 열고 자동 머지를 걸었습니다(test 통과 시 머지): <$url|열기>"
+                fi
+              fi
+              if [ -z "$state" ]; then
+                # 사람 머지 흐름(12-07과 같음): GITHUB_TOKEN으로 브랜치 push, PR 만들기 시도, 안 되면 PR 만들기 링크
+                if git push -q origin "$branch"; then
+                  if url=$(gh pr create --repo "$REPO" --base main --head "$branch" --title "$title" --body "$body" 2>/dev/null); then
+                    state="되돌리기 PR: <$url|열기>, 확인 뒤 머지해 주세요"
+                  else
+                    state="되돌리기 브랜치를 만들었습니다: <$compare|PR 만들기>"
+                  fi
+                else
+                  state="되돌리기 브랜치를 push하지 못했습니다"
+                fi
+                if [ -n "$no_auto" ]; then state="$state (자동 머지를 못 켰다: $no_auto)"; fi
+              fi
+            fi
+          else
+            git revert --abort 2>/dev/null || true
+            state="자동 되돌리기가 충돌했습니다. 손으로 되돌려 주세요"
+          fi
+          echo "$state"
+          echo "$state" >> "$GITHUB_STEP_SUMMARY"
+
+          # 부르는 저장소에는 scripts/slack.sh가 없어서 여기서 바로 보낸다. 비밀값이 없거나 실패해도 작업 결과는 바꾸지 않는다.
+          if [ -n "${SLACK_WEBHOOK_URL:-}" ]; then
+            commit=$(printf '%s' "$subject" | esc)
+            text=$(printf '[main 실패] %s님이 실수했습니다!!\n%s 커밋 %s "%s"이 main에서 실패했습니다.\n%s\n<%s|실행 기록>' \
+              "$name" "${REPO#*/}" "$short" "$commit" "$state" "$RUN_URL")
+            jq -n --arg text "$text" '{text: $text}' |
+              curl -fsS --retry 2 -X POST -H 'Content-Type: application/json' --data @- "$SLACK_WEBHOOK_URL" >/dev/null ||
+              echo "::warning::Slack 알림을 보내지 못했다"
+          fi
