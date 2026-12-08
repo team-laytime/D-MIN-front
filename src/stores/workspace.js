@@ -197,6 +197,8 @@ export function setAccount(account) {
     addLog('접속', '로그아웃', role().title);
     ws.roleId = null;
     ws.account = null;
+    // 확정 기록은 앞 계정의 화면 시각 기준으로 만든 사본이다. 다음 계정은 서버 확정 일정을 제 기준으로 다시 받는다.
+    ws.plans = [];
   }
   emit();
 }
