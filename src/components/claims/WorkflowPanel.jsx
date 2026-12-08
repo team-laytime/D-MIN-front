@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { finishReview, getRun, requestMailDraft, voidLast, workflowAction } from "../../api/demurrage.js";
 import { ACTIONS, usd, lastLive, STAGE_FLOW, isDraftStale, mailDraftLabel, shouldConfirmOverwrite, shouldPollPrep, PREP_POLL_MS } from "../../utils/demurrage.js";
-import { setChoices } from "../../hooks/useDemurrage.js";
+import { choicesOf, setChoices } from "../../hooks/useDemurrage.js";
 import NegotiationPrepPanel from "./NegotiationPrepPanel.jsx";
 import WorkflowPanelView from "./WorkflowPanelView.jsx";
 import { useApp } from "../../stores/AppProvider.jsx";
@@ -95,7 +95,8 @@ function WorkflowPanel({
     try {
       const r = await requestMailDraft(run.claim_id, {
         amountCents: asked,
-        choices: scen?.choices ?? { concede: [], claim_nego: [] }
+        // 시나리오 계산(scen)은 늦게 오거나 실패할 수 있어 지금 고른 조합을 저장소에서 바로 읽는다
+        choices: choicesOf(run.claim_id)
       });
       setMail(m => ({ ...m, body: r.body }));
       setDraftLabel(mailDraftLabel(r.source, r.reason));
@@ -142,7 +143,7 @@ function WorkflowPanel({
         } : undefined,
         owner_mail_id: replyMail ? Number(replyMail) : undefined,
         // 의견 보냄에 그때 고른 쟁점 조합을 남긴다(선주 회신 뒤 협상 준비의 기준)
-        choices: act === 'offer' ? scen?.choices ?? undefined : undefined
+        choices: act === 'offer' ? choicesOf(run.claim_id) : undefined
       }, by));
       setAct(null);
     } catch (x) {
