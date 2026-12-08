@@ -38,7 +38,7 @@ function Summary({
         value: blank(scen ? usd(scen.amount_cents) : '…'),
         // 「시나리오」 탭에서 고른 수용 · 감액 주장으로 낸 금액. 우리 계산이 청구서보다 많게 나온 몫(청구서 요율이 C/P보다 낮은 경우 등)은
         // 선주가 청구하지 않았으니 지급액에 넣지 않는다 — 재계산 금액보다 낮은 까닭(엔진 exposure)
-        sub: blocked ? '대조 불가' : `「제시 금액 정하기」에서 고른 것: 수용 ${scen?.choices.concede.length ?? 0} · 감액 주장 ${scen?.choices.claim_nego.length ?? 0}${scen?.exposure_cents > 0 ? ` · 청구서보다 많게 계산된 ${usdWhole(scen.exposure_cents)} 제외` : ''}`,
+        sub: blocked ? '대조 불가' : `「제시 금액 정하기」에서 고른 것: 수용 ${scen?.choices.concede.length ?? 0} · 감액 주장 ${scen?.choices.claim_nego.length ?? 0}${scen?.choices.our_sof ? ' · 우리 SOF로 계산' : ''}${scen?.exposure_cents > 0 ? ` · 청구서보다 많게 계산된 ${usdWhole(scen.exposure_cents)} 제외` : ''}`,
         tone: 'green'
       }, {
         label: '차액(청구 − 계약 기준)',
