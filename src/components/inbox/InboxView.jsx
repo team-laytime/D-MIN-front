@@ -58,7 +58,7 @@ function InboxView({
                   <InboxRow type="button" className={`mb-row ${sel?.id === a.id ? 'on' : ''} ${a.status === 'new' ? 'unread' : ''}`} onClick={() => setSelId(a.id)}>
                     <InboxRowTop className={"mb-row-top"}><InboxDot className={`mb-dot ${a.status === 'new' ? 'on' : ''}`} /><InboxFrom className={"mb-from"}>{a.from}</InboxFrom><span className={"tiny faint num"}>{a.at}</span></InboxRowTop>
                     <InboxSubject className={"mb-subject"}>{a.subject}</InboxSubject>
-                    <InboxRowTags className={"mb-row-tags"}><Chip className={`chip ${a.channel === 'incident' ? 'amber' : ''}`}>{chLabel(a.channel)}</Chip>
+                    <InboxRowTags className={"mb-row-tags"}><Chip className={`chip ${a.channel === 'incident' ? 'amber' : ''}`}>{a.action?.ownerMailId && a.action?.claimId ? '선주 회신' : chLabel(a.channel)}</Chip>
                       {a.status === 'applied' && <St tone="ok">반영</St>}{a.status === 'dismissed' && <St tone="idle">반영하지 않음</St>}</InboxRowTags>
                   </InboxRow>
                 </li>) : sent.map(m => <li key={m.id}>

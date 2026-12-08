@@ -722,6 +722,12 @@ export function isReplyFromOffer(alert, events) {
   const to = offer?.mail?.to?.trim().toLowerCase();
   return !!to && alert.fromAddr?.trim().toLowerCase() === to;
 }
+/** 회신 · 합의 기록의 근거 메일 기본값: 서버가 이 청구의 회신으로 붙인 알림(action.claimId) 중 아직 기록에 안 쓴 가장 최근 메일 id. 없으면 '' */
+export function defaultReplyMail(alerts, claimId, events) {
+  const used = new Set(events.map(e => e.owner_mail?.id).filter(id => id != null));
+  const ids = alerts.filter(a => a.action?.claimId === claimId && a.action?.ownerMailId && !used.has(a.action.ownerMailId)).map(a => a.action.ownerMailId);
+  return ids.length ? String(Math.max(...ids)) : '';
+}
 export function lastLive(events) {
   const voided = new Set(events.filter(e => e.action === 'void').map(e => e.ref));
   for (let i = events.length - 1; i >= 0; i--) if (events[i].action !== 'void' && !voided.has(i)) return i;
