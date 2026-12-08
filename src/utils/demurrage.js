@@ -851,3 +851,19 @@ const STAGE_RANK = {
   paid: 2
 };
 export const byPriority = (a, b) => (STAGE_RANK[a.stage] ?? 0) - (STAGE_RANK[b.stage] ?? 0) || (b.received_at ?? '9').localeCompare(a.received_at ?? '9');
+
+// 의견 메일 「AI 초안」 출처 표시(서버 POST /claims/{id}/mail-draft의 source · reason). 모르는 이유는 「규칙 초안」만
+const MAIL_DRAFT_REASON = {
+  MAIL_DRAFT_DISABLED: 'AI 초안이 꺼져 있음',
+  REAL_BLOCKED: '실데이터는 AI에 보내지 않음',
+  NO_ISSUES: '다툴 쟁점 없음',
+  AGENT_UNAVAILABLE: 'AI에 연결하지 못함',
+  AGENT_TIMEOUT: 'AI 응답 시간 초과',
+  INVALID_ANSWER: 'AI 답을 읽지 못함',
+  ALL_DROPPED: 'AI 문단이 숫자 검사에 모두 걸림'
+};
+export const mailDraftLabel = (source, reason) => source === 'AGENT' ? 'AI 초안' : MAIL_DRAFT_REASON[reason] ? `규칙 초안(${MAIL_DRAFT_REASON[reason]})` : '규칙 초안';
+// 본문을 고친 뒤(mail.body가 글)에만 덮어쓰기 전에 묻는다. null이면 아직 제안액으로 채운 기본 본문
+export const shouldConfirmOverwrite = body => body != null;
+// AI 초안을 받은 뒤 본문은 그대로인데 제시액만 바뀌었으면 본문의 제시액이 옛 값이다(보내기 막음). 본문을 고쳤으면 사람 몫
+export const isDraftStale = (drafted, cents, body) => drafted != null && body === drafted.body && cents !== drafted.cents;

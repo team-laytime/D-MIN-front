@@ -204,6 +204,8 @@ export const dashboardRows = async () => (await get('/dashboard/claims')).map(to
 export const formStats = () => get('/claims/forms/stats')
 /** CLAIM-21. 선주 SOF와 우리 SOF(부두 하역팀 기록)를 대조하고 우리 SOF로 한 번 더 계산한 금액 */
 export const compareSof = (id) => get(`/claims/${encodeURIComponent(id)}/our-sof`)
+/** 「선주에게 의견 메일 보내기」 AI 초안: 서버가 숫자 · 표를 규칙으로, 설명 문단을 AI로 채운 본문 {body, source, reason, notes} */
+export const requestMailDraft = (id, body) => post(`/claims/${encodeURIComponent(id)}/mail-draft`, body)
 export async function runScenario(id, choices) {
   const res = await post(`/claims/${encodeURIComponent(id)}/scenarios`, { choices })
   return { ...res, choices: res.choices ?? choices }
