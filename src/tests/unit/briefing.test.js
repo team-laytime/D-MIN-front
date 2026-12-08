@@ -1,0 +1,33 @@
+// 청구 검토 「AI 브리핑」 글자: 상태 한 줄 · 조사 대상 이름 · 조사 못 한 까닭 · 출처 안내
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { briefingLine, investigationNote, sourceNote, targetKind } from '../../utils/briefing.js'
+
+test('READY가 아니면 상태 · 까닭을 한 줄로, READY면 null', () => {
+  assert.equal(briefingLine({ status: 'READY', reason: null }), null)
+  assert.equal(briefingLine({ status: 'PENDING', reason: null }), 'AI 브리핑을 만드는 중입니다')
+  assert.equal(briefingLine({ status: 'SKIPPED', reason: 'REAL_BLOCKED' }), '실데이터라 AI 브리핑을 만들지 않았습니다')
+  assert.equal(briefingLine({ status: 'SKIPPED', reason: 'AGENT_DISABLED' }), 'AI 브리핑이 꺼져 있습니다')
+  assert.equal(briefingLine({ status: 'SKIPPED', reason: 'BRIEFING_DISABLED' }), 'AI 브리핑이 꺼져 있습니다')
+  assert.equal(briefingLine({ status: 'SKIPPED', reason: 'NO_RUN' }), '엔진 계산이 없어 브리핑을 만들지 못했습니다')
+  assert.equal(briefingLine({ status: 'FAILED', reason: 'AGENT_TIMEOUT' }), 'AI 브리핑을 만들지 못했습니다')
+  assert.equal(briefingLine({ status: 'FAILED', reason: null }), 'AI 브리핑을 만들지 못했습니다')
+})
+
+test('조사 대상 kind → 쉬운 이름, 모르는 UNEXPLAINED_*는 「설명 안 된 차이」', () => {
+  assert.equal(targetKind('weather'), '기상 대기')
+  assert.equal(targetKind('berth_wait'), '선석 대기')
+  assert.equal(targetKind('UNEXPLAINED_END'), '설명 안 된 끝 시각 차이')
+  assert.equal(targetKind('UNEXPLAINED_LINE'), '설명 안 된 청구 줄')
+  assert.equal(targetKind('UNEXPLAINED_RATE'), '설명 안 된 차이')
+  assert.equal(targetKind('tide'), 'tide')
+})
+
+test('조사 못 한 까닭 · 출처 안내', () => {
+  assert.match(investigationNote('PORT_DATA_MISSING'), /항만 자료/)
+  assert.equal(investigationNote('WRAPPER_UNAVAILABLE'), '조사 엔진에 연결하지 못했습니다')
+  assert.equal(investigationNote(null), null)
+  assert.match(sourceNote('AGENT'), /^AI 초안입니다/)
+  assert.equal(sourceNote('RULE'), 'AI 문장 없이 엔진 결과만 보여 줍니다.')
+  assert.equal(sourceNote(null), null)
+})
