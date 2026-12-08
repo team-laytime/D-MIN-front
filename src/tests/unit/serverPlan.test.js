@@ -387,3 +387,30 @@ test('지불 담당 받은메일함은 서버 알림(계약 값이 바뀜)만 �
   assert.equal(out[0].subject, '[계약 값이 바뀜] 청구 CLM-0002');
   assert.deepEqual(out[0].action, { tab: 'claim', claimId: 'CLM-0002' });
 });
+
+test('선주 청구 메일(OWNER_MAIL)은 지불 담당 받은메일함에 선주가 보낸 그대로 들어오고, 첨부 원본 주소 · 메일 번호를 잇는다', async () => {
+  const { loadAlerts } = await import('../../api/planning.js')
+  const { deriveAlerts } = await import('../../stores/inbox.js')
+  const originalFetch = globalThis.fetch
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    items: [{
+      id: 21, channel: 'CLAIM', tone: 'INFO', subject: '[선주 청구] SYN PLANNER', detail: '첨부 1개', body: '첨부와 같이 청구합니다.',
+      sender: { name: 'SYN Shipping', address: 'claims@syn.example.com' },
+      attachments: [{ kind: 'claim-mail', name: 'SYN-CLAIM-699.txt', url: '/api/claims/mails/7/files/0' }],
+      link: { type: 'OWNER_MAIL', id: 7 }, status: 'NEW', createdAt: '2026-12-07T10:00:00+09:00'
+    }],
+    nextCursor: null
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  try {
+    const alerts = await loadAlerts()
+    assert.equal(alerts[0].channel, 'claim')
+    assert.deepEqual(alerts[0].action, { tab: 'claims', ownerMailId: 7 })
+    assert.equal(alerts[0].attachments[0].url, '/api/claims/mails/7/files/0')
+    const ws = { plans: [], sent: [], log: [], history: {} }
+    const out = deriveAlerts({ ws, roleId: 'payer', userAddr: null, scenarioId: null, scen: null, serverAlerts: alerts })
+    assert.equal(out[0].from, 'SYN Shipping')
+    assert.equal(out[0].fromAddr, 'claims@syn.example.com')
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})

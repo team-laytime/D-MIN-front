@@ -15,6 +15,7 @@ import AttachmentButtons from "../mail/AttachmentButtons.jsx";
 import MailBody from "../mail/MailBody.jsx";
 import Compose from "./Compose.jsx";
 import AttachmentDialog from "../mail/AttachmentDialog.jsx";
+import OwnerMailDialog from "./OwnerMailDialog.jsx";
 function InboxView({
   openAlert,
   chLabel,
@@ -33,12 +34,18 @@ function InboxView({
   setSelId,
   setViewing,
   unreadIn,
-  viewing
+  viewing,
+  ownerOpen,
+  setOwnerOpen,
+  ownerSent,
+  taking,
+  takeMail
 }) {
   return <Screen tab="inbox" title="메일함" bodyClass="inbox-page" bodyAs={InboxPage}>
       <InboxGrid className={"mb-grid"}>
         <Panel code="MAILBOX" title="메일함">
           {isScheduler && <InboxComposeBtn className={"mb-compose-btn"}><Button fill icon="edit" onClick={() => setComposing(true)}>메일 쓰기</Button></InboxComposeBtn>}
+          {role?.id === 'payer' && <InboxComposeBtn className={"mb-compose-btn"}><Button fill icon="envelope" onClick={() => setOwnerOpen(true)} title="선주가 보낸 청구 메일을 메일함에 넣습니다(시연)">선주 메일 받기</Button></InboxComposeBtn>}
           <InboxChannels className={"inbox-channels"}>
             <li><InboxChannel type="button" className={`inbox-channel ${folder === 'in' ? 'on' : ''}`} onClick={() => pickFolder('in')}><Icon icon="inbox" size={14} /><span>받은메일함</span>{unreadIn('all') > 0 && <InboxCount className={"num inbox-count"}>{unreadIn('all')}</InboxCount>}</InboxChannel></li>
             {isScheduler && <li><InboxChannel type="button" className={`inbox-channel ${folder === 'out' ? 'on' : ''}`} onClick={() => pickFolder('out')}><Icon icon="send-message" size={14} /><span>보낸메일함</span><InboxTotal className={"num faint mb-total"}>{ws.sent.length}</InboxTotal></InboxChannel></li>}
@@ -46,7 +53,7 @@ function InboxView({
         </Panel>
 
         <Panel code={folder === 'in' ? 'INBOX' : 'SENT'} title={folder === 'in' ? '받은메일함' : '보낸메일함'} desc={`${list.length}통`} data-tour="inbox-list">
-          {list.length === 0 ? <InboxEmpty className={"inbox-empty"} icon={folder === 'in' ? 'inbox' : 'send-message'} title={folder === 'in' ? '받은 메일이 없습니다' : '보낸 메일이 없습니다'} description={folder === 'in' ? role?.id === 'payer' ? '계약 담당이 청구에 쓴 계약 값을 바꾸면 알림이 여기에 쌓입니다.' : role?.id === 'contract' ? '스케줄러가 계약 값 확인을 요청하면 여기에 쌓입니다.' : '현장 메일과 확정 알림이 오면 여기에 쌓입니다.' : '「확정 통보 메일」에서 부서별로 보내면 여기에 남습니다.'} /> : <InboxList className={"mb-list"}>
+          {list.length === 0 ? <InboxEmpty className={"inbox-empty"} icon={folder === 'in' ? 'inbox' : 'send-message'} title={folder === 'in' ? '받은 메일이 없습니다' : '보낸 메일이 없습니다'} description={folder === 'in' ? role?.id === 'payer' ? '선주 청구 메일과, 계약 담당이 청구에 쓴 계약 값을 바꾼 알림이 여기에 쌓입니다.' : role?.id === 'contract' ? '스케줄러가 계약 값 확인을 요청하면 여기에 쌓입니다.' : '현장 메일과 확정 알림이 오면 여기에 쌓입니다.' : '「확정 통보 메일」에서 부서별로 보내면 여기에 남습니다.'} /> : <InboxList className={"mb-list"}>
               {folder === 'in' ? inbox.map(a => <li key={a.id}>
                   <InboxRow type="button" className={`mb-row ${sel?.id === a.id ? 'on' : ''} ${a.status === 'new' ? 'unread' : ''}`} onClick={() => setSelId(a.id)}>
                     <InboxRowTop className={"mb-row-top"}><InboxDot className={`mb-dot ${a.status === 'new' ? 'on' : ''}`} /><InboxFrom className={"mb-from"}>{a.from}</InboxFrom><span className={"tiny faint num"}>{a.at}</span></InboxRowTop>
@@ -82,6 +89,10 @@ function InboxView({
               })()}
                   {sel.action?.tab === 'terms' && <InboxGo className={"mb-go"}><Button intent="primary" icon="arrow-right" text={sel.action.dealId ? `계약 거래 ${sel.action.dealId} 열기` : '계약 검토 열기'} onClick={() => openAlert(sel)} /></InboxGo>}
                   {sel.action?.claimId && <InboxGo className={"mb-go"}><Button intent="primary" icon="arrow-right" text={`청구 ${sel.action.claimId} 검토 열기`} onClick={() => openAlert(sel)} /></InboxGo>}
+                  {sel.action?.ownerMailId && <InboxGo className={"mb-go"}>
+                      <Button intent="primary" icon="import" text="청구로 접수" loading={taking.busy} onClick={() => takeMail(sel)} />
+                      {taking.error && <span className={"small c-red"} role="alert">{taking.error} <Button small variant="minimal" text="청구 목록 열기" onClick={() => openAlert(sel)} /></span>}
+                    </InboxGo>}
                 </MailPaper>
               </MailPaperWrap>
             </InboxRead> : <InboxRead className={"mb-read"}>
@@ -104,6 +115,7 @@ function InboxView({
         </Panel>
       </InboxGrid>
       <Compose open={composing} onClose={() => setComposing(false)} onSent={setDoneTo} />
+      <OwnerMailDialog open={ownerOpen} onClose={() => setOwnerOpen(false)} onSent={ownerSent} />
       <MailConfirmMailDone isOpen={!!doneTo} icon="tick-circle" intent="success" className={"ml-confirm ml-done"} confirmButtonText="확인" onConfirm={() => setDoneTo(null)} onClose={() => setDoneTo(null)} canEscapeKeyCancel canOutsideClickCancel>
         <p>전송을 완료했습니다.<br /><b>{doneTo}</b></p>
       </MailConfirmMailDone>
@@ -340,4 +352,8 @@ const MailConfirmMailDone = styled(Alert)`
 `;
 const InboxGo = styled.div`
   margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 `;

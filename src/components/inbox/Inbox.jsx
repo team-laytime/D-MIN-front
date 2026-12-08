@@ -4,10 +4,13 @@ import { useInbox } from "../../hooks/useInbox.js";
 import { useState, useEffect } from "react";
 import { CHANNELS } from "../../stores/inbox.js";
 import InboxView from "./InboxView.jsx";
+import { takeOwnerMail } from "../../api/serverClaim.js";
 function Inbox() {
   const {
     isScheduler,
-    role
+    role,
+    go,
+    refreshAlerts
   } = useApp();
   useWorkspace();
   const {
@@ -19,6 +22,23 @@ function Inbox() {
   const [composing, setComposing] = useState(false);
   const [viewing, setViewing] = useState(null); // 열어 본 첨부
   const [doneTo, setDoneTo] = useState(null); // 메일 쓰기로 보낸 뒤 완료 창
+  const [ownerOpen, setOwnerOpen] = useState(false); // 시연용 선주 메일 받기
+  const [taking, setTaking] = useState({ busy: false, error: null });
+  // 선주 청구 메일 → 청구 접수. 넘기면 청구 목록에서 접수 · 추출을 지켜본다(끝나면 그 청구를 열어 검토)
+  const takeMail = async mail => {
+    setTaking({ busy: true, error: null });
+    try {
+      await takeOwnerMail(mail.action.ownerMailId);
+      setTaking({ busy: false, error: null });
+      go('claims');
+    } catch (e) {
+      setTaking({ busy: false, error: e.message });
+    }
+  };
+  // 선주 메일 첨부는 원본을 새 창으로 연다(확정 메일 첨부는 화면에서 다시 그림)
+  const view = f => f?.kind === 'claim-mail' ? window.open(f.url, '_blank', 'noopener') : setViewing(f);
+  // 넣은 메일은 서버가 커밋 뒤에 알림을 만든다. 잠깐 뒤에 다시 받는다
+  const ownerSent = () => setTimeout(refreshAlerts, 1500);
 
   // 11-26 메일함은 받은메일함 · 보낸메일함만 (분류 탭 없음). 조건 변경 요청은 「후보 비교·확정」에서 결정한다
   const unreadIn = id => alerts.filter(a => a.status === 'new' && (id === 'all' || a.channel === id)).length;
@@ -35,6 +55,7 @@ function Inbox() {
     setFolder(f);
     setSelId(null);
   };
-  return <InboxView openAlert={open} chLabel={chLabel} composing={composing} doneTo={doneTo} folder={folder} inbox={inbox} isScheduler={isScheduler} list={list} pickFolder={pickFolder} role={role} sel={sel} sent={sent} setComposing={setComposing} setDoneTo={setDoneTo} setSelId={setSelId} setViewing={setViewing} unreadIn={unreadIn} viewing={viewing} />;
+  useEffect(() => setTaking({ busy: false, error: null }), [sel?.id]);
+  return <InboxView openAlert={open} chLabel={chLabel} composing={composing} doneTo={doneTo} folder={folder} inbox={inbox} isScheduler={isScheduler} list={list} pickFolder={pickFolder} role={role} sel={sel} sent={sent} setComposing={setComposing} setDoneTo={setDoneTo} setSelId={setSelId} setViewing={view} unreadIn={unreadIn} viewing={viewing} ownerOpen={ownerOpen} setOwnerOpen={setOwnerOpen} ownerSent={ownerSent} taking={taking} takeMail={takeMail} />;
 }
 export default Inbox;

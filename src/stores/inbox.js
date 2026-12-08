@@ -25,6 +25,10 @@ export const CHANNELS = [{
   id: 'contract',
   label: '계약',
   icon: 'document'
+}, {
+  id: 'claim',
+  label: '선주 청구',
+  icon: 'envelope'
 }];
 const WIND_LIMIT = 14; // m/s, 3~8부두와 부이의 하역 중단 기준(팀 엔진 weather.py)
 
@@ -34,7 +38,8 @@ const SENDER = {
   eta: ['D-MIN 입력 변경 기록', 'noreply@d-min.example.com'],
   plan: ['D-MIN 확정 알림', 'noreply@d-min.example.com'],
   incident: ['현장', 'site@example.com'],
-  contract: ['D-MIN 계약 알림', 'noreply@d-min.example.com']
+  contract: ['D-MIN 계약 알림', 'noreply@d-min.example.com'],
+  claim: ['선주', 'owner@example.com']
 };
 function asMail(a) {
   const [name, addr] = SENDER[a.channel];
