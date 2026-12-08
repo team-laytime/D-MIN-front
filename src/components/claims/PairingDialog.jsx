@@ -39,7 +39,7 @@ function PairingDialog({
   const [statusLabel, tone] = PAIR_STATUS[cur?.status ?? 'UNMATCHED'] ?? [cur?.status, 'idle'];
   // 추천 후보를 맨 위로(나머지는 서버 순서)
   const goodDeal = data ? bestDeal(data.contractCandidates, data.invoice) : null;
-  const goodSof = data ? bestSof(data.sofCandidates) : null;
+  const goodSof = data ? bestSof(data.sofCandidates, data.invoice) : null;
   const first = id => (x, y) => (y === id) - (x === id);
   const deals = data ? [...data.contractCandidates].sort((x, y) => first(goodDeal)(x.dealId, y.dealId)) : [];
   const sofs = data ? [...data.sofCandidates].sort((x, y) => first(goodSof)(x.documentId, y.documentId)) : [];
@@ -75,9 +75,9 @@ function PairingDialog({
                       {goodDeal === c.dealId && <St tone="ok">추천</St>}
                       {cur?.contractDealId === c.dealId && <span className={"c-blue tiny"}>지금 연결</span>}
                     </>} />
-                  <Why line={dealLine(dealChecks(c, data.invoice), goodDeal === c.dealId)} checks={dealChecks(c, data.invoice)} />
+                  <Why rows={dealChecks(c, data.invoice)} line={dealLine(dealChecks(c, data.invoice), goodDeal === c.dealId)} cand="이 계약" />
                 </li>)}</ClaimPairList> : <ClaimPairEmpty className={"faint tiny"}>이 배의 계약이 없습니다. 계약 담당이 C/P를 등록하면 여기에 나옵니다.</ClaimPairEmpty>}
-            <ClaimPairHead><b>SOF</b><span className={"faint tiny"}>이 청구에 붙은 SOF 서류(앞서 바꾼 서류 포함) · SOF 안의 시각은 아직 청구서와 맞춰 보지 않습니다</span></ClaimPairHead>
+            <ClaimPairHead><b>SOF</b><span className={"faint tiny"}>이 청구에 붙은 SOF 서류(앞서 바꾼 서류 포함) · 판독한 SOF의 항구 · 시각을 청구서와 맞춰 봅니다</span></ClaimPairHead>
             {sofs.length ? <ClaimPairList role="radiogroup" aria-label="SOF">{sofs.map(s => <li key={s.documentId}>
                   <Radio checked={pick.sof === s.documentId} disabled={frozen || busy || data.sofCandidates.length < 2} onChange={() => setPick(p => ({
               ...p,
@@ -87,7 +87,7 @@ function PairingDialog({
                       {goodSof === s.documentId && sofs.length > 1 && <St tone="ok">추천</St>}
                       {cur?.sofDocumentId === s.documentId && <span className={"c-blue tiny"}>지금 연결</span>}
                     </>} />
-                  <Why line={sofLine(sofs, goodSof === s.documentId)} checks={sofChecks(s, cur)} />
+                  <Why rows={sofChecks(s, cur, data.invoice)} line={sofLine(sofChecks(s, cur, data.invoice), sofs.length > 1 && goodSof === s.documentId)} cand="이 SOF" />
                 </li>)}</ClaimPairList> : <ClaimPairEmpty className={"faint tiny"}>이 청구에 SOF가 없습니다. 「서류」에서 SOF를 접수하면 연결할 수 있습니다.</ClaimPairEmpty>}
           </>}
       </DialogBody>
@@ -96,19 +96,32 @@ function PairingDialog({
       </DialogFooter>
     </ClaimPairDialog>;
 }
-// 후보 아래 추천 근거 한 줄 + 「근거」를 펼치면 칸마다 청구서와 맞는지
+// 후보 아래 추천 근거 한 줄 + 「근거」를 펼치면 선주 청구서와 후보 값을 나란히(맞음 ✓ · 다름 ✗ · 참고 ·)
 function Why({
+  rows,
   line,
-  checks
+  cand
 }) {
   const [open, setOpen] = useState(false);
+  const mark = ok => ok === true ? ['✓', 'c-green', '맞음'] : ok === false ? ['✗', 'c-red', '다름'] : ['', 'faint', ''];
   return <ClaimPairWhy className={"tiny"}>
-      <span className={line.startsWith('추천') ? 'c-green' : 'faint'}>{line}</span>
+      <span className={line.startsWith('추천') ? 'c-green' : rows.some(r => r.ok === false) ? 'c-amber' : 'faint'}>{line}</span>
       <Button size="small" variant="minimal" icon={open ? 'chevron-up' : 'chevron-down'} text="근거" aria-expanded={open} onClick={() => setOpen(v => !v)} />
-      {open && <ClaimPairChecks>{checks.map(([n, ok, t]) => <li key={n}>
-            <span className={ok === true ? 'c-green' : ok === false ? 'c-red' : 'faint'} aria-label={ok === true ? '맞음' : ok === false ? '다름' : '참고'}>{ok === true ? '✓' : ok === false ? '✗' : '·'}</span>
-            <b>{n}</b><span>{t}</span>
-          </li>)}</ClaimPairChecks>}
+      {open && <>
+          <ClaimPairTable>
+            <thead><tr><th>항목</th><th>선주 청구서</th><th>{cand}</th><th aria-label="결과" /></tr></thead>
+            <tbody>{rows.filter(r => !r.note).map(r => {
+            const [sym, cls, label] = mark(r.ok);
+            return <tr key={r.n} className={r.ok === false ? 'bad' : ''}>
+                  <th scope="row">{r.n}</th>
+                  <td className={"num"}>{r.claim}</td>
+                  <td className={"num"}>{r.cand}</td>
+                  <td className={cls} aria-label={label}>{sym}{label && ` ${label}`}</td>
+                </tr>;
+          })}</tbody>
+          </ClaimPairTable>
+          <ClaimPairNotes>{rows.filter(r => r.note).map(r => <span key={r.n} className={r.ok === false ? 'c-amber' : 'faint'}>{r.n === '계약 검토' ? r.cand : `${r.n} ${r.cand}`}</span>)}</ClaimPairNotes>
+        </>}
     </ClaimPairWhy>;
 }
 export default PairingDialog;
@@ -119,23 +132,46 @@ const ClaimPairWhy = styled.div`
   gap: 0 6px;
   margin: 2px 0 0 26px;
 `;
-const ClaimPairChecks = styled.ul`
+const ClaimPairNotes = styled.div`
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-bottom: 2px;
+`;
+const ClaimPairTable = styled.table`
   flex-basis: 100%;
   margin: 4px 0 2px;
-  padding: 6px 10px;
-  list-style: none;
+  border-collapse: collapse;
   background: var(--bg-3);
   border: 1px solid var(--line);
 
-  & > li {
-    display: grid;
-    grid-template-columns: 1em 6em minmax(0, 1fr);
-    gap: 6px;
-    padding: 2px 0;
+  & th, & td {
+    padding: 3px 8px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  & thead th {
+    font-weight: 400;
+    color: var(--text-muted, inherit);
+  }
+  & tbody th {
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  & tbody td.num {
+    white-space: nowrap;
+  }
+  & tr.bad td:nth-of-type(2) {
+    color: var(--red);
+  }
+  & td:last-child {
+    white-space: nowrap;
   }
 `;
 const ClaimPairDialog = styled(Dialog)`
-  width: 640px;
+  width: min(800px, calc(100vw - 32px));
 `;
 const ClaimPairNow = styled.div`
   display: flex;
