@@ -932,3 +932,10 @@ export function decisionMemoCaption(memo, prepPending) {
   if (memo?.source !== 'RULE') return null;
   return `${memo.paragraph ? '규칙으로 만든 요약' : '요약 없음'} · ${decisionMemoReasonLabel(memo.reason)}`;
 }
+// 경과 줄이 길면(협상이 오래 감) 청구 줄 + 마지막 keep줄만 보이고, 가운데는 {skipped: N} 한 줄
+export function shortTimeline(lines, keep = 4) {
+  const head = lines[0]?.label === '청구' ? [lines[0]] : [];
+  const rest = lines.slice(head.length);
+  if (rest.length <= keep + 1) return lines;
+  return [...head, { skipped: rest.length - keep }, ...rest.slice(-keep)];
+}

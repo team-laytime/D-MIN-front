@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import { decisionMemoCaption, usd, timeText } from "../../utils/demurrage.js";
+import { decisionMemoCaption, shortTimeline, usd, timeText } from "../../utils/demurrage.js";
 
 // 지급 결정 메모(합의 · 지급 창, 금액 칸 위). 보여 주기만 하고 저장하지 않는다(근거는 처리 기록에 다 남음).
 // timeline · checks는 화면이 바로 만들고(금액을 고치면 확인 줄이 바로 바뀜), memo는 서버 답(null · {loading} · {failed} · {paragraph, source, reason, risks})
@@ -16,7 +16,7 @@ function DecisionMemo({
         <dt>경과</dt>
         <dd>
           {timeline.length === 0 && <span className={"faint"}>금액 기록 없음</span>}
-          {timeline.map((t, i) => <div key={i}>{t.label} <b className={"num"}>{usd(t.cents)}</b>{t.at && <span className={"faint num"}> ({timeText(t.at).slice(5, 10)})</span>}</div>)}
+          {shortTimeline(timeline).map((t, i) => t.skipped ? <div key={i} className={"faint"}>… 앞 기록 {t.skipped}건(처리 기록 표에 모두 있음)</div> : <div key={i}>{t.label} <b className={"num"}>{usd(t.cents)}</b>{t.at && <span className={"faint num"}> ({timeText(t.at).slice(5, 10)})</span>}</div>)}
           {memo?.loading && <div className={"faint"}>메모 만드는 중…</div>}
           {memo?.failed && <div className={"faint"}>메모를 불러오지 못했습니다. 아래 금액 확인은 그대로 볼 수 있습니다</div>}
           {memo?.paragraph && <p>{memo.paragraph}</p>}

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { decisionChecks, decisionMemoCaption, decisionMemoReasonLabel, decisionTimeline } from "../../utils/demurrage.js";
+import { decisionChecks, decisionMemoCaption, shortTimeline, decisionMemoReasonLabel, decisionTimeline } from "../../utils/demurrage.js";
 
 // 경과 줄은 처리 기록의 산 제시 · 역제안만(취소한 기록과 그 취소 줄은 뺌), 맨 앞은 청구액.
 test('decision timeline skips voided records', () => {
@@ -60,4 +60,17 @@ test('decision memo caption explains a missing or rule paragraph', () => {
   assert.equal(decisionMemoCaption({ source: 'RULE', reason: 'NO_REPLY', paragraph: null }, false), '요약 없음 · 붙인 선주 회신 메일이 없습니다');
   assert.match(decisionMemoCaption({ source: 'AGENT', paragraph: 'x' }, true), /협상 준비/);
   assert.equal(decisionMemoCaption(null, false), null);
+});
+
+// 협상이 길면 경과 줄이 수십 개가 된다: 청구 줄 + 마지막 4줄만, 가운데는 「앞 기록 N건」 한 줄로.
+test('long decision timeline keeps the claim and the last four', () => {
+  const lines = [{ label: '청구', cents: 1, at: null }, ...Array.from({ length: 10 }, (_, i) => ({ label: i % 2 ? '역제안' : '제시', cents: i, at: null }))];
+  const short = shortTimeline(lines);
+  assert.equal(short.length, 6);
+  assert.deepEqual(short[0], lines[0]);
+  assert.deepEqual(short[1], { skipped: 6 });
+  assert.deepEqual(short.slice(2), lines.slice(-4));
+  assert.deepEqual(shortTimeline(lines.slice(0, 5)), lines.slice(0, 5));
+  const noClaim = lines.slice(1);
+  assert.deepEqual(shortTimeline(noClaim)[0], { skipped: 6 });
 });
