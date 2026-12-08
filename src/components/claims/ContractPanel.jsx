@@ -27,6 +27,12 @@ function ContractPanel({
   const [showBefore, setShowBefore] = useState(false);
   const [dialog, setDialog] = useState(null); // 'pair' | 'refresh'
   const [look, setLook] = useState(null); // 「원본 보기」로 연 계약서 근거
+  const [shown, setShown] = useState(() => new Set()); // 근거를 펼친 조건(처음엔 값만)
+  const toggle = k => setShown(s => {
+    const n = new Set(s);
+    n.has(k) ? n.delete(k) : n.add(k);
+    return n;
+  });
   // 연결 바꾸기 · 다시 계산은 서버 모드에만 있다(CLAIM-19 · 20). 합의 · 지급 뒤에는 계약 조건을 바꾸지 않는다
   const canPair = CLAIM_CONTRACT_SERVER && Boolean(onDone);
   const frozen = ['agreed', 'paid'].includes(run.workflow?.stage);
@@ -44,16 +50,19 @@ function ContractPanel({
         const ev = run.cp_evidence?.[k];
         const urls = ev && cpDoc(run.claim_id, ev.docId);
         const open = () => setLook(ev);
+        const on = shown.has(k);
+        // 누르면 근거가 펼쳐지고, 같은 자리 버튼을 한 번 더 누르면 원본
         return <div key={k}>
               <dt className={"faint tiny"}>{label}</dt>
-              <dd>{cpText(cp[k], f)}{differ && <ClaimNote className={"c-amber tiny"}>청구서는 {usd(claimRate)} /일 — 계약과 다름</ClaimNote>}
-                {ev && <ClaimEv className={"tiny"}>
+              <dd>{cpText(cp[k], f)}{ev && (on && urls ? <Button size="small" variant="minimal" icon="document-open" text="원본 보기" onClick={open} /> : <Button size="small" variant="minimal" icon="chevron-down" text="근거 보기" aria-expanded={false} onClick={() => toggle(k)} />)}
+                {differ && <ClaimNote className={"c-amber tiny"}>청구서는 {usd(claimRate)} /일 — 계약과 다름</ClaimNote>}
+                {ev && on && <ClaimEv className={"tiny"}>
                     <ClaimEvHead><span className={"faint"}>근거 <SrcLabel s={{
                       kind: 'cp',
                       doc_id: ev.docId,
                       page: ev.page,
                       section: ev.section
-                    }} /></span>{urls && <Button size="small" variant="minimal" icon="document-open" text="원본 보기" onClick={open} />}</ClaimEvHead>
+                    }} /></span><Button size="small" variant="minimal" icon="chevron-up" text="접기" aria-expanded onClick={() => toggle(k)} /></ClaimEvHead>
                     {urls && <Crop s={{
                     page: ev.page,
                     ev

@@ -15,19 +15,22 @@ function OriginalViewer({
 }) {
   const [file, setFile] = useState(undefined);
   useEffect(() => {
-    let live = true;
+    let live = true,
+      blobUrl = null;
     fetch(url).then(async res => {
       if (!res.ok) throw new Error(String(res.status));
       if ((res.headers.get('content-type') ?? '').startsWith('text/')) return {
         text: await res.text()
       };
-      res.body?.cancel();
+      // 서버 응답은 X-Frame-Options: DENY라 iframe에 주소를 바로 넣으면 막힌다 → 받은 파일을 blob 주소로 띄운다(#page=)
+      blobUrl = URL.createObjectURL(await res.blob());
       return {
-        pdf: url
-      }; // PDF · 그림은 브라우저가 바로 보인다(#page=)
+        pdf: blobUrl
+      };
     }).catch(() => null).then(f => live && setFile(f));
     return () => {
       live = false;
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
     };
   }, [url]);
   if (file === undefined) return null;
