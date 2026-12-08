@@ -64,7 +64,7 @@ function ScheduleView({
     }, {
       label: '내 부두 현재',
       value: <ScheduleProse className={"schedule-prose"}>{myNow ? myNow.name : '비어 있음'}</ScheduleProse>,
-      sub: myNow ? `작업 종료 ${fmt(myNow.etu)}` : ''
+      sub: myNow ? `이안 ${fmt(myNow.etu)}` : ''
     }, {
       label: '내 담당',
       value: <ScheduleProse className={"schedule-prose"}>{role.team}</ScheduleProse>,
@@ -96,7 +96,7 @@ function ScheduleView({
 
       {view === 'list' && <Panel code="BERTH-ORDER" title="접안 순서">
           <ScheduleTable className={"dt schedule-table"}>
-            <thead><tr><th>상태</th><th className={"c"}>순서</th><th>선박</th><th>화물</th><th>선석</th><th>담당 팀, 책임자</th><th>도착</th><th>접안</th><th>작업 종료</th><th>주의</th><th>SOF</th></tr></thead>
+            <thead><tr><th>상태</th><th className={"c"}>순서</th><th>선박</th><th>화물</th><th>선석</th><th>담당 팀, 책임자</th><th>도착</th><th>접안</th><th>이안</th><th>주의</th><th>SOF</th></tr></thead>
             <tbody>{rows.map(p => {
             const ph = phase(p);
             const team = teamOfPier(pierOf(p.bid));
@@ -144,7 +144,7 @@ function ScheduleView({
       })}
         </SchBerths>}
 
-      {view === 'chart' && <Panel code="BERTH-GANTT" title="선석별 접안 차트" desc="막대 = 접안부터 작업 종료까지, 세로선 = 현재, 부두 순서(내 부두 먼저)" pad>
+      {view === 'chart' && <Panel code="BERTH-GANTT" title="선석별 접안 차트" desc="막대 = 접안부터 이안까지, 세로선 = 현재, 부두 순서(내 부두 먼저)" pad>
           <SchGantt className={"sch-gantt"}>
             <SchGanttAxis className={"sch-gantt-axis"}>{days.map(([d, at]) => <span key={d} style={{
             left: X(Math.max(at, t0))
