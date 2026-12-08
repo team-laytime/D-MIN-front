@@ -67,7 +67,7 @@ jobs:
     needs: [test]
     if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions: { contents: write, pull-requests: write }
-    uses: team-laytime/D-MIN-infra/.github/workflows/revert-on-failure.yml@main
+    uses: ./.github/workflows/revert-on-failure.yml
     with:
       auto_merge: true
       slack_mentions: ${{ vars.SLACK_MENTIONS }}
