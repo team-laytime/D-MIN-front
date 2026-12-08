@@ -414,3 +414,22 @@ test('선주 청구 메일(OWNER_MAIL)은 지불 담당 받은메일함에 선�
     globalThis.fetch = originalFetch
   }
 })
+
+test('선주 회신(OWNER_MAIL + claimNo)은 그 청구로 가고, 같은 메일을 새 청구로도 접수할 수 있다', async () => {
+  const { loadAlerts } = await import('../../api/planning.js')
+  const originalFetch = globalThis.fetch
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    items: [{
+      id: 22, channel: 'CLAIM', tone: 'INFO', subject: '[선주 회신] Re: Demurrage', detail: '청구 CLM-2026-0005에 …', body: 'We revise.',
+      sender: { name: 'SYN Shipping', address: 'claims@syn.example.com' }, attachments: [],
+      link: { type: 'OWNER_MAIL', id: 8, claimNo: 'CLM-2026-0005' }, status: 'NEW', createdAt: '2026-12-08T10:00:00+09:00'
+    }],
+    nextCursor: null
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  try {
+    const alerts = await loadAlerts()
+    assert.deepEqual(alerts[0].action, { tab: 'claim', claimId: 'CLM-2026-0005', ownerMailId: 8 })
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
