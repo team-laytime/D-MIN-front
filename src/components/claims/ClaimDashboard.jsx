@@ -17,13 +17,6 @@ import LineChart from "../charts/LineChart.jsx";
 import PagedTable from "./PagedTable.jsx";
 import Screen from "../common/Screen.jsx";
 // 할 일 카드: [처리 상태, 카드 이름, 덧붙일 말]
-const TODO = [['received', '검토 시작 전', ''], ['reviewing', '검토 중', ''], ['negotiating', '협상 중', ''], ['agreed', '지급 대기', ''], ['on_hold', '보류', '']];
-const TODO_TONE = {
-  received: 'amber',
-  reviewing: 'accent',
-  negotiating: 'accent',
-  agreed: 'green'
-};
 function ClaimDashboard() {
   const {
     go
@@ -92,6 +85,14 @@ function ClaimDashboard() {
     count: 0,
     claimed_cents: 0
   };
+  // 검토할 청구 = 검토 시작 전(접수) + 검토 중
+  const toReview = ['received', 'reviewing'].map(stageOf).reduce((m, g) => ({
+    count: m.count + g.count,
+    claimed_cents: m.claimed_cents + g.claimed_cents
+  }), {
+    count: 0,
+    claimed_cents: 0
+  });
   const openClaim = id => {
     pickClaim(id);
     go('claim');
@@ -127,24 +128,33 @@ function ClaimDashboard() {
   let body;
   if (res.loading && !res.rows) body = <ClaimState className={"dm-state"}><Spinner size={24} /></ClaimState>;else if (res.error) body = <Callout intent="danger" icon="error" title="현황을 불러오지 못했습니다">{res.error}</Callout>;else if (!period) body = <Callout intent="warning" icon="calendar" title="기간을 확인해 주세요">시작일이 종료일보다 늦습니다.</Callout>;else {
     body = <ClaimPage className={"dm-page"}>
-        {/* 위쪽 카드는 할 일 중심(기간과 상관없이 지금 지급 전인 청구). 누르면 그 처리 상태의 청구 목록으로 간다 */}
+        {/* 위쪽 카드 4칸: 할 일(미결 · 검토할 청구 · 지급 대기)은 기간과 상관없이 지금 지급 전인 청구, 절감액은 고른 기간의 합의 기준. 할 일 칸은 누르면 그 처리 상태의 청구 목록으로 간다 */}
         <Stats items={[{
         label: '미결 청구',
         value: `${d.open.count}건`,
-        sub: `청구액 ${usdWhole(d.open.claimed_cents)} · 지급 전 전체`,
+        sub: `청구액 ${usdWhole(d.open.claimed_cents)}${stageOf('on_hold').count ? ` · 보류 ${stageOf('on_hold').count}건 포함` : ''}`,
         onClick: () => openStage(''),
         title: '청구 목록 전체'
-      }, ...TODO.map(([key, label, note]) => {
-        const g = stageOf(key);
-        return {
-          label,
-          value: `${g.count}건`,
-          sub: key === 'agreed' ? `합의액 ${usdWhole(d.to_pay_agreed_cents)}` : `청구액 ${usdWhole(g.claimed_cents)}${note ? ` · ${note}` : ''}`,
-          tone: g.count && key !== 'on_hold' ? TODO_TONE[key] : undefined,
-          onClick: () => openStage(key),
-          title: `${STAGE[key].label} 청구 목록`
-        };
-      })]} />
+      }, {
+        label: '검토할 청구',
+        value: `${toReview.count}건`,
+        sub: `접수 ${stageOf('received').count} · 검토 중 ${stageOf('reviewing').count} · 청구액 ${usdWhole(toReview.claimed_cents)}`,
+        tone: toReview.count ? 'amber' : undefined,
+        onClick: () => openStage(stageOf('received').count ? 'received' : 'reviewing'),
+        title: stageOf('received').count ? '접수 청구 목록(검토 시작 전)' : '검토 중 청구 목록'
+      }, {
+        label: '지급 대기',
+        value: `${stageOf('agreed').count}건`,
+        sub: `합의액 ${usdWhole(d.to_pay_agreed_cents)}`,
+        tone: stageOf('agreed').count ? 'green' : undefined,
+        onClick: () => openStage('agreed'),
+        title: '합의 청구 목록'
+      }, {
+        label: '절감액',
+        value: usdWhole(d.agreed.saved_cents),
+        sub: `${period.label} 합의 ${d.agreed.count}건 · 절감률 ${pct(d.agreed.saved_cents, d.agreed.claimed_cents)}`,
+        tone: d.agreed.saved_cents > 0 ? 'green' : undefined
+      }]} />
         <Panel code="TREND" title="월별 추이" desc={`${months[0]?.label ?? ''} ~ ${months.at(-1)?.label ?? ''} · 청구 접수액 · 지급액`} actions={<Button size="small" variant="minimal" icon={showTable ? 'timeline-line-chart' : 'th'} text={showTable ? '그래프로 보기' : '표로 보기'} onClick={() => setShowTable(v => !v)} />}>
           {showTable ? <ClaimBoard className={"dt dm-board"}>
               <thead><tr><th>월</th><th className={"r"}>청구 접수액</th><th className={"r"}>합의액</th><th className={"r"}>협상 절감액</th><th className={"r"}>지급액</th></tr></thead>
