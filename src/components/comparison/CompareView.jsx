@@ -18,6 +18,7 @@ import CandidateStatus from "./CandidateStatus.jsx";
 import CountMoney from "./CountMoney.jsx";
 import { money, fmt, toMin } from "../../utils/time.js";
 import { hm } from "../../utils/views/PlanGantt.js";
+import { errorParts } from "../../utils/plan.js";
 import MailDecide from "./MailDecide.jsx";
 import GanttLegend from "./GanttLegend.jsx";
 import PlanGantt from "../timeline/PlanGantt.jsx";
@@ -132,7 +133,7 @@ function CompareView({
       </>}>
 
       {/* 12-03 「계획 조건이 바뀌었습니다 · 다시 계산」 안내는 띄우지 않는다(저장된 결과를 불러오는 사이에도 떠서). 다시 계산은 계획 조건 화면에서 */}
-      {result.calcError && <Callout intent="danger" icon="error" title="다시 계산하지 못했습니다">{result.calcError}</Callout>}
+      {result.calcError && <Callout intent="danger" icon="error" title={errorParts(result.calcError).title}>{errorParts(result.calcError).body}</Callout>}
       {chain && !cv && chain.version !== version && !result.stale && !result.running && !result.settling && !incomplete && !riskWait && <RunOnce run={() => {
       const d = {
         ...EMPTY_DECISION,
