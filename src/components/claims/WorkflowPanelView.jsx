@@ -7,6 +7,7 @@ import St from "../common/St.jsx";
 import { Button, Alert, FormGroup, HTMLSelect, InputGroup } from "@blueprintjs/core";
 import OfferMailDialog from "./OfferMailDialog.jsx";
 import MailRecordDialog from "./MailRecordDialog.jsx";
+import DecisionMemo from "./DecisionMemo.jsx";
 function WorkflowPanelView({
   act,
   allowed,
@@ -54,7 +55,8 @@ function WorkflowPanelView({
   voiding,
   w,
   warn,
-  why
+  why,
+  decisionMemo
 }) {
   return <Panel code="STAGE" title="처리 상태" desc="이 청구를 어디까지 처리했는지 표시합니다. 아래 버튼으로 다음 단계로 넘기고, 넘긴 기록은 남습니다">
       <ClaimStageRow className={"dm-stage-row"}>
@@ -77,6 +79,7 @@ function WorkflowPanelView({
       </Alert>
       {act === 'offer' && <OfferMailDialog amount={amount} setAmount={setAmount} amountOk={amountOk} warn={warn} mail={mail} setMail={setMail} bodyText={bodyText} draftMail={draftMail} drafting={drafting} draftLabel={draftLabel} draftStale={draftStale} busy={busy} err={err} onSubmit={submit} onClose={() => setAct(null)} />}
       {act && act !== 'offer' && <ClaimStageForm className={"dm-stage-form"} onSubmit={submit}>
+          {decisionMemo && <DecisionMemo {...decisionMemo} />}
           {ACTIONS[act].amount && <FormGroup label={`${ACTIONS[act].amount}(USD)`} labelFor="dm-wf-amount" inline>
               <InputGroup id="dm-wf-amount" className={"num"} value={amount} onChange={e => setAmount(e.target.value)} autoFocus inputMode="decimal" aria-describedby={warn ? 'dm-wf-warn' : undefined} />
             </FormGroup>}

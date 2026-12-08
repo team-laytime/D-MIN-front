@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { decisionChecks, decisionMemoReasonLabel, decisionTimeline } from "../../utils/demurrage.js";
+
+// 경과 줄은 처리 기록의 산 제시 · 역제안만(취소한 기록과 그 취소 줄은 뺌), 맨 앞은 청구액.
+test('decision timeline skips voided records', () => {
+  const events = [
+    { action: 'offer', amount_cents: 13_790_972, at: '2025-12-03T10:00:00+09:00' },
+    { action: 'counter', amount_cents: 14_179_861, at: '2025-12-05T10:00:00+09:00' },
+    { action: 'void', ref: 1, at: '2025-12-05T11:00:00+09:00' },
+    { action: 'counter', amount_cents: 14_000_000, at: '2025-12-06T10:00:00+09:00' }
+  ];
+  assert.deepEqual(decisionTimeline(events, 14_690_278), [
+    { label: '청구', cents: 14_690_278, at: null },
+    { label: '제시', cents: 13_790_972, at: '2025-12-03T10:00:00+09:00' },
+    { label: '역제안', cents: 14_000_000, at: '2025-12-06T10:00:00+09:00' }
+  ]);
+  assert.deepEqual(decisionTimeline([], null), []);
+});
+
+// 확인 줄은 창에 넣은 금액으로 다시 본다(금액을 고치면 바로 바뀜).
+test('decision checks follow the typed amount', () => {
+  const w = { offer_cents: 100, counter_cents: 120, agreed_cents: null };
+  assert.deepEqual(decisionChecks('agree', 120, w, 150), [
+    { ok: true, text: '합의액 = 마지막 역제안' },
+    { ok: true, text: '청구액 이하' }
+  ]);
+  assert.deepEqual(decisionChecks('agree', 100, w, 150)[0], { ok: true, text: '합의액 = 마지막 제시' });
+  assert.equal(decisionChecks('agree', 130, w, 150)[0].ok, false);
+  assert.equal(decisionChecks('agree', 160, w, 150)[1].ok, false);
+  const agreed = { ...w, agreed_cents: 120 };
+  assert.ok(decisionChecks('pay', 120, agreed, 150).every(c => c.ok));
+  assert.equal(decisionChecks('pay', 110, agreed, 150)[0].ok, false);
+  assert.deepEqual(decisionChecks('agree', null, w, 150), []);
+});
+
+test('decision memo reason label is plain Korean', () => {
+  for (const reason of ['DECISION_MEMO_DISABLED', 'REAL_BLOCKED', 'NO_REPLY', 'AGENT_UNAVAILABLE', 'AGENT_TIMEOUT', 'INVALID_ANSWER', 'ALL_DROPPED']) {
+    const label = decisionMemoReasonLabel(reason);
+    assert.ok(label && !/[A-Z_]{4,}/.test(label), reason);
+  }
+  assert.equal(decisionMemoReasonLabel('SOMETHING_NEW'), 'AI 문단을 만들지 못했습니다');
+});

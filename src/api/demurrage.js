@@ -371,6 +371,8 @@ const SERVER_ONLY = '서버 모드에서만 됩니다';
 export const getPairing = id => SERVER ? server.getPairing(id) : fail(SERVER_ONLY);
 // 의견 메일 AI 초안(서버 모드에서만). 목업에는 없어 null → 화면은 「AI 초안」 버튼을 그리지 않는다
 export const requestMailDraft = SERVER ? server.requestMailDraft : null;
+// 지급 결정 메모의 문단 · 남은 위험(서버 모드에서만). 목업은 null → 경과 · 확인 줄만 보인다
+export const requestDecisionMemo = SERVER ? server.requestDecisionMemo : null;
 export const choosePairing = (id, pick) => SERVER ? server.choosePairing(id, pick) : fail(SERVER_ONLY);
 export const refreshTerms = (id, note) => SERVER ? server.refreshTerms(id, note) : fail(SERVER_ONLY);
 /** POST /claims/{id}/scenarios */
