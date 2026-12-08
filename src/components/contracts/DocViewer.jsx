@@ -8,12 +8,13 @@ import PopInfo from "./PopInfo.jsx";
 import TextDoc from "./TextDoc.jsx";
 function DocViewer({
   doc,
-  // 청구 검토가 계약 문서 대신 넘기는 것: 원본(file) · 제목 · 근거 칸(body) · 파일이 없을 때 설명 · 열 때 근거로 스크롤(jump)
+  // 청구 검토가 계약 문서 대신 넘기는 것: 원본(file) · 제목 · 근거 칸(body) · 파일이 없을 때 설명 · 열 때 근거로 스크롤(jump) · 쪽 그림 주소(pageUrl)
   file = docFile(doc.doc_id),
   title = `${KIND[doc.kind]} ${doc.doc_id} 원본`,
   body = bodyOf(doc),
   missing = '시연 데이터에 이 문서의 원본은 넣지 않았습니다.',
   jump = false,
+  pageUrl,
   page,
   field,
   hint,
@@ -134,7 +135,7 @@ function DocViewer({
               <Button size="small" variant="minimal" icon="zoom-in" aria-label="확대" disabled={z >= ZOOM[1]} onClick={() => zoomTo(z + 0.5)} />
             </CtViewerBar>
             <CtViewerHint className={"faint small ct-viewer-hint"}>
-              {hint ?? (page ? `이 항목 근거는 ${page}쪽입니다.` : '이 항목은 근거 위치를 모릅니다.')} 이 쪽 표시 {shown.length}곳 / 추출 {onPage.length}곳 · 칠한 곳을 누르면 무엇인지 보입니다 · Ctrl/⌘ + 휠, 두 번 누르기로 확대
+              {hint ?? (page ? `이 항목 근거는 ${page}쪽입니다.` : '이 항목은 근거 위치를 모릅니다.')}{pop && ` 이 쪽 표시 ${shown.length}곳 / 추출 ${onPage.length}곳 · 칠한 곳을 누르면 무엇인지 보입니다`} · Ctrl/⌘ + 휠, 두 번 누르기로 확대
             </CtViewerHint>
             <CtViewerScroll className={`ct-viewer-scroll ${z > 1 ? 'zoomed' : ''}`} ref={attach}>
               <CtViewerPage className={"ct-viewer-page"} style={{
@@ -144,7 +145,7 @@ function DocViewer({
           }} onDoubleClick={e => {
             if (!e.target.closest('.ct-box, .ct-pop')) zoomTo(z < 2 ? 2 : 1, e.clientX, e.clientY);
           }}>
-                <img src={pageImage(doc.doc_id, p)} alt={`${doc.doc_id} 원본 ${p}쪽 스캔 이미지`} draggable={false} />
+                <img src={pageUrl ? pageUrl(p) : pageImage(doc.doc_id, p)} alt={`${doc.doc_id} 원본 ${p}쪽 스캔 이미지`} draggable={false} onLoad={jump ? () => toBox(scroller.current, shown) : undefined} />
                 {shown.map(([k, c]) => c.evidence.boxes.map((b, i) => <CtBoxButton type="button" key={`${k}-${i}`} aria-label={`${rowOf(k)?.label ?? k} 근거 위치`} className={`ct-box ${rowKeyOf(k) === field ? 'on' : 'other'} ${sel?.k === k ? 'sel' : ''}`} style={{
               left: `${b[0] * 100}%`,
               top: `${b[1] * 100}%`,
@@ -180,6 +181,11 @@ function DocViewer({
     </Drawer>;
 }
 
+// 쪽 그림을 다 받으면 그 쪽 첫 근거 상자가 위에서 1/3쯤 오게 내린다(여러 쪽 문서에서 근거 자리로 바로)
+const toBox = (el, shown) => {
+  const b = shown[0]?.[1].evidence.boxes[0];
+  if (el && b) el.scrollTop = Math.max(0, b[1] * el.scrollHeight - el.clientHeight / 3);
+};
 const toMark = el => el?.querySelector('mark.on')?.scrollIntoView({
   block: 'center'
 });

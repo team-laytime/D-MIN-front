@@ -184,7 +184,7 @@ export function detectDoc(text) {
   if (/laytime|invoice|demurrage|claim|체선/.test(s)) return 'invoice';
   return null;
 }
-const PIPELINE_ERROR = '이 서류 · 계약 조건으로는 계산하지 못했습니다 — 연결한 계약 거래의 기간 · 검토 상태와 서류를 확인해 주세요';
+const PIPELINE_ERROR = '이 서류 · 계약 조건으로는 계산하지 못했습니다 — 연결한 계약의 기간 · 검토 상태와 서류를 확인해 주세요';
 export function reasonText(code) {
   if (REASON[code] ?? FINDING[code] ?? UNEXPLAINED[code]) return REASON[code] ?? FINDING[code] ?? UNEXPLAINED[code];
   // 엔진 내부 오류(ValueError 등)는 사용자에게 의미가 없어 할 일만 알린다

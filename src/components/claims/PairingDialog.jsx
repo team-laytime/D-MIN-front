@@ -48,7 +48,7 @@ function PairingDialog({
       setBusy(false);
     }
   };
-  return <ClaimPairDialog isOpen onClose={busy ? undefined : onClose} title="계약 거래 · SOF 연결" className={"dm-dialog"}>
+  return <ClaimPairDialog isOpen onClose={busy ? undefined : onClose} title="계약 · SOF 연결" className={"dm-dialog"}>
       <DialogBody>
         {!data && !err && <span className={"faint tiny"}><Spinner size={12} /> 후보를 불러오는 중</span>}
         {err && <Callout intent="danger" icon="error" compact>{err}</Callout>}
@@ -58,8 +58,8 @@ function PairingDialog({
               {cur?.status === 'MANUAL' && cur.decidedBy && <span>{cur.decidedBy} · {timeText(cur.at)}</span>}
               {pairReasonText(cur?.basis) && <span className={"faint"}>{pairReasonText(cur.basis)}</span>}
             </ClaimPairNow>
-            <ClaimPairHead><b>계약 거래</b><span className={"faint tiny"}>같은 배({run.vessel})의 계약 거래 · 기산 시각이 laycan ±7일 안이면 「기간 맞음」</span></ClaimPairHead>
-            {data.contractCandidates.length ? <ClaimPairList role="radiogroup" aria-label="계약 거래">{data.contractCandidates.map(c => <li key={c.dealId}>
+            <ClaimPairHead><b>계약</b><span className={"faint tiny"}>같은 배({run.vessel})의 계약 · 기산 시각이 laycan ±7일 안이면 「기간 맞음」</span></ClaimPairHead>
+            {data.contractCandidates.length ? <ClaimPairList role="radiogroup" aria-label="계약">{data.contractCandidates.map(c => <li key={c.dealId}>
                   <Radio checked={pick.deal === c.dealId} disabled={frozen || busy} onChange={() => setPick(p => ({
               ...p,
               deal: c.dealId
@@ -69,7 +69,7 @@ function PairingDialog({
                       <St tone={c.startInLaycan ? 'ok' : 'warn'}>{c.startInLaycan ? '기간 맞음' : '기간 밖'}</St>
                       {cur?.contractDealId === c.dealId && <span className={"c-blue tiny"}>지금 연결</span>}
                     </>} />
-                </li>)}</ClaimPairList> : <ClaimPairEmpty className={"faint tiny"}>이 배의 계약 거래가 없습니다. 계약 담당이 C/P를 등록하면 여기에 나옵니다.</ClaimPairEmpty>}
+                </li>)}</ClaimPairList> : <ClaimPairEmpty className={"faint tiny"}>이 배의 계약가 없습니다. 계약 담당이 C/P를 등록하면 여기에 나옵니다.</ClaimPairEmpty>}
             <ClaimPairHead><b>SOF</b><span className={"faint tiny"}>이 청구에 붙은 SOF 서류(앞서 바꾼 서류 포함)</span></ClaimPairHead>
             {data.sofCandidates.length ? <ClaimPairList role="radiogroup" aria-label="SOF">{data.sofCandidates.map(s => <li key={s.documentId}>
                   <Radio checked={pick.sof === s.documentId} disabled={frozen || busy || data.sofCandidates.length < 2} onChange={() => setPick(p => ({
@@ -83,7 +83,7 @@ function PairingDialog({
           </>}
       </DialogBody>
       <DialogFooter actions={<><Button text="취소" disabled={busy} onClick={onClose} /><Button intent="primary" text={busy && req?.sofDocumentId != null ? '다시 판독 중' : '바꾸기'} loading={busy} disabled={!req || frozen} onClick={submit} /></>}>
-        <span className={"faint tiny"}>{frozen ? '합의 · 지급 뒤에는 연결을 바꾸지 않습니다.' : req?.sofDocumentId != null ? `SOF를 바꾸면 청구서를 다시 판독합니다(몇 분 걸릴 수 있음). 지금까지의 수정 이력 ${run.edits_log?.length ?? 0}건은 새 판독에 적용되지 않습니다.` : '계약 거래를 바꾸면 그 거래의 계약 조건으로 바로 다시 계산합니다.'}</span>
+        <span className={"faint tiny"}>{frozen ? '합의 · 지급 뒤에는 연결을 바꾸지 않습니다.' : req?.sofDocumentId != null ? `SOF를 바꾸면 청구서를 다시 판독합니다(몇 분 걸릴 수 있음). 지금까지의 수정 이력 ${run.edits_log?.length ?? 0}건은 새 판독에 적용되지 않습니다.` : '계약를 바꾸면 그 거래의 계약 조건으로 바로 다시 계산합니다.'}</span>
       </DialogFooter>
     </ClaimPairDialog>;
 }
