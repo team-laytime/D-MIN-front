@@ -101,8 +101,10 @@ function Compare() {
   const ganttRef = useRef(null);
   // 후보 추천: 보이는 계산이 끝난 뒤 그 실행의 추천을 받는다. 조건 반영 화면(cv)이면 그 What-If 실행의 추천(기준 실행 것이 아님)
   const rec = useRecommendation(result.runId, isScheduler && !result.running && !result.settling);
+  // 12-08 남은 후보(result.pending)가 있어도 켜 둔다: 서버가 후보마다 리스크 평가가 끝나는 대로 요약을 남기므로, A가 끝나면 A 요약부터 보인다
+  const riskSummaryOn = isScheduler && !result.stale;
   const riskPreview = useRiskSummaryPreview({ runId: result.runId, scen, candidates: all, risks,
-    enabled: isScheduler && !result.stale && !result.pending, running: result.running || result.settling,
+    enabled: riskSummaryOn, running: result.running || result.settling,
     sourceType: app.datasets.find(dataset => dataset.id === scenarioId?.split('@')[0])?.source });
 
   // 직전에 보인 금액과 비교해 바뀐 칸을 강조한다
@@ -434,7 +436,7 @@ function Compare() {
     if (rk.state === 'running') return <CandidateStatus>리스크 계산 중</CandidateStatus>;
     if (rk.state === 'error') return <span className={"c-red small"}>{rk.error}</span>;
     if (!rk.data) return <span className={"muted small"}>리스크 정보를 기다리고 있습니다.</span>;
-    return <RiskSummary data={rk.data} vname={vname} aiSummary={riskPreview?.summaries?.[sim.id]} aiFailed={riskPreview?.failedSlots ? riskPreview.failedSlots.includes(sim.id) : riskPreview?.failed} aiActive={!!riskPreview?.active} status={(riskPreview?.pendingSlots ? riskPreview.pendingSlots.includes(sim.id) : riskPreview?.loading) ? <CandidateStatus>진행 중</CandidateStatus> : <CandidateStatus waiting>대기 중</CandidateStatus>} onOpen={() => {
+    return <RiskSummary data={rk.data} vname={vname} aiSummary={riskPreview?.summaries?.[sim.id]} aiFailed={riskPreview?.failedSlots ? riskPreview.failedSlots.includes(sim.id) : riskPreview?.failed} aiActive={riskPreview ? !!riskPreview.active : riskSummaryOn} status={(riskPreview?.pendingSlots ? riskPreview.pendingSlots.includes(sim.id) : riskPreview?.loading) ? <CandidateStatus>진행 중</CandidateStatus> : <CandidateStatus waiting>대기 중</CandidateStatus>} onOpen={() => {
       setRiskTab('ALL');
       setRiskOpen(sim.id);
     }} />;
