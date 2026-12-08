@@ -110,9 +110,25 @@ jobs:
           esc() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
           failed=$(printf '%s' "$NEEDS" | jq -r '[to_entries[] | select(.value.result == "failure") | .key] | join(", ")')
           who="${PR_AUTHOR:-$ACTOR}"
-          # 변수 SLACK_MENTIONS: {"깃허브아이디": "슬랙 멤버 ID"} 형식. 있으면 Slack에서 그 사람을 부른다.
-          slack_id=$(printf '%s' "${SLACK_MENTIONS:-}" | jq -r --arg u "$who" 'try .[$u] // empty' 2>/dev/null || true)
-          if [ -n "$slack_id" ]; then name="<@${slack_id}>"; else name="$(printf '%s' "$who" | esc)"; fi
+          # 변수 SLACK_MENTIONS: {"깃허브아이디": 값} JSON. 값은 셋 중 하나
+          #   Slack 멤버 ID 문자열("U...")이면 <@ID>로 부르고, 그 밖의 문자열이면 별명으로 쓴다
+          #   {"name": "별명", "slack": "U..."}이면 별명(<@ID>), 둘 중 하나만 있으면 있는 것만 쓴다
+          #   맞는 값이 없거나 JSON이 잘못되면 깃허브 아이디를 그대로 쓴다. 이름 만들기가 실패해도 알림은 계속한다
+          name_of() {
+            local n
+            n=$(printf '%s' "${SLACK_MENTIONS:-}" | jq -rn --arg u "$1" '
+              def esc: gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;");
+              def isid: type == "string" and test("\\A[UW][A-Z0-9]{6,}\\z");
+              first(inputs | (try .[$u] catch null) as $v
+                | if ($v | type) == "string" then (if ($v | isid) then {s: $v} else {n: $v} end)
+                  elif ($v | type) == "object" then {n: ([$v.name | strings][0]), s: ([$v.slack | select(isid)][0])}
+                  else {} end
+                | ((.n // "") | esc) as $n | (if .s then "<@\(.s)>" else "" end) as $s
+                | if $n != "" and $s != "" then "\($n)(\($s))" elif $n != "" then $n elif $s != "" then $s else empty end)
+            ' 2>/dev/null || true)
+            if [ -n "$n" ]; then printf '%s' "$n"; else printf '%s' "$1" | esc; fi
+          }
+          name=$(name_of "$who")
           repo_name="${REPO#*/}"
           if [ "$EVENT" = "pull_request" ]; then
             title=$(printf '%s' "$PR_TITLE" | esc)
