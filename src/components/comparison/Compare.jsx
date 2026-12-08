@@ -101,8 +101,9 @@ function Compare() {
   const ganttRef = useRef(null);
   // 후보 추천: 보이는 계산이 끝난 뒤 그 실행의 추천을 받는다. 조건 반영 화면(cv)이면 그 What-If 실행의 추천(기준 실행 것이 아님)
   const rec = useRecommendation(result.runId, isScheduler && !result.running && !result.settling);
+  // 12-08 남은 후보(result.pending)가 있어도 켜 둔다: 서버가 후보마다 리스크 평가가 끝나는 대로 요약을 남기므로, A가 끝나면 A 요약부터 보인다
   const riskPreview = useRiskSummaryPreview({ runId: result.runId, scen, candidates: all, risks,
-    enabled: isScheduler && !result.stale && !result.pending, running: result.running || result.settling,
+    enabled: isScheduler && !result.stale, running: result.running || result.settling,
     sourceType: app.datasets.find(dataset => dataset.id === scenarioId?.split('@')[0])?.source });
 
   // 직전에 보인 금액과 비교해 바뀐 칸을 강조한다
