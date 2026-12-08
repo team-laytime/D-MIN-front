@@ -461,7 +461,8 @@ for (const [label, dist] of [
         await capture(b, 'risk-dialog-' + key);
       }
       await closeDialog(b);
-      await choose(b, '.cmp-risk-list li');
+      await choose(b, '.cmp-risk-more');
+      await choose(b, '.cmp-rd-list li');
       await capture(b, 'risk-gantt-context');
       for (const [i, key] of [
         [1, 'tank'],

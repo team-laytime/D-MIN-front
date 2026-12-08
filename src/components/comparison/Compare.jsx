@@ -28,6 +28,8 @@ import { checkRisks, riskLabel, riskShip, SEV } from "../../utils/risk.js";
 import { changeText, newestFirst } from "../../utils/incidents.js";
 import CompareView from "./CompareView.jsx";
 import { useRecommendation } from "../../hooks/comparison/useRecommendation.js";
+import RiskSummary from "./RiskSummary.jsx";
+import useRiskSummaryPreview from "../../hooks/useRiskSummaryPreview.js";
 function Compare() {
   const app = useApp();
   const {
@@ -97,6 +99,9 @@ function Compare() {
   const ganttRef = useRef(null);
   // 후보 추천: 보이는 계산이 끝난 뒤 그 실행의 추천을 받는다. 조건 반영 화면(cv)이면 그 What-If 실행의 추천(기준 실행 것이 아님)
   const rec = useRecommendation(result.runId, isScheduler && !result.running && !result.settling);
+  const riskPreview = useRiskSummaryPreview({ runId: result.runId, scen, candidates: all, risks,
+    enabled: isScheduler && !result.running && !result.settling && !result.stale && !result.pending,
+    sourceType: app.datasets.find(dataset => dataset.id === scenarioId?.split('@')[0])?.source });
 
   // 직전에 보인 금액과 비교해 바뀐 칸을 강조한다
   const shownTotals = useRef({});
@@ -419,27 +424,14 @@ function Compare() {
     const rk = riskOf(sim.id);
     if (rk.state === 'running') return <span className={"muted"}>—</span>;
     if (rk.state === 'error') return <span className={"c-red small"}>{rk.error}</span>;
-    const list = checkRisks(rk.data);
-    const low = rk.data.counts?.LOW ?? 0;
-    if (!list.length) return <span className={"c-green small"}>높음·중간 리스크 없음{low ? ` · 낮음 ${low}건` : ''}</span>;
-    return <>
-        <ComparisonRiskList className={"cmp-risk-list"}>{list.slice(0, TOP).map(r => <li key={r.id} title={r.title} onClick={e => {
-          e.stopPropagation();
-          pickRisk(sim.id, r);
-        }}>
-            <Sev className={`sev ${SEV[r.severity].tone}`}>{SEV[r.severity].text}</Sev><ComparisonRiskT className={"cmp-risk-t"}>{riskLabel(r, vname)}</ComparisonRiskT>
-          </li>)}</ComparisonRiskList>
-        <ComparisonRiskMore type="button" className={"cmp-risk-more"} onClick={e => {
-        e.stopPropagation();
-        setRiskTab('ALL');
-        setRiskOpen(sim.id);
-      }}>
-          {list.length > TOP ? `외 ${list.length - TOP}건 · ` : ''}전체 {rk.data.risks.length}건 보기
-        </ComparisonRiskMore>
-      </>;
+    if (!rk.data) return <span className={"muted small"}>리스크 정보를 기다리고 있습니다.</span>;
+    return <RiskSummary data={rk.data} vname={vname} aiSummary={riskPreview?.summaries?.[sim.id]} aiFailed={riskPreview?.failed} onOpen={() => {
+      setRiskTab('ALL');
+      setRiskOpen(sim.id);
+    }} />;
   };
   const demOf = sim => sim.placements.filter(p => p.dem.cents > 0);
-  return <CompareView recalc={recalc} all={all} asking={asking} attempt={attempt} bById={bById} baseTotals={baseTotals} blocked={blocked} chain={chain} checkKey={checkKey} checkTotal={checkTotal} checkedN={checkedN} checks={checks} cols={cols} condCached={condCached} condSel={condSel} currentDraft={currentDraft} cv={cv} decideMails={decideMails} decidedIncs={decidedIncs} decisionError={decisionError} demOf={demOf} dim={dim} enterConditionView={enterConditionView} failed={failed} fix={fix} fixedNow={fixedNow} flash={flash} focus={focus} focusRisk={focusRisk} focusSim={focusSim} gRef={gRef} gSim={gSim} ganttRef={ganttRef} incomplete={incomplete} isScheduler={isScheduler} mailDecision={mailDecision} mails={mails} minTotal={minTotal} onGanttFocus={onGanttFocus} pend={pend} pendingCells={pendingCells} pick={pick} pickRisk={pickRisk} range={range} rec={rec} restCells={restCells} result={result} riskCell={riskCell} riskOf={riskOf} riskOpen={riskOpen} riskTab={riskTab} riskWait={riskWait} scen={scen} scenarioKey={scenarioKey} scope={scope} setAsking={setAsking} setChain={setChain} setCheck={setCheck} setDraft={setDraft} setRiskOpen={setRiskOpen} setRiskTab={setRiskTab} setShowCands={setShowCands} showReq={showReq} shownStale={shownStale} td={td} toCheck={toCheck} toGantt={toGantt} toggleCondition={toggleCondition} uncheckedRisks={uncheckedRisks} undoMailDecision={undoMailDecision} updateDraft={updateDraft} version={version} vname={vname} waitBC={waitBC} />;
+  return <CompareView recalc={recalc} all={all} asking={asking} attempt={attempt} bById={bById} baseTotals={baseTotals} blocked={blocked} chain={chain} checkKey={checkKey} checkTotal={checkTotal} checkedN={checkedN} checks={checks} cols={cols} condCached={condCached} condSel={condSel} currentDraft={currentDraft} cv={cv} decideMails={decideMails} decidedIncs={decidedIncs} decisionError={decisionError} demOf={demOf} dim={dim} enterConditionView={enterConditionView} failed={failed} fix={fix} fixedNow={fixedNow} flash={flash} focus={focus} focusRisk={focusRisk} focusSim={focusSim} gRef={gRef} gSim={gSim} ganttRef={ganttRef} incomplete={incomplete} isScheduler={isScheduler} mailDecision={mailDecision} mails={mails} minTotal={minTotal} onGanttFocus={onGanttFocus} pend={pend} pendingCells={pendingCells} pick={pick} pickRisk={pickRisk} range={range} rec={rec} restCells={restCells} result={result} riskCell={riskCell} riskSummaryPending={Boolean(riskPreview?.loading)} riskOf={riskOf} riskOpen={riskOpen} riskTab={riskTab} riskWait={riskWait} scen={scen} scenarioKey={scenarioKey} scope={scope} setAsking={setAsking} setChain={setChain} setCheck={setCheck} setDraft={setDraft} setRiskOpen={setRiskOpen} setRiskTab={setRiskTab} setShowCands={setShowCands} showReq={showReq} shownStale={shownStale} td={td} toCheck={toCheck} toGantt={toGantt} toggleCondition={toggleCondition} uncheckedRisks={uncheckedRisks} undoMailDecision={undoMailDecision} updateDraft={updateDraft} version={version} vname={vname} waitBC={waitBC} />;
 }
 export default Compare;
 const PlanStackComparisonFixed = styled.div`
