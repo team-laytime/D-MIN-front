@@ -136,7 +136,7 @@ export const NEGO_REASON = {
   'port authority instruction': '항만 당국 지시'
 };
 export const NEGO = {
-  WAITING: '선석 대기',
+  WAITING: '정박지 대기',
   SHIFTING: '이동',
   STOP_OTHER: '기타 정지',
   STOP_SHIP: '선박 사유 정지',
@@ -225,7 +225,8 @@ export const portText = code => PORT_NAME[code] ? `${PORT_NAME[code]}(${code})` 
 const NEGO_PLAIN = [
   ['6조 NOR 뒤 선석 지연(기상', '날씨 때문에 접안하지 못하고 기다린 시간입니다. 계약서 기상 조항 · Rider에 따라 뺄 수 있어 확인이 필요합니다'],
   ['7조 정박지→선석 이동 후보', '선석 사이 정박지를 거쳐 옮긴 시간입니다. 이동 시간으로 볼 수 있으면 뺄 수 있습니다'],
-  ['6조 NOR 뒤 선석 지연', '선석이 비지 않아 기다린 시간입니다. 계약서(판본 · Rider)에 따라 뺄 수 있어 확인이 필요합니다'],
+  // 엔진은 선석이 차 있어 기다린 대기를 감액 후보로 주지 않는다(2025판 예외 없음). 남는 것은 물때 · 도선 · 예인 · 화물 대기 등
+  ['6조 NOR 뒤 선석 지연', '정박지에서 기다린 시간입니다. 계약서(2025판)에는 빼는 조항이 없어 Rider에 해당 조항(물때 · 도선 · 예인 등)이 있어야 뺄 수 있습니다'],
   ['7조 정박지→선석 이동', '정박지에서 선석으로 옮긴 시간입니다. 계약서상 정박시간에 넣지 않는 시간이라 뺄 수 있습니다'],
   ['선석→선석 이동', '선석을 옮긴 시간입니다. Rider에 조항이 있으면 뺄 수 있습니다'],
   ['7조 선박 상태', '배 쪽 고장 · 설비 문제로 멈춘 시간입니다. 계약서상 선주 부담입니다'],
@@ -238,7 +239,9 @@ const NEGO_PLAIN = [
   ['CP 기상 조항', '날씨로 멈춘 시간입니다. 계약서 기상 조항상 세지 않습니다'],
   ['사유 미분류', '사유가 분류되지 않은 정지 시간입니다. 근거를 직접 확인해야 합니다'],
 ];
-export const negoPlain = basis => NEGO_PLAIN.find(([k]) => basis?.startsWith(k))?.[1] ?? null;
+// 선주가 선석 대기라고 적었지만 운항정보로는 부두가 비어 있던 대기(엔진이 근거 끝에 붙임)는 그 사실을 먼저 말한다
+const EMPTY_BERTH = '선주 SOF는 선석 대기라고 적었지만 운항정보로는 그동안 부두가 비어 있었습니다. 대기한 까닭을 확인해 보세요';
+export const negoPlain = basis => basis?.includes('부두가 비어 있었음') ? EMPTY_BERTH : NEGO_PLAIN.find(([k]) => basis?.startsWith(k))?.[1] ?? null;
 const fmt = tz => new Intl.DateTimeFormat('sv-SE', {
   timeZone: tz,
   year: 'numeric',

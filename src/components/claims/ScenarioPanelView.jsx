@@ -13,7 +13,17 @@ import { SegmentedControl, InputGroup, Button } from "@blueprintjs/core";
 import { setChoices } from "../../hooks/useDemurrage.js";
 import { saveScenario } from "../../api/demurrage.js";
 import { CLAIM_CONTRACT_SERVER } from "../../api/client.js";
+import { EVENT_LABELS, diffText } from "../../utils/sofDiff.js";
+// 「우리 SOF 대조」 결과 → 감액 요소 한 줄: 우리 SOF로 계산하면 줄어드는 금액 · 어긋난 사건 · 청구 후 기록 줄 수(계산 못 하면 null)
+const ourSofLine = d => d?.status === 'OK' && d.money?.diffCents != null ? {
+  cents: -d.money.diffCents,
+  late: d.afterClaimLineIds?.length ?? 0,
+  events: (d.events ?? []).filter(e => e.diffMinutes && e.owner.length && e.ours.length)
+} : null;
+const UNKNOWN = 'unknown choice: ';
 function ScenarioPanelView({
+  ourSof,
+  toggleOurSof,
   by,
   choices,
   cmp,
@@ -30,12 +40,16 @@ function ScenarioPanelView({
   setSaved,
   toggle
 }) {
-  const notes = scen.notes.filter(n => !n.startsWith('per_item')); // 엔진이 늘 붙이는 「per_item」 표 메모 — 그 표는 쟁점 · 감액 요소 옆 금액과 같아 화면에 두지 않는다
+  const ours = Boolean(choices.our_sof);
+  const line = ourSofLine(ourSof);
+  // 우리 SOF로 셀 때 선주 SOF에만 있는 구간 · 쟁점은 엔진이 「unknown choice」로 알린다 → 무엇이 빠졌는지 말로
+  const notes = scen.notes.filter(n => !n.startsWith('per_item')) // 엔진이 늘 붙이는 「per_item」 표 메모 — 그 표는 쟁점 · 감액 요소 옆 금액과 같아 화면에 두지 않는다
+  .map(n => ours && n.startsWith(UNKNOWN) ? `우리 SOF 계산에는 없는 항목이라 빠졌습니다: ${label(n.slice(UNKNOWN.length))}` : n);
   return <ClaimCol className={"dm-col"}>
       <ClaimBig className={"dm-big"} items={[{
       label: '제시 금액',
       value: usd(scen.amount_cents),
-      sub: `아래에서 고른 대로 계산 · 선주 청구 ${usd(scen.claimed_cents)} · 계약 기준 ${usd(scen.recalculated_cents)}`,
+      sub: `아래에서 고른 대로 계산${ours ? ' · 우리 SOF 기준' : ''} · 선주 청구 ${usd(scen.claimed_cents)} · 계약 기준${ours ? '(우리 SOF)' : ''} ${usd(scen.recalculated_cents)}`,
       tone: 'accent'
     }, {
       label: '다툼 없는 금액',
@@ -76,7 +90,21 @@ function ScenarioPanelView({
         </ClaimCol>
         <ClaimCol className={"dm-col"}>
           <Panel code="NEGO" title="감액 요소" desc="청구 오류는 아니지만 협상에서 빼 달라고 할 수 있는 시간입니다. 처음에는 주장하지 않습니다">
-            {!negos.length ? <ClaimPad className={"faint dm-pad"}>감액 요소가 없습니다.</ClaimPad> : <ClaimChoices className={"dm-choices"}>{negos.map(p => {
+            {(line && (line.cents > 0 || ours)) && <ClaimChoices className={"dm-choices"}><li>
+                <ClaimChoiceMain className={"dm-choice-main"}>
+                  <b>우리 SOF와 차이 <Chip className={`chip ${line.late ? 'amber' : 'green'}`} title={line.late ? '청구가 들어온 뒤 넣거나 고친 우리 기록이 있습니다. 협상 근거로는 약합니다' : '부두 하역팀이 청구 전에 남긴 기록입니다'}>{line.late ? `근거 약함 · 청구 후 기록 ${line.late}줄` : '청구 전 기록'}</Chip></b>
+                  <span className={"faint tiny num"}>{line.events.map(e => `${EVENT_LABELS[e.code] ?? e.code} ${diffText(e.diffMinutes)}`).join(' · ')}{line.cents > 0 ? ` · 최대 −${usd(line.cents)}` : ''}</span>
+                  <span className={"tiny"}>선주 SOF 대신 부두 하역팀 기록(우리 SOF)으로 같은 계약 조건에서 다시 셉니다. 고르면 쟁점 · 다른 감액 요소도 우리 SOF 기준으로 함께 세어 겹치는 시간은 한 번만 빠집니다. 사건별 차이는 「우리 SOF 대조」 탭에 있습니다.</span>
+                </ClaimChoiceMain>
+                <SegmentedControl size="small" value={ours ? 'claim' : 'skip'} onValueChange={v => toggleOurSof(v === 'claim')} options={[{
+                value: 'skip',
+                label: '주장 안 함'
+              }, {
+                value: 'claim',
+                label: '주장함'
+              }]} />
+              </li></ClaimChoices>}
+            {!negos.length ? (line ? null : <ClaimPad className={"faint dm-pad"}>감액 요소가 없습니다.</ClaimPad>) : <ClaimChoices className={"dm-choices"}>{negos.map(p => {
               const key = negoKey(p);
               const on = choices.claim_nego.includes(key);
               return <li key={key}>
@@ -94,7 +122,7 @@ function ScenarioPanelView({
                 }, {
                   value: 'claim',
                   label: '주장함'
-                }]} /> : <span className={"faint tiny"}>이미 제외된 구간</span>}
+                }]} /> : <span className={"faint tiny"}>{ours ? '우리 SOF 계산에는 없는 구간' : '이미 제외된 구간'}</span>}
                   </li>;
             })}</ClaimChoices>}
           </Panel>
@@ -112,7 +140,7 @@ function ScenarioPanelView({
             <tbody>{saved.map((s, i) => <tr key={s.name}>
                 <td>{s.name}<div className={"faint tiny"}>{s.by} · {timeText(s.at).slice(5)}</div></td>
                 <td className={"tiny"}>{s.choices.concede.map(label).join(', ') || '—'}</td>
-                <td className={"tiny"}>{s.choices.claim_nego.map(label).join(', ') || '—'}</td>
+                <td className={"tiny"}>{[...(s.choices.our_sof ? ['our_sof'] : []), ...s.choices.claim_nego].map(label).join(', ') || '—'}</td>
                 <td className={"r num"}>{usd(cmp[i]?.amount_cents)}</td>
                 <td className={"r num"}>{usd(cmp[i]?.undisputed_cents)}</td>
                 <td className={"r num c-red"}>{usd(cmp[i]?.exposure_cents)}</td>

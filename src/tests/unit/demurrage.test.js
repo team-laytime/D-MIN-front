@@ -366,7 +366,8 @@ test('시간 · 감액 근거 쉬운 말', () => {
   assert.equal(hoursText(0), '0분');
   assert.equal(hoursText(null), '—');
   assert.match(negoPlain('6조 NOR 뒤 선석 지연(기상, CP 반만 산입 중) — 2025판'), /^날씨 때문에/);
-  assert.match(negoPlain('6조 NOR 뒤 선석 지연 — 2025판에는'), /^선석이 비지 않아/);
+  assert.match(negoPlain('6조 NOR 뒤 선석 지연 — 2025판에는'), /^정박지에서 기다린/);
+  assert.match(negoPlain('6조 NOR 뒤 선석 지연 — 2025판에는 — 부두가 비어 있었음 2.0시간'), /^선주 SOF는 선석 대기라고/);
   assert.match(negoPlain('7조 정박지→선석 이동 후보(선석 사이 정박지 경유)'), /^선석 사이 정박지/);
   assert.match(negoPlain('7조 정박지→선석 이동 — 체선료 중이라 셈'), /^정박지에서 선석으로/);
   assert.equal(negoPlain('알 수 없는 근거'), null);
