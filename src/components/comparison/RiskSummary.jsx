@@ -3,11 +3,13 @@ import { summarizeRisks } from '../../utils/riskSummary.js';
 import { RISK_SUMMARY_PREVIEW, compactSourceSummary } from '../../utils/riskSummaryPreview.js';
 import { riskSummaryEmphasis } from '../../utils/riskSummaryEmphasis.js';
 
-export default function RiskSummary({ data, vname, onOpen, aiSummary, aiFailed }) {
+/** status: AI 요약을 기다리는 동안 본문 대신 보일 상태(「대기 중」 · 「진행 중」) */
+export default function RiskSummary({ data, vname, onOpen, aiSummary, aiFailed, status }) {
   const summary = summarizeRisks(data, vname);
   const waiting = RISK_SUMMARY_PREVIEW && data.risks?.length > 0 && !aiSummary && !aiFailed;
   const text = aiSummary?.text ?? (RISK_SUMMARY_PREVIEW ? compactSourceSummary(data, vname) : summary.text);
   return <Summary className="cmp-risk-summary" data-summary-source={aiSummary ? 'AI' : 'RULE'} aria-busy={waiting || undefined}>
+    {waiting && status}
     {!waiting && <>
       <SummaryHead className="cmp-risk-heading">[{aiSummary ? aiSummary.heading ?? '주요 리스크' : data.risks?.length ? '데이터 기반 요약' : '확인된 리스크 없음'}]</SummaryHead>
       {aiFailed && !aiSummary && <SummaryNote>AI 요약을 불러오지 못해 원본 데이터로 표시합니다.</SummaryNote>}

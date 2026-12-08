@@ -30,11 +30,12 @@ import CompareView from "./CompareView.jsx";
 import { useRecommendation } from "../../hooks/comparison/useRecommendation.js";
 import RiskSummary from "./RiskSummary.jsx";
 import useRiskSummaryPreview from "../../hooks/useRiskSummaryPreview.js";
+import MailDecide from "./MailDecide.jsx";
+import CandidateStatus from "./CandidateStatus.jsx";
 function Compare() {
   const app = useApp();
   const {
     scen,
-    recalc,
     go,
     focusId,
     setFocusId,
@@ -81,6 +82,7 @@ function Compare() {
   const [monFilter, setMonFilter] = useState('all');
   const [riskOpen, setRiskOpen] = useState(null); // 리스크 전체 보기 창: 후보 id
   const [riskTab, setRiskTab] = useState('ALL');
+  const [liveId, setLiveId] = useState(null); // 계산 중인 후보(B · C) 칸을 눌러 배치 그림에 그 실시간 계산을 볼 때: '후보 B'
   // 배치 그림에서 짚은 배. scroll이면 그 막대로 화면을 옮긴다(표·리스크에서 짚을 때)
   const [focus, setFocus] = useState({
     vid: null,
@@ -121,9 +123,20 @@ function Compare() {
   if (!scen || result.loading) {
     return <Screen tab="compare" title="후보 비교·확정" actions={isScheduler && <DecideButton disabled />}>{result.error ? <ComparisonNone className={"cmp-none"}>{result.error}</ComparisonNone> : <StackSkeleton panels={[['후보 비교', 5, 4], ['배치 결과', 'gantt', 8]]} />}</Screen>;
   }
+  // 반영 여부를 정하지 않은 조건 변경 메일과 그 「반영하면?」 미리 계산(app.jsx가 백그라운드에서 돌림).
+  //   A도 아직 없는 계산 화면(조건 반영 직후 포함)에서도 같은 칸을 둔다. 전에는 그 사이 조건 변경 요청 칸이 사라졌다
+  const mails = newestFirst(pendingIncs).map(inc => ({
+    inc
+  }));
+  const incStatus = inc => ws.inbox[`inc:${scenarioId}:${inc.id}`]?.status;
+  const decidedIncs = newestFirst(scen.incidents.filter(i => i.change && ['applied', 'dismissed'].includes(incStatus(i)))).map(inc => ({
+    inc,
+    status: incStatus(inc)
+  }));
+  const showReq = Boolean(mailDecision) || mails.length > 0 || decidedIncs.length > 0; // 조건 반영 화면에서도 체크박스는 그대로 둔다
   if (!all.length && (result.boot || result.running || result.idle && isScheduler)) {
     // 처음 계산 중이거나, 처음 계산을 버리고 다시 계산 중(아직 A 없음). 12-04 계산 전(idle)이면 이 화면에 들어온 순간 접수한다(ensureRun)
-    return <Screen tab="compare" title="후보 비교·확정" actions={isScheduler && <DecideButton disabled />}><CompareLoading result={result} labels={CANDIDATE_LABELS} /></Screen>;
+    return <CompareLoading result={result} labels={CANDIDATE_LABELS} isScheduler={isScheduler} side={showReq && <MailDecide scen={scen} mails={mails} decided={decidedIncs} decision={mailDecision} onDecide={decideMails} onUndo={undoMailDecision} onTry={enterConditionView} sel={condSel} onToggle={toggleCondition} isCached={condCached} shownIds={cv?.incIds ?? []} canEdit={isScheduler} running />} />;
   }
   const scenarioKey = scen.id ?? scen.name;
   const vById = Object.fromEntries(scen.vessels.map(v => [v.id, v]));
@@ -283,10 +296,7 @@ function Compare() {
   }
   if (!all.length) {
     const availability = result.availability;
-    return <Screen tab="compare" title="후보 비교·확정" bodyClass="plan-stack" actions={isScheduler && <>
-          {fixedNow && plan && <Button icon="comparison" onClick={() => setShowCands(false)}>확정 일정 보기</Button>}
-          <Button icon="refresh" disabled={result.running} onClick={recalc}>다시 계산</Button>
-        </>} bodyAs={PlanStack}>
+    return <Screen tab="compare" title="후보 비교·확정" bodyClass="plan-stack" actions={isScheduler && fixedNow && plan && <Button icon="comparison" onClick={() => setShowCands(false)}>확정 일정 보기</Button>} bodyAs={PlanStack}>
         {result.running ? <Callout intent="primary" icon={<Spinner size={16} />}>후보를 다시 계산하고 있습니다.</Callout> : <Callout intent={availability ? 'warning' : 'danger'} title={availability ? '후보 비교를 진행할 수 없습니다' : '후보가 없습니다'}>
             {result.error ?? result.calcError ?? '계산 결과가 비어 있습니다.'}
             {availability && <ScCandidateStatus className={"sc-candidate-status"}>{availability.map(candidate => <li key={candidate.slot}><b>후보 {candidate.slot}</b>{' '}
@@ -306,17 +316,6 @@ function Compare() {
     scope
   }));
 
-  // ── 확정 전: 후보 3개 비교 + 배치 그림 + 바뀐 선박 + 확정 ──────────────────
-  // 반영 여부를 정하지 않은 조건 변경 메일과 그 「반영하면?」 미리 계산(app.jsx가 백그라운드에서 돌림)
-  const mails = newestFirst(pendingIncs).map(inc => ({
-    inc
-  }));
-  const incStatus = inc => ws.inbox[`inc:${scenarioId}:${inc.id}`]?.status;
-  const decidedIncs = newestFirst(scen.incidents.filter(i => i.change && ['applied', 'dismissed'].includes(incStatus(i)))).map(inc => ({
-    inc,
-    status: incStatus(inc)
-  }));
-  const showReq = Boolean(mailDecision) || mails.length > 0 || decidedIncs.length > 0; // 조건 반영 화면에서도 체크박스는 그대로 둔다
   const cols = all;
   const currentRisks = Object.fromEntries(all.map(candidate => [candidate.id, risks[candidate.id]?.subject === candidate ? risks[candidate.id] : {
     state: 'running'
@@ -347,8 +346,13 @@ function Compare() {
   const failed = result.running ? [] : CANDIDATE_LABELS.filter(([id]) => !all.some(s => s.id === id.slice(-1)) && (result.availability ?? []).some(x => x.slot === id.slice(-1) && !x.available));
   const failNote = id => (result.availability ?? []).find(x => x.slot === id.slice(-1))?.reason === 'depends_on_a' ? '후보 A가 없어 계산하지 않음' : '배치 못 찾음';
   const incomplete = all.length + failed.length < CANDIDATE_LABELS.length; // 아직 계산 중인 후보가 있음
-  const pendingCells = [...pend.map(([id]) => <td key={id} className={"muted"}>—</td>), ...failed.map(([id]) => <td key={id} rowSpan={5} className={"cmp-failed"}>{failNote(id)}</td>)]; // 실패 칸은 다섯 줄을 한 칸으로
-  const restCells = pend.map(([id]) => <td key={id} className={"muted"}>—</td>); // rowSpan으로 덮인 실패 칸은 둘째 줄부터 빼고 그린다
+  // 계산 중인 후보 칸도 누를 수 있다: 배치 그림에 그 후보의 실시간 계산(LivePreview). 계산이 끝나 표에 들어오면 고른 것을 푼다
+  const live = pend.find(([id]) => id === liveId) ?? null;
+  const pendCell = ([id]) => <td key={id} className={`muted ${live?.[0] === id ? 'on' : ''}`} onClick={() => setLiveId(id)}>—</td>;
+  const pendingCells = [...pend.map(pendCell), ...failed.map(([id]) => <td key={id} rowSpan={5} className={"cmp-failed"}>{failNote(id)}</td>)]; // 실패 칸은 다섯 줄을 한 칸으로
+  const restCells = pend.map(pendCell); // rowSpan으로 덮인 실패 칸은 둘째 줄부터 빼고 그린다
+  // AI 줄(리스크 요약 · 의견)의 계산 중 후보 칸: 그 후보 계산이 끝나야 시작하므로 「대기 중」
+  const pendWaitCells = pend.map(([id]) => <td key={id} className={live?.[0] === id ? 'on' : ''} onClick={() => setLiveId(id)}><CandidateStatus waiting>대기 중</CandidateStatus></td>);
   const riskWait = focusRisk.state === 'running';
   const fix = (force, d = currentDraft) => {
     if (!isScheduler || blocked || incomplete || riskWait || force && attempt.current?.scope !== scope) return;
@@ -405,6 +409,7 @@ function Compare() {
   const pick = id => {
     setAsking(false);
     setDecisionError('');
+    setLiveId(null);
     setFocusId(id);
   };
   const pickRisk = (simId, r) => {
@@ -419,19 +424,20 @@ function Compare() {
   // 흐리게: 조건이 바뀌었거나, 다시 계산 중이라 보이는 후보가 앞 계산 값일 때만. B · C를 계산하는 동안 이미 끝난 후보(이번 계산)는 선명하게
   const shownStale = result.stale && !result.running;
   const dim = shownStale ? 'stale' : '';
-  const td = (sim, children, extra = '') => <td key={sim.id} className={`${extra} ${sim.id === focusSim.id ? 'on' : ''}`} onClick={() => pick(sim.id)}>{children}</td>;
+  const td = (sim, children, extra = '') => <td key={sim.id} className={`${extra} ${!live && sim.id === focusSim.id ? 'on' : ''}`} onClick={() => pick(sim.id)}>{children}</td>;
+  // AI 리스크 요약 칸: 리스크 계산 중 → AI 요약 대기(다른 후보 계산이 끝나야 한 번에 요약) → AI 요약 진행 중 → 요약
   const riskCell = sim => {
     const rk = riskOf(sim.id);
-    if (rk.state === 'running') return <span className={"muted"}>—</span>;
+    if (rk.state === 'running') return <CandidateStatus>리스크 계산 중</CandidateStatus>;
     if (rk.state === 'error') return <span className={"c-red small"}>{rk.error}</span>;
     if (!rk.data) return <span className={"muted small"}>리스크 정보를 기다리고 있습니다.</span>;
-    return <RiskSummary data={rk.data} vname={vname} aiSummary={riskPreview?.summaries?.[sim.id]} aiFailed={riskPreview?.failed} onOpen={() => {
+    return <RiskSummary data={rk.data} vname={vname} aiSummary={riskPreview?.summaries?.[sim.id]} aiFailed={riskPreview?.failed} status={riskPreview?.loading ? <CandidateStatus>진행 중</CandidateStatus> : <CandidateStatus waiting>대기 중</CandidateStatus>} onOpen={() => {
       setRiskTab('ALL');
       setRiskOpen(sim.id);
     }} />;
   };
   const demOf = sim => sim.placements.filter(p => p.dem.cents > 0);
-  return <CompareView recalc={recalc} all={all} asking={asking} attempt={attempt} bById={bById} baseTotals={baseTotals} blocked={blocked} chain={chain} checkKey={checkKey} checkTotal={checkTotal} checkedN={checkedN} checks={checks} cols={cols} condCached={condCached} condSel={condSel} currentDraft={currentDraft} cv={cv} decideMails={decideMails} decidedIncs={decidedIncs} decisionError={decisionError} demOf={demOf} dim={dim} enterConditionView={enterConditionView} failed={failed} fix={fix} fixedNow={fixedNow} flash={flash} focus={focus} focusRisk={focusRisk} focusSim={focusSim} gRef={gRef} gSim={gSim} ganttRef={ganttRef} incomplete={incomplete} isScheduler={isScheduler} mailDecision={mailDecision} mails={mails} minTotal={minTotal} onGanttFocus={onGanttFocus} pend={pend} pendingCells={pendingCells} pick={pick} pickRisk={pickRisk} range={range} rec={rec} restCells={restCells} result={result} riskCell={riskCell} riskSummaryPending={Boolean(riskPreview?.loading)} riskOf={riskOf} riskOpen={riskOpen} riskTab={riskTab} riskWait={riskWait} scen={scen} scenarioKey={scenarioKey} scope={scope} setAsking={setAsking} setChain={setChain} setCheck={setCheck} setDraft={setDraft} setRiskOpen={setRiskOpen} setRiskTab={setRiskTab} setShowCands={setShowCands} showReq={showReq} shownStale={shownStale} td={td} toCheck={toCheck} toGantt={toGantt} toggleCondition={toggleCondition} uncheckedRisks={uncheckedRisks} undoMailDecision={undoMailDecision} updateDraft={updateDraft} version={version} vname={vname} waitBC={waitBC} />;
+  return <CompareView all={all} asking={asking} attempt={attempt} bById={bById} baseTotals={baseTotals} blocked={blocked} chain={chain} checkKey={checkKey} checkTotal={checkTotal} checkedN={checkedN} checks={checks} cols={cols} condCached={condCached} condSel={condSel} currentDraft={currentDraft} cv={cv} decideMails={decideMails} decidedIncs={decidedIncs} decisionError={decisionError} demOf={demOf} dim={dim} enterConditionView={enterConditionView} failed={failed} fix={fix} fixedNow={fixedNow} flash={flash} focus={focus} focusRisk={focusRisk} focusSim={focusSim} gRef={gRef} gSim={gSim} ganttRef={ganttRef} incomplete={incomplete} isScheduler={isScheduler} live={live} mailDecision={mailDecision} mails={mails} minTotal={minTotal} onGanttFocus={onGanttFocus} pend={pend} pendWaitCells={pendWaitCells} pendingCells={pendingCells} pick={pick} pickRisk={pickRisk} range={range} rec={rec} restCells={restCells} result={result} riskCell={riskCell} riskOf={riskOf} riskOpen={riskOpen} riskTab={riskTab} riskWait={riskWait} scen={scen} scenarioKey={scenarioKey} scope={scope} setAsking={setAsking} setChain={setChain} setCheck={setCheck} setDraft={setDraft} setLiveId={setLiveId} setRiskOpen={setRiskOpen} setRiskTab={setRiskTab} setShowCands={setShowCands} showReq={showReq} shownStale={shownStale} td={td} toCheck={toCheck} toGantt={toGantt} toggleCondition={toggleCondition} uncheckedRisks={uncheckedRisks} undoMailDecision={undoMailDecision} updateDraft={updateDraft} version={version} vname={vname} waitBC={waitBC} />;
 }
 export default Compare;
 const PlanStackComparisonFixed = styled.div`

@@ -3,6 +3,7 @@ import ComparisonColSub from "./primitives/ComparisonColSub.jsx";
 import ComparisonCol from "./primitives/ComparisonCol.jsx";
 import CandidateTable from "./primitives/CandidateTable.jsx";
 import ComparisonTop from "./primitives/ComparisonTop.jsx";
+import ComparisonTopSide from "./primitives/ComparisonTopSide.jsx";
 import Sev from "../precedents/primitives/Sev.jsx";
 import PlanStack from "../planning/primitives/PlanStack.jsx";
 import GanttBody from "../timeline/primitives/GanttBody.jsx";
@@ -27,8 +28,8 @@ import { useState } from "react";
 import { logActivity } from "../../stores/workspace.js";
 import DecisionHistory from "./DecisionHistory.jsx";
 import RiskDialog from "./RiskDialog.jsx";
+import LivePreview from "./LivePreview.jsx";
 function CompareView({
-  recalc,
   all,
   asking,
   attempt,
@@ -63,6 +64,7 @@ function CompareView({
   ganttRef,
   incomplete,
   isScheduler,
+  live,
   mailDecision,
   mails,
   minTotal,
@@ -76,7 +78,7 @@ function CompareView({
   restCells,
   result,
   riskCell,
-  riskSummaryPending,
+  pendWaitCells,
   riskOf,
   riskOpen,
   riskTab,
@@ -88,6 +90,7 @@ function CompareView({
   setChain,
   setCheck,
   setDraft,
+  setLiveId,
   setRiskOpen,
   setRiskTab,
   setShowCands,
@@ -115,22 +118,38 @@ function CompareView({
     min: p.dem.excessMin
   }));
   const demSim = all.find(s => s.id === demOpen);
-  // AI 의견 줄: 추천이 끝났으면 후보마다(추천 후보는 이유, 나머지는 그 후보가 나은 조건), 아니면 한 칸에 상태만
+  // AI 의견 줄: 추천이 끝났으면 후보마다(추천 후보는 이유, 나머지는 그 후보가 나은 조건). 추천은 모든 후보 계산 뒤에 만들어서,
+  //   그 전에는 칸마다 「대기 중」, 계산이 끝나 만드는 동안 「진행 중」. 추천을 못 만들었으면(NONE · ERROR) 한 칸에 사유
   const recDone = rec?.status === 'DONE';
+  const recFailed = Boolean(rec) && !recDone && rec.status !== 'PENDING';
+  const recWaiting = result.running || result.settling || waitBC;
   // 에이전트는 추천하지 않은 후보 중 0~2개에만 「이럴 때는 이 후보」를 적는다. 안 적은 후보 칸은 비어 보이지 않게 그렇다고 쓴다
   const aiNote = sim => (sim.id === rec.slot ? rec.reason : rec.others.find(o => o.slot === sim.id)?.condition) || <span className={"muted"}>추천 이유 없음</span>;
-  const recStatus = rec?.status === 'PENDING' ? 'AI 추천을 만드는 중입니다.' : rec?.status === 'ERROR' ? `AI 추천을 불러오지 못했습니다. ${rec.error}` : `AI 추천 없음${rec?.fallbackText ? ` · ${rec.fallbackText}` : ''}`;
+  const aiCell = sim => recDone ? <span className={"small"}>{aiNote(sim)}</span> : recWaiting ? <CandidateStatus waiting>대기 중</CandidateStatus> : <CandidateStatus>진행 중</CandidateStatus>;
+  const recStatus = rec?.status === 'ERROR' ? `AI 추천을 불러오지 못했습니다. ${rec.error}` : `AI 추천 없음${rec?.fallbackText ? ` · ${rec.fallbackText}` : ''}`;
   // 12-07 확정은 맨 위 「확정하기」로 여는 창에서(계획 조건의 「계산하기」처럼). 확정하면 확정 통보 메일로 넘어간다
   const [confirmOpen, setConfirmOpen] = useState(false);
-  return <Screen tab="compare" title="후보 비교·확정" bodyClass="plan-stack" bodyAs={PlanStack} actions={isScheduler && <>
-        {/* 12-07 후보가 있어도 스케줄러는 언제든 「다시 계산」(새로 계산, fresh)을 누를 수 있다. 계산 중이면 비활성. 조건 반영 화면(cv)은 기준 계산이 아니라 숨긴다 */}
-        {!cv && <Button icon="refresh" disabled={result.running || result.settling} title="지금 계획 조건으로 예전 결과를 쓰지 않고 새로 계산합니다" onClick={() => recalc().catch(() => null)}>다시 계산</Button>}
-        {/* 12-07 확정할 후보는 「확정하기」 옆에서 고른다(후보 비교 표에서 고른 것과 같음) */}
-        <SegmentedControl size="small" intent="primary" value={focusSim.id} options={all.map(s => ({
-        value: s.id,
-        label: s.id
-      }))} onValueChange={pick} />
-        <DecideButton onClick={() => setConfirmOpen(true)} />
+  // 후보 고르기는 늘 A · B · C: 끝난 후보는 글자만, 계산 중이면 「B 계산 중」 · 「C 계산 대기」(누르면 배치 결과에 실시간 계산), 배치 못 찾은 후보는 못 고른다
+  const slotOptions = [...all.map(s => ({
+    value: s.id,
+    label: s.id
+  })), ...pend.map(([id], i) => ({
+    value: id.slice(-1),
+    label: `${id.slice(-1)} ${i === 0 && !result.queued ? '계산 중' : '계산 대기'}`
+  })), ...failed.map(([id]) => ({
+    value: id.slice(-1),
+    label: `${id.slice(-1)} 배치 없음`,
+    disabled: true
+  }))].sort((x, y) => x.value.localeCompare(y.value));
+  const pickSlot = v => {
+    const p = pend.find(([id]) => id.endsWith(v));
+    if (p) setLiveId(p[0]);else pick(v);
+  };
+  return <Screen tab="compare" title="후보 비교·확정" bodyClass="plan-stack" bodyAs={PlanStack} actions={<>
+        {/* 12-07 확정할 후보는 「확정하기」 옆에서 고른다(후보 비교 표에서 고른 것과 같음). 계산 중 화면처럼 누구에게나 보인다 */}
+        <SegmentedControl size="small" intent="primary" value={live ? live[0].slice(-1) : focusSim.id} options={slotOptions} onValueChange={pickSlot} />
+        {/* 계산 중 · 계산 대기 후보가 있으면(고른 후보든 아니든) 확정은 모든 후보 계산이 끝난 뒤. fix()도 incomplete면 막는다 */}
+        {isScheduler && <DecideButton disabled={Boolean(live) || incomplete || result.running} onClick={() => setConfirmOpen(true)} />}
       </>}>
 
       {/* 12-03 「계획 조건이 바뀌었습니다 · 다시 계산」 안내는 띄우지 않는다(저장된 결과를 불러오는 사이에도 떠서). 다시 계산은 계획 조건 화면에서 */}
@@ -154,13 +173,13 @@ function CompareView({
             <Panel code="CAND-REPORT" title={result.fresh && !cv ? '후보 비교 (새로 계산함)' : '후보 비교'} data-tour="cards">
               <CandidateTable className={"dt cmp-report"}>
                 <colgroup><col className={"cmp-c-label"} />{cols.map(s => <col key={s.id} />)}{[...pend, ...failed].map(([id]) => <col key={id} />)}</colgroup>
-                <thead><tr><th />{cols.map(sim => <th key={sim.id} className={sim.id === focusSim.id ? 'on' : ''} onClick={() => pick(sim.id)}>
+                <thead><tr><th />{cols.map(sim => <th key={sim.id} className={!live && sim.id === focusSim.id ? 'on' : ''} onClick={() => pick(sim.id)}>
                   <ComparisonColButton type="button" className={"cmp-col"}><PlanRadio className={"plan-radio"} aria-hidden="true" />{sim.label}<ComparisonColSub className={"cmp-col-sub"}>{sim.preset?.label}</ComparisonColSub>{sim.total === minTotal && <Chip className={"chip green"}>최저</Chip>}{sim.sameAsA && <Chip className={"chip"} title="이 후보의 조건으로 풀어도 후보 A와 배치가 같습니다">A와 같음</Chip>}{tankSoftSides(sim).short.length > 0 && <Chip className={"chip amber"} title={`${TANK_SOFT_NOTE}: ${tankSoftSides(sim).short.join(' · ')}`}>안전 재고 부족</Chip>}{tankSoftSides(sim).over.length > 0 && <Chip className={"chip amber"} title={`${TANK_SOFT_NOTE}: ${tankSoftSides(sim).over.join(' · ')}`}>안전 재고 초과</Chip>}{recDone && rec.slot === sim.id && <>
                     <Chip className={"chip violet"} title="결정 보조용, 확정은 스케줄러">AI 추천</Chip>
                     {rec.confidenceText && <Chip className={`chip ${rec.confidence === 'HIGH' ? 'green' : rec.confidence === 'LOW' ? 'amber' : ''}`}>확신 {rec.confidenceText}</Chip>}
                   </>}</ComparisonColButton>
                   {result.running && !waitBC ? <CandidateStatus>계산 중</CandidateStatus> : riskOf(sim.id).state === 'running' && <CandidateStatus>리스크 계산 중</CandidateStatus>}
-                </th>)}{pend.map(([id, sub]) => <th key={id}><ComparisonCol className={"cmp-col"}>{id}<ComparisonColSub className={"cmp-col-sub"}>{sub}</ComparisonColSub></ComparisonCol><CandidateStatus>계산 중</CandidateStatus></th>)}{failed.map(([id, sub]) => <th key={id} className={"cmp-failed-h"}><ComparisonCol className={"cmp-col"}>{id}<ComparisonColSub className={"cmp-col-sub"}>{sub}</ComparisonColSub></ComparisonCol></th>)}</tr></thead>
+                </th>)}{pend.map(([id, sub], i) => <th key={id} className={live?.[0] === id ? 'on' : ''} onClick={() => setLiveId(id)}><ComparisonColButton type="button" className={"cmp-col"} title="실시간 계산을 배치 결과에 보기">{id}<ComparisonColSub className={"cmp-col-sub"}>{sub}</ComparisonColSub></ComparisonColButton>{i === 0 && !result.queued ? <CandidateStatus>계산 중</CandidateStatus> : <CandidateStatus waiting>계산 대기</CandidateStatus>}</th>)}{failed.map(([id, sub]) => <th key={id} className={"cmp-failed-h"}><ComparisonCol className={"cmp-col"}>{id}<ComparisonColSub className={"cmp-col-sub"}>{sub}</ComparisonColSub></ComparisonCol></th>)}</tr></thead>
                 <tbody>
                   <tr><th>총 예상 체선료</th>{cols.map(sim => td(sim, <><ComparisonMoney className={`cmp-money ${dim}`}><CountMoney cents={sim.total} /></ComparisonMoney>
                       {cv && baseTotals[sim.id] != null && sim.total != null && <ComparisonVsBase className={`cmp-vs-base ${sim.total < baseTotals[sim.id] ? 'c-green' : sim.total > baseTotals[sim.id] ? 'c-red' : 'muted'}`}>
@@ -171,16 +190,9 @@ function CompareView({
                   return td(sim, <>{d.length ? <DemOpen type="button" title="체선 발생 선박 보기" onClick={() => setDemOpen(sim.id)}>{d.length}척</DemOpen> : '0척'} <span className={"muted small"}>· {hm(d.reduce((s, p) => s + p.dem.excessMin, 0))}</span></>, `num ${dim}`);
                 })}{restCells}</tr>
                   <tr><th>고정한 배</th>{cols.map(sim => td(sim, `${sim.placements.filter(p => p.fixed).length}척`, `num ${dim}`))}{restCells}</tr>
-                  {riskSummaryPending && <SummaryLoadingRow className="cmp-risk-loading-row">
-                    <th rowSpan={2}>AI 리스크 요약</th>
-                    <td colSpan={cols.length + pend.length + failed.length}>
-                      <div role="status">후보별 핵심 위험과 영향을 요약하고 있습니다.</div>
-                      <small>완성되면 이 자리에 표시됩니다. 원본 리스크는 아래에서 바로 확인할 수 있습니다.</small>
-                    </td>
-                  </SummaryLoadingRow>}
-                  <ComparisonRiskRow className={"cmp-risk-row"} data-tour="risks">{!riskSummaryPending && <th>AI 리스크 요약</th>}{cols.map(sim => td(sim, riskCell(sim)))}{restCells}</ComparisonRiskRow>
+                  <ComparisonRiskRow className={"cmp-risk-row"} data-tour="risks"><th>AI 리스크 요약</th>{cols.map(sim => td(sim, riskCell(sim)))}{pendWaitCells}</ComparisonRiskRow>
                   {/* 12-07 AI 추천 칸을 표의 한 줄로: 추천 후보는 추천 이유, 다른 후보는 「이럴 때는 이 후보」 조건 */}
-                  {rec && !rec.hidden && <tr><th>AI 의견</th>{recDone ? cols.map(sim => td(sim, <span className={"small"}>{aiNote(sim)}</span>)) : <td colSpan={cols.length} className={"small muted"}>{recStatus}</td>}{restCells}{failed.map(([id]) => <td key={id} className={"muted"}>—</td>)}</tr>}
+                  {!rec?.hidden && <tr><th>AI 의견</th>{recFailed ? <td colSpan={cols.length} className={"small muted"}>{recStatus}</td> : cols.map(sim => td(sim, aiCell(sim)))}{pendWaitCells}{failed.map(([id]) => <td key={id} className={"muted"}>—</td>)}</tr>}
                 </tbody>
               </CandidateTable>
             </Panel>
@@ -189,10 +201,13 @@ function CompareView({
           </ComparisonTopSide>}
         </ComparisonTop>
 
-          <Panel code="BERTH PLAN" title={`배치 결과 · ${gSim.label}${gSim.preset ? ` (${gSim.preset.label})` : ''}${shownStale ? ' · 다시 계산 전 값' : ''}`} bodyClass="pg-body" data-tour="order" ref={ganttRef} bodyAs={GanttBody}>
+          {/* 계산 중인 후보를 골랐으면 그 후보의 실시간 계산. B · C는 차례로 푼다(앞 후보가 끝나야 다음) */}
+          {live ? <Panel code="BERTH PLAN" title={`배치 결과 · ${live[0]}${live[1] ? ` (${live[1]})` : ''} · ${pend[0][0] === live[0] && !result.queued ? '실시간 계산 중' : '계산 대기'}`} bodyClass="pg-body" ref={ganttRef} bodyAs={GanttBody}>
+              <LivePreview key={`${result.runId}-${live[0]}`} runId={result.runId} slot={live[0].slice(-1)} computing={pend[0][0] === live[0] && !result.queued} queued={result.queued} waitFor={pend[pend.findIndex(([id]) => id === live[0]) - 1]?.[0]} />
+            </Panel> : <Panel code="BERTH PLAN" title={`배치 결과 · ${gSim.label}${gSim.preset ? ` (${gSim.preset.label})` : ''}${shownStale ? ' · 다시 계산 전 값' : ''}`} bodyClass="pg-body" data-tour="order" ref={ganttRef} bodyAs={GanttBody}>
             <GanttLegend keys={['bar', 'dem', 'wait', 'pin', 'night']} />
             <PlanGantt sim={gSim} sims={cols} refId={gRef.id} scen={scen} range={range} focus={focus} onFocus={onGanttFocus} loading={shownStale} risks={riskOf(gSim.id).data?.risks ?? []} />
-          </Panel>
+          </Panel>}
           <DecideDialog isOpen={confirmOpen} onClose={() => setConfirmOpen(false)} shouldReturnFocusOnClose={false}>
           <Panel code="PLAN-DECIDE" title="이 안으로 확정" pad>
             <div className={"risk-decision stack"}>
@@ -331,48 +346,6 @@ const ComparisonRiskRow = styled.tr`
   & td {
     padding-top: 8px;
     padding-bottom: 8px;
-  }
-`;
-const SummaryLoadingRow = styled.tr`
-  & > td {
-    cursor: default;
-    color: var(--fg-2);
-    padding: 12px 10px 6px;
-    font-size: calc(11.5px * var(--fs));
-    line-height: 1.6;
-  }
-  & > td:hover { background: transparent; }
-  & small {
-    display: block;
-    margin-top: 3px;
-    color: var(--fg-3);
-    font-size: calc(10.5px * var(--fs));
-  }
-`;
-const ComparisonTopSide = styled.div`
-  position: relative;
-  min-height: 240px;
-
-  & > .panel {
-    position: absolute;
-    inset: 0;
-  }
-  & > .panel > .panel-body {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-  }
-  @media (max-width: 1180px) {
-    & {
-      position: static;
-      min-height: 0;
-    }
-  }
-  @media (max-width: 1180px) {
-    & > .panel {
-      position: static;
-      max-height: 360px;
-    }
   }
 `;
 const RiskAmount = styled.div`
