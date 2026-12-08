@@ -117,7 +117,8 @@ function CompareView({
   const demSim = all.find(s => s.id === demOpen);
   // AI 의견 줄: 추천이 끝났으면 후보마다(추천 후보는 이유, 나머지는 그 후보가 나은 조건), 아니면 한 칸에 상태만
   const recDone = rec?.status === 'DONE';
-  const aiNote = sim => (sim.id === rec.slot ? rec.reason : rec.others.find(o => o.slot === sim.id)?.condition) || <span className={"muted"}>—</span>;
+  // 에이전트는 추천하지 않은 후보 중 0~2개에만 「이럴 때는 이 후보」를 적는다. 안 적은 후보 칸은 비어 보이지 않게 그렇다고 쓴다
+  const aiNote = sim => (sim.id === rec.slot ? rec.reason : rec.others.find(o => o.slot === sim.id)?.condition) || <span className={"muted"}>추천 이유 없음</span>;
   const recStatus = rec?.status === 'PENDING' ? 'AI 추천을 만드는 중입니다.' : rec?.status === 'ERROR' ? `AI 추천을 불러오지 못했습니다. ${rec.error}` : `AI 추천 없음${rec?.fallbackText ? ` · ${rec.fallbackText}` : ''}`;
   // 12-07 확정은 맨 위 「확정하기」로 여는 창에서(계획 조건의 「계산하기」처럼). 확정하면 확정 통보 메일로 넘어간다
   const [confirmOpen, setConfirmOpen] = useState(false);
