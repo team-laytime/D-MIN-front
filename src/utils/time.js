@@ -46,6 +46,22 @@ export function toInput(min) {
   const d = kst(min);
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 }
+/** 숫자만 쳐도 「2025.03.05 01:15」 꼴로 맞춘다(202503050115). 구분 기호는 다음 숫자가 있을 때만 붙여 지우기가 막히지 않는다 */
+export function maskTyped(text) {
+  const d = (text ?? '').replace(/\D/g, '').slice(0, 12);
+  const date = [d.slice(0, 4), d.slice(4, 6), d.slice(6, 8)].filter(Boolean).join('.');
+  if (d.length <= 8) return date;
+  return `${date} ${d.slice(8, 10)}${d.length > 10 ? `:${d.slice(10)}` : ''}`;
+}
+/** 손으로 친 「2025.03.05 01:15」(점 · 빗금 · 줄표, 시각 「0115」도 됨) → datetime-local 값. 없는 날짜 · 시각이면 null */
+export function parseTyped(text) {
+  const m = /^\s*(\d{4})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{1,2})\.?\s+(\d{1,2}):?(\d{2})\s*$/.exec(text ?? '');
+  if (!m) return null;
+  const [y, mo, d, h, mi] = m.slice(1).map(Number);
+  const t = new Date(Date.UTC(y, mo - 1, d, h, mi));
+  if (t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== d || h > 23 || mi > 59) return null;
+  return `${y}-${pad(mo)}-${pad(d)}T${pad(h)}:${pad(mi)}`;
+}
 export function fromInput(s) {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(s);
   if (!m) return null;
