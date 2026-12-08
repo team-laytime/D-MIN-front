@@ -89,7 +89,7 @@ function ScenarioPanelView({
           </Panel>}
         </ClaimCol>
         <ClaimCol className={"dm-col"}>
-          <Panel code="NEGO" title="감액 요소" desc="청구 오류는 아니지만 협상에서 빼 달라고 할 수 있는 시간입니다. 처음에는 주장하지 않습니다">
+          <Panel code="NEGO" title="감액 요소" desc="청구 오류는 아니지만 협상에서 빼 달라고 할 수 있는 시간입니다. 처음에는 주장하지 않습니다. 「최대 −」 금액은 하나만 골랐을 때 기준이고, 여러 개를 고르면 겹치는 시간은 한 번만 빠집니다">
             {(line && (line.cents > 0 || ours)) && <ClaimChoices className={"dm-choices"}><li>
                 <ClaimChoiceMain className={"dm-choice-main"}>
                   <b>우리 SOF와 차이 <Chip className={`chip ${line.late ? 'amber' : 'green'}`} title={line.late ? '청구가 들어온 뒤 넣거나 고친 우리 기록이 있습니다. 협상 근거로는 약합니다' : '부두 하역팀이 청구 전에 남긴 기록입니다'}>{line.late ? `근거 약함 · 청구 후 기록 ${line.late}줄` : '청구 전 기록'}</Chip></b>
