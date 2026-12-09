@@ -130,12 +130,12 @@ cd D-MIN-front && npm run dev                                     # http://local
 - 바뀐 동작: 다른 창에서 이미 활성화(비활성화)한 계정을 또 같은 상태로 바꾸면 예전엔 오류였으나 서버는 그대로 성공(이력 안 남김)
 - 남은 것: 화면 권한 변경 선택지는 스케줄러 · 이용자 둘뿐이라 체선료 지불 · 계약 담당을 화면에서 줄 수 없음(지금은 API로). 선택지를 늘리면 화면이 바뀌므로 합의 필요. 목록은 지금 전부 받아 화면에서 나눔(계정이 많아지면 서버 쪽 번호로)
 
-### 9단계. 정리 · 배포 — 인프라 팀(EKS · macserver)
-인계 문서: D-MIN-infra `docs/server-integration-handoff.md`(D-MIN-infra#37)
+### 9단계. 정리 · 배포 — 인프라 팀(EKS)
+인계 문서: D-MIN-infra#37(인계 문서는 12-09 정리 때 지움, 근거: D-MIN-server `docs/cleanup-2026-12-09.md`)
 - [x] vite `/engine` · `/prep` · `/risk` 프록시 삭제(4단계)
 - [x] README 실행법을 서버 기준으로, 옛 도구 · 문서 삭제(`docs/frontend-guide.md` · `backend-guide.md` · `demurrage-review-api.md` · `contract-parser-handoff.md` · `demurrage-payer-memo.md`, `tools/perf`, `build_dataset.py` · `build_vessel_ref.py`)
-- [ ] 머지 순서대로 서버 · 엔진 · 화면 이미지 배포(EKS · macserver)
-- [ ] D-MIN-infra `front/default.conf.template`의 `/engine/` · `/prep/` · `/risk/`와 `DMIN_ENGINE_TOKEN` 삭제, 엔진 smoke 정리(이슈 #14)
+- [ ] 머지 순서대로 서버 · 엔진 · 화면 이미지 배포(EKS. macserver는 12-09에 배포에서 뺌)
+- [x] D-MIN-infra `front/default.conf.template`의 `/engine/` · `/prep/` · `/risk/`와 `DMIN_ENGINE_TOKEN` 삭제, 엔진 smoke 정리(이슈 #14) — 12-09
 - [ ] 클라우드 DB에 기준정보(ConfigMap, D-MIN-server#161) · 1년 묶음(`POST /api/datasets/import`) 넣기
 - [x] GitHub Pages 배포 삭제(`/api`가 없어 쓸 수 없음). 배포는 EKS 하나
 
