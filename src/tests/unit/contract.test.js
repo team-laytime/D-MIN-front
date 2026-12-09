@@ -106,7 +106,7 @@ test('값 표시와 종류 판정', () => {
   assert.equal(fmtValue({
     fmt: 'weather'
   }, 'FULL'), '전부 산입 (계산 공제 0%)');
-  assert.equal(fmtValue({}, 'SHINC_NONREV'), 'SHINC, 비가역');
+  assert.equal(fmtValue({}, 'SHINC_NONREV'), 'SHINC(일요일 · 공휴일 포함), 비가역');
   assert.equal(fmtValue({}, 'PRO_RATA:75000'), '비례 배분 (만재 75,000 t 기준)');
   assert.equal(fmtValue({}, '2028-02-14T00:00:00'), '2028-02-14 00:00');
   assert.equal(detectKind('Fixture recap - SYN RIGEL'), 'recap');
@@ -190,7 +190,7 @@ test('값 고치기: 칸 종류마다 입력 꼴, 입력 → 문서 JSON과 같�
   assert.equal(fromDraft(f('berth_shift_counts'), 'false'), false);
   assert.equal(toDraft(f('half_rate_events'), ['PORT_CONGESTION', '파업']), '항만 혼잡, 파업');
   assert.deepEqual(fromDraft(f('half_rate_events'), '화재, 파업 ,'), ['화재', '파업']);
-  assert.equal(toDraft(f('laytime_terms'), 'SHINC_NONREV'), 'SHINC, 비가역');
+  assert.equal(toDraft(f('laytime_terms'), 'SHINC_NONREV'), 'SHINC(일요일 · 공휴일 포함), 비가역');
   assert.equal(fromDraft(f('imo'), ' 1007017 '), '1007017');
   assert.equal(fromDraft(f('imo'), '  '), undefined);
 });

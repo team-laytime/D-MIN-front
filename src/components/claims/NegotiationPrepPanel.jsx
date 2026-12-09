@@ -55,7 +55,7 @@ function NegotiationPrepPanel({
     </Panel>;
   const pickable = canPickOption(stage) && !answered;
   const tools = toolsText(prep.toolsUsed);
-  return <AiPanel code="NEGO" title={title} desc="AI가 선주 회신을 읽고 쟁점별 입장과 다음 제시안을 냈습니다. 금액은 엔진 계산입니다" actions={<AiFreshTag on={arrived} />} className={arrived ? 'ai-fresh' : ''} pad>
+  return <AiPanel code="NEGO" title={title} desc="AI가 선주 회신을 읽고 쟁점별 입장과 다음 제시안을 냈습니다. 금액은 계산한 값입니다" actions={<AiFreshTag on={arrived} />} className={arrived ? 'ai-fresh' : ''} pad>
       {answered && <Answered role="note">이 회신에는 이미 다시 제시했습니다{sentOfferCents != null && <> — 보낸 제시 <b className={"num"}>{usd(sentOfferCents)}</b></>}. 아래는 그 회신을 읽고 AI가 냈던 내용입니다</Answered>}
       {prep.replySummary && <Lead>
           <h4>선주 회신 요약</h4>

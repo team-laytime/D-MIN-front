@@ -28,7 +28,7 @@ export const REASON = {
   missing: '계산 값 없음',
   unread: 'OCR 못 읽음',
   memory: '양식 기억 확인',
-  engines: '두 엔진 값 다름',
+  engines: '두 판독 값 다름',
   check: '형식 검사 실패',
   calc: '계산 값 확인'
 };
@@ -91,7 +91,7 @@ export const FORM_DEFAULTS = {
     text: '기상으로 선석 이동이 늦어진 시간은 정박시간에 절반만 산입한다.'
   },
   laytime_terms: {
-    value: 'SHINC, 가역',
+    value: 'SHINC(일요일 · 공휴일 포함), 가역',
     clause: 'Part II 7',
     text: '일요일·공휴일 포함(SHINC), 선적과 양하 허용시간을 합산(가역)한다.'
   },
@@ -127,8 +127,16 @@ const CODE = {
   HOSES_OFF: '호스 분리 시 종료',
   PORT_CONGESTION: '항만 혼잡',
   CRUDE: '원유',
-  SHINC_NONREV: 'SHINC, 비가역',
-  SHEX_NONREV: 'SHEX, 비가역'
+  SHINC_NONREV: 'SHINC(일요일 · 공휴일 포함), 비가역',
+  SHEX_NONREV: 'SHEX(일요일 · 공휴일 제외), 비가역'
+};
+/** 양식 번호 F0001 → 「1」(화면용, 원래 번호는 title로) */
+export const formNo = id => id && /^F\d+$/.test(id) ? String(Number(id.slice(1))) : id;
+/** 계산 값이 잠긴 뒤 남은 검토 필수: 잠긴 계산 칸인지, 계산에 안 쓰는 칸인지 */
+export const lockLeftText = (left, isLocked) => {
+  if (!left.length) return null;
+  const calc = left.filter(isLocked).length;
+  return calc ? `잠긴 계산 값 가운데 검토 필수 ${calc}건이 남았습니다. 고치려면 「다시 열기」` : `남은 검토 필수 ${left.length}건은 계산에 쓰지 않는 칸입니다`;
 };
 const ORDER = {
   cp: 0,
@@ -192,12 +200,12 @@ export function dealRows(docs, deal) {
   for (const c of deal?.conflicts ?? []) if (c.documents.every(id => byId[id])) diffs[c.field] = {
     resolved: c.resolved_value,
     docs: c.documents,
-    why: 'C/P와 recap 값이 다릅니다. 파서는 C/P 값을 골랐습니다.'
+    why: 'C/P와 recap 값이 다릅니다. 자동 추출은 C/P 값을 골랐습니다.'
   };
   for (const m of deal?.mismatches ?? []) if (byId[deal.documents[0]] && byId[m.sc]) diffs[m.field] = {
     resolved: m.resolved_value,
     docs: [deal.documents[0], m.sc],
-    why: 'C/P와 매매계약서 값이 다릅니다. 파서는 C/P 값을 골랐습니다.'
+    why: 'C/P와 매매계약서 값이 다릅니다. 자동 추출은 C/P 값을 골랐습니다.'
   };
   for (const g of deal?.cp_gaps ?? []) if (byId[deal.documents[0]] && byId[g.sc]) diffs[g.field] = {
     resolved: g.resolved_value,

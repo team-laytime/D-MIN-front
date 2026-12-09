@@ -210,7 +210,7 @@ function ClaimDashboard() {
             </ClaimBoard>}
         </Panel>
         </ClaimTwoClaimPair>
-        {!SERVER && <p className={"faint tiny"}>시연 데이터: 지난 청구 45건의 청구액 · 재계산액 · 쟁점은 엔진의 실제 대조 결과이고, 접수일 · 합의 · 지급 기록은 합성입니다.</p>}
+        {!SERVER && <p className={"faint tiny"}>시연 데이터: 지난 청구 45건의 청구액 · 재계산액 · 쟁점은 실제 자동 대조 결과이고, 접수일 · 합의 · 지급 기록은 합성입니다.</p>}
       </ClaimPage>;
   }
   return <Screen tab="board" title="체선료 현황" desc="기간별 청구 접수 · 합의 · 지급 현황입니다. 집계 기준일은 각각 접수일 · 합의일 · 지급일입니다." actions={controls}>

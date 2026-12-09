@@ -3,6 +3,7 @@ import ClaimStageLog from "./primitives/ClaimStageLog.jsx";
 import styled from "@emotion/styled";
 import Panel from "../common/Panel.jsx";
 import { STAGE_FLOW, STAGE, usd, timeText, ACTIONS, logRows } from "../../utils/demurrage.js";
+import { formNo } from "../../utils/contract.js";
 import St from "../common/St.jsx";
 import { Button, Alert, Dialog, DialogBody, FormGroup, HTMLSelect, InputGroup } from "@blueprintjs/core";
 import OfferMailDialog from "./OfferMailDialog.jsx";
@@ -77,14 +78,14 @@ function WorkflowPanelView({
         {showFinish && <Button size="small" intent="primary" icon="tick-circle" text={fin ? '다시 끝내기' : '검토 끝내기'} disabled={busy || blocked} title={blocked ? '대조를 막는 이유를 먼저 해결해 주세요' : '수정 이력으로 양식 기억을 갱신하고 검토를 마칩니다'} onClick={() => setAskFinish(true)} />}
         {allowed.map(([k, a]) => <Button key={k} size="small" intent={k === 'hold' ? 'none' : 'primary'} variant={k === 'hold' ? 'minimal' : act === k ? 'solid' : 'outlined'} text={a.label} disabled={busy || !!why(k)} title={why(k) ?? undefined} onClick={() => open(k)} />)}
         {allowed.some(([k]) => why(k)) && <span className={"faint tiny"}>{why('offer')}</span>}
-        {fin && <ClaimStageFin className={"tiny dm-stage-fin"}>검토 끝냄 <span className={"num"}>{timeText(fin.at).slice(5)}</span> · {fin.by} → 양식 {fin.form_id}{stale && <span className={"c-amber"}> · 끝낸 뒤 바뀐 것 있음</span>}</ClaimStageFin>}
+        {fin && <ClaimStageFin className={"tiny dm-stage-fin"}>검토 끝냄 <span className={"num"}>{timeText(fin.at).slice(5)}</span> · {fin.by} → <span title={fin.form_id}>양식 {formNo(fin.form_id)}</span>{stale && <span className={"c-amber"}> · 끝낸 뒤 바뀐 것 있음</span>}</ClaimStageFin>}
         {!act && err && <span className={"c-red tiny"}>{err}</span>}
       </ClaimStageActs>
       <Alert isOpen={askFinish} intent="primary" icon="tick-circle" cancelButtonText="취소" confirmButtonText="검토 끝내기" canEscapeKeyCancel canOutsideClickCancel onConfirm={finish} onCancel={() => setAskFinish(false)}>
         <p>{run.extract?.form?.id ? `이 청구서는 전에 본 서식(${formLabel})입니다.` : '이 청구서는 처음 보는 서식입니다.'} 검토를 끝내면 이 서식{run.edits_log.length ? `과 검토하며 고친 내용 ${run.edits_log.length}건` : ''}을 기억해 두었다가, 같은 서식의 청구서가 다시 오면 더 정확하게 읽습니다.</p>
         <p className={"faint tiny"}>끝낸 뒤에 값을 더 고치면 「다시 끝내기」로 고친 내용을 다시 기억시킬 수 있습니다.</p>
       </Alert>
-      {act === 'offer' && <OfferMailDialog amount={amount} setAmount={setAmount} amountOk={amountOk} warn={warn} mail={mail} setMail={setMail} bodyText={bodyText} draftMail={draftMail} drafting={drafting} draftLabel={draftLabel} draftToken={drafted?.n} draftStale={draftStale} busy={busy} err={err} onSubmit={submit} onClose={() => setAct(null)} />}
+      {act === 'offer' && <OfferMailDialog amount={amount} setAmount={setAmount} amountOk={amountOk} warn={warn} mail={mail} setMail={setMail} bodyText={bodyText} draftMail={draftMail} drafting={drafting} draftLabel={draftLabel} draftToken={drafted?.n} draftNote={drafted?.note} draftStale={draftStale} busy={busy} err={err} onSubmit={submit} onClose={() => setAct(null)} />}
       {act && act !== 'offer' && <ClaimStageForm className={"dm-stage-form"} onSubmit={submit}>
           {decisionMemo && <DecisionMemo {...decisionMemo} />}
           {ACTIONS[act].amount && <FormGroup label={`${ACTIONS[act].amount}(USD)`} labelFor="dm-wf-amount" inline>

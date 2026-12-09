@@ -87,10 +87,6 @@ const LoginSide = styled.div`
     background: transparent;
     border-bottom: 2px solid var(--lg-red);
   }
-  & .panel-code {
-    color: var(--lg-red);
-    font-size: calc(12px * var(--fs));
-  }
   & .panel-title {
     color: var(--lg-ink);
     font-size: calc(17px * var(--fs));

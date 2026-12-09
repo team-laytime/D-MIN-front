@@ -3,7 +3,7 @@ import DataTable from "../common/DataTable.jsx";
 import styled from "@emotion/styled";
 import Screen from "../common/Screen.jsx";
 import Panel from "../common/Panel.jsx";
-import { KIND, GROUPS, fmtValue } from "../../utils/contract.js";
+import { KIND, GROUPS, fmtValue, lockLeftText } from "../../utils/contract.js";
 import St from "../common/St.jsx";
 import { Checkbox, Button, Callout, Icon } from "@blueprintjs/core";
 import { docFile, formIds } from "../../hooks/useContract.js";
@@ -73,7 +73,7 @@ function ContractTermsView({
           {/* 잠금 상태는 머리줄이 아니라 본문 첫 줄에 둔다: 다시 연 사유가 길어도 머리줄이 줄바꿈되지 않게 */}
           {view.lock?.locked && <CtLock className={"ct-lock"}>
               <St tone="ok" className={"tiny"}><Icon icon="lock" size={11} /> 계산 값 잠김</St>
-              <span className={"faint tiny"}>검토가 끝나 청구 계산에 쓰는 값입니다</span>
+              <span className={"faint tiny"}>{lockLeftText(view.left, locked) ?? '검토가 끝나 청구 계산에 쓰는 값입니다'}</span>
               <Button size="small" variant="outlined" icon="unlock" text="다시 열기" title="검토가 끝난 청구 계산 값을 고치려면 사유를 적고 다시 엽니다" onClick={() => setReopen(true)} />
             </CtLock>}
           {view.lock && !view.lock.locked && view.lock.complete && <CtLock className={"ct-lock open"}>

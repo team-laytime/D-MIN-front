@@ -5,7 +5,7 @@ const REASON = {
   REAL_BLOCKED: '실데이터라 AI 브리핑을 만들지 않았습니다',
   AGENT_DISABLED: 'AI 브리핑이 꺼져 있습니다',
   BRIEFING_DISABLED: 'AI 브리핑이 꺼져 있습니다',
-  NO_RUN: '엔진 계산이 없어 브리핑을 만들지 못했습니다',
+  NO_RUN: '계산 결과가 없어 브리핑을 만들지 못했습니다',
   AGENT_TIMEOUT: 'AI 답이 늦어 브리핑을 만들지 못했습니다',
   AGENT_UNAVAILABLE: 'AI에 연결하지 못해 브리핑을 만들지 못했습니다',
   INVALID_ANSWER: 'AI 답을 쓸 수 없어 브리핑을 만들지 못했습니다',
@@ -23,15 +23,15 @@ export const targetKind = (k) => KIND[k] ?? (k?.startsWith('UNEXPLAINED_') ? '�
 
 const NOTE = {
   PORT_DATA_MISSING: '항만 자료(선석 · 풍속)를 찾지 못해 원인 조사를 하지 않았습니다',
-  WRAPPER_UNAVAILABLE: '조사 엔진에 연결하지 못했습니다',
+  WRAPPER_UNAVAILABLE: '차이 원인 조사 기능에 연결하지 못했습니다',
 }
 // 조사 대상은 설명 안 된 차이와 기상 · 야간 · 선석 대기로 다투는 구간뿐이라, 대상이 없으면(targets 빈 목록) 그렇다고 알린다
 export const investigationNote = (note, targets) => NOTE[note]
   ?? (Array.isArray(targets) && targets.length === 0 ? '항만 자료로 확인할 구간(기상 · 야간 · 선석 대기 · 설명 안 된 차이)이 없어 조사하지 않았습니다' : null)
 
 const SOURCE = {
-  AGENT: 'AI 초안입니다. 금액 · 시간 · 순서는 엔진 계산이고, 문장은 AI가 썼습니다.',
-  RULE: 'AI 문장 없이 엔진 결과만 보여 줍니다.',
+  AGENT: 'AI 초안입니다. 금액 · 시간 · 순서는 계산 결과이고, 문장은 AI가 썼습니다.',
+  RULE: 'AI 문장 없이 계산 결과만 보여 줍니다.',
 }
 export const sourceNote = (s) => SOURCE[s] ?? null
 

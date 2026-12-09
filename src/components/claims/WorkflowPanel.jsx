@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { finishReview, getDecisionMemo, getRun, ownerMailAmounts, requestDecisionMemo, restartNegotiationPrep, requestMailDraft, voidLast, workflowAction } from "../../api/demurrage.js";
-import { ACTIONS, usd, lastLive, isReplyFromOffer, counterFromMail, defaultReplyMail, replyToOpen, STAGE_FLOW, isDraftStale, mailDraftLabel, shouldConfirmOverwrite, shouldPollPrep, PREP_POLL_MS, decisionChecks, decisionTimeline } from "../../utils/demurrage.js";
+import { ACTIONS, usd, lastLive, isReplyFromOffer, counterFromMail, defaultReplyMail, replyToOpen, STAGE_FLOW, isDraftStale, mailDraftLabel, shouldConfirmOverwrite, droppedNote, shouldPollPrep, PREP_POLL_MS, decisionChecks, decisionTimeline } from "../../utils/demurrage.js";
+import { formNo } from "../../utils/contract.js";
 import { choicesOf, clearReply, setChoices, useDemurrage } from "../../hooks/useDemurrage.js";
 import NegotiationPrepPanel from "./NegotiationPrepPanel.jsx";
 import WorkflowPanelView from "./WorkflowPanelView.jsx";
@@ -66,7 +67,7 @@ function WorkflowPanel({
   const blocked = run.pipeline.blockers.length > 0 || !run.extract;
   const showFinish = run.extract && (w.stage === 'reviewing' && !reviewDone || stale);
   const [askFinish, setAskFinish] = useState(false);
-  const formLabel = run.extract?.form?.id ? `양식 ${run.extract.form.id}` : '새 양식';
+  const formLabel = run.extract?.form?.id ? `양식 ${formNo(run.extract.form.id)}` : '새 양식';
   const finish = async () => {
     setAskFinish(false);
     setBusy(true);
@@ -159,7 +160,7 @@ function WorkflowPanel({
       });
       setMail(m => ({ ...m, body: r.body }));
       setDraftLabel(mailDraftLabel(r.source, r.reason));
-      setDrafted(d => ({ cents: asked, body: r.body, n: (d?.n ?? 0) + 1 }));
+      setDrafted(d => ({ cents: asked, body: r.body, n: (d?.n ?? 0) + 1, note: droppedNote(r.notes) }));
     } catch (x) {
       setErr(x.message);
     } finally {

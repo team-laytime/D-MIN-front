@@ -22,6 +22,7 @@ function OfferMailDialog({
   drafting,
   draftLabel,
   draftToken,
+  draftNote,
   draftStale,
   busy,
   err,
@@ -51,6 +52,7 @@ function OfferMailDialog({
               </BodyLabel>} labelFor="om-body">
             {draftMail && !draftToken && !drafting && <p className="small muted">지금 본문은 숫자와 표만 넣은 기본 문안입니다. 「AI로 본문 쓰기」를 누르면 쟁점 설명과 회신에 답하는 문단을 넣어 다시 씁니다({AI_WAIT.mailDraft.split('.')[0]}).</p>}
             {drafting && <AiWriting text="AI가 본문을 쓰는 중입니다" note={AI_WAIT.mailDraft} />}
+            {draftNote && !drafting && <p className="small muted" role="status">{draftNote}.</p>}
             <BodyArea id="om-body" fill rows={11} value={typed} readOnly={typing} className={draftToken ? 'ai-fresh' : ''} key={draftToken ?? 0} onChange={set('body')} />
           </FormGroup>
           {draftStale && <Callout intent="warning" icon="warning-sign">제시액이 AI 초안을 만들 때와 다릅니다. 「다시 쓰기」를 누르거나 본문의 금액을 고쳐 주세요.</Callout>}

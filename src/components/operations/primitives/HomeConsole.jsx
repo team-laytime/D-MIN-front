@@ -23,9 +23,6 @@ const HomeConsole = styled.div`
     gap: 8px;
     min-height: 32px;
   }
-  & .panel-code {
-    font-size: calc(9px * var(--fs));
-  }
   & .panel-title {
     font-size: calc(12px * var(--fs));
   }

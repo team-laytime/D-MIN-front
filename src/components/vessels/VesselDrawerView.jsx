@@ -313,9 +313,6 @@ const VesselDrawerScroll = styled.div`
     padding: 7px 10px;
     min-height: 34px;
   }
-  & .panel-code {
-    font-size: calc(9.5px * var(--fs));
-  }
   & .panel-desc {
     white-space: normal;
     font-size: calc(10.5px * var(--fs));

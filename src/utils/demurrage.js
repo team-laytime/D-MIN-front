@@ -886,6 +886,11 @@ const MAIL_DRAFT_REASON = {
 export const mailDraftLabel = (source, reason) => source === 'AGENT' ? 'AI 초안' : MAIL_DRAFT_REASON[reason] ? `규칙 초안(${MAIL_DRAFT_REASON[reason]})` : '규칙 초안';
 // 본문을 고친 뒤(mail.body가 글)에만 덮어쓰기 전에 묻는다. null이면 아직 제안액으로 채운 기본 본문
 export const shouldConfirmOverwrite = body => body != null;
+/** 메일 초안에서 숫자 검사로 뺀 AI 문단(서버 notes의 AGENT_DROPPED:문단:이유) 안내. 없으면 null */
+export const droppedNote = notes => {
+  const n = (notes ?? []).filter(x => x.startsWith('AGENT_DROPPED:')).length;
+  return n ? `AI가 쓴 문단 ${n}개는 숫자가 계산과 맞지 않아 넣지 않았습니다` : null;
+};
 // AI 초안을 받은 뒤 본문은 그대로인데 제시액만 바뀌었으면 본문의 제시액이 옛 값이다(보내기 막음). 본문을 고쳤으면 사람 몫
 export const isDraftStale = (drafted, cents, body) => drafted != null && body === drafted.body && cents !== drafted.cents;
 // 협상 준비(서버 negotiationPrep)를 건너뛰거나 못 만든 까닭. 모르는 이유는 일반 문구

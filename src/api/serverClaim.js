@@ -120,15 +120,20 @@ const listeners = new Set()
 export const onChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn) }
 const notify = () => listeners.forEach((l) => l())
 let watching = false
+const SETTLE_MS = 120_000
+// 판독이 끝나도 선주 · 청구액은 그 뒤 첫 계산(브리핑)이 채운다. 청구액이 빈 청구가 있으면 최대 2분 더 본다(계산이 실패한 청구로 끝없이 돌지 않게)
+export const keepWatching = (receipts, claims, elapsedMs) =>
+  receipts.some((r) => r.status === 'extracting') || claims.some((c) => c.processing) || (elapsedMs <= SETTLE_MS && claims.some((c) => c.claimedCents == null))
 async function watch() {
   if (watching) return
   watching = true
+  const started = Date.now()
   try {
     for (;;) {
       await sleep(POLL_MS)
       const [receipts, claims] = await Promise.all([get('/claims/receipts'), get('/claims')])
       notify()
-      if (!receipts.some((r) => r.status === 'extracting') && !claims.some((c) => c.processing)) break
+      if (!keepWatching(receipts, claims, Date.now() - started)) break
     }
   } catch {
     // 서버가 잠깐 안 되면 멈춘다. 다음 목록 조회가 다시 시작한다.

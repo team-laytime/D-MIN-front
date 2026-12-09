@@ -9,7 +9,7 @@ test('READY가 아니면 상태 · 까닭을 한 줄로, READY면 null', () => {
   assert.equal(briefingLine({ status: 'SKIPPED', reason: 'REAL_BLOCKED' }), '실데이터라 AI 브리핑을 만들지 않았습니다')
   assert.equal(briefingLine({ status: 'SKIPPED', reason: 'AGENT_DISABLED' }), 'AI 브리핑이 꺼져 있습니다')
   assert.equal(briefingLine({ status: 'SKIPPED', reason: 'BRIEFING_DISABLED' }), 'AI 브리핑이 꺼져 있습니다')
-  assert.equal(briefingLine({ status: 'SKIPPED', reason: 'NO_RUN' }), '엔진 계산이 없어 브리핑을 만들지 못했습니다')
+  assert.equal(briefingLine({ status: 'SKIPPED', reason: 'NO_RUN' }), '계산 결과가 없어 브리핑을 만들지 못했습니다')
   assert.equal(briefingLine({ status: 'FAILED', reason: 'AGENT_TIMEOUT' }), 'AI 답이 늦어 브리핑을 만들지 못했습니다')
   assert.equal(briefingLine({ status: 'FAILED', reason: 'AGENT_UNAVAILABLE' }), 'AI에 연결하지 못해 브리핑을 만들지 못했습니다')
   assert.equal(briefingLine({ status: 'FAILED', reason: 'INVALID_ANSWER' }), 'AI 답을 쓸 수 없어 브리핑을 만들지 못했습니다')
@@ -27,13 +27,13 @@ test('조사 대상 kind → 쉬운 이름, 모르는 UNEXPLAINED_*는 「설명
 
 test('조사 못 한 까닭 · 출처 안내', () => {
   assert.match(investigationNote('PORT_DATA_MISSING'), /항만 자료/)
-  assert.equal(investigationNote('WRAPPER_UNAVAILABLE'), '조사 엔진에 연결하지 못했습니다')
+  assert.equal(investigationNote('WRAPPER_UNAVAILABLE'), '차이 원인 조사 기능에 연결하지 못했습니다')
   assert.equal(investigationNote(null), null)
   assert.equal(investigationNote(null, []), '항만 자료로 확인할 구간(기상 · 야간 · 선석 대기 · 설명 안 된 차이)이 없어 조사하지 않았습니다')
   assert.equal(investigationNote(null, [{ id: 't1' }]), null)
   assert.match(investigationNote('PORT_DATA_MISSING', []), /항만 자료\(선석/)
   assert.match(sourceNote('AGENT'), /^AI 초안입니다/)
-  assert.equal(sourceNote('RULE'), 'AI 문장 없이 엔진 결과만 보여 줍니다.')
+  assert.equal(sourceNote('RULE'), 'AI 문장 없이 계산 결과만 보여 줍니다.')
   assert.equal(sourceNote(null), null)
 })
 
