@@ -58,14 +58,14 @@ const PROFILE = {
   }
 };
 const CONSTRAINT_CHECK = {
-  tank: '이번 탱크의 승인 운영 한계와 최신 입출고 및 재고를 확인한다.',
-  turnaround: '이번 선행 작업의 종료예정과 후속 선박의 확정 마감을 확인한다.',
-  laytime: '이번 항차의 계약 허용시간과 작업 종료예정을 확인한다.',
-  windPolicy: '기준 시각에 받은 예보와 이번 작업에 적용되는 부두별 중단 기준을 확인한다.',
-  solverFailure: '이번 미산출 후보의 계산 한도와 호환 선석 제약을 확인한다.',
-  equipment: '중단 선석과 재개 예정 시각, 이번 대체 선석의 작업 가능 여부와 재고 영향을 확인한다.',
-  urgentExport: '현재 자재와 물량, 확정 출하 마감, 작업 진행과 지연 시 대체 물량을 확인한다.',
-  fixedBerth: '고정 선석과 접안 시각을 유지하고, 선행선의 도착·작업 종료예정과 변경 권한을 확인한다.'
+  tank: '이번 탱크의 승인 운영 한계와 최신 입출고 및 재고를 확인합니다.',
+  turnaround: '이번 선행 작업의 종료예정과 후속 선박의 확정 마감을 확인합니다.',
+  laytime: '이번 항차의 계약 허용시간과 작업 종료예정을 확인합니다.',
+  windPolicy: '기준 시각에 받은 예보와 이번 작업에 적용되는 부두별 중단 기준을 확인합니다.',
+  solverFailure: '이번 미산출 후보의 계산 한도와 호환 선석 제약을 확인합니다.',
+  equipment: '중단 선석과 재개 예정 시각, 이번 대체 선석의 작업 가능 여부와 재고 영향을 확인합니다.',
+  urgentExport: '현재 자재와 물량, 확정 출하 마감, 작업 진행과 지연 시 대체 물량을 확인합니다.',
+  fixedBerth: '고정 선석과 접안 시각을 유지하고, 선행선의 도착·작업 종료예정과 변경 권한을 확인합니다.'
 };
 export function checksForConstraint(constraint) {
   return Object.hasOwn(CONSTRAINT_CHECK, constraint?.kind) ? [CONSTRAINT_CHECK[constraint.kind]] : [];
@@ -127,7 +127,7 @@ export function searchPrecedents(index, query) {
     ranked.push({
       ...card,
       ...comparison,
-      currentChecks: [...checksForConstraint(constraint), ...(card.action === 'resequence_with_berth_changes' ? ['이번 대체 선석의 가용 시간과 배치 변경 권한을 확인한다.'] : [])]
+      currentChecks: [...checksForConstraint(constraint), ...(card.action === 'resequence_with_berth_changes' ? ['이번 대체 선석의 가용 시간과 배치 변경 권한을 확인합니다.'] : [])]
     });
   }
   ranked.sort((a, b) => b.score - a.score || timeOf(b.asOf) - timeOf(a.asOf) || a.caseId.localeCompare(b.caseId));

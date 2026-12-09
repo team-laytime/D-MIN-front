@@ -194,7 +194,7 @@ function ClaimDashboard() {
                     }} /></ClaimKeptBar>
                     <span className={"num tiny"}>{pct(kept, found)}</span>
                   </ClaimKept> : <span className={"faint tiny"}>과다 청구 없음</span>}
-                  {beyond > 0 && <div className={"faint tiny"}>계약 기준보다<br /><span className={"num"}>{usd(beyond)}</span> 더 깎음</div>}</td>
+                  {beyond > 0 && <div className={"faint tiny"}>재계산액보다<br /><span className={"num"}>{usd(beyond)}</span> 더 깎음</div>}</td>
               </tr>;
           })} />
         </Panel>

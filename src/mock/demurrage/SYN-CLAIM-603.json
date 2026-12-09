@@ -455,7 +455,7 @@
    "anchorage_to_berth_counts": false,
    "berth_shift_counts": false,
    "bad_weather_half": true,
-   "half_rate_events": "화재·폭발·폭풍·파업·직장폐쇄·용선자/공급자/선적인/수하인 설비 고장 → 요율 1/2 (8조)",
+   "half_rate_events": "화재·폭발·폭풍·파업·직장폐쇄·우리/공급자/선적인/수하인 설비 고장 → 요율 1/2 (8조)",
    "laytime_end_rule": "HOSES_OFF",
    "laycan_from": "2025-10-03 00:00",
    "laycan_to": "2025-10-05 16:00"
@@ -641,7 +641,7 @@
   "anchorage_to_berth_counts": false,
   "berth_shift_counts": false,
   "bad_weather_half": true,
-  "half_rate_events": "화재·폭발·폭풍·파업·직장폐쇄·용선자/공급자/선적인/수하인 설비 고장 → 요율 1/2 (8조)",
+  "half_rate_events": "화재·폭발·폭풍·파업·직장폐쇄·우리/공급자/선적인/수하인 설비 고장 → 요율 1/2 (8조)",
   "laytime_end_rule": "HOSES_OFF",
   "laycan_from": "2025-10-03 00:00",
   "laycan_to": "2025-10-05 16:00"

@@ -399,7 +399,7 @@ export const docFile = docId => SERVER ? server.fileOf(docOf(docId), regOf(docId
 } : null;
 
 /**
- * 계약 조건 연결(목업): 체선료 지불 담당 화면이 선박명으로 계약 담당의 계산에 쓰는 값(허용 시간 · 체선료율 · NOR · 악천후)을 읽는다.
+ * 계약 조건 연결(목업): 체선료 지불 담당 화면이 선박명으로 계약 담당의 계산에 쓰는 값(허용 시간 · 체선료율 · NOR · 기상)을 읽는다.
  * 계약 담당이 고친 값이 있으면 고친 값. state: ok(확정) · review(검토 남음) · missing(값 없음). 등록된 C/P가 없으면 null.
  * shortcut: 화면끼리 메모리 저장소를 직접 읽는다. 서버가 붙으면 청구 run에 서버가 계약 조건을 넣어 준다(D-MIN-server docs/onboarding/domains-claim-contract.md).
  */

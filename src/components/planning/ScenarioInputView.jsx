@@ -104,7 +104,7 @@ function ScenarioInputView({
       }, {
         id: 'weather',
         label: '운영 여건',
-        meta: '생산계획, 날씨 등'
+        meta: '생산계획, 기상 등'
       }].map(t => <button key={t.id} type="button" role="tab" aria-selected={piTab === t.id} className={piTab === t.id ? 'on' : ''} onClick={() => setPiTab(t.id)}>
             <TabIcon kind={t.id} /><b>{t.label}</b><span>{t.meta}</span>
           </button>)}
