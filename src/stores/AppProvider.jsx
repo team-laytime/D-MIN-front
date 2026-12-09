@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { DONE, addServerNote, cancelRun, cancelRunOnLeave, editChanges, findOrCreatePlanInput, findPlanInput, loadPreviewScen, loadAlerts, loadConfirmedSchedule, loadHistory, loadNotes, recordMail, removeServerNote, selectPlanInput, setAlertRead, loadTanks, loadRunResult, loadRates, withRates, loadServerIndex, latestRun, loadServerScen, saveEdits, scheduleBase, setRiskCheck, submitRun, toServerPlan, watchRun } from "../api/planning.js";
 import { setTimeBase } from "../utils/time.js";
-import { post, setUnauthorizedHandler } from "../api/client.js";
+import { ApiError, post, setUnauthorizedHandler } from "../api/client.js";
 import { applyChange } from "../utils/incidents.js";
 import { diffScen } from "../utils/scenDiff.js";
 import { ROLES, activePlan, adoptServerPlan, canUse, dropPlan, groupOf, logActivity, markPlanSaved, nowText, recordChange, resetWorkspace, restoreAlertStatus, role as currentRole, setAccount, setAlertStatus, setPlanServerHooks, setServerHistory, setServerNotes, useWorkspace, ws } from "./workspace.js";
@@ -34,6 +34,20 @@ const EMPTY_CALC = {
 const CANDIDATE_ERROR = '후보 A · B · C 모두 배치를 찾지 못했습니다.';
 /** 조건 변경 요청 체크 두 묶음이 같은지(순서 무관) */
 const sameIds = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+/** 체크 문구 하나를 지운다(없으면 같은 객체) */
+const dropNote = (notes, key) => {
+  if (!(key in notes)) return notes;
+  const { [key]: _, ...rest } = notes;
+  return rest;
+};
+/** 서버 확인 체크({ "B:DELAY-1": true })를 그 실행 몫만 갈아끼운다. 키는 `${runId}:${후보}:${리스크}`, 다른 실행의 키는 그대로 */
+const mergeRunChecks = (prev, runId, serverChecks) => {
+  if (runId == null) return prev;
+  const p = `${runId}:`;
+  const next = Object.fromEntries(Object.entries(prev).filter(([k]) => !k.startsWith(p)));
+  for (const [k, on] of Object.entries(serverChecks ?? {})) next[`${p}${k}`] = on;
+  return next;
+};
 
 /** 실행의 후보 진행 → 처음 열 때 진행 표시(boot) 단계 */
 const bootStep = run => {
@@ -72,6 +86,8 @@ export function AppProvider({
   const risksRef = useRef(risks);
   risksRef.current = risks;
   const [checks, setChecks] = useState({});
+  // 체크 저장 결과 문구. checkNotes[key] = { kind: 'missing' | 'error', text } (404는 「리스크가 없습니다」, 그 밖은 오류)
+  const [checkNotes, setCheckNotes] = useState({});
   // 「단독 반영 시」 미리 계산 상태(서버가 실행이 끝나면 요청마다 계산한다). whatIf[`${version}:${incId}`] = {state, totals}
   const [whatIf, setWhatIf] = useState({});
   const whatIfRef = useRef(whatIf);
@@ -138,7 +154,7 @@ export function AppProvider({
       fresh: Boolean(fresh)
     });
     setRisks(res.risks);
-    setChecks(Object.fromEntries(Object.entries(res.checks).map(([k, on]) => [`${v}:${k}`, on])));
+    setChecks(c => mergeRunChecks(c, runId, res.checks));
     // 후보 칸 이름(B 자리)은 서버가 고른 안
     await fillRates(signal);
     if (signal?.aborted) return;
@@ -252,6 +268,7 @@ export function AppProvider({
     if (scenarioIdRef.current !== id) {
       setMailDecision(null);
       setChecks({});
+      setCheckNotes({});
       setWhatIf({});
       setRisks({});
     }
@@ -792,6 +809,7 @@ export function AppProvider({
             risks: res.risks,
             pending: Math.max(0, 3 - res.sims.length)
           });
+          setChecks(c => mergeRunChecks(c, runId, res.checks));
         }, ctl.signal);
         if (!mine()) return;
         if (run.status === 'FAILED' || run.status === 'CANCELLED') {
@@ -818,6 +836,7 @@ export function AppProvider({
       };
       if (res.sims.length) condCacheRef.current.set(key, done);
       setConditionView(v => v && v.runId === runId && done);
+      setChecks(c => mergeRunChecks(c, runId, res.checks));
     } catch (e) {
       if (!mine() || e.name === 'AbortError') return;
       setConditionView(v => v && {
@@ -954,23 +973,39 @@ export function AppProvider({
     setTab(ws.roleId && g && !canUse(ws.roleId, g) ? ROLES[ws.roleId].home : next);
   }, []);
 
-  // 리스크 확인 체크(스케줄러). 키는 `${version}:${candId}:${riskId}`. 서버(RISK-02)에 남기고, 실패하면 되돌린다.
+  // 리스크 확인 체크(스케줄러). 키는 `${runId}:${candId}:${riskId}`(runId = 그 후보를 만든 실행, 조건 반영이면 What-If 실행). 서버(RISK-02)에 남긴다.
+  //   404는 그 실행의 그 후보에 이 리스크가 없다는 뜻이라 체크를 그대로 두고 「리스크가 없습니다」를 보인다. 그 밖의 실패는 되돌리고 체크 목록에 오류를 보인다.
   const setCheck = useCallback((key, on) => {
     setChecks(c => ({
       ...c,
       [key]: on
     }));
-    const [, candId, ...rest] = key.split(':');
-    const runId = calcRef.current.runId;
-    if (!runId) return;
-    setRiskCheck(runId, candId, rest.join(':'), on).catch(e => {
+    setCheckNotes(n => dropNote(n, key));
+    const [runId, candId, ...rest] = key.split(':');
+    if (!runId || runId === 'undefined' || runId === 'null') return;
+    setRiskCheck(runId, candId, rest.join(':'), on).then(() => {
+      setCheckNotes(n => dropNote(n, key));
+    }, e => {
+      if (e instanceof ApiError && e.status === 404) {
+        setCheckNotes(n => ({
+          ...n,
+          [key]: {
+            kind: 'missing',
+            text: '리스크가 없습니다. 이 계산 결과에는 이 리스크가 없어 따로 확인할 것이 없습니다.'
+          }
+        }));
+        return;
+      }
       setChecks(c => ({
         ...c,
         [key]: !on
       }));
-      setCalc(c => ({
-        ...c,
-        error: `리스크 확인을 저장하지 못했습니다: ${e.message}`
+      setCheckNotes(n => ({
+        ...n,
+        [key]: {
+          kind: 'error',
+          text: `리스크 확인을 저장하지 못했습니다: ${e.message}`
+        }
       }));
     });
   }, []);
@@ -1414,6 +1449,7 @@ export function AppProvider({
     resetWorkspace();
     resetDemoStores(); // 이미 열린 업무 저장소만 동기 초기화. 안 연 화면은 첫 진입 때 기본값으로 시작한다.
     setChecks({});
+    setCheckNotes({});
     setRisks({});
     setMailDecision(null);
     setWhatIf({});
@@ -1460,6 +1496,7 @@ export function AppProvider({
     openVessel,
     closeDrawer,
     checks,
+    checkNotes,
     setCheck,
     current,
     tour,

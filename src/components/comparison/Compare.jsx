@@ -43,6 +43,7 @@ function Compare() {
     current,
     isScheduler,
     checks,
+    checkNotes,
     setCheck,
     scenarioId,
     pendingIncs,
@@ -330,7 +331,7 @@ function Compare() {
   };
   const focusRisk = riskOf(focusSim.id);
   const toCheck = checkRisks(focusRisk.data);
-  const checkKey = k => `${version}:${focusSim.id}:${k}`;
+  const checkKey = k => `${focusSim.server?.runId ?? result.runId}:${focusSim.id}:${k}`;
   // 확인하지 않은 리스크와 결정하지 않은 조건 변경 요청이 남아 있으면 확정할 때 함께 묻고 기록에 따로 남긴다
   //   (11-26 결정 안 한 조건 변경 요청은 이 계획에 반영하지 않은 채 확정한 것)
   const uncheckedRisks = toCheck.filter(r => !checks[checkKey(r.id)]).map(r => riskLabel(r, vname));
@@ -442,7 +443,7 @@ function Compare() {
     }} />;
   };
   const demOf = sim => sim.placements.filter(p => p.dem.cents > 0);
-  return <CompareView all={all} asking={asking} attempt={attempt} bById={bById} baseTotals={baseTotals} blocked={blocked} chain={chain} checkKey={checkKey} checkTotal={checkTotal} checkedN={checkedN} checks={checks} cols={cols} condCached={condCached} condSel={condSel} currentDraft={currentDraft} cv={cv} decideMails={decideMails} decidedIncs={decidedIncs} decisionError={decisionError} demOf={demOf} dim={dim} enterConditionView={enterConditionView} failed={failed} fix={fix} fixedNow={fixedNow} flash={flash} focus={focus} focusRisk={focusRisk} focusSim={focusSim} gRef={gRef} gSim={gSim} ganttRef={ganttRef} incomplete={incomplete} isScheduler={isScheduler} live={live} mailDecision={mailDecision} mails={mails} minTotal={minTotal} onGanttFocus={onGanttFocus} pend={pend} pendWaitCells={pendWaitCells} pendingCells={pendingCells} pick={pick} pickRisk={pickRisk} range={range} rec={rec} reqLocked={reqLocked} restCells={restCells} result={result} riskCell={riskCell} riskOf={riskOf} riskOpen={riskOpen} riskTab={riskTab} riskWait={riskWait} scen={scen} scenarioKey={scenarioKey} scope={scope} setAsking={setAsking} setChain={setChain} setCheck={setCheck} setDraft={setDraft} setLiveId={setLiveId} setRiskOpen={setRiskOpen} setRiskTab={setRiskTab} setShowCands={setShowCands} showReq={showReq} shownStale={shownStale} td={td} toCheck={toCheck} toGantt={toGantt} toggleCondition={toggleCondition} uncheckedRisks={uncheckedRisks} undoMailDecision={undoMailDecision} updateDraft={updateDraft} version={version} vname={vname} waitBC={waitBC} />;
+  return <CompareView all={all} asking={asking} attempt={attempt} bById={bById} baseTotals={baseTotals} blocked={blocked} chain={chain} checkKey={checkKey} checkTotal={checkTotal} checkedN={checkedN} checkNotes={checkNotes} checks={checks} cols={cols} condCached={condCached} condSel={condSel} currentDraft={currentDraft} cv={cv} decideMails={decideMails} decidedIncs={decidedIncs} decisionError={decisionError} demOf={demOf} dim={dim} enterConditionView={enterConditionView} failed={failed} fix={fix} fixedNow={fixedNow} flash={flash} focus={focus} focusRisk={focusRisk} focusSim={focusSim} gRef={gRef} gSim={gSim} ganttRef={ganttRef} incomplete={incomplete} isScheduler={isScheduler} live={live} mailDecision={mailDecision} mails={mails} minTotal={minTotal} onGanttFocus={onGanttFocus} pend={pend} pendWaitCells={pendWaitCells} pendingCells={pendingCells} pick={pick} pickRisk={pickRisk} range={range} rec={rec} reqLocked={reqLocked} restCells={restCells} result={result} riskCell={riskCell} riskOf={riskOf} riskOpen={riskOpen} riskTab={riskTab} riskWait={riskWait} scen={scen} scenarioKey={scenarioKey} scope={scope} setAsking={setAsking} setChain={setChain} setCheck={setCheck} setDraft={setDraft} setLiveId={setLiveId} setRiskOpen={setRiskOpen} setRiskTab={setRiskTab} setShowCands={setShowCands} showReq={showReq} shownStale={shownStale} td={td} toCheck={toCheck} toGantt={toGantt} toggleCondition={toggleCondition} uncheckedRisks={uncheckedRisks} undoMailDecision={undoMailDecision} updateDraft={updateDraft} version={version} vname={vname} waitBC={waitBC} />;
 }
 export default Compare;
 const PlanStackComparisonFixed = styled.div`
