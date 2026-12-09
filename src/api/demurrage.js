@@ -375,6 +375,7 @@ export const requestMailDraft = SERVER ? server.requestMailDraft : null;
 export const requestDecisionMemo = SERVER ? server.requestDecisionMemo : null;
 export const choosePairing = (id, pick) => SERVER ? server.choosePairing(id, pick) : fail(SERVER_ONLY);
 export const refreshTerms = (id, note) => SERVER ? server.refreshTerms(id, note) : fail(SERVER_ONLY);
+export const restartBriefing = id => SERVER ? server.restartBriefing(id) : fail(SERVER_ONLY);
 /** POST /claims/{id}/scenarios */
 export function runScenario(id, choices) {
   if (SERVER) return server.runScenario(id, choices);

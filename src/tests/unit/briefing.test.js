@@ -1,7 +1,7 @@
 // 청구 검토 「AI 브리핑」 글자: 상태 한 줄 · 조사 대상 이름 · 조사 못 한 까닭 · 출처 안내
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { briefingLine, investigationNote, sourceNote, targetKind } from '../../utils/briefing.js'
+import { briefingLine, briefingPollMax, briefingWaiting, investigationNote, sourceNote, targetKind } from '../../utils/briefing.js'
 
 test('READY가 아니면 상태 · 까닭을 한 줄로, READY면 null', () => {
   assert.equal(briefingLine({ status: 'READY', reason: null }), null)
@@ -27,7 +27,28 @@ test('조사 못 한 까닭 · 출처 안내', () => {
   assert.match(investigationNote('PORT_DATA_MISSING'), /항만 자료/)
   assert.equal(investigationNote('WRAPPER_UNAVAILABLE'), '조사 엔진에 연결하지 못했습니다')
   assert.equal(investigationNote(null), null)
+  assert.equal(investigationNote(null, []), '항만 자료로 확인할 구간(기상 · 야간 · 선석 대기 · 설명 안 된 차이)이 없어 조사하지 않았습니다')
+  assert.equal(investigationNote(null, [{ id: 't1' }]), null)
+  assert.match(investigationNote('PORT_DATA_MISSING', []), /항만 자료\(선석/)
   assert.match(sourceNote('AGENT'), /^AI 초안입니다/)
   assert.equal(sourceNote('RULE'), 'AI 문장 없이 엔진 결과만 보여 줍니다.')
   assert.equal(sourceNote(null), null)
+})
+
+test('브리핑을 기다리는 중: 쓰는 중이거나, C/P는 붙었는데 아직 브리핑이 없을 때', () => {
+  const linked = { pairing: { deal_id: 7 } }
+  assert.equal(briefingWaiting({ ...linked, briefing: { status: 'PENDING' } }), true)
+  assert.equal(briefingWaiting({ ...linked, briefing: null }), true)
+  assert.equal(briefingWaiting({ ...linked, briefing: { status: 'READY' } }), false)
+  assert.equal(briefingWaiting({ pairing: { deal_id: null }, briefing: null }), false)
+  assert.equal(briefingWaiting({ pairing: null, briefing: null }), false)
+  assert.equal(briefingWaiting({ ...linked, archived: true, briefing: null }), false)
+  assert.equal(briefingWaiting(null), false)
+})
+
+test('다시 읽는 횟수(3초마다): 쓰는 중은 서버 제한보다 길게 4분, 시작 전은 30초까지만', () => {
+  const linked = { pairing: { deal_id: 7 } }
+  assert.equal(briefingPollMax({ ...linked, briefing: { status: 'PENDING' } }), 80)
+  assert.equal(briefingPollMax({ ...linked, briefing: null }), 10)
+  assert.equal(briefingPollMax({ ...linked, briefing: { status: 'READY' } }), 0)
 })
