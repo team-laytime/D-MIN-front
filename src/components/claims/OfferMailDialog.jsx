@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import { AI_WAIT } from "../../utils/aiWriting.js";
 import AiWriting from "../common/AiWriting.jsx";
 import { useTypeIn } from "../../hooks/useAiArrival.js";
 import { AiFreshAnimation } from "../../styles/animations.js";
@@ -48,7 +49,7 @@ function OfferMailDialog({
                 {draftMail && <Button small minimal icon="predictive-analysis" text="AI 초안" loading={drafting} disabled={!amountOk || busy} onClick={draftMail} />}
                 {draftLabel && <Tag minimal>{draftLabel}</Tag>}
               </BodyLabel>} labelFor="om-body">
-            {drafting && <AiWriting text="AI가 본문을 쓰는 중입니다" note="보통 수십 초 걸립니다. 끝나면 아래 본문이 바뀝니다" />}
+            {drafting && <AiWriting text="AI가 본문을 쓰는 중입니다" note={AI_WAIT.mailDraft} />}
             <BodyArea id="om-body" fill rows={11} value={typed} readOnly={typing} className={draftToken ? 'ai-fresh' : ''} key={draftToken ?? 0} onChange={set('body')} />
           </FormGroup>
           {draftStale && <Callout intent="warning" icon="warning-sign">제시액이 AI 초안을 만들 때와 다릅니다. 「AI 초안」을 다시 누르거나 본문의 금액을 고쳐 주세요.</Callout>}

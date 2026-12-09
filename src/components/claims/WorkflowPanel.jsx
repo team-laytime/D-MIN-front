@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { finishReview, getRun, requestDecisionMemo, requestMailDraft, voidLast, workflowAction } from "../../api/demurrage.js";
-import { ACTIONS, usd, lastLive, isReplyFromOffer, defaultReplyMail, replyToOpen, STAGE_FLOW, isDraftStale, mailDraftLabel, shouldConfirmOverwrite, shouldPollPrep, PREP_POLL_MS, decisionChecks, decisionTimeline } from "../../utils/demurrage.js";
+import { finishReview, getRun, ownerMailAmounts, requestDecisionMemo, restartNegotiationPrep, requestMailDraft, voidLast, workflowAction } from "../../api/demurrage.js";
+import { ACTIONS, usd, lastLive, isReplyFromOffer, counterFromMail, defaultReplyMail, replyToOpen, STAGE_FLOW, isDraftStale, mailDraftLabel, shouldConfirmOverwrite, shouldPollPrep, PREP_POLL_MS, decisionChecks, decisionTimeline } from "../../utils/demurrage.js";
 import { choicesOf, clearReply, setChoices, useDemurrage } from "../../hooks/useDemurrage.js";
 import NegotiationPrepPanel from "./NegotiationPrepPanel.jsx";
 import WorkflowPanelView from "./WorkflowPanelView.jsx";
@@ -45,7 +45,8 @@ function WorkflowPanel({
   const claimed = run.reconcile.claimed?.amount_cents ?? run.extract?.claim_totals?.amount_cents ?? null;
   const suggest = {
     offer: scen?.amount_cents ?? w.offer_cents,
-    counter: w.counter_cents ?? claimed,
+    // 역제안은 고른 회신 메일에서 읽어 채운다(아래). 청구액을 넣어 두면 그대로 저장되기 쉬워 비워 둔다
+    counter: null,
     agree: w.counter_cents ?? w.offer_cents,
     pay: w.agreed_cents
   };
@@ -100,6 +101,23 @@ function WorkflowPanel({
     open('counter');
     setReplyMail(replyMailId);
   }, [reply, run.claim_id, replyMailId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 역제안: 근거 메일을 고르면(바꾸면) 그 메일의 달러 금액을 읽는다. 하나면 칸을 채우되, 직접 고친 값은 덮지 않는다
+  const [mailAmounts, setMailAmounts] = useState(null);
+  const filled = useRef('');
+  useEffect(() => {
+    setMailAmounts(null);
+    if (act !== 'counter' || !replyMail || !ownerMailAmounts) return;
+    let live = true;
+    ownerMailAmounts(Number(replyMail)).then(cents => {
+      if (!live) return;
+      const read = counterFromMail(cents);
+      setMailAmounts(read);
+      if (read.fill == null) return;
+      const text = (read.fill / 100).toFixed(2);
+      setAmount(now => now.trim() === '' || now === filled.current ? (filled.current = text) : now);
+    }, () => live && setMailAmounts(null));
+    return () => { live = false; };
+  }, [act, replyMail]);
   const askMemo = async k => {
     const ask = ++memoAsk.current;
     setMemo(null);
@@ -219,16 +237,33 @@ function WorkflowPanel({
     }, PREP_POLL_MS);
     return () => clearTimeout(timer);
   });
+  // 오래 걸려 다시 읽기를 멈췄으면 「다시 확인」: 지금 한 번 읽고 4분 더 기다린다
+  const recheckPrep = async () => {
+    pollFrom.current = { key: prepKey, at: Date.now() };
+    setPollExpired(false);
+    try {
+      onDone(await getRun(run.claim_id));
+    } catch {
+      // 다음 기록 · 새로고침 때 다시 보인다
+    }
+  };
   // 제시안 고르기: 시나리오를 그 조합으로 바꾸고(금액 · 메일 초안이 따라옴) 의견 메일 창을 연다
   const pickOption = option => {
     setChoices(run.claim_id, option.choices);
     open('offer', option.amountCents);
   };
+  // 협상 준비 다시 시도: 다시 묻고 run을 새로 받아 「준비하는 중」(PENDING) → 위 폴링으로 이어진다
+  const retryPrep = restartNegotiationPrep && (async () => {
+    await restartNegotiationPrep(run.claim_id);
+    onDone(await getRun(run.claim_id));
+  });
+  // 역제안 수락 안: 합의 창을 그 금액(선주 역제안액)으로 연다
+  const acceptOption = option => open('agree', option.amountCents);
   const at = STAGE_FLOW.indexOf(w.stage === 'on_hold' ? w.before : w.stage);
   const money = [['제시한 금액', w.offer_cents], ['선주 역제안액', w.counter_cents], ['합의액', w.agreed_cents], ['지급액', w.paid_cents]].filter(([, v]) => v != null);
   return <>
-    <WorkflowPanelView act={act} allowed={allowed} amount={amount} amountOk={amountOk} askFinish={askFinish} at={at} blocked={blocked} busy={busy} doVoid={doVoid} err={err} fin={fin} finish={finish} formLabel={formLabel} labelOf={labelOf} live={live} money={money} note={note} open={open} run={run} setAct={setAct} setAmount={setAmount} setAskFinish={setAskFinish} setErr={setErr} setNote={setNote} setVoidNote={setVoidNote} setVoiding={setVoiding} showFinish={showFinish} mail={mail} setMail={setMail} bodyText={bodyText} draftMail={requestMailDraft ? draftMail : null} drafting={drafting} draftLabel={draftLabel} drafted={drafted} draftStale={act === 'offer' && isDraftStale(drafted, cents, mail?.body)} replyMail={replyMail} setReplyMail={setReplyMail} replyMails={replyMails} showMail={showMail} setShowMail={setShowMail} logOpen={logOpen} setLogOpen={setLogOpen} stale={stale} submit={submit} voidNote={voidNote} voided={voided} voiding={voiding} w={w} warn={warn} why={why} decisionMemo={decisionMemo} />
-    <NegotiationPrepPanel prep={prep} pollExpired={pollExpired} onPick={pickOption} stage={w.stage} sentOfferCents={w.offer_cents} />
+    <WorkflowPanelView act={act} allowed={allowed} amount={amount} amountOk={amountOk} askFinish={askFinish} at={at} blocked={blocked} busy={busy} doVoid={doVoid} err={err} fin={fin} finish={finish} formLabel={formLabel} labelOf={labelOf} live={live} money={money} note={note} open={open} run={run} setAct={setAct} setAmount={setAmount} setAskFinish={setAskFinish} setErr={setErr} setNote={setNote} setVoidNote={setVoidNote} setVoiding={setVoiding} showFinish={showFinish} mail={mail} setMail={setMail} bodyText={bodyText} draftMail={requestMailDraft ? draftMail : null} drafting={drafting} draftLabel={draftLabel} drafted={drafted} draftStale={act === 'offer' && isDraftStale(drafted, cents, mail?.body)} replyMail={replyMail} setReplyMail={setReplyMail} mailAmounts={act === 'counter' ? mailAmounts : null} replyMails={replyMails} showMail={showMail} setShowMail={setShowMail} logOpen={logOpen} setLogOpen={setLogOpen} stale={stale} submit={submit} voidNote={voidNote} voided={voided} voiding={voiding} w={w} warn={warn} why={why} decisionMemo={decisionMemo} />
+    <NegotiationPrepPanel prep={prep} pollExpired={pollExpired} onPick={pickOption} onAccept={acceptOption} onRetry={retryPrep} onRecheck={recheckPrep} stage={w.stage} sentOfferCents={w.offer_cents} />
   </>;
 }
 

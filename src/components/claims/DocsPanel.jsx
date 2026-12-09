@@ -5,6 +5,7 @@ import { REQUIRED_DOCS, DOC_KIND, timeText, RECEIPT_ERROR } from "../../utils/de
 import { receive } from "../../api/demurrage.js";
 import Panel from "../common/Panel.jsx";
 import St from "../common/St.jsx";
+import { AI_WAIT } from "../../utils/aiWriting.js";
 // 받은 서류: 검토에 필요한 서류(청구서 · laytime 계산서 · SOF · NOR)가 다 왔는지. 빠진 것은 그 자리에서 올린다.
 function DocsPanel({
   run,
@@ -26,7 +27,7 @@ function DocsPanel({
         return <li key={k}>
               <St tone={got.length ? 'ok' : busy ? 'live' : 'bad'}>{DOC_KIND[k]}</St>
               <ClaimDocMain className={"dm-doc-main"}>
-                {got.length ? got.map(d => <span key={d.name} className={"tiny"}><ClaimNameIn className={"dm-name-in"}>{d.name}</ClaimNameIn> <span className={"faint"}>· {d.by ?? '—'} · <span className={"num"}>{timeText(d.at).slice(5)}</span></span></span>) : <span className={`tiny ${busy ? '' : 'c-red'}`}>{busy ? '판독 중' : '미접수'}</span>}
+                {got.length ? got.map(d => <span key={d.name} className={"tiny"}><ClaimNameIn className={"dm-name-in"}>{d.name}</ClaimNameIn> <span className={"faint"}>· {d.by ?? '—'} · <span className={"num"}>{timeText(d.at).slice(5)}</span></span></span>) : <span className={`tiny ${busy ? '' : 'c-red'}`}>{busy ? `판독 중 · ${AI_WAIT.read}` : '미접수'}</span>}
               </ClaimDocMain>
               {!got.length && !busy && <ClaimUp className={"dm-up bp6-button bp6-small"}>
                   <ClaimFile type="file" accept=".pdf,.eml,.txt" className={"dm-file"} aria-label={`${DOC_KIND[k]} 올리기`} onChange={e => {

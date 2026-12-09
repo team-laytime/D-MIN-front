@@ -900,9 +900,24 @@ export const negotiationReasonLabel = reason => NEGOTIATION_REASON[reason] ?? '�
 // 「만드는 중」이면 5초마다 다시 묻되 4분이 지나면 멈춘다(서버는 10분 지나면 실패로 보임)
 export const PREP_POLL_MS = 5_000;
 const PREP_POLL_LIMIT_MS = 4 * 60_000;
+// AI가 실패한 준비(FAILED)만 다시 묻는다. SKIPPED(실데이터 · 회신 없음 등)는 다시 해도 같고, 이미 다시 제시한 회신은 지난 일
+// 협상 준비 쟁점 상태(서버 status). 다투는 중(CLAIMED)은 표시 없음. 주장 안 한 항목을 선주가 다투면 AI가 「확인 필요」로 넘긴다
+const ISSUE_STATUS = { CONCEDED: '양보한 항목', NOT_CLAIMED: '주장 안 한 항목' };
+export const issueStatusLabel = status => ISSUE_STATUS[status] ?? null;
+// 처리한 선주 메일(서버 GET /claims/mails/{id}): 할 일 버튼 대신 보일 한 줄. 아직이면 null
+export const ownerMailDone = state => !state ? null
+  : state.repliedClaimNo ? `${state.repliedClaimNo}의 선주 회신으로 기록함`
+    : state.taken ? '청구로 접수함' : null;
+export const canRetryPrep = prep => prep?.status === 'FAILED' && !prep.superseded;
 export const shouldPollPrep = (prep, startedAt, now) => prep?.status === 'PENDING' && now - startedAt <= PREP_POLL_LIMIT_MS;
+/** 회신 메일에서 읽은 달러 금액(센트) → 역제안 칸. 하나면 채우고, 여럿이면 고르게 하고, 없으면 비워 직접 넣게 한다 */
+export function counterFromMail(cents) {
+  if (!cents?.length) return { fill: null, choices: [], hint: '메일에서 금액을 찾지 못했습니다. 직접 넣어 주세요' };
+  if (cents.length === 1) return { fill: cents[0], choices: [], hint: '회신 메일에서 읽은 금액입니다. 맞는지 확인해 주세요' };
+  return { fill: null, choices: cents, hint: '메일에 금액이 여럿 있습니다. 선주가 제안한 금액을 골라 주세요' };
+}
 // 제시안 금액이 선주 역제안액 이상이면 표시(사람이 판단)
-export const vsCounterLabel = vs => vs === 'ABOVE' ? '역제안 이상' : vs === 'AT' ? '역제안과 같음' : null;
+export const vsCounterLabel = vs => vs === 'ABOVE' ? '역제안보다 높음' : vs === 'AT' ? '역제안과 같음' : null;
 
 // 협상 준비 「AI가 확인한 것」: 에이전트 도구 이름을 한국어 단계로(같은 도구가 이어지면 ×n). 모르는 도구는 「자료 확인」
 const TOOL = { read_reply: '회신 읽음', list_issues: '쟁점 목록', get_issue: '쟁점 자세히', history: '지난 기록', sof_view: '선주 SOF', our_sof: '우리 SOF', claim_lines: '청구 내역', wind: '바람 기록', berth_traffic: '선석 사용', port_rules: '항만 규칙', clause: '계약 조항', scenario: '금액 계산' };

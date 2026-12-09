@@ -185,6 +185,10 @@ export async function restartBriefing(id) {
   await post(`/claims/${encodeURIComponent(id)}/briefing`)
   notify()
 }
+/** 협상 준비 「다시 시도」: 마지막 선주 회신의 준비가 AI 실패일 때 다시 묻는다(202, 결과는 run의 negotiation_prep) */
+export async function restartNegotiationPrep(id) {
+  await post(`/claims/${encodeURIComponent(id)}/negotiation-prep`)
+}
 /** 짝지은 계약 거래의 지금 값으로 다시 계산(CLAIM-20). 의견을 보낸 뒤에는 사유가 필요하다. */
 export async function refreshTerms(id, note) {
   const run = toRun(await post(`/claims/${encodeURIComponent(id)}/cp-terms/refresh`, { note: note?.trim() || null }))
@@ -264,6 +268,10 @@ export async function takeOwnerMail(mailId) {
   watch()
   return made.map(toReceipt)
 }
+/** 선주 메일 처리 상태 { taken, repliedClaimNo } — 메일함 「처리함」 표시 */
+export const ownerMailState = (mailId) => get(`/claims/mails/${mailId}`)
+/** 회신 메일(본문 + 글 첨부)에 나온 달러 금액(센트) — 역제안 칸 채우기 */
+export const ownerMailAmounts = async (mailId) => (await get(`/claims/mails/${mailId}/amounts`)).usdCents
 export async function listReceipts() {
   const rows = await get('/claims/receipts')
   if (rows.some((r) => r.status === 'extracting')) watch()

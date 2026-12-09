@@ -373,8 +373,12 @@ export const getPairing = id => SERVER ? server.getPairing(id) : fail(SERVER_ONL
 export const requestMailDraft = SERVER ? server.requestMailDraft : null;
 // 지급 결정 메모의 문단 · 남은 위험(서버 모드에서만). 목업은 null → 경과 · 확인 줄만 보인다
 export const requestDecisionMemo = SERVER ? server.requestDecisionMemo : null;
+// 회신 메일의 달러 금액(서버 모드에서만). 목업은 null → 역제안 칸은 비어 있고 직접 넣는다
+export const ownerMailAmounts = SERVER ? server.ownerMailAmounts : null;
 export const choosePairing = (id, pick) => SERVER ? server.choosePairing(id, pick) : fail(SERVER_ONLY);
 export const refreshTerms = (id, note) => SERVER ? server.refreshTerms(id, note) : fail(SERVER_ONLY);
+// 협상 준비 다시 시도(서버 모드에서만). 목업은 null → 버튼을 그리지 않는다
+export const restartNegotiationPrep = SERVER ? server.restartNegotiationPrep : null;
 export const restartBriefing = id => SERVER ? server.restartBriefing(id) : fail(SERVER_ONLY);
 /** POST /claims/{id}/scenarios */
 export function runScenario(id, choices) {

@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import { AI_WAIT } from "../../utils/aiWriting.js";
 import AiWriting from "../common/AiWriting.jsx";
 import { AiFreshTag, TypeIn } from "../common/AiFresh.jsx";
 import { useAiArrival } from "../../hooks/useAiArrival.js";
@@ -16,13 +17,13 @@ function DecisionMemo({
   const caption = decisionMemoCaption(memo, prepPending);
   const arrived = useAiArrival(memo?.loading);
   return <Memo aria-label="지급 결정 메모" className={arrived && memo?.paragraph ? 'ai-fresh' : ''}>
-      <h4>지급 결정 메모 <AiFreshTag on={arrived > 0 && Boolean(memo?.paragraph)} /></h4>
+      <h4>지급 결정 메모 <AiFreshTag on={memo?.paragraph ? arrived : 0} /></h4>
       <dl>
         <dt>경과</dt>
         <dd>
           {timeline.length === 0 && <span className={"faint"}>금액 기록 없음</span>}
           {shortTimeline(timeline).map((t, i) => t.skipped ? <div key={i} className={"faint"}>… 앞 기록 {t.skipped}건(처리 기록 표에 모두 있음)</div> : <div key={i}>{t.label} <b className={"num"}>{usd(t.cents)}</b>{t.at && <span className={"faint num"}> ({timeText(t.at).slice(5, 10)})</span>}</div>)}
-          {memo?.loading && <AiWriting text="AI가 경과 문단을 쓰는 중입니다" />}
+          {memo?.loading && <AiWriting text="AI가 경과 문단을 쓰는 중입니다" note={AI_WAIT.memo} />}
           {memo?.failed && <div className={"faint"}>메모를 불러오지 못했습니다. 아래 금액 확인은 그대로 볼 수 있습니다</div>}
           {memo?.paragraph && <p><TypeIn text={memo.paragraph} token={arrived} /></p>}
           {caption && <div className={"faint tiny"}>{caption}</div>}
