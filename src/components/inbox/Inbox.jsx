@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { CHANNELS } from "../../stores/inbox.js";
 import InboxView from "./InboxView.jsx";
 import { takeOwnerMail } from "../../api/serverClaim.js";
+import { deleteAlert } from "../../api/planning.js";
 function Inbox() {
   const {
     isScheduler,
@@ -39,6 +40,20 @@ function Inbox() {
   const view = f => f?.kind === 'claim-mail' ? window.open(f.url, '_blank', 'noopener') : setViewing(f);
   // 넣은 메일은 서버가 커밋 뒤에 알림을 만든다. 잠깐 뒤에 다시 받는다
   const ownerSent = () => setTimeout(refreshAlerts, 1500);
+  // 서버 메일만 지울 수 있다(화면에서 만든 확정 알림은 지울 것이 없음). 지운 뒤 목록을 다시 받고 맨 위 메일을 연다
+  const [deleting, setDeleting] = useState({ busy: false, error: null });
+  const deleteMail = async mail => {
+    if (!window.confirm(`「${mail.subject}」 메일을 지울까요?\n받은메일함에서만 지워지고, 이 메일로 접수한 청구 · 기록한 회신은 그대로 남습니다.`)) return;
+    setDeleting({ busy: true, error: null });
+    try {
+      await deleteAlert(mail.serverId);
+      setDeleting({ busy: false, error: null });
+      setSelId(null);
+      refreshAlerts();
+    } catch (e) {
+      setDeleting({ busy: false, error: e.message });
+    }
+  };
 
   // 11-26 메일함은 받은메일함 · 보낸메일함만 (분류 탭 없음). 조건 변경 요청은 「후보 비교·확정」에서 결정한다
   const unreadIn = id => alerts.filter(a => a.status === 'new' && (id === 'all' || a.channel === id)).length;
@@ -55,7 +70,10 @@ function Inbox() {
     setFolder(f);
     setSelId(null);
   };
-  useEffect(() => setTaking({ busy: false, error: null }), [sel?.id]);
-  return <InboxView openAlert={open} chLabel={chLabel} composing={composing} doneTo={doneTo} folder={folder} inbox={inbox} isScheduler={isScheduler} list={list} pickFolder={pickFolder} role={role} sel={sel} sent={sent} setComposing={setComposing} setDoneTo={setDoneTo} setSelId={setSelId} setViewing={view} unreadIn={unreadIn} viewing={viewing} ownerOpen={ownerOpen} setOwnerOpen={setOwnerOpen} ownerSent={ownerSent} taking={taking} takeMail={takeMail} />;
+  useEffect(() => {
+    setTaking({ busy: false, error: null });
+    setDeleting({ busy: false, error: null });
+  }, [sel?.id]);
+  return <InboxView openAlert={open} chLabel={chLabel} composing={composing} doneTo={doneTo} folder={folder} inbox={inbox} isScheduler={isScheduler} list={list} pickFolder={pickFolder} role={role} sel={sel} sent={sent} setComposing={setComposing} setDoneTo={setDoneTo} setSelId={setSelId} setViewing={view} unreadIn={unreadIn} viewing={viewing} ownerOpen={ownerOpen} setOwnerOpen={setOwnerOpen} ownerSent={ownerSent} taking={taking} takeMail={takeMail} deleting={deleting} deleteMail={deleteMail} />;
 }
 export default Inbox;

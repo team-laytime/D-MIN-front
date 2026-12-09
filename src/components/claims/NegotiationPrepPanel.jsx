@@ -11,7 +11,8 @@ const STANCE = { ACCEPTED: ['받아들임', 'green'], REJECTED: ['거부', 'red'
 const FACT = { CONFIRMED: '선주 말이 맞음(확인)', REFUTED: '선주 말이 틀림(확인)', UNCHECKED: '확인 못 함', NONE: null };
 
 // 선주 회신 뒤 협상 준비(서버 negotiationPrep). 금액은 엔진 시나리오 값, 글만 AI. 제시안은 제안일 뿐이고 고르면 시나리오 · 의견 메일 창으로 이어진다.
-// 읽는 순서 = 판단 순서: 선주가 뭐라 했나(요약) → 주의 → 다음에 무엇을 제시할까(AI 선호 순) → 쟁점별 근거
+// 읽는 순서 = 판단 순서: 선주가 뭐라 했나(요약) → 확인 필요 → 다음에 무엇을 제시할까(AI 추천 순) → 쟁점별 근거.
+// 「이 안으로 의견 메일 쓰기」는 처리 상태의 「선주에게 의견 보냄」과 같은 창을 열어 같은 모양(작은 주황 테두리)
 function NegotiationPrepPanel({
   prep,
   pollExpired,
@@ -35,10 +36,10 @@ function NegotiationPrepPanel({
           <h4>선주 회신 요약</h4>
           <p><TypeIn text={prep.replySummary} token={arrived} /></p>
         </Lead>}
-      {prep.handoff && <Caution role="note"><Chip className={"chip amber"}>사람 확인</Chip><span>{prep.handoff}</span></Caution>}
+      {prep.handoff && <Caution role="note"><Chip className={"chip amber"}>확인 필요</Chip><span>{prep.handoff}</span></Caution>}
       {prep.options?.length > 0 && !pickable && <Section><span className={"faint tiny"}>협상이 끝난 단계라 제시안은 숨겼습니다. 아래는 마지막 회신 때의 기록입니다</span></Section>}
       {prep.options?.length > 0 && pickable && <Section>
-          <h4>다음 제시안 <span className={"faint"}>AI가 권하는 순서</span></h4>
+          <h4>다음 제시안 <span className={"faint"}>AI가 추천하는 순서</span></h4>
           <Options>{prep.options.map((o, i) => <li key={i}>
                 <OptHead>
                   <Rank className={"num"}>{i + 1}</Rank>
@@ -51,7 +52,7 @@ function NegotiationPrepPanel({
                 <OptBody>
                   <div className={"faint tiny"}>{o.concedeLabels?.length > 0 ? `더 양보: ${o.concedeLabels.join(' · ')}` : '지난 제시 그대로 유지'}</div>
                   {o.why && <p>{o.why}</p>}
-                  <Button size="small" variant="outlined" icon="send-message" text="이 안으로 의견 메일 쓰기" onClick={() => onPick(o)} />
+                  <Button size="small" intent="primary" variant="outlined" text="이 안으로 의견 메일 쓰기" onClick={() => onPick(o)} />
                 </OptBody>
               </li>)}</Options>
         </Section>}
