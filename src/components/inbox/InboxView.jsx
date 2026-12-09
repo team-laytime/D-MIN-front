@@ -58,7 +58,7 @@ function InboxView({
                   <InboxRow type="button" className={`mb-row ${sel?.id === a.id ? 'on' : ''} ${a.status === 'new' ? 'unread' : ''}`} onClick={() => setSelId(a.id)}>
                     <InboxRowTop className={"mb-row-top"}><InboxDot className={`mb-dot ${a.status === 'new' ? 'on' : ''}`} /><InboxFrom className={"mb-from"}>{a.from}</InboxFrom><span className={"tiny faint num"}>{a.at}</span></InboxRowTop>
                     <InboxSubject className={"mb-subject"}>{a.subject}</InboxSubject>
-                    <InboxRowTags className={"mb-row-tags"}><Chip className={`chip ${a.channel === 'incident' ? 'amber' : ''}`}>{chLabel(a.channel)}</Chip>
+                    <InboxRowTags className={"mb-row-tags"}><Chip className={`chip ${a.channel === 'incident' ? 'amber' : ''}`}>{a.action?.ownerMailId && a.action?.claimId ? '선주 회신' : chLabel(a.channel)}</Chip>
                       {a.status === 'applied' && <St tone="ok">반영</St>}{a.status === 'dismissed' && <St tone="idle">반영하지 않음</St>}</InboxRowTags>
                   </InboxRow>
                 </li>) : sent.map(m => <li key={m.id}>
@@ -88,10 +88,11 @@ function InboxView({
                 return p ? <MailBody text={sel.body} plan={p} /> : <MailPreview className={"ml-preview"}>{sel.body}</MailPreview>;
               })()}
                   {sel.action?.tab === 'terms' && <InboxGo className={"mb-go"}><Button intent="primary" icon="arrow-right" text={sel.action.dealId ? `계약 거래 ${sel.action.dealId} 열기` : '계약 검토 열기'} onClick={() => openAlert(sel)} /></InboxGo>}
-                  {sel.action?.claimId && <InboxGo className={"mb-go"}><Button intent="primary" icon="arrow-right" text={`청구 ${sel.action.claimId} 검토 열기`} onClick={() => openAlert(sel)} /></InboxGo>}
+                  {sel.action?.claimId && <InboxGo className={"mb-go"}><Button intent="primary" icon="arrow-right" text={sel.action.ownerMailId ? `청구 ${sel.action.claimId} 열기 — 선주 회신으로 기록` : `청구 ${sel.action.claimId} 검토 열기`} onClick={() => openAlert(sel)} /></InboxGo>}
+                  {/* 선주 회신이면 그 청구로 가는 것이 먼저이고, 같은 선주의 새 청구일 때만 접수한다 */}
                   {sel.action?.ownerMailId && <InboxGo className={"mb-go"}>
-                      <Button intent="primary" icon="import" text="청구로 접수" loading={taking.busy} onClick={() => takeMail(sel)} />
-                      {taking.error && <span className={"small c-red"} role="alert">{taking.error} <Button small variant="minimal" text="청구 목록 열기" onClick={() => openAlert(sel)} /></span>}
+                      <Button intent={sel.action.claimId ? 'none' : 'primary'} icon="import" text={sel.action.claimId ? '새 청구로 접수' : '청구로 접수'} loading={taking.busy} onClick={() => takeMail(sel)} />
+                      {taking.error && <span className={"small c-red"} role="alert">{taking.error} {!sel.action.claimId && <Button small variant="minimal" text="청구 목록 열기" onClick={() => openAlert(sel)} />}</span>}
                     </InboxGo>}
                 </MailPaper>
               </MailPaperWrap>

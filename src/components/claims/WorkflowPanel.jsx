@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { finishReview, getRun, requestDecisionMemo, requestMailDraft, voidLast, workflowAction } from "../../api/demurrage.js";
-import { ACTIONS, usd, lastLive, isReplyFromOffer, STAGE_FLOW, isDraftStale, mailDraftLabel, shouldConfirmOverwrite, shouldPollPrep, PREP_POLL_MS, decisionChecks, decisionTimeline } from "../../utils/demurrage.js";
+import { ACTIONS, usd, lastLive, isReplyFromOffer, defaultReplyMail, STAGE_FLOW, isDraftStale, mailDraftLabel, shouldConfirmOverwrite, shouldPollPrep, PREP_POLL_MS, decisionChecks, decisionTimeline } from "../../utils/demurrage.js";
 import { choicesOf, setChoices } from "../../hooks/useDemurrage.js";
 import NegotiationPrepPanel from "./NegotiationPrepPanel.jsx";
 import WorkflowPanelView from "./WorkflowPanelView.jsx";
@@ -40,7 +40,7 @@ function WorkflowPanel({
   } = useApp();
   const replyMails = serverAlerts.filter(a => a.action?.ownerMailId && isReplyFromOffer(a, w.events)).map(a => ({
     value: String(a.action.ownerMailId),
-    label: `${a.at.slice(5, 16)} · ${a.from} · ${a.title.replace(/^\[선주 청구\]\s*/, '')}`
+    label: `${a.at.slice(5, 16)} · ${a.from} · ${a.title.replace(/^\[선주 (청구|회신)\]\s*/, '')}`
   }));
   const claimed = run.reconcile.claimed?.amount_cents ?? run.extract?.claim_totals?.amount_cents ?? null;
   const suggest = {
@@ -78,7 +78,8 @@ function WorkflowPanel({
     setNote('');
     setErr(null);
     setAmount(cents != null ? (cents / 100).toFixed(2) : '');
-    setReplyMail('');
+    // 메일함 「선주 회신」에서 왔으면 그 메일이 먼저 골라져 있게(바꿀 수 있음)
+    setReplyMail(['counter', 'agree'].includes(k) ? defaultReplyMail(serverAlerts, run.claim_id, w.events) : '');
     setDraftLabel(null);
     setDrafted(null);
     askMemo(k);

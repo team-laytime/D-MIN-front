@@ -1149,8 +1149,13 @@ export async function loadAlerts(signal) {
     decisionId: a.link?.type === 'PLAN' ? a.link.id : null,
     incidentId: a.incident?.id ?? null,
     serverStatus: a.status,
-    // 선주 청구 메일(OWNER_MAIL)은 메일에서 청구로 접수, CLAIM 링크(지불 담당 「계약 값이 바뀜」)는 그 청구 검토로, 나머지는 채널별 화면으로
-    action: a.link?.type === 'OWNER_MAIL' ? {
+    // 선주 청구 메일(OWNER_MAIL)은 메일에서 청구로 접수, 선주 회신(OWNER_MAIL + claimNo)은 그 청구로(새 청구 접수도 남김),
+    // CLAIM 링크(지불 담당 「계약 값이 바뀜」)는 그 청구 검토로, 나머지는 채널별 화면으로
+    action: a.link?.type === 'OWNER_MAIL' && a.link.claimNo ? {
+      tab: 'claim',
+      claimId: a.link.claimNo,
+      ownerMailId: a.link.id
+    } : a.link?.type === 'OWNER_MAIL' ? {
       tab: 'claims',
       ownerMailId: a.link.id
     } : a.link?.type === 'CLAIM' ? {
