@@ -2,7 +2,7 @@ import Chip from "../common/Chip.jsx";
 import ClaimList from "./primitives/ClaimList.jsx";
 import styled from "@emotion/styled";
 import Panel from "../common/Panel.jsx";
-import { timeText, STATUS, reasonText, usd, usdWhole, hoursText, portText } from "../../utils/demurrage.js";
+import { timeText, STATUS, reasonText, usd, usdWhole, hoursText, portText, sentOfferNote } from "../../utils/demurrage.js";
 import St from "../common/St.jsx";
 import { Callout } from "@blueprintjs/core";
 import Stats from "../common/Stats.jsx";
@@ -18,6 +18,7 @@ function Summary({
   const blocked = run.pipeline.blockers.length > 0 || rc.status === 'ERROR';
   const guesses = run.pipeline.blockers.filter(b => b.startsWith('not confirmed: ')).length;
   const blank = v => blocked ? '—' : v;
+  const sent = scen ? sentOfferNote(scen.amount_cents, run.workflow?.offer_cents) : null;
   return <>
       <Panel code="CLAIM" title={`${run.claim_id} · ${run.vessel}`} desc={[run.owner, run.extract?.port ? portText(run.extract.port) + (tz !== 'Asia/Seoul' ? ` (${tz})` : '') : '항구 미상', `접수 ${timeText(run.received_at)}`, !blocked && r.laytime_expiry && `정박 허용시간 끝 ${timeText(r.laytime_expiry)} KST${tz !== 'Asia/Seoul' ? `(현지 ${timeText(r.laytime_expiry, tz)})` : ''}`].filter(Boolean).join(' · ')} actions={<>{run.synthetic && <Chip className={"chip"}>SYNTHETIC</Chip>}<span title={rc.status}><St tone={STATUS[rc.status].tone}>{STATUS[rc.status].label}</St></span></>}>
         {blocked && <ClaimCallout intent="danger" icon="error" title="대조할 수 없어 금액을 표시하지 않습니다" className={"dm-callout"}>
@@ -34,11 +35,11 @@ function Summary({
         sub: blocked ? '대조 불가' : `선주 SOF를 계약 조건대로 다시 계산 · 체선 ${hoursText(r.over_h)}`,
         tone: 'accent'
       }, {
-        label: '제시 금액',
+        label: '제시 금액(지금 계산)',
         value: blank(scen ? usd(scen.amount_cents) : '…'),
         // 「시나리오」 탭에서 고른 수용 · 감액 주장으로 낸 금액. 우리 계산이 청구서보다 많게 나온 몫(청구서 요율이 C/P보다 낮은 경우 등)은
         // 선주가 청구하지 않았으니 지급액에 넣지 않는다 — 재계산 금액보다 낮은 까닭(엔진 exposure)
-        sub: blocked ? '대조 불가' : `「제시 금액 정하기」에서 고른 것: 수용 ${scen?.choices.concede.length ?? 0} · 감액 주장 ${scen?.choices.claim_nego.length ?? 0}${scen?.choices.our_sof ? ' · 우리 SOF로 계산' : ''}${scen?.exposure_cents > 0 ? ` · 청구서보다 많게 계산된 ${usdWhole(scen.exposure_cents)} 제외` : ''}`,
+        sub: blocked ? '대조 불가' : `${sent ? `${sent} · ` : ''}「제시 금액 정하기」에서 고른 것: 수용 ${scen?.choices.concede.length ?? 0} · 감액 주장 ${scen?.choices.claim_nego.length ?? 0}${scen?.choices.our_sof ? ' · 우리 SOF로 계산' : ''}${scen?.exposure_cents > 0 ? ` · 청구서보다 많게 계산된 ${usdWhole(scen.exposure_cents)} 제외` : ''}`,
         tone: 'green'
       }, {
         label: '차액(청구 − 계약 기준)',

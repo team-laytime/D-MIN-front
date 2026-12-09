@@ -118,7 +118,7 @@ export const FINDING = {
   START_NO_NOTICE: 'NOR 없이 기산',
   SHIFT_COUNTED: '이동 시간 산입',
   SHIP_STOP_COUNTED: '선박 사유 정지 산입',
-  WEATHER_HALF_NOT_APPLIED: '기상 중단 시간을 계약보다 많이 셈',
+  WEATHER_HALF_NOT_APPLIED: '기상 중단 시간 과다 계산',
   AFTER_HOSE_OFF: '호스 분리 뒤 산입',
   RATE_ERROR: '요율 오류',
   CONVERSION_ERROR: '단위 환산 오류',
@@ -939,3 +939,18 @@ export function shortTimeline(lines, keep = 4) {
   if (rest.length <= keep + 1) return lines;
   return [...head, { skipped: rest.length - keep }, ...rest.slice(-keep)];
 }
+
+// 「제시 금액」 카드는 지금 고른 조합으로 계산한 값이다. 선주에게 보낸 마지막 제시와 다르면 함께 보여 준다.
+export function sentOfferNote(computedCents, sentCents) {
+  if (sentCents == null || sentCents === computedCents) return null;
+  return `보낸 제시 ${usd(sentCents)}`;
+}
+
+// 처리 기록 표: 최근 keep줄만 먼저(가려지는 줄이 하나뿐이면 다 보임).
+export function logRows(rows, open, keep = 8) {
+  if (open || rows.length <= keep + 1) return { shown: rows, hidden: 0 };
+  return { shown: rows.slice(0, keep), hidden: rows.length - keep };
+}
+
+// 협상 준비 제시안은 의견을 보낼 수 있는 단계에서만 고를 수 있다.
+export const canPickOption = stage => ACTIONS.offer.from.includes(stage);
