@@ -87,7 +87,7 @@ function ContractPanel({
               {change.previous_recalculated_cents != null && <div><dt className={"faint tiny"}>재계산액</dt><dd>{usd(change.previous_recalculated_cents)} → {nowCents != null ? usd(nowCents) : '—'}</dd></div>}
             </ClaimTermsGrid>}
         </ClaimChange>}
-      {run.cp_terms_stale && <ClaimPad className={"dm-pad tiny"}><St tone="warn">계약 값 바뀜</St> 계약 담당 쪽 계약 조건이 이 계산에 쓴 값과 다릅니다. 합의 · 지급 뒤이거나 계약 검토 중이라 계산은 그대로 둡니다.
+      {run.cp_terms_stale && <ClaimPad className={"dm-pad tiny"}><St tone="warn">연결한 뒤 계약 값이 바뀜</St> {(run.cp_terms_stale_changes ?? []).map(c => `${c.label} ${c.before} → ${c.after}`).join(' · ') || '계약 담당 쪽 계약 조건이 이 계산에 쓴 값과 다릅니다'}. 합의 · 지급 뒤이거나 계약 검토 중이라 이 청구의 계산은 그대로 둡니다.
           {canPair && !frozen && <>{' '}<Button size="small" variant="minimal" icon="refresh" text="지금 계약 값으로 다시 계산" disabled={Boolean(run.processing)} onClick={() => setDialog('refresh')} /></>}</ClaimPad>}
       <ClaimLinks className={"tiny"}>
         <dt className={"faint"}>용선계약서</dt>

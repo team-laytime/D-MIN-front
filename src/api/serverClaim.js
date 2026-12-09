@@ -79,6 +79,7 @@ export function toRun(env) {
     edits_log: env.run.edits_log ?? [],
     cp_terms: env.cpTerms ?? env.run.cp_terms ?? null,
     cp_terms_stale: Boolean(env.cpTermsStale),
+    cp_terms_stale_changes: env.cpTermsStaleChanges ?? [],
     cp_terms_change: toTermsChange(env.cpTermsChange, env.cpTerms),
     // 계약 조건마다 계약서 근거(문서 번호 · 쪽 · 원문 문장 · 쪽 비율 박스). 키는 cp_terms와 같다
     cp_evidence: env.cpEvidence ?? {},
