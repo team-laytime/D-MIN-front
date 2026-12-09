@@ -58,7 +58,7 @@ function ContractTermsView({
                     <CtVesselName className={"ct-vessel-name"}>{v.vessel}</CtVesselName>
                     <span className={"faint tiny"}>{v.docs.map(d => KIND[d.kind]).join(' · ')}{v.recapOnly && v.left.length > 0 && <span className={"c-amber"}> · C/P 없음</span>}</span>
                   </CtVesselMain>
-                  {v.left.length > 0 ? <CtLeft className={"ct-left num"} aria-label={`검토 필수 ${v.left.length}건`}>{v.left.length}</CtLeft> : v.recapOnly ? <St tone="warn" className={"tiny"}>C/P 없음</St> : <St tone="ok" className={"tiny"}>검토 완료</St>}
+                  {v.left.length > 0 ? <CtLeft className={"ct-left num"} aria-label={`검토 필수 ${v.left.length}건`}>{v.left.length}</CtLeft> : v.recapOnly ? <St tone="warn" className={"tiny"}>C/P 없음</St> : <St tone="ok" className={"tiny"}>검토 끝</St>}
                 </CtVessel>
               </li>)}
           </CtVessels>

@@ -188,7 +188,7 @@ function ClaimReview() {
       label: '우리 SOF 대조'
     }] : []), {
       value: 'scenario',
-      label: '제시 금액 정하기'
+      label: '제시액 정하기'
     }, {
       value: 'opinion',
       label: '내부 검토 의견서'

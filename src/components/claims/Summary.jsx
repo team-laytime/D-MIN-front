@@ -30,15 +30,15 @@ function Summary({
         value: blank(usd(c.amount_cents)),
         sub: blocked ? '대조 불가' : `사용 ${hoursText(c.used_h)} · 체선 ${hoursText(c.over_h)}`
       }, {
-        label: '계약 기준 금액',
+        label: '재계산액',
         value: blank(usd(r.amount_cents)),
         sub: blocked ? '대조 불가' : `선주 SOF로 다시 계산 · 체선 ${hoursText(r.over_h)}`,
         tone: 'accent'
       }, {
-        label: '제시 금액(지금 계산)',
+        label: '제시액(지금 계산)',
         value: blank(scen ? usd(scen.amount_cents) : '…'),
         // 「시나리오」 탭에서 고른 수용 · 감액 주장으로 낸 금액. 우리 계산이 청구서보다 많게 나온 몫(청구서 요율이 C/P보다 낮은 경우 등)은
-        // 선주가 청구하지 않았으니 지급액에 넣지 않는다 — 재계산 금액보다 낮은 까닭(엔진 exposure)
+        // 선주가 청구하지 않았으니 지급액에 넣지 않는다 — 재계산액보다 낮은 까닭(엔진 exposure)
         sub: blocked ? '대조 불가' : offerSubText(scen, sent),
         tone: 'green'
       }, {

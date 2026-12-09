@@ -121,7 +121,7 @@ test('바뀐 계약 값은 칸 이름 대신 화면 이름 · 읽는 값으로 �
   const [, weather, wf] = cpField('bad_weather_counted')
   assert.equal(weather, '기상 대기 산입 비율')
   assert.equal(cpText(0.5, wf), '50%')
-  assert.equal(cpText('NONE', cpField('weather_rule')[2]), '악천후 산입 안 함')
+  assert.equal(cpText('NONE', cpField('weather_rule')[2]), '기상 산입 안 함')
 })
 
 test('toRun: 협상 근거 메일(보낸 메일 · 받은 선주 메일)과 의견 메일 받는 사람 기본값', () => {

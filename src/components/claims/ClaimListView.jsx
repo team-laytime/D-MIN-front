@@ -50,7 +50,7 @@ function ClaimListView({
         {!adding && busy > 0 && <ClaimCallout className={"dm-callout"} icon="time" intent="primary">접수 문서 {busy}건을 판독하고 있습니다. 「청구 등록」에서 진행 상황을 볼 수 있습니다.</ClaimCallout>}
         {adding && <>
             <ClaimTwo className={"dm-two"}>
-              <Panel code="UPLOAD" title="파일 올리기" desc="선주 메일(eml) 또는 청구서 · Laytime 계산서 · SOF · NOR PDF" pad>
+              <Panel code="UPLOAD" title="파일 올리기" desc="선주 메일(eml) 또는 청구서 · 정박시간 계산서 · SOF · NOR PDF" pad>
                 <ClaimDrop className={`dm-drop ${drag ? 'on' : ''}`} onDragOver={e => {
               e.preventDefault();
               setDrag(true);
@@ -116,7 +116,7 @@ function ClaimListView({
                 <ClaimClaims className={"dt dm-claims"}>
                   <thead><tr>
                     {th('received_at', '청구 번호 · 접수일')}<th>선박 · 선주</th><th>항구</th>
-                    {th('claimed_cents', '청구액', true)}{th('recalculated_cents', '계약 기준 금액', true)}{th('diff_cents', '차액', true)}
+                    {th('claimed_cents', '청구액', true)}{th('recalculated_cents', '재계산액', true)}{th('diff_cents', '차액', true)}
                     <th>처리 상태</th><th>대조 결과</th><th>서류</th><th className={"r"}>검토 항목</th>
                   </tr></thead>
                   <tbody>

@@ -155,7 +155,7 @@ export const ITEM_KIND = {
 };
 // 받은 서류. 대조에 꼭 있어야 하는 것은 청구서(laytime 계산서 포함)와 SOF(D-MIN-claim pre_blockers). 용선계약 조건은 서버가 따로 가진다.
 export const DOC_KIND = {
-  invoice: '청구서 · Laytime 계산서',
+  invoice: '청구서 · 정박시간 계산서',
   sof: 'SOF',
   nor: 'NOR',
   lop: '항의서(LOP)'
@@ -223,7 +223,7 @@ const PORT_NAME = { KRUSN: '울산', KRYOS: '여수', KRPUS: '부산', KRINC: '�
 export const portText = code => PORT_NAME[code] ? `${PORT_NAME[code]}(${code})` : code;
 /** 감액 요소 근거(엔진 basis 앞머리) → 쉬운 한 줄. 맞는 것이 없으면 null(근거 원문만 접어 보인다) */
 const NEGO_PLAIN = [
-  ['6조 NOR 뒤 선석 지연(기상', '날씨 때문에 접안하지 못하고 기다린 시간입니다. 계약서 기상 조항 · Rider에 따라 뺄 수 있어 확인이 필요합니다'],
+  ['6조 NOR 뒤 선석 지연(기상', '기상 때문에 접안하지 못하고 기다린 시간입니다. 계약서 기상 조항 · Rider에 따라 뺄 수 있어 확인이 필요합니다'],
   ['7조 정박지→선석 이동 후보', '선석 사이 정박지를 거쳐 옮긴 시간입니다. 이동 시간으로 볼 수 있으면 뺄 수 있습니다'],
   // 엔진은 선석이 차 있어 기다린 대기를 감액 후보로 주지 않는다(2025판 예외 없음). 남는 것은 물때 · 도선 · 예인 · 화물 대기 등
   ['6조 NOR 뒤 선석 지연', '정박지에서 기다린 시간입니다. 계약서(2025판)에는 빼는 조항이 없어 Rider에 해당 조항(물때 · 도선 · 예인 등)이 있어야 뺄 수 있습니다'],
@@ -236,7 +236,7 @@ const NEGO_PLAIN = [
   ['8조 체선료 없음', '선원 · 예선 · 도선사 파업 시간입니다. 체선료 중이면 체선료를 내지 않습니다'],
   ['8조 반액', '체선료를 반만 내는 사유(계약서 8조)에 해당하는 시간입니다'],
   ['Rider 반액', '항만 혼잡으로 체선료를 반만 내는 시간입니다(Rider)'],
-  ['CP 기상 조항', '날씨로 멈춘 시간입니다. 계약서 기상 조항상 세지 않습니다'],
+  ['CP 기상 조항', '기상으로 멈춘 시간입니다. 계약서 기상 조항상 세지 않습니다'],
   ['사유 미분류', '사유가 분류되지 않은 정지 시간입니다. 근거를 직접 확인해야 합니다'],
 ];
 // 선주가 선석 대기라고 적었지만 운항정보로는 부두가 비어 있던 대기(엔진이 근거 끝에 붙임)는 그 사실을 먼저 말한다
@@ -646,7 +646,7 @@ export const ACTIONS = {
     label: '선주에게 의견 보냄',
     from: ['reviewing', 'negotiating'],
     to: 'negotiating',
-    amount: '제시 금액'
+    amount: '제시액'
   },
   counter: {
     label: '선주 회신',
@@ -977,10 +977,10 @@ export function shortTimeline(lines, keep = 4) {
   return [...head, { skipped: rest.length - keep }, ...rest.slice(-keep)];
 }
 
-// 「제시 금액」 카드는 지금 고른 조합으로 계산한 값이다. 선주에게 보낸 마지막 제시와 다르면 함께 보여 준다.
-/** 「제시 금액」 카드 설명: 보낸 제시(다르면) · 고른 쟁점 수 · 우리 SOF 여부 · 청구서보다 많게 계산돼 뺀 몫(엔진 exposure) */
+// 「제시액」 카드는 지금 고른 조합으로 계산한 값이다. 선주에게 보낸 마지막 제시와 다르면 함께 보여 준다.
+/** 「제시액」 카드 설명: 보낸 제시(다르면) · 고른 쟁점 수 · 우리 SOF 여부 · 청구서보다 많게 계산돼 뺀 몫(엔진 exposure) */
 export function offerSubText(scen, sent) {
-  const parts = [`「제시 금액 정하기」 수용 ${scen?.choices.concede.length ?? 0} · 감액 ${scen?.choices.claim_nego.length ?? 0}`];
+  const parts = [`「제시액 정하기」 수용 ${scen?.choices.concede.length ?? 0} · 감액 ${scen?.choices.claim_nego.length ?? 0}`];
   if (sent) parts.unshift(sent);
   if (scen?.choices.our_sof) parts.push('우리 SOF로 계산');
   if (scen?.exposure_cents > 0) parts.push(`청구서보다 많은 ${usdWhole(scen.exposure_cents)} 뺌`);
