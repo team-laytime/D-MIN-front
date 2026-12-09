@@ -180,6 +180,11 @@ export async function choosePairing(id, { sofDocumentId = null, contractDealId =
   notify()
   return out
 }
+/** AI 브리핑을 지금 C/P로 다시 정리(202). 결과는 run.briefing(PENDING → READY)으로 본다. */
+export async function restartBriefing(id) {
+  await post(`/claims/${encodeURIComponent(id)}/briefing`)
+  notify()
+}
 /** 짝지은 계약 거래의 지금 값으로 다시 계산(CLAIM-20). 의견을 보낸 뒤에는 사유가 필요하다. */
 export async function refreshTerms(id, note) {
   const run = toRun(await post(`/claims/${encodeURIComponent(id)}/cp-terms/refresh`, { note: note?.trim() || null }))

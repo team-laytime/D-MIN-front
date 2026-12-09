@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Button } from "@blueprintjs/core";
 import Chip from "../common/Chip.jsx";
 import ClaimList from "./primitives/ClaimList.jsx";
 import styled from "@emotion/styled";
@@ -6,19 +8,48 @@ import AiWriting from "../common/AiWriting.jsx";
 import { AiFreshTag, AiPanel, TypeIn } from "../common/AiFresh.jsx";
 import { useAiArrival } from "../../hooks/useAiArrival.js";
 import { hoursText, timeText, usd } from "../../utils/demurrage.js";
-import { briefingLine, investigationNote, sourceNote, targetKind } from "../../utils/briefing.js";
+import { BRIEF_NEEDS_CP, BRIEF_OLD_CP, briefingLine, investigationNote, sourceNote, targetKind } from "../../utils/briefing.js";
+import { restartBriefing } from "../../api/demurrage.js";
+import { CLAIM_CONTRACT_SERVER } from "../../api/client.js";
 
-// 서버 브리핑(없으면 아무것도 안 그림). 금액 · 시간 · 순서는 엔진 값, 문장만 AI
+// 서버 브리핑. C/P를 연결한 뒤 만들어지므로 그 전에는 안내 한 줄. 금액 · 시간 · 순서는 엔진 값, 문장만 AI
 function BriefingPanel({
-  briefing: b
+  briefing: b,
+  claimId,
+  linked,
+  waiting
 }) {
   const arrived = useAiArrival(b?.status === 'PENDING');
-  if (!b) return null;
-  if (b.status === 'PENDING') return <Panel code="BRIEF" title="AI 브리핑" pad><AiWriting text="AI가 청구 메일 · 청구서를 읽고 브리핑을 쓰는 중입니다" /></Panel>;
+  const [asking, setAsking] = useState(false);
+  const [err, setErr] = useState(null);
+  const again = async () => {
+    setAsking(true);
+    setErr(null);
+    try {
+      await restartBriefing(claimId);
+    } catch (x) {
+      setErr(x.message);
+    } finally {
+      setAsking(false);
+    }
+  };
+  // 브리핑 뒤 C/P가 바뀌었거나(예전 C/P 기준), C/P는 있는데 브리핑이 없을 때 지금 C/P로 다시 묻는다
+  const againButton = text => <Button size="small" variant="outlined" intent="primary" text={text} loading={asking} onClick={again} />;
+  const errLine = err && <div className={"tiny c-red"}>{err}</div>;
+  if (!b) {
+    if (!CLAIM_CONTRACT_SERVER) return null;
+    if (!linked) return <Panel code="BRIEF" title="AI 브리핑" pad><span className={"faint"}>{BRIEF_NEEDS_CP}</span></Panel>;
+    if (waiting) return <Panel code="BRIEF" title="AI 브리핑" pad><AiWriting text="C/P가 연결되어 AI가 브리핑을 쓰기 시작합니다" /></Panel>;
+    return <Panel code="BRIEF" title="AI 브리핑" actions={againButton('AI 브리핑 만들기')} pad><span className={"faint"}>이 청구에는 아직 AI 브리핑이 없습니다</span>{errLine}</Panel>;
+  }
+  if (b.status === 'PENDING') return <Panel code="BRIEF" title="AI 브리핑" pad><AiWriting text="AI가 청구 메일 · 청구서 · 재계산 쟁점을 읽고 브리핑을 쓰는 중입니다" /></Panel>;
+  const changed = b.contractChanged && againButton('바뀐 C/P로 다시 정리');
   const line = briefingLine(b);
-  if (line) return <Panel code="BRIEF" title="AI 브리핑" pad><span className={"faint"}>{line}</span></Panel>;
+  if (line) return <Panel code="BRIEF" title="AI 브리핑" actions={changed || null} pad><span className={"faint"}>{line}</span>{errLine}</Panel>;
   const inv = b.investigation;
-  return <AiPanel code="BRIEF" title="AI 브리핑" desc="선주 청구 요약(메일 · 청구서), 먼저 볼 쟁점, 차이 원인 조사입니다" actions={<AiFreshTag on={arrived > 0} />} className={arrived ? 'ai-fresh' : ''} pad>
+  return <AiPanel code="BRIEF" title="AI 브리핑" desc="선주 청구 요약(메일 · 청구서), 먼저 볼 쟁점, 차이 원인 조사입니다" actions={<>{changed}<AiFreshTag on={arrived > 0} /></>} className={arrived ? 'ai-fresh' : ''} pad>
+      {b.contractChanged && <OldCp className={"tiny"}>{BRIEF_OLD_CP}</OldCp>}
+      {errLine}
       {b.mailSummary?.length > 0 && <BriefBlock>
           <h4>선주 청구 요약</h4>
           <ClaimList>{b.mailSummary.map((s, i) => <li key={i}><TypeIn text={s} token={arrived} /></li>)}</ClaimList>
@@ -52,6 +83,13 @@ function BriefingPanel({
     </AiPanel>;
 }
 export default BriefingPanel;
+const OldCp = styled.div`
+  margin-bottom: 10px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: var(--bg-1);
+  color: var(--fg-2);
+`;
 const BriefBlock = styled.div`
   margin-bottom: 12px;
 

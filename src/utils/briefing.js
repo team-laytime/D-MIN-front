@@ -28,3 +28,12 @@ const SOURCE = {
   RULE: 'AI 문장 없이 엔진 결과만 보여 줍니다.',
 }
 export const sourceNote = (s) => SOURCE[s] ?? null
+
+// 브리핑은 C/P를 연결한 뒤 만들어진다(쟁점 · 조사가 C/P로 한 재계산에서 나옴). 기다리는 중: 쓰는 중(PENDING)이거나,
+// C/P는 붙었는데 아직 브리핑이 없음(서버가 막 묻기 시작 · 다시 추출 중)
+export const briefingWaiting = (run) => Boolean(run && !run.archived
+  && (run.briefing?.status === 'PENDING' || (!run.briefing && run.pairing?.deal_id != null)))
+export const BRIEF_NEEDS_CP = 'C/P를 연결하면 AI가 선주 청구 요약 · 먼저 볼 쟁점 · 차이 원인 조사를 정리합니다'
+export const BRIEF_OLD_CP = '이 브리핑은 지금 C/P를 연결하기 전에 만들었습니다. 쟁점 · 조사가 지금 C/P와 다를 수 있습니다'
+// 3초마다 다시 읽는 횟수: 쓰는 중이면 서버 제한(200초)보다 길게 4분, 시작 전(행이 아직 없음)이면 30초. 그 뒤에도 없으면 화면이 「만들기」를 보인다
+export const briefingPollMax = (run) => !briefingWaiting(run) ? 0 : run.briefing ? 80 : 10
