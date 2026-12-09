@@ -105,8 +105,7 @@ function Compare() {
   // 12-08 남은 후보(result.pending)가 있어도 켜 둔다: 서버가 후보마다 리스크 평가가 끝나는 대로 요약을 남기므로, A가 끝나면 A 요약부터 보인다
   const riskSummaryOn = isScheduler && !result.stale;
   const riskPreview = useRiskSummaryPreview({ runId: result.runId, scen, candidates: all, risks,
-    enabled: riskSummaryOn, running: result.running || result.settling,
-    sourceType: app.datasets.find(dataset => dataset.id === scenarioId?.split('@')[0])?.source });
+    enabled: riskSummaryOn, running: result.running || result.settling });
 
   // 직전에 보인 금액과 비교해 바뀐 칸을 강조한다
   const shownTotals = useRef({});

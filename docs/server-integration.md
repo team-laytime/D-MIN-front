@@ -106,8 +106,8 @@ cd D-MIN-front && npm run dev                                     # http://local
 - [ ] 화면 확정 기록(`ws.plans`)을 서버 확정 이력(`GET /decisions`)으로 완전히 바꾸기
 
 ### 6단계. 유사 사례 — 에이전트 팀
-서버: PRECEDENT-01, DECISION-04. 사례 자료 · 검증 도구(`docs/precedent-*.md` · `docs/fixtures/` · `tools/real-data/*precedent*`)는 에이전트 팀이 쓰도록 그대로 둔다.
-- [ ] 비교 조건 · 사례 검색을 서버로(`precedent-index.json` 읽기 삭제)
+서버: PRECEDENT-01, DECISION-04. 사례 검색은 서버(규칙 3건 + pgvector 유사도) · 에이전트 RAG가 한다. 화면 쪽 사례 자료 · 검증 도구(`docs/precedent-*.md` · `docs/fixtures/` · `tools/real-data/*precedent*` · `src/utils/precedent*.js`)는 12-09 정리 때 지웠다(근거: D-MIN-server `docs/cleanup-2026-12-09.md`).
+- [x] 비교 조건 · 사례 검색을 서버로(`precedent-index.json` 읽기 삭제)
 - [ ] 「전체 상황 비교」(#12)를 서버로 옮기기(서버는 지금 조건 하나씩 비교만)
 - [ ] 확정 때 고른 참고 사례(precedentRef)를 서버 확정에 실어 보내기(서버 ADR 0008 재검증)
 - [ ] 에이전트 보고서(AGENT-01) 화면 연결(4단계에서 넘어옴)
