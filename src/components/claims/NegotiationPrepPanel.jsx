@@ -70,6 +70,7 @@ function NegotiationPrepPanel({
                   <Rank className={"num"}>{i + 1}</Rank>
                   <strong>{o.label}</strong>
                   {i === 0 && <Chip className={"chip accent"}>AI 1순위</Chip>}
+                  {o.fullClaim && <Chip className={"chip red"}>선주 청구 전액</Chip>}
                   {o.strongConceded && <Chip className={"chip red"}>강한 근거 포기</Chip>}
                   {!o.acceptCounter && vsCounterLabel(o.vsCounter) && <Chip className={"chip amber"}>{vsCounterLabel(o.vsCounter)}</Chip>}
                   <Amount className={"num c-accent"}>{usd(o.amountCents)}</Amount>

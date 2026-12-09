@@ -1,6 +1,10 @@
 import { useRef, useState } from 'react'
 import { errorText } from '../../api/client.js'
 
+/** 빈 칸이면 보내기 전에 안내할 문장, 아니면 null */
+export const loginInputError = (id, pw) => !id.trim() ? '아이디를 입력해 주세요.' : !pw ? '비밀번호를 입력해 주세요.' : null;
+const LABELS = { loginId: '아이디', password: '비밀번호' };
+
 export default function useLoginForm({ login, notice }) {
   const [id, setId] = useState('');
   const [pw, setPw] = useState('');
@@ -10,6 +14,11 @@ export default function useLoginForm({ login, notice }) {
   const submit = async e => {
     e.preventDefault();
     if (busy) return;
+    const blank = loginInputError(id, pw);
+    if (blank) {
+      setErr(blank);
+      return;
+    }
     setBusy(true);
     setErr('');
     try {
@@ -20,7 +29,7 @@ export default function useLoginForm({ login, notice }) {
         window.location.replace('https://warhop.minkyulabs.com/');
         return;
       }
-      setErr(errorText(x));
+      setErr(errorText(x, LABELS));
       setPw('');
       pwEl.current?.focus();
     } finally {

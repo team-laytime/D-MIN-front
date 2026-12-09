@@ -412,6 +412,8 @@ export function toDraft(f, v) {
   if (kind === 'number' || kind === 'bool' || kind === 'weather') return String(v);
   return fmtValue(f, v);
 }
+/** 고친 값이 원문(추출) 값과 같은가 — 같으면 「직접 수정」이 아니라 「원문과 일치」로 남긴다. 원문 값이 없으면 false */
+export const isOriginalValue = (f, v) => f.value != null && toDraft(f, v) === toDraft(f, f.value);
 /** 입력 글자 → 저장할 값(문서 JSON과 같은 꼴). 못 쓰는 입력이면 undefined */
 export function fromDraft(f, d) {
   const kind = editKind(f);

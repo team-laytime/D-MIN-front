@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import { editKind, toDraft, fromDraft, WEATHER } from "../../utils/contract.js";
+import { editKind, isOriginalValue, toDraft, fromDraft, WEATHER } from "../../utils/contract.js";
 import { useState } from "react";
 import { HTMLSelect, Button } from "@blueprintjs/core";
 import { UNIT } from "../../utils/views/ContractTerms.js";
@@ -31,6 +31,7 @@ function Editor({
       {(kind === 'text' || kind === 'list') && <input className={"bp6-input ct-edit-text"} type="text" value={draft} onChange={set} aria-label={label} placeholder={kind === 'list' ? '쉼표로 나눠 적기 (예: 화재, 파업)' : '원본에 적힌 값'} />}
       {UNIT[row.fmt] && <span className={"faint tiny"}>{UNIT[row.fmt]}</span>}
       <Button icon="edit" text="고친 값 저장" disabled={value === undefined || draft === start} onClick={() => onSave(value)} />
+      {row.value != null && !isOriginalValue(row, current) && <Button variant="minimal" icon="undo" text="원문 값으로 되돌리기" onClick={() => onSave(row.value)} />}
     </CtEdit>;
 }
 export default Editor;

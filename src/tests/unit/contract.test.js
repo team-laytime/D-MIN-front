@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { FIELDS, dealRows, formOf, similarityText, detectKind, editKind, findInQuote, findQuoteInText, fmtValue, fromDraft, ocrLow, toDraft, weatherDeductPct, contractSourceFields } from "../../utils/contract.js";
+import { FIELDS, dealRows, formOf, similarityText, detectKind, editKind, findInQuote, findQuoteInText, fmtValue, fromDraft, isOriginalValue, ocrLow, toDraft, weatherDeductPct, contractSourceFields } from "../../utils/contract.js";
 const load = name => JSON.parse(readFileSync(new URL(`../../mock/contract/${name}.json`, import.meta.url), 'utf8'));
 const deals = load('deals');
 const dealOf = id => deals.find(d => d.documents.includes(id));
@@ -284,4 +284,14 @@ test('형식 검사 실패: 파서 칸 검사(ok false)는 검토 필수, 걸린
   assert.deepEqual([imo.status, imo.reason], ['review', 'check']);
   assert.match(imo.note, /IMO 끝자리/);
   assert.equal(rows.filter(r => r.status === 'review').length, 1);
+});
+
+// 원문 값으로 되돌린 저장은 「직접 수정」이 아니라 「원문과 일치」로 남긴다(같은지는 입력 칸 글자로 견줌).
+test('고친 값이 원문과 같은지', () => {
+  const rate = { key: 'demurrage_rate_per_day', fmt: 'usd', value: 70000 };
+  assert.equal(isOriginalValue(rate, 70000), true);
+  assert.equal(isOriginalValue(rate, 72000), false);
+  const until = { key: 'laydays_to', fmt: null, value: '2025-10-09T00:00:00' };
+  assert.equal(isOriginalValue(until, '2025-10-09 00:00'), true);
+  assert.equal(isOriginalValue({ key: 'charterer', fmt: null, value: null }, 'ACME'), false);
 });

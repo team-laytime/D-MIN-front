@@ -722,10 +722,16 @@ export function isReplyFromOffer(alert, events) {
   const to = offer?.mail?.to?.trim().toLowerCase();
   return !!to && alert.fromAddr?.trim().toLowerCase() === to;
 }
-/** 회신 · 합의 기록의 근거 메일 기본값: 서버가 이 청구의 회신으로 붙인 알림(action.claimId) 중 아직 기록에 안 쓴 가장 최근 메일 id. 없으면 '' */
-export function defaultReplyMail(alerts, claimId, events) {
+/** 회신 · 합의 기록의 근거 메일 기본값: 서버가 이 청구의 회신으로 붙인 알림(action.claimId) 중 아직 기록에 안 쓴 가장 최근 메일 id.
+ * 합의(act 'agree')면 마지막 산 역제안에 붙인 메일(그 역제안을 받아들이는 것)도 후보다. 없으면 '' */
+export function defaultReplyMail(alerts, claimId, events, act) {
   const used = new Set(events.map(e => e.owner_mail?.id).filter(id => id != null));
   const ids = alerts.filter(a => a.action?.claimId === claimId && a.action?.ownerMailId && !used.has(a.action.ownerMailId)).map(a => a.action.ownerMailId);
+  if (act === 'agree') {
+    const voided = new Set(events.filter(e => e.action === 'void').map(e => e.ref));
+    const counter = events.findLast((e, i) => e.action === 'counter' && !voided.has(i));
+    if (counter?.owner_mail?.id != null) ids.push(counter.owner_mail.id);
+  }
   return ids.length ? String(Math.max(...ids)) : '';
 }
 /** 메일함에서 「선주 회신으로 기록」을 눌러 왔으면 그 메일 번호(그 청구 · 회신을 기록할 수 있는 단계일 때만), 아니면 null */

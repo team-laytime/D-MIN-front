@@ -89,7 +89,7 @@ function WorkflowPanel({
     setErr(null);
     setAmount(cents != null ? (cents / 100).toFixed(2) : '');
     // 메일함 「선주 회신」에서 왔으면 그 메일이 먼저 골라져 있게(바꿀 수 있음)
-    setReplyMail(['counter', 'agree'].includes(k) ? defaultReplyMail(serverAlerts, run.claim_id, w.events) : '');
+    setReplyMail(['counter', 'agree'].includes(k) ? defaultReplyMail(serverAlerts, run.claim_id, w.events, k) : '');
     setDraftLabel(null);
     setDrafted(null);
     askMemo(k);

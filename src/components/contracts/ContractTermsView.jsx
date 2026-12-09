@@ -248,9 +248,29 @@ const CtCallout = styled(Callout)`
 `;
 const CtScroll = styled.div`
   overflow-x: auto;
+  container-type: inline-size;
 
   & > .ct-terms {
     min-width: 760px;
+  }
+  /* 좁은 창(537px 등): 옆으로 밀려 안 보이던 출처 · 상태를 줄마다 둘째 줄로 내린다(항목 · 적용값 / 출처 · 상태) */
+  @container (max-width: 759px) {
+    & > .ct-terms {
+      min-width: 0;
+    }
+    & > .ct-terms thead {
+      display: none;
+    }
+    & > .ct-terms tr {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    }
+    & > .ct-terms td {
+      width: auto;
+    }
+    & > .ct-terms td[colspan] {
+      grid-column: 1 / -1;
+    }
   }
 `;
 const CtTerms = styled(DataTable)`
