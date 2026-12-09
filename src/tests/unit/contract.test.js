@@ -125,6 +125,17 @@ test('원본 본문에서 근거 문장 찾기: 시연용으로 옮긴 날짜도
   assert.equal(at('LAYCAN : 16-18 Dec 2025'), 'LAYCAN : 06-08 NOV 2028');
   assert.equal(at('FREIGHT : WS 95'), null);
 });
+test('원본 본문에서 근거 문장 찾기: 띄어쓰기만 다르면 숫자가 같은 줄을 먼저(같은 설명 줄이 여럿일 때)', () => {
+  const text = '07.03.2025 1000 - 08.03.2025 0100  Discharging  counted 0d 15h 00m\n'
+    + '08.03.2025 0100 - 08.03.2025 0430  Stopped - STRONG WIND AND SWELL  counted 0d 03h 30m\n'
+    + '08.03.2025 0430 - 08.03.2025 1800  Discharging  counted 0d 13h 30m\n';
+  const at = q => {
+    const r = findQuoteInText(text, q);
+    return r && text.slice(r[0], r[1]);
+  };
+  assert.equal(at('08.03.2025 0430 - 08.03.2025 1800 Discharging counted 0d 13h 30m'), '08.03.2025 0430 - 08.03.2025 1800  Discharging  counted 0d 13h 30m');
+  assert.equal(at('07.03.2025 1000 - 08.03.2025 0100 Discharging counted 0d 15h 00m'), '07.03.2025 1000 - 08.03.2025 0100  Discharging  counted 0d 15h 00m');
+});
 test('계산에 쓰는 값이 비면 검토 필수(계산 값 없음): C/P 빈칸 표기를 근거로', () => {
   const r = row(dealRows([load('SYN-CP-307')], dealOf('SYN-CP-307')), 'demurrage_rate_per_day');
   assert.deepEqual([r.status, r.reason, r.value], ['review', 'missing', null]);

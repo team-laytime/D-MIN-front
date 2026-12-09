@@ -465,6 +465,9 @@ export function findQuoteInText(text, quote) {
   if (!text || !quote?.trim()) return null;
   const exact = text.indexOf(quote);
   if (exact >= 0) return [exact, exact + quote.length];
+  // 띄어쓰기만 다른 줄을 숫자 와일드카드보다 먼저 본다(같은 설명 줄이 여럿이면 숫자로 가려야 함)
+  const spaced = new RegExp(esc(quote.trim()).replace(/\s+/g, '\\s+'), 'i').exec(text);
+  if (spaced) return [spaced.index, spaced.index + spaced[0].length];
   const pat = esc(quote.trim()).replace(MONTH_WORD, '[A-Za-z]+').replace(/\d+/g, '\\d+').replace(/\s+/g, '\\s+');
   const hit = new RegExp(pat, 'i').exec(text);
   return hit ? [hit.index, hit.index + hit[0].length] : null;
