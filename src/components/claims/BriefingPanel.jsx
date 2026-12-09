@@ -13,9 +13,9 @@ function BriefingPanel({
   const line = briefingLine(b);
   if (line) return <Panel code="BRIEF" title="AI 브리핑" pad><span className={"faint"}>{line}</span></Panel>;
   const inv = b.investigation;
-  return <Panel code="BRIEF" title="AI 브리핑" desc="선주 메일 요약, 먼저 볼 쟁점, 차이 원인 조사입니다" pad>
+  return <Panel code="BRIEF" title="AI 브리핑" desc="선주 청구 요약(메일 · 청구서), 먼저 볼 쟁점, 차이 원인 조사입니다" pad>
       {b.mailSummary?.length > 0 && <BriefBlock>
-          <h4>선주 메일 요약</h4>
+          <h4>선주 청구 요약</h4>
           <ClaimList>{b.mailSummary.map((s, i) => <li key={i}>{s}</li>)}</ClaimList>
         </BriefBlock>}
       {b.keyIssues?.length > 0 && <BriefBlock>
