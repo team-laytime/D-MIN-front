@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { finishReview, getDecisionMemo, getRun, ownerMailAmounts, requestDecisionMemo, restartNegotiationPrep, requestMailDraft, voidLast, workflowAction } from "../../api/demurrage.js";
-import { ACTIONS, usd, lastLive, isReplyFromOffer, counterFromMail, defaultReplyMail, replyToOpen, STAGE_FLOW, isDraftStale, mailDraftLabel, shouldConfirmOverwrite, droppedNote, shouldPollPrep, PREP_POLL_MS, decisionChecks, decisionTimeline } from "../../utils/demurrage.js";
+import { ACTIONS, usd, lastLive, isReplyFromOffer, counterFromMail, nextCounterAmount, defaultReplyMail, replyToOpen, STAGE_FLOW, isDraftStale, mailDraftLabel, shouldConfirmOverwrite, droppedNote, shouldPollPrep, PREP_POLL_MS, decisionChecks, decisionTimeline } from "../../utils/demurrage.js";
 import { formNo } from "../../utils/contract.js";
 import { choicesOf, clearReply, setChoices, useDemurrage } from "../../hooks/useDemurrage.js";
 import NegotiationPrepPanel from "./NegotiationPrepPanel.jsx";
@@ -111,21 +111,37 @@ function WorkflowPanel({
     open('counter');
     setReplyMail(replyMailId);
   }, [reply, run.claim_id, replyMailId]); // eslint-disable-line react-hooks/exhaustive-deps
-  // 역제안: 근거 메일을 고르면(바꾸면) 그 메일의 달러 금액을 읽는다. 하나면 칸을 채우되, 직접 고친 값은 덮지 않는다
+  // 역제안: 근거 메일을 고르면(바꾸면) 그 메일의 달러 금액을 읽는다. 하나면 칸을 채우고, 하나로 못 읽으면 앞 메일에서 채운 값을 비운다.
+  // 직접 고친 값은 덮지 않는다(nextCounterAmount)
   const [mailAmounts, setMailAmounts] = useState(null);
   const filled = useRef('');
+  const amountNow = useRef(amount);
+  amountNow.current = amount;
   useEffect(() => {
     setMailAmounts(null);
-    if (act !== 'counter' || !replyMail || !ownerMailAmounts) return;
+    if (act !== 'counter' || !ownerMailAmounts) return;
+    // 갱신 함수 안에서 filled를 바꾸면 StrictMode가 두 번 불러 답이 달라진다. 지금 칸 값(amountNow)으로 밖에서 정한다
+    const refill = fill => {
+      const next = nextCounterAmount(amountNow.current, filled.current, fill);
+      if (next === amountNow.current) return;
+      filled.current = next;
+      setAmount(next);
+    };
+    if (!replyMail) {
+      refill(null);
+      return;
+    }
     let live = true;
     ownerMailAmounts(Number(replyMail)).then(cents => {
       if (!live) return;
       const read = counterFromMail(cents);
       setMailAmounts(read);
-      if (read.fill == null) return;
-      const text = (read.fill / 100).toFixed(2);
-      setAmount(now => now.trim() === '' || now === filled.current ? (filled.current = text) : now);
-    }, () => live && setMailAmounts(null));
+      refill(read.fill);
+    }, () => {
+      if (!live) return;
+      setMailAmounts(null);
+      refill(null);
+    });
     return () => { live = false; };
   }, [act, replyMail]);
   const askMemo = async k => {
