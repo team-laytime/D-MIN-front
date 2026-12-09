@@ -8,7 +8,7 @@ import { useDemurrage, pickClaim, setListStage } from "../../hooks/useDemurrage.
 import { nowIso, dashboardRows } from "../../api/demurrage.js";
 import { CLAIM_CONTRACT_SERVER as SERVER } from "../../api/client.js";
 import { useState, useEffect, useMemo } from "react";
-import { periodOf, dashboardOf, shiftPeriod, monthlyOf, usd, usdWhole, STAGE, FINDING } from "../../utils/demurrage.js";
+import { periodOf, dashboardOf, shiftPeriod, monthlyOf, usd, STAGE, FINDING } from "../../utils/demurrage.js";
 import { SegmentedControl, InputGroup, Button, Spinner, Callout } from "@blueprintjs/core";
 import { UNITS, pct, cutOf } from "../../utils/views/ClaimDashboard.js";
 import Stats from "../common/Stats.jsx";
@@ -132,26 +132,26 @@ function ClaimDashboard() {
         <Stats items={[{
         label: '미결 청구',
         value: `${d.open.count}건`,
-        sub: `청구액 ${usdWhole(d.open.claimed_cents)}${stageOf('on_hold').count ? ` · 보류 ${stageOf('on_hold').count}건 포함` : ''}`,
+        sub: `청구액 ${usd(d.open.claimed_cents)}${stageOf('on_hold').count ? ` · 보류 ${stageOf('on_hold').count}건 포함` : ''}`,
         onClick: () => openStage(''),
         title: '청구 목록 전체'
       }, {
         label: '검토할 청구',
         value: `${toReview.count}건`,
-        sub: `접수 ${stageOf('received').count} · 검토 중 ${stageOf('reviewing').count} · 청구액 ${usdWhole(toReview.claimed_cents)}`,
+        sub: `접수 ${stageOf('received').count} · 검토 중 ${stageOf('reviewing').count} · 청구액 ${usd(toReview.claimed_cents)}`,
         tone: toReview.count ? 'amber' : undefined,
         onClick: () => openStage(stageOf('received').count ? 'received' : 'reviewing'),
         title: stageOf('received').count ? '접수 청구 목록(검토 시작 전)' : '검토 중 청구 목록'
       }, {
         label: '지급 대기',
         value: `${stageOf('agreed').count}건`,
-        sub: `합의액 ${usdWhole(d.to_pay_agreed_cents)}`,
+        sub: `합의액 ${usd(d.to_pay_agreed_cents)}`,
         tone: stageOf('agreed').count ? 'green' : undefined,
         onClick: () => openStage('agreed'),
         title: '합의 청구 목록'
       }, {
         label: '절감액',
-        value: usdWhole(d.agreed.saved_cents),
+        value: usd(d.agreed.saved_cents),
         sub: `${period.label} 합의 ${d.agreed.count}건 · 절감률 ${pct(d.agreed.saved_cents, d.agreed.claimed_cents)}`,
         tone: d.agreed.saved_cents > 0 ? 'green' : undefined
       }]} />
@@ -197,6 +197,7 @@ function ClaimDashboard() {
                   {beyond > 0 && <div className={"faint tiny"}>재계산액보다<br /><span className={"num"}>{usd(beyond)}</span> 더 깎음</div>}</td>
               </tr>;
           })} />
+          <p className={"faint tiny"}>과다 청구 중 줄인 몫: 청구액에서 재계산액을 뺀 과다 청구액 가운데 합의로 깎은 비율입니다. 100%면 과다 청구를 모두 깎았습니다.</p>
         </Panel>
         <ClaimTwoClaimPair className={"dm-two dm-pair"}>
           <Panel code="OWNER" title="선주별 청구" desc={`${period.label} 접수 기준`}>
