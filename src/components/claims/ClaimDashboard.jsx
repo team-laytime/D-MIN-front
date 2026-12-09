@@ -10,7 +10,7 @@ import { CLAIM_CONTRACT_SERVER as SERVER } from "../../api/client.js";
 import { useState, useEffect, useMemo } from "react";
 import { periodOf, dashboardOf, shiftPeriod, monthlyOf, usd, usdWhole, STAGE, FINDING } from "../../utils/demurrage.js";
 import { SegmentedControl, InputGroup, Button, Spinner, Callout } from "@blueprintjs/core";
-import { UNITS, pct } from "../../utils/views/ClaimDashboard.js";
+import { UNITS, pct, cutOf } from "../../utils/views/ClaimDashboard.js";
 import Stats from "../common/Stats.jsx";
 import Panel from "../common/Panel.jsx";
 import LineChart from "../charts/LineChart.jsx";
@@ -180,9 +180,7 @@ function ClaimDashboard() {
         {/* 협상 성과는 끝난 청구 1건씩(한 달에 몇 건뿐이라 월 합계는 흔들림이 크다). 기간 합계는 머리줄에만 */}
         <Panel code="NEGO" title="협상 성과" desc={`${period.label} 합의 ${d.agreed.count}건 · 합계 절감 ${usd(d.agreed.saved_cents)} (절감률 ${pct(d.agreed.saved_cents, d.agreed.claimed_cents)}) · 합의일 기준`}>
           <PagedTable key={`nego-${period.from}-${period.to}`} className={"dm-tall"} empty={`${period.label}에 합의한 청구가 없습니다`} head={[['청구 번호'], ['선주'], ['청구액', true], ['재계산 금액', true], ['합의액', true], ['절감액', true], ['과다 청구 중 줄인 몫']]} rows={d.nego.rows.map(r => {
-            // 과다 청구액(청구 − 재계산) 가운데 협상으로 줄인 몫. 재계산이 없거나 청구가 재계산 이하면 막대 없음
-            const found = r.recalculated_cents == null ? 0 : Math.max(0, r.claimed_cents - r.recalculated_cents);
-            const kept = Math.min(found, Math.max(0, r.saved_cents));
+            const { found, kept, beyond } = cutOf(r);
             return <tr key={r.claim_id} className={"click"} tabIndex={0} onClick={() => openClaim(r.claim_id)} onKeyDown={e => e.key === 'Enter' && openClaim(r.claim_id)} title="청구 검토로 이동">
                 <td><span className={"num"}>{r.claim_id}</span><div className={"faint tiny"}>{r.vessel} · 합의일 <span className={"num"}>{r.agreed_at?.slice(5, 10)}</span></div></td>
                 <td className={"tiny"} title={r.owner ?? ''}>{r.owner ?? '선주 미상'}</td>
@@ -195,7 +193,8 @@ function ClaimDashboard() {
                       width: `${Math.round(kept / found * 100)}%`
                     }} /></ClaimKeptBar>
                     <span className={"num tiny"}>{pct(kept, found)}</span>
-                  </ClaimKept> : <span className={"faint tiny"}>과다 청구 없음</span>}</td>
+                  </ClaimKept> : <span className={"faint tiny"}>과다 청구 없음</span>}
+                  {beyond > 0 && <div className={"faint tiny"}>계약 기준보다<br /><span className={"num"}>{usd(beyond)}</span> 더 깎음</div>}</td>
               </tr>;
           })} />
         </Panel>
