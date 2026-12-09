@@ -2,6 +2,9 @@ import Chip from "../common/Chip.jsx";
 import ClaimList from "./primitives/ClaimList.jsx";
 import styled from "@emotion/styled";
 import Panel from "../common/Panel.jsx";
+import AiWriting from "../common/AiWriting.jsx";
+import { AiFreshTag, AiPanel, TypeIn } from "../common/AiFresh.jsx";
+import { useAiArrival } from "../../hooks/useAiArrival.js";
 import { hoursText, timeText, usd } from "../../utils/demurrage.js";
 import { briefingLine, investigationNote, sourceNote, targetKind } from "../../utils/briefing.js";
 
@@ -9,14 +12,16 @@ import { briefingLine, investigationNote, sourceNote, targetKind } from "../../u
 function BriefingPanel({
   briefing: b
 }) {
+  const arrived = useAiArrival(b?.status === 'PENDING');
   if (!b) return null;
+  if (b.status === 'PENDING') return <Panel code="BRIEF" title="AI 브리핑" pad><AiWriting text="AI가 청구 메일 · 청구서를 읽고 브리핑을 쓰는 중입니다" /></Panel>;
   const line = briefingLine(b);
   if (line) return <Panel code="BRIEF" title="AI 브리핑" pad><span className={"faint"}>{line}</span></Panel>;
   const inv = b.investigation;
-  return <Panel code="BRIEF" title="AI 브리핑" desc="선주 청구 요약(메일 · 청구서), 먼저 볼 쟁점, 차이 원인 조사입니다" pad>
+  return <AiPanel code="BRIEF" title="AI 브리핑" desc="선주 청구 요약(메일 · 청구서), 먼저 볼 쟁점, 차이 원인 조사입니다" actions={<AiFreshTag on={arrived > 0} />} className={arrived ? 'ai-fresh' : ''} pad>
       {b.mailSummary?.length > 0 && <BriefBlock>
           <h4>선주 청구 요약</h4>
-          <ClaimList>{b.mailSummary.map((s, i) => <li key={i}>{s}</li>)}</ClaimList>
+          <ClaimList>{b.mailSummary.map((s, i) => <li key={i}><TypeIn text={s} token={arrived} /></li>)}</ClaimList>
         </BriefBlock>}
       {b.keyIssues?.length > 0 && <BriefBlock>
           <h4>먼저 볼 쟁점</h4>
@@ -44,7 +49,7 @@ function BriefingPanel({
               </li>)}</BriefRows>
         </BriefBlock>}
       {sourceNote(b.source) && <p className={"faint tiny"}>{sourceNote(b.source)}</p>}
-    </Panel>;
+    </AiPanel>;
 }
 export default BriefingPanel;
 const BriefBlock = styled.div`

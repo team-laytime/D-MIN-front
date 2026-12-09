@@ -901,6 +901,20 @@ const PREP_POLL_LIMIT_MS = 4 * 60_000;
 export const shouldPollPrep = (prep, startedAt, now) => prep?.status === 'PENDING' && now - startedAt <= PREP_POLL_LIMIT_MS;
 // 제시안 금액이 선주 역제안액 이상이면 표시(사람이 판단)
 export const vsCounterLabel = vs => vs === 'ABOVE' ? '역제안 이상' : vs === 'AT' ? '역제안과 같음' : null;
+
+// 협상 준비 「AI가 확인한 것」: 에이전트 도구 이름을 한국어 단계로(같은 도구가 이어지면 ×n). 모르는 도구는 「자료 확인」
+const TOOL = { read_reply: '회신 읽음', list_issues: '쟁점 목록', get_issue: '쟁점 자세히', history: '지난 기록', sof_view: '선주 SOF', our_sof: '우리 SOF', claim_lines: '청구 내역', wind: '바람 기록', berth_traffic: '선석 사용', port_rules: '항만 규칙', clause: '계약 조항', scenario: '금액 계산' };
+export function toolsText(tools) {
+  if (!tools?.length) return null;
+  const steps = [];
+  for (const t of tools) {
+    const name = TOOL[t] ?? '자료 확인';
+    const last = steps[steps.length - 1];
+    if (last?.name === name) last.n += 1;
+    else steps.push({ name, n: 1 });
+  }
+  return steps.map(s => s.n > 1 ? `${s.name} ×${s.n}` : s.name).join(' → ');
+}
 // ── 지급 결정 메모(합의 · 지급 창): 경과 줄 · 금액 확인은 화면이 바로, 문단 · 남은 위험은 서버 POST /claims/{id}/decision-memo ──
 const TIMELINE_LABEL = { offer: '제시', counter: '역제안', agree: '합의' };
 // 청구액(있으면) 다음 산 제시 · 역제안 · 합의를 기록 순서대로(취소한 기록은 뺌)

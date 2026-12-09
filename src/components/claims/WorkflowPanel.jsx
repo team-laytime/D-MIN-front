@@ -122,7 +122,7 @@ function WorkflowPanel({
       });
       setMail(m => ({ ...m, body: r.body }));
       setDraftLabel(mailDraftLabel(r.source, r.reason));
-      setDrafted({ cents: asked, body: r.body });
+      setDrafted(d => ({ cents: asked, body: r.body, n: (d?.n ?? 0) + 1 }));
     } catch (x) {
       setErr(x.message);
     } finally {
@@ -217,7 +217,7 @@ function WorkflowPanel({
   const at = STAGE_FLOW.indexOf(w.stage === 'on_hold' ? w.before : w.stage);
   const money = [['제시한 금액', w.offer_cents], ['선주 역제안액', w.counter_cents], ['합의액', w.agreed_cents], ['지급액', w.paid_cents]].filter(([, v]) => v != null);
   return <>
-    <WorkflowPanelView act={act} allowed={allowed} amount={amount} amountOk={amountOk} askFinish={askFinish} at={at} blocked={blocked} busy={busy} doVoid={doVoid} err={err} fin={fin} finish={finish} formLabel={formLabel} labelOf={labelOf} live={live} money={money} note={note} open={open} run={run} setAct={setAct} setAmount={setAmount} setAskFinish={setAskFinish} setErr={setErr} setNote={setNote} setVoidNote={setVoidNote} setVoiding={setVoiding} showFinish={showFinish} mail={mail} setMail={setMail} bodyText={bodyText} draftMail={requestMailDraft ? draftMail : null} drafting={drafting} draftLabel={draftLabel} draftStale={act === 'offer' && isDraftStale(drafted, cents, mail?.body)} replyMail={replyMail} setReplyMail={setReplyMail} replyMails={replyMails} showMail={showMail} setShowMail={setShowMail} logOpen={logOpen} setLogOpen={setLogOpen} stale={stale} submit={submit} voidNote={voidNote} voided={voided} voiding={voiding} w={w} warn={warn} why={why} decisionMemo={decisionMemo} />
+    <WorkflowPanelView act={act} allowed={allowed} amount={amount} amountOk={amountOk} askFinish={askFinish} at={at} blocked={blocked} busy={busy} doVoid={doVoid} err={err} fin={fin} finish={finish} formLabel={formLabel} labelOf={labelOf} live={live} money={money} note={note} open={open} run={run} setAct={setAct} setAmount={setAmount} setAskFinish={setAskFinish} setErr={setErr} setNote={setNote} setVoidNote={setVoidNote} setVoiding={setVoiding} showFinish={showFinish} mail={mail} setMail={setMail} bodyText={bodyText} draftMail={requestMailDraft ? draftMail : null} drafting={drafting} draftLabel={draftLabel} drafted={drafted} draftStale={act === 'offer' && isDraftStale(drafted, cents, mail?.body)} replyMail={replyMail} setReplyMail={setReplyMail} replyMails={replyMails} showMail={showMail} setShowMail={setShowMail} logOpen={logOpen} setLogOpen={setLogOpen} stale={stale} submit={submit} voidNote={voidNote} voided={voided} voiding={voiding} w={w} warn={warn} why={why} decisionMemo={decisionMemo} />
     <NegotiationPrepPanel prep={prep} pollExpired={pollExpired} onPick={pickOption} stage={w.stage} />
   </>;
 }
