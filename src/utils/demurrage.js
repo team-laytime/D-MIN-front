@@ -934,6 +934,8 @@ export function counterFromMail(cents) {
   if (cents.length === 1) return { fill: cents[0], choices: [], hint: '회신 메일에서 읽은 금액입니다. 맞는지 확인해 주세요' };
   return { fill: null, choices: cents, hint: '메일에 금액이 여럿 있습니다. 선주가 제안한 금액을 골라 주세요' };
 }
+// 근거 메일을 바꿨을 때 역제안 칸: 사람이 고친 값은 그대로, 비었거나 앞 메일에서 채운 값이면 새 메일 금액(하나로 못 읽으면 빈 칸)
+export const nextCounterAmount = (now, filled, fill) => now.trim() !== '' && now !== filled ? now : fill == null ? '' : (fill / 100).toFixed(2);
 // 제시안 금액이 선주 역제안액 이상이면 표시(사람이 판단)
 export const vsCounterLabel = vs => vs === 'ABOVE' ? '역제안보다 높음' : vs === 'AT' ? '역제안과 같음' : null;
 

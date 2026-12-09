@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canRetryPrep, issueStatusLabel, ownerMailDone, counterFromMail, isReplyFromOffer, negotiationReasonLabel, shouldPollPrep, vsCounterLabel } from "../../utils/demurrage.js";
+import { canRetryPrep, issueStatusLabel, ownerMailDone, counterFromMail, nextCounterAmount, isReplyFromOffer, negotiationReasonLabel, shouldPollPrep, vsCounterLabel } from "../../utils/demurrage.js";
 import { toRun } from "../../api/serverClaim.js";
 
 // 협상 준비를 건너뛰거나 못 만든 까닭: 서버 이유 코드를 쉬운 한국어로(코드 글자는 안 보임). 모르는 코드는 일반 문구.
@@ -82,4 +82,17 @@ test('처리한 선주 메일: 접수 · 회신 기록이면 할 일 버튼 대�
   assert.equal(ownerMailDone({ taken: false, repliedClaimNo: null }), null);
   assert.equal(ownerMailDone({ taken: true, repliedClaimNo: null }), '청구로 접수함');
   assert.equal(ownerMailDone({ taken: false, repliedClaimNo: 'CLM-2026-0001' }), 'CLM-2026-0001의 선주 회신으로 기록함');
+});
+
+// 근거 메일을 바꾸면 앞 메일에서 채운 금액은 새 메일 금액으로, 새 메일에서 하나로 못 읽으면 비운다. 직접 고친 값은 그대로
+test('switching the reply mail never keeps the previous mail amount', () => {
+  // 빈 칸 → 메일 A(2,900,000.00)
+  assert.equal(nextCounterAmount('', '', 290_000_000), '2900000.00');
+  // A에서 채운 값 → 금액이 여러 개 · 없는 메일 B(또는 읽기 실패 null)면 비운다
+  assert.equal(nextCounterAmount('2900000.00', '2900000.00', null), '');
+  // A에서 채운 값 → 금액 하나인 메일 B면 B 금액
+  assert.equal(nextCounterAmount('2900000.00', '2900000.00', 280_000_000), '2800000.00');
+  // 사람이 고친 값은 어느 메일로 바꿔도 그대로
+  assert.equal(nextCounterAmount('2850000', '2900000.00', null), '2850000');
+  assert.equal(nextCounterAmount('2850000', '2900000.00', 280_000_000), '2850000');
 });
