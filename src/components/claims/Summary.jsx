@@ -42,7 +42,7 @@ function Summary({
         sub: blocked ? '대조 불가' : offerSubText(scen, sent),
         tone: 'green'
       }, {
-        label: '차액(청구 − 계약 기준)',
+        label: '차액(청구 − 재계산액)',
         value: blank(usd(rc.total_diff_cents)),
         sub: blocked ? '대조 불가' : `쟁점 ${(rc.findings ?? []).length}건`
       }]} />

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { formNo, fmtValue, lockLeftText } from "../../utils/contract.js";
-import { droppedNote } from "../../utils/demurrage.js";
+import { droppedNote, NEGO } from "../../utils/demurrage.js";
 import { keepWatching } from "../../api/serverClaim.js";
 
 // 양식 번호 F0001은 화면에 「1」로(원래 번호는 title로)
@@ -29,8 +29,10 @@ test('lock note says whether the rows left are calculation rows', () => {
 // 메일 초안에서 숫자 검사로 뺀 AI 문단 수를 알린다(서버 notes의 AGENT_DROPPED)
 test('dropped paragraph note counts AGENT_DROPPED notes', () => {
   assert.equal(droppedNote(null), null);
-  assert.equal(droppedNote(['AGENT_DROPPED:p1:NUMBER']), 'AI가 쓴 문단 1개는 숫자가 계산과 맞지 않아 넣지 않았습니다');
-  assert.equal(droppedNote(['AGENT_DROPPED:p1:NUMBER', 'X', 'AGENT_DROPPED:reply:UNSUPPORTED']), 'AI가 쓴 문단 2개는 숫자가 계산과 맞지 않아 넣지 않았습니다');
+  assert.equal(droppedNote(['AGENT_DROPPED:p1:NUMBER']), 'AI가 쓴 문단 1개는 숫자나 인용이 맞지 않아 넣지 않았습니다');
+  assert.equal(droppedNote(['AGENT_DROPPED:p1:NUMBER', 'X', 'AGENT_DROPPED:reply:QUOTE', 'AGENT_DROPPED:p2:UNSUPPORTED']), 'AI가 쓴 문단 2개는 숫자나 인용이 맞지 않아 넣지 않았습니다 · 1개 문단에서는 근거 없는 원인 문장을 뺐습니다');
+  assert.equal(droppedNote(['AGENT_DROPPED:p2:UNSUPPORTED']), 'AI가 쓴 1개 문단에서 근거 없는 원인 문장을 뺐습니다');
+  assert.equal(droppedNote(['AGENT_DROPPED:p9:UNKNOWN_ID', 'AGENT_DROPPED:p1:DUPLICATE']), null);
   assert.equal(droppedNote(['X']), null);
 });
 
@@ -42,4 +44,11 @@ test('list watch continues until claim amounts are filled, at most two minutes',
   assert.equal(keepWatching(done, [{ processing: null, claimedCents: null }], 30_000), true);
   assert.equal(keepWatching(done, [{ processing: null, claimedCents: null }], 120_001), false);
   assert.equal(keepWatching(done, [{ processing: null, claimedCents: 100 }], 0), false);
+});
+
+// 협상 구간이 되는 정지는 모두 이름으로(엔진 의견서 KIND_NAME과 같은 이름)
+test('every stop kind in a negotiation point has a plain name', () => {
+  assert.equal(NEGO.STOP_WEATHER, '기상 정지');
+  assert.equal(NEGO.STOP_SHORE, '육상 설비 정지');
+  assert.equal(NEGO.STOP_MEASURE, '검량 · 검사 정지');
 });

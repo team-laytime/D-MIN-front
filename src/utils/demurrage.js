@@ -141,7 +141,10 @@ export const NEGO = {
   STOP_OTHER: '기타 정지',
   STOP_SHIP: '선박 사유 정지',
   PUMP_SLOW: '펌프 성능 미달',
-  OWNER_DELAY: '선주 사유 대기'
+  OWNER_DELAY: '선주 사유 대기',
+  STOP_WEATHER: '기상 정지',
+  STOP_SHORE: '육상 설비 정지',
+  STOP_MEASURE: '검량 · 검사 정지'
 };
 export const UNEXPLAINED = {
   gap: '청구에 없는 빈 시간'
@@ -886,10 +889,14 @@ const MAIL_DRAFT_REASON = {
 export const mailDraftLabel = (source, reason) => source === 'AGENT' ? 'AI 초안' : MAIL_DRAFT_REASON[reason] ? `규칙 초안(${MAIL_DRAFT_REASON[reason]})` : '규칙 초안';
 // 본문을 고친 뒤(mail.body가 글)에만 덮어쓰기 전에 묻는다. null이면 아직 제안액으로 채운 기본 본문
 export const shouldConfirmOverwrite = body => body != null;
-/** 메일 초안에서 숫자 검사로 뺀 AI 문단(서버 notes의 AGENT_DROPPED:문단:이유) 안내. 없으면 null */
+/** 메일 초안에서 AI 문단을 빼거나 줄인 안내(서버 notes의 AGENT_DROPPED:문단:이유). 없으면 null.
+ *  NUMBER·QUOTE는 문단을 통째로 뺐고, UNSUPPORTED는 문단은 두고 근거 없는 원인 문장만 잘랐다. 그 밖(UNKNOWN_ID 등)은 사람이 알 일 없음 */
 export const droppedNote = notes => {
-  const n = (notes ?? []).filter(x => x.startsWith('AGENT_DROPPED:')).length;
-  return n ? `AI가 쓴 문단 ${n}개는 숫자가 계산과 맞지 않아 넣지 않았습니다` : null;
+  const why = (notes ?? []).filter(x => x.startsWith('AGENT_DROPPED:')).map(x => x.split(':').pop());
+  const out = why.filter(w => w === 'NUMBER' || w === 'QUOTE').length;
+  const cut = why.filter(w => w === 'UNSUPPORTED').length;
+  const parts = [out && `AI가 쓴 문단 ${out}개는 숫자나 인용이 맞지 않아 넣지 않았습니다`, cut && `${out ? '' : 'AI가 쓴 '}${cut}개 문단에서${out ? '는' : ''} 근거 없는 원인 문장을 뺐습니다`].filter(Boolean);
+  return parts.length ? parts.join(' · ') : null;
 };
 // AI 초안을 받은 뒤 본문은 그대로인데 제시액만 바뀌었으면 본문의 제시액이 옛 값이다(보내기 막음). 본문을 고쳤으면 사람 몫
 export const isDraftStale = (drafted, cents, body) => drafted != null && body === drafted.body && cents !== drafted.cents;

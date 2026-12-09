@@ -49,7 +49,7 @@ function ScenarioPanelView({
       <ClaimBig className={"dm-big"} items={[{
       label: '제시액',
       value: usd(scen.amount_cents),
-      sub: `아래에서 고른 대로 계산${ours ? ' · 우리 SOF 기준' : ''} · 선주 청구 ${usd(scen.claimed_cents)} · 계약 기준${ours ? '(우리 SOF)' : ''} ${usd(scen.recalculated_cents)}`,
+      sub: `아래에서 고른 대로 계산${ours ? ' · 우리 SOF 기준' : ''} · 선주 청구 ${usd(scen.claimed_cents)} · 재계산액${ours ? '(우리 SOF)' : ''} ${usd(scen.recalculated_cents)}`,
       tone: 'accent'
     }, {
       label: '다툼 없는 금액',
