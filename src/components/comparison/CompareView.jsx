@@ -24,7 +24,7 @@ import MailDecide from "./MailDecide.jsx";
 import GanttLegend from "./GanttLegend.jsx";
 import PlanGantt from "../timeline/PlanGantt.jsx";
 import DemDialog from "./DemDialog.jsx";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { logActivity } from "../../stores/workspace.js";
 import DecisionHistory from "./DecisionHistory.jsx";
 import RiskDialog from "./RiskDialog.jsx";
@@ -40,6 +40,7 @@ function CompareView({
   checkKey,
   checkTotal,
   checkedN,
+  checkNotes,
   checks,
   cols,
   condCached,
@@ -224,7 +225,7 @@ function CompareView({
                 </ComparisonChecksHead>
                 {focusRisk.state === 'error' && <p className={"small c-red"}>{focusRisk.error}</p>}
                 {focusRisk.state === 'done' && checkTotal === 0 && <p className={"small c-green"}>높음·중간 리스크가 없습니다.</p>}
-                {toCheck.map(r => <ComparisonCheck key={r.id} className={`cmp-check ${checks[checkKey(r.id)] ? 'done' : ''}`}>
+                {toCheck.map(r => <Fragment key={r.id}><ComparisonCheck className={`cmp-check ${checks[checkKey(r.id)] ? 'done' : ''}`}>
                     <Checkbox checked={Boolean(checks[checkKey(r.id)])} disabled={!isScheduler} aria-label={`${riskLabel(r, vname)} 확인`} onChange={e => {
                 const on = e.currentTarget.checked;
                 setCheck(checkKey(r.id), on);
@@ -237,7 +238,9 @@ function CompareView({
                       <Sev className={`sev ${SEV[r.severity].tone}`}>{SEV[r.severity].text}</Sev>
                       <span>{riskLabel(r, vname)}<small>{KIND[r.kind] ?? r.kind} · {fmt(toMin(r.start))} ~ {fmt(toMin(r.end))}</small></span>
                     </ComparisonCheckT>
-                  </ComparisonCheck>)}
+                  </ComparisonCheck>
+                  {checkNotes[checkKey(r.id)] && <p className={`small ${checkNotes[checkKey(r.id)].kind === 'missing' ? 'muted' : 'c-red'}`}>{checkNotes[checkKey(r.id)].text}</p>}
+                  </Fragment>)}
               </ComparisonChecks>
               <RiskReasonField className={"risk-reason-field"}>
                 <label htmlFor="risk-reason">판단 근거</label>
