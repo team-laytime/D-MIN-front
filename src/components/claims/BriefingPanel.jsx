@@ -68,7 +68,7 @@ function BriefingPanel({
         </BriefBlock>}
       {inv && <BriefBlock>
           <h4>차이 원인 조사</h4>
-          {investigationNote(inv.note) && <div className={"faint"}>{investigationNote(inv.note)}</div>}
+          {investigationNote(inv.note, inv.targets) && <div className={"faint"}>{investigationNote(inv.note, inv.targets)}</div>}
           <BriefRows>{(inv.targets ?? []).map(t => <li key={t.id}>
                 <BriefRow>
                   <span className={"grow"}>{targetKind(t.kind)}</span>
