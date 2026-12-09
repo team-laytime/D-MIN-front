@@ -4,7 +4,7 @@ import styled from "@emotion/styled";
 import Panel from "../common/Panel.jsx";
 import { STAGE_FLOW, STAGE, usd, timeText, ACTIONS, logRows } from "../../utils/demurrage.js";
 import St from "../common/St.jsx";
-import { Button, Alert, FormGroup, HTMLSelect, InputGroup } from "@blueprintjs/core";
+import { Button, Alert, Dialog, DialogBody, FormGroup, HTMLSelect, InputGroup } from "@blueprintjs/core";
 import OfferMailDialog from "./OfferMailDialog.jsx";
 import MailRecordDialog from "./MailRecordDialog.jsx";
 import DecisionMemo from "./DecisionMemo.jsx";
@@ -60,7 +60,10 @@ function WorkflowPanelView({
   w,
   warn,
   why,
-  decisionMemo
+  decisionMemo,
+  savedMemo,
+  openSavedMemo,
+  closeSavedMemo
 }) {
   return <Panel code="STAGE" title="처리 상태" desc="이 청구를 어디까지 처리했는지 표시합니다. 아래 버튼으로 다음 단계로 넘기고, 넘긴 기록은 남습니다">
       <ClaimStageRow className={"dm-stage-row"}>
@@ -126,7 +129,8 @@ function WorkflowPanelView({
               <td className={"num"}>{timeText(e.at).slice(5)}</td><td>{e.by}</td>
               <td>{labelOf(e)}{voided.has(idx) && <span className={"faint tiny"}> (취소됨)</span>}</td>
               <td className={"tiny"}>{e.action === 'void' ? `「${labelOf(w.events[e.ref])}」 취소 · ${e.note}` : e.note ?? ''}
-                {(e.mail || e.owner_mail) && <Button size="small" variant="minimal" icon="envelope" text={e.mail ? '보낸 메일' : '선주 메일'} onClick={() => setShowMail(e)} />}</td>
+                {(e.mail || e.owner_mail) && <Button size="small" variant="minimal" icon="envelope" text={e.mail ? '보낸 메일' : '선주 메일'} onClick={() => setShowMail(e)} />}
+                {openSavedMemo && ['agree', 'pay'].includes(e.action) && !voided.has(idx) && <Button size="small" variant="minimal" icon="document" text="결정 메모" onClick={() => openSavedMemo(idx)} />}</td>
               <td className={"r num"}>{e.amount_cents != null ? usd(e.amount_cents) : '—'}</td>
               <ClaimActs className={"dm-acts"}>{idx === live && !act && <Button size="small" variant="minimal" text="취소" title="이 기록을 취소하고 앞 단계로 되돌립니다" onClick={() => {
               setVoiding(true);
@@ -137,6 +141,9 @@ function WorkflowPanelView({
         </ClaimStageLog>}
       {logRows(w.events, logOpen).hidden > 0 && <Button size="small" variant="minimal" icon="chevron-down" text={`앞 기록 ${logRows(w.events, logOpen).hidden}건 모두 보기`} onClick={() => setLogOpen(true)} />}
       {logOpen && logRows(w.events, false).hidden > 0 && <Button size="small" variant="minimal" icon="chevron-up" text="최근 기록만 보기" onClick={() => setLogOpen(false)} />}
+      {savedMemo && <Dialog isOpen onClose={closeSavedMemo} title="그때 본 지급 결정 메모" icon="document">
+          <DialogBody><DecisionMemo saved timeline={[]} checks={[]} memo={savedMemo} /></DialogBody>
+        </Dialog>}
       {showMail && <MailRecordDialog event={showMail} onClose={() => setShowMail(null)} />}
     </Panel>;
 }

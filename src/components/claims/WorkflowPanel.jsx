@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { finishReview, getRun, ownerMailAmounts, requestDecisionMemo, restartNegotiationPrep, requestMailDraft, voidLast, workflowAction } from "../../api/demurrage.js";
+import { finishReview, getDecisionMemo, getRun, ownerMailAmounts, requestDecisionMemo, restartNegotiationPrep, requestMailDraft, voidLast, workflowAction } from "../../api/demurrage.js";
 import { ACTIONS, usd, lastLive, isReplyFromOffer, counterFromMail, defaultReplyMail, replyToOpen, STAGE_FLOW, isDraftStale, mailDraftLabel, shouldConfirmOverwrite, shouldPollPrep, PREP_POLL_MS, decisionChecks, decisionTimeline } from "../../utils/demurrage.js";
 import { choicesOf, clearReply, setChoices, useDemurrage } from "../../hooks/useDemurrage.js";
 import NegotiationPrepPanel from "./NegotiationPrepPanel.jsx";
@@ -31,6 +31,15 @@ function WorkflowPanel({
   const [drafted, setDrafted] = useState(null);
   // 지급 결정 메모(합의 · 지급 창): 창을 열 때 한 번 묻는다. 다시 열거나 다른 청구로 바뀌면 순번이 올라 늦은 답은 버린다
   const [memo, setMemo] = useState(null);
+  // 처리 기록의 합의 · 지급 줄에서 연 그때 메모(null이면 닫힘)
+  const [savedMemo, setSavedMemo] = useState(null);
+  const openSavedMemo = getDecisionMemo ? async seq => {
+    try {
+      setSavedMemo(await getDecisionMemo(run.claim_id, seq));
+    } catch {
+      setSavedMemo({ failed: true });
+    }
+  } : null;
   const memoAsk = useRef(0);
   useEffect(() => () => {
     memoAsk.current += 1;
@@ -262,7 +271,7 @@ function WorkflowPanel({
   const at = STAGE_FLOW.indexOf(w.stage === 'on_hold' ? w.before : w.stage);
   const money = [['제시액', w.offer_cents], ['선주 역제안액', w.counter_cents], ['합의액', w.agreed_cents], ['지급액', w.paid_cents]].filter(([, v]) => v != null);
   return <>
-    <WorkflowPanelView act={act} allowed={allowed} amount={amount} amountOk={amountOk} askFinish={askFinish} at={at} blocked={blocked} busy={busy} doVoid={doVoid} err={err} fin={fin} finish={finish} formLabel={formLabel} labelOf={labelOf} live={live} money={money} note={note} open={open} run={run} setAct={setAct} setAmount={setAmount} setAskFinish={setAskFinish} setErr={setErr} setNote={setNote} setVoidNote={setVoidNote} setVoiding={setVoiding} showFinish={showFinish} mail={mail} setMail={setMail} bodyText={bodyText} draftMail={requestMailDraft ? draftMail : null} drafting={drafting} draftLabel={draftLabel} drafted={drafted} draftStale={act === 'offer' && isDraftStale(drafted, cents, mail?.body)} replyMail={replyMail} setReplyMail={setReplyMail} mailAmounts={act === 'counter' ? mailAmounts : null} replyMails={replyMails} showMail={showMail} setShowMail={setShowMail} logOpen={logOpen} setLogOpen={setLogOpen} stale={stale} submit={submit} voidNote={voidNote} voided={voided} voiding={voiding} w={w} warn={warn} why={why} decisionMemo={decisionMemo} />
+    <WorkflowPanelView savedMemo={savedMemo} openSavedMemo={openSavedMemo} closeSavedMemo={() => setSavedMemo(null)} act={act} allowed={allowed} amount={amount} amountOk={amountOk} askFinish={askFinish} at={at} blocked={blocked} busy={busy} doVoid={doVoid} err={err} fin={fin} finish={finish} formLabel={formLabel} labelOf={labelOf} live={live} money={money} note={note} open={open} run={run} setAct={setAct} setAmount={setAmount} setAskFinish={setAskFinish} setErr={setErr} setNote={setNote} setVoidNote={setVoidNote} setVoiding={setVoiding} showFinish={showFinish} mail={mail} setMail={setMail} bodyText={bodyText} draftMail={requestMailDraft ? draftMail : null} drafting={drafting} draftLabel={draftLabel} drafted={drafted} draftStale={act === 'offer' && isDraftStale(drafted, cents, mail?.body)} replyMail={replyMail} setReplyMail={setReplyMail} mailAmounts={act === 'counter' ? mailAmounts : null} replyMails={replyMails} showMail={showMail} setShowMail={setShowMail} logOpen={logOpen} setLogOpen={setLogOpen} stale={stale} submit={submit} voidNote={voidNote} voided={voided} voiding={voiding} w={w} warn={warn} why={why} decisionMemo={decisionMemo} />
     <NegotiationPrepPanel prep={prep} pollExpired={pollExpired} onPick={pickOption} onAccept={acceptOption} onRetry={retryPrep} onRecheck={recheckPrep} stage={w.stage} sentOfferCents={w.offer_cents} />
   </>;
 }

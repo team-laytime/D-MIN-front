@@ -963,6 +963,8 @@ const DECISION_MEMO_REASON = {
   ALL_DROPPED: 'AI 문단이 검사에 걸렸습니다'
 };
 export const decisionMemoReasonLabel = reason => DECISION_MEMO_REASON[reason] ?? 'AI 문단을 만들지 못했습니다';
+// 메모는 단계마다 한 번 만들어 남긴다(같은 단계에서 다시 열면 같은 메모). 만든 시각(한국 시간), 없으면 null
+export const memoMadeLabel = memo => memo?.createdAt ? `${timeText(memo.createdAt).slice(5, 16)}에 만듦` : null;
 // 메모 문단 밑 작은 글. 협상 준비가 아직 만드는 중이면 그것부터(선주 새 주장 줄 · 규칙 문단이 아직 없음), 규칙 문단이면 까닭, AI 문단이면 없음
 export function decisionMemoCaption(memo, prepPending) {
   if (prepPending) return '선주 회신의 협상 준비를 아직 만드는 중입니다. 끝나면 메모를 다시 만듭니다';

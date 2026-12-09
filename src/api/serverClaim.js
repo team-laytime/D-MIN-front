@@ -218,8 +218,10 @@ export const formStats = () => get('/claims/forms/stats')
 export const compareSof = (id) => get(`/claims/${encodeURIComponent(id)}/our-sof`)
 /** 「선주에게 의견 메일 보내기」 AI 초안: 서버가 숫자 · 표를 규칙으로, 설명 문단을 AI로 채운 본문 {body, source, reason, notes} */
 export const requestMailDraft = (id, body) => post(`/claims/${encodeURIComponent(id)}/mail-draft`, body)
-/** 합의 · 지급 창의 지급 결정 메모: AI 한 문단(실패하면 규칙 문단) + 남은 위험 {paragraph, source, reason, risks[{kind, text}]}. 저장 안 함 */
+/** 합의 · 지급 창의 지급 결정 메모: AI 한 문단(실패하면 규칙 문단) + 남은 위험 {paragraph, source, reason, risks[{kind, text}], createdAt}. 단계마다 한 번 만들어 남김 */
 export const requestDecisionMemo = (id) => post(`/claims/${encodeURIComponent(id)}/decision-memo`)
+/** 처리 기록의 합의 · 지급 줄(seq)에서 그때 본 메모(그 기록 앞에 만든 마지막 메모). 없으면 404 */
+export const getDecisionMemo = (id, seq) => get(`/claims/${encodeURIComponent(id)}/decision-memo?before=${seq}`)
 export async function runScenario(id, choices) {
   const res = await post(`/claims/${encodeURIComponent(id)}/scenarios`, { choices })
   return { ...res, choices: res.choices ?? choices }
