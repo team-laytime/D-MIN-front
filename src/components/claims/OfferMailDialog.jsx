@@ -1,6 +1,5 @@
 import styled from "@emotion/styled";
 import AiWriting from "../common/AiWriting.jsx";
-import { AiFreshTag } from "../common/AiFresh.jsx";
 import { useTypeIn } from "../../hooks/useAiArrival.js";
 import { AiFreshAnimation } from "../../styles/animations.js";
 import { Button, Callout, Dialog, DialogBody, DialogFooter, FormGroup, InputGroup, Tag, TextArea } from "@blueprintjs/core";
@@ -48,7 +47,6 @@ function OfferMailDialog({
                 본문
                 {draftMail && <Button small minimal icon="predictive-analysis" text="AI 초안" loading={drafting} disabled={!amountOk || busy} onClick={draftMail} />}
                 {draftLabel && <Tag minimal>{draftLabel}</Tag>}
-                <AiFreshTag on={Boolean(draftToken)} />
               </BodyLabel>} labelFor="om-body">
             {drafting && <AiWriting text="AI가 본문을 쓰는 중입니다" note="보통 수십 초 걸립니다. 끝나면 아래 본문이 바뀝니다" />}
             <BodyArea id="om-body" fill rows={11} value={typed} readOnly={typing} className={draftToken ? 'ai-fresh' : ''} key={draftToken ?? 0} onChange={set('body')} />
