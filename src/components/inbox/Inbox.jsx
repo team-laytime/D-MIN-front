@@ -27,6 +27,8 @@ function Inbox() {
   const [taking, setTaking] = useState({ busy: false, error: null });
   // 선주 청구 메일 → 청구 접수. 넘기면 청구 목록에서 접수 · 추출을 지켜본다(끝나면 그 청구를 열어 검토)
   const takeMail = async mail => {
+    // 선주 회신으로 보이는 메일을 새 청구로 넣으면 그 메일은 더는 회신으로 기록할 수 없다(서버가 잠금)
+    if (mail.action.claimId && !window.confirm(`이 메일은 청구 ${mail.action.claimId}의 선주 회신으로 보입니다.\n새 청구로 접수하면 이 메일은 더 이상 회신으로 기록할 수 없습니다. 그래도 접수할까요?`)) return;
     setTaking({ busy: true, error: null });
     try {
       await takeOwnerMail(mail.action.ownerMailId);

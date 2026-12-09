@@ -9,7 +9,9 @@ const fresh = () => ({
   choices: {},
   rev: 0,
   tick: 0,
-  listStage: ''
+  listStage: '',
+  // 메일함 「청구 … 열기 — 선주 회신으로 기록」: { claimId, mailId } — 청구 화면이 회신 기록 칸을 열고 지운다
+  reply: null
 });
 let state = fresh();
 const listeners = new Set();
@@ -30,6 +32,12 @@ onChange(() => set({
 }));
 export const pickClaim = id => set({
   pick: id
+});
+export const askReply = (claimId, mailId) => set({
+  reply: { claimId, mailId }
+});
+export const clearReply = () => set({
+  reply: null
 });
 export const setListStage = stage => set({
   listStage: stage

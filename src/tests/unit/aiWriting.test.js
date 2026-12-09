@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nextArrival, typedLength } from "../../utils/aiWriting.js";
+import { nextArrival, typeDuration, typedLength } from "../../utils/aiWriting.js";
 import { toolsText } from "../../utils/demurrage.js";
 
 // 한 글자씩: 시간이 지나면 늘고, 다 지나면 전부. 0자 글은 0
@@ -34,4 +34,11 @@ test('tools used read as Korean steps', () => {
   assert.equal(toolsText(['clause', 'new_tool']), '계약 조항 → 자료 확인');
   assert.equal(toolsText([]), null);
   assert.equal(toolsText(undefined), null);
+});
+
+// 채우는 시간: 눈에 보일 만큼(한 글자 30ms), 짧아도 0.8초 · 길어도 4초
+test('type duration is visible but bounded', () => {
+  assert.equal(typeDuration(10), 800);
+  assert.equal(typeDuration(100), 3000);
+  assert.equal(typeDuration(2000), 4000);
 });

@@ -14,3 +14,12 @@ test('회신 기록의 근거 메일 기본값: 서버가 이 청구의 회신�
   assert.equal(defaultReplyMail(alerts, 'CLM-2026-0006', [{ action: 'counter', owner_mail: { id: 61 } }]), '59');
   assert.equal(defaultReplyMail(alerts, 'CLM-2026-0009', []), '');
 });
+
+// 메일함 「청구 … 열기 — 선주 회신으로 기록」: 그 청구 화면에서 선주 회신 기록 칸을 그 메일로 바로 연다(회신을 기록할 수 있는 단계일 때만)
+test('reply from inbox opens the counter form for that claim only', async () => {
+  const { replyToOpen } = await import('../../utils/demurrage.js')
+  assert.equal(replyToOpen({ claimId: 'CLM-8', mailId: 66 }, 'CLM-8', 'negotiating'), '66')
+  assert.equal(replyToOpen({ claimId: 'CLM-8', mailId: 66 }, 'CLM-7', 'negotiating'), null)
+  assert.equal(replyToOpen({ claimId: 'CLM-8', mailId: 66 }, 'CLM-8', 'paid'), null)
+  assert.equal(replyToOpen(null, 'CLM-8', 'negotiating'), null)
+})

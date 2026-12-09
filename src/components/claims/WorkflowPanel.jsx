@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { finishReview, getRun, requestDecisionMemo, requestMailDraft, voidLast, workflowAction } from "../../api/demurrage.js";
-import { ACTIONS, usd, lastLive, isReplyFromOffer, defaultReplyMail, STAGE_FLOW, isDraftStale, mailDraftLabel, shouldConfirmOverwrite, shouldPollPrep, PREP_POLL_MS, decisionChecks, decisionTimeline } from "../../utils/demurrage.js";
-import { choicesOf, setChoices } from "../../hooks/useDemurrage.js";
+import { ACTIONS, usd, lastLive, isReplyFromOffer, defaultReplyMail, replyToOpen, STAGE_FLOW, isDraftStale, mailDraftLabel, shouldConfirmOverwrite, shouldPollPrep, PREP_POLL_MS, decisionChecks, decisionTimeline } from "../../utils/demurrage.js";
+import { choicesOf, clearReply, setChoices, useDemurrage } from "../../hooks/useDemurrage.js";
 import NegotiationPrepPanel from "./NegotiationPrepPanel.jsx";
 import WorkflowPanelView from "./WorkflowPanelView.jsx";
 import { useApp } from "../../stores/AppProvider.jsx";
@@ -90,6 +90,16 @@ function WorkflowPanel({
       body: null
     });
   };
+  // 메일함 「청구 … 열기 — 선주 회신으로 기록」에서 왔으면 회신 기록 칸을 그 메일로 바로 연다(금액 칸에 초점 → 화면이 그 칸으로 감)
+  const { reply } = useDemurrage();
+  const replyMailId = replyToOpen(reply, run.claim_id, w.stage);
+  useEffect(() => {
+    if (reply?.claimId !== run.claim_id) return;
+    clearReply();
+    if (!replyMailId) return;
+    open('counter');
+    setReplyMail(replyMailId);
+  }, [reply, run.claim_id, replyMailId]); // eslint-disable-line react-hooks/exhaustive-deps
   const askMemo = async k => {
     const ask = ++memoAsk.current;
     setMemo(null);
@@ -218,7 +228,7 @@ function WorkflowPanel({
   const money = [['제시한 금액', w.offer_cents], ['선주 역제안액', w.counter_cents], ['합의액', w.agreed_cents], ['지급액', w.paid_cents]].filter(([, v]) => v != null);
   return <>
     <WorkflowPanelView act={act} allowed={allowed} amount={amount} amountOk={amountOk} askFinish={askFinish} at={at} blocked={blocked} busy={busy} doVoid={doVoid} err={err} fin={fin} finish={finish} formLabel={formLabel} labelOf={labelOf} live={live} money={money} note={note} open={open} run={run} setAct={setAct} setAmount={setAmount} setAskFinish={setAskFinish} setErr={setErr} setNote={setNote} setVoidNote={setVoidNote} setVoiding={setVoiding} showFinish={showFinish} mail={mail} setMail={setMail} bodyText={bodyText} draftMail={requestMailDraft ? draftMail : null} drafting={drafting} draftLabel={draftLabel} drafted={drafted} draftStale={act === 'offer' && isDraftStale(drafted, cents, mail?.body)} replyMail={replyMail} setReplyMail={setReplyMail} replyMails={replyMails} showMail={showMail} setShowMail={setShowMail} logOpen={logOpen} setLogOpen={setLogOpen} stale={stale} submit={submit} voidNote={voidNote} voided={voided} voiding={voiding} w={w} warn={warn} why={why} decisionMemo={decisionMemo} />
-    <NegotiationPrepPanel prep={prep} pollExpired={pollExpired} onPick={pickOption} stage={w.stage} />
+    <NegotiationPrepPanel prep={prep} pollExpired={pollExpired} onPick={pickOption} stage={w.stage} sentOfferCents={w.offer_cents} />
   </>;
 }
 

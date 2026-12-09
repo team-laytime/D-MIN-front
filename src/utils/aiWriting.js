@@ -14,5 +14,5 @@ export function nextArrival(state, pending) {
   return state;
 }
 
-/** 글 길이에 맞춘 채우는 시간: 짧은 글은 빨리, 길어도 1.2초 */
-export const typeDuration = len => Math.min(1200, Math.max(300, len * 12));
+/** 글 길이에 맞춘 채우는 시간: 한 글자 30ms(눈에 보이게), 짧아도 0.8초 · 길어도 4초 */
+export const typeDuration = len => Math.min(4000, Math.max(800, len * 30));
