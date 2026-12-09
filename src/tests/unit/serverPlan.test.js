@@ -433,3 +433,40 @@ test('선주 회신(OWNER_MAIL + claimNo)은 그 청구로 가고, 같은 메일
     globalThis.fetch = originalFetch
   }
 })
+
+test('받은메일함의 서버 메일은 최신이 맨 위(서버가 최신순으로 줌, 뒤집지 않음)', async () => {
+  const { deriveAlerts } = await import('../../stores/inbox.js')
+  const mail = (id, at) => ({
+    id, channel: 'claim', tone: 'info', title: `메일 ${id}`, detail: '', at, by: '-', from: '-', fromAddr: '-', body: '',
+    attachments: [], decisionId: null, incidentId: null, serverStatus: 'NEW', action: { tab: 'claims', ownerMailId: 1 }
+  })
+  const serverAlerts = [mail('srv:3', '2026-12-09 11:00'), mail('srv:2', '2026-12-09 10:00'), mail('srv:1', '2026-12-09 09:00')]
+  const ws = { plans: [], sent: [], log: [], history: {} }
+  const payer = deriveAlerts({ ws, roleId: 'payer', userAddr: null, scenarioId: null, scen: null, serverAlerts })
+  assert.deepEqual(payer.map(a => a.id), ['srv:3', 'srv:2', 'srv:1'])
+  const user = deriveAlerts({ ws, roleId: 'user', userAddr: null, scenarioId: null, scen: null, serverAlerts })
+  assert.deepEqual(user.filter(a => a.id.startsWith('srv:')).map(a => a.id), ['srv:3', 'srv:2', 'srv:1'])
+})
+
+test('받은메일함 메일 지우기는 서버 DELETE /alerts/{id}', async () => {
+  const { deleteAlert } = await import('../../api/planning.js')
+  const originalFetch = globalThis.fetch
+  const hadDocument = 'document' in globalThis
+  const originalDocument = globalThis.document
+  globalThis.document = { cookie: 'XSRF-TOKEN=t' }
+  const calls = []
+  globalThis.fetch = async (url, init) => {
+    calls.push([String(url), init?.method])
+    return new Response(null, { status: 204 })
+  }
+  try {
+    await deleteAlert(9)
+    assert.equal(calls.length, 1)
+    assert.match(calls[0][0], /\/alerts\/9$/)
+    assert.equal(calls[0][1], 'DELETE')
+  } finally {
+    globalThis.fetch = originalFetch
+    if (hadDocument) globalThis.document = originalDocument
+    else delete globalThis.document
+  }
+})

@@ -728,6 +728,8 @@ export function defaultReplyMail(alerts, claimId, events) {
   const ids = alerts.filter(a => a.action?.claimId === claimId && a.action?.ownerMailId && !used.has(a.action.ownerMailId)).map(a => a.action.ownerMailId);
   return ids.length ? String(Math.max(...ids)) : '';
 }
+/** 메일함에서 「선주 회신으로 기록」을 눌러 왔으면 그 메일 번호(그 청구 · 회신을 기록할 수 있는 단계일 때만), 아니면 null */
+export const replyToOpen = (reply, claimId, stage) => reply?.claimId === claimId && ACTIONS.counter.from.includes(stage) ? String(reply.mailId) : null;
 export function lastLive(events) {
   const voided = new Set(events.filter(e => e.action === 'void').map(e => e.ref));
   for (let i = events.length - 1; i >= 0; i--) if (events[i].action !== 'void' && !voided.has(i)) return i;

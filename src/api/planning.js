@@ -1171,6 +1171,8 @@ export async function loadAlerts(signal) {
     }
   }));
 }
+/** ALERT-03: 받은메일함에서 내 메일 지우기(선주 메일 · 청구 기록은 서버에 남음) */
+export const deleteAlert = serverId => del(`/alerts/${serverId}`);
 export const setAlertRead = serverId => put(`/alerts/${serverId}/status`, {
   status: 'READ'
 });

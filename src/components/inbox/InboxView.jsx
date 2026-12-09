@@ -39,7 +39,9 @@ function InboxView({
   setOwnerOpen,
   ownerSent,
   taking,
-  takeMail
+  takeMail,
+  deleting,
+  deleteMail
 }) {
   return <Screen tab="inbox" title="메일함" bodyClass="inbox-page" bodyAs={InboxPage}>
       <InboxGrid className={"mb-grid"}>
@@ -71,7 +73,10 @@ function InboxView({
             </InboxList>}
         </Panel>
 
-        <Panel code="READ" title="메일 보기" bodyClass="mb-read-body" bodyAs={InboxReadBody}>
+        <Panel code="READ" title="메일 보기" bodyClass="mb-read-body" bodyAs={InboxReadBody} actions={folder === 'in' && sel?.serverId && <>
+            {deleting.error && <span className={"small c-red"} role="alert">{deleting.error}</span>}
+            <Button size="small" variant="minimal" icon="trash" text="삭제" loading={deleting.busy} onClick={() => deleteMail(sel)} />
+          </>}>
           {!sel ? <InboxEmpty className={"inbox-empty"} icon="envelope" title="메일을 고르십시오" /> : folder === 'in' ? <InboxRead className={"mb-read"}>
               {/* 11-25 확정 통보 메일 미리보기와 같은 메일 종이로 그린다 */}
               <MailPaperWrap className={"ml-paper-wrap"}>

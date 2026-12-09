@@ -11,34 +11,39 @@ const STANCE = { ACCEPTED: ['받아들임', 'green'], REJECTED: ['거부', 'red'
 const FACT = { CONFIRMED: '선주 말이 맞음(확인)', REFUTED: '선주 말이 틀림(확인)', UNCHECKED: '확인 못 함', NONE: null };
 
 // 선주 회신 뒤 협상 준비(서버 negotiationPrep). 금액은 엔진 시나리오 값, 글만 AI. 제시안은 제안일 뿐이고 고르면 시나리오 · 의견 메일 창으로 이어진다.
-// 읽는 순서 = 판단 순서: 선주가 뭐라 했나(요약) → 주의 → 다음에 무엇을 제시할까(AI 선호 순) → 쟁점별 근거
+// 읽는 순서 = 판단 순서: 선주가 뭐라 했나(요약) → 확인 필요 → 다음에 무엇을 제시할까(AI 추천 순) → 쟁점별 근거.
+// 「이 안으로 의견 메일 쓰기」는 처리 상태의 「선주에게 의견 보냄」과 같은 창을 열어 같은 모양(작은 주황 테두리)
 function NegotiationPrepPanel({
   prep,
   pollExpired,
   onPick,
-  stage
+  stage,
+  sentOfferCents
 }) {
   const arrived = useAiArrival(prep?.status === 'PENDING' && !prep?.superseded);
   if (!prep) return null;
   const title = "협상 준비";
-  if (prep.superseded) return <Panel code="NEGO" title={title} pad><span className={"faint"}>이 회신에는 이미 다시 제시했습니다</span></Panel>;
+  // 이미 다시 제시한 회신: 그때 AI가 낸 내용은 그대로 보여 주되(무엇을 보고 제시했는지 남김) 고르는 버튼은 숨긴다
+  const answered = Boolean(prep.superseded);
+  if (answered && prep.status !== 'READY') return <Panel code="NEGO" title={title} pad><span className={"faint"}>이 회신에는 이미 다시 제시했습니다</span></Panel>;
   if (prep.status === 'PENDING') return <Panel code="NEGO" title={title} pad>
       {pollExpired ? <span className={"faint"}>오래 걸립니다. 새로고침해 주세요</span> : <AiWriting text="AI가 선주 회신을 읽고 제시안을 준비하는 중입니다" note="보통 수십 초 걸립니다" />}
     </Panel>;
   if (prep.status !== 'READY') return <Panel code="NEGO" title={title} pad>
       <span className={"faint"}>{negotiationReasonLabel(prep.reason)}. 직접 시나리오를 골라 진행하면 됩니다</span>
     </Panel>;
-  const pickable = canPickOption(stage);
+  const pickable = canPickOption(stage) && !answered;
   const tools = toolsText(prep.toolsUsed);
   return <AiPanel code="NEGO" title={title} desc="AI가 선주 회신을 읽고 쟁점별 입장과 다음 제시안을 냈습니다. 금액은 엔진 계산입니다" actions={<AiFreshTag on={arrived > 0} />} className={arrived ? 'ai-fresh' : ''} pad>
+      {answered && <Answered role="note">이 회신에는 이미 다시 제시했습니다{sentOfferCents != null && <> — 보낸 제시 <b className={"num"}>{usd(sentOfferCents)}</b></>}. 아래는 그 회신을 읽고 AI가 냈던 내용입니다</Answered>}
       {prep.replySummary && <Lead>
           <h4>선주 회신 요약</h4>
           <p><TypeIn text={prep.replySummary} token={arrived} /></p>
         </Lead>}
-      {prep.handoff && <Caution role="note"><Chip className={"chip amber"}>사람 확인</Chip><span>{prep.handoff}</span></Caution>}
-      {prep.options?.length > 0 && !pickable && <Section><span className={"faint tiny"}>협상이 끝난 단계라 제시안은 숨겼습니다. 아래는 마지막 회신 때의 기록입니다</span></Section>}
-      {prep.options?.length > 0 && pickable && <Section>
-          <h4>다음 제시안 <span className={"faint"}>AI가 권하는 순서</span></h4>
+      {prep.handoff && <Caution role="note"><Chip className={"chip amber"}>확인 필요</Chip><span>{prep.handoff}</span></Caution>}
+      {prep.options?.length > 0 && !canPickOption(stage) && <Section><span className={"faint tiny"}>협상이 끝난 단계라 제시안은 숨겼습니다. 아래는 마지막 회신 때의 기록입니다</span></Section>}
+      {prep.options?.length > 0 && canPickOption(stage) && <Section>
+          <h4>다음 제시안 <span className={"faint"}>AI가 추천하는 순서</span></h4>
           <Options>{prep.options.map((o, i) => <li key={i}>
                 <OptHead>
                   <Rank className={"num"}>{i + 1}</Rank>
@@ -51,7 +56,7 @@ function NegotiationPrepPanel({
                 <OptBody>
                   <div className={"faint tiny"}>{o.concedeLabels?.length > 0 ? `더 양보: ${o.concedeLabels.join(' · ')}` : '지난 제시 그대로 유지'}</div>
                   {o.why && <p>{o.why}</p>}
-                  <Button size="small" variant="outlined" icon="send-message" text="이 안으로 의견 메일 쓰기" onClick={() => onPick(o)} />
+                  {pickable && <Button size="small" intent="primary" variant="outlined" text="이 안으로 의견 메일 쓰기" onClick={() => onPick(o)} />}
                 </OptBody>
               </li>)}</Options>
         </Section>}
@@ -71,6 +76,14 @@ function NegotiationPrepPanel({
     </AiPanel>;
 }
 export default NegotiationPrepPanel;
+const Answered = styled.div`
+  margin-bottom: 12px;
+  padding: 6px 10px;
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  color: var(--fg-2);
+  font-size: calc(12.5px * var(--fs));
+`;
 const Lead = styled.div`
   margin-bottom: 12px;
 

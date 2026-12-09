@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useApp } from "../stores/AppProvider.jsx";
 import { deriveAlerts } from "../stores/inbox.js";
 import { ws } from "../stores/workspace.js";
-import { pickClaim } from "./useDemurrage.js";
+import { askReply, pickClaim } from "./useDemurrage.js";
 import { pickDealById } from "./useContract.js";
 export function useInbox() {
   const app = useApp();
@@ -42,6 +42,7 @@ export function useInbox() {
 
   const open = a => {
     if (a.action.claimId) pickClaim(a.action.claimId);
+    if (a.action.claimId && a.action.ownerMailId) askReply(a.action.claimId, a.action.ownerMailId);
     if (a.action.dealId) pickDealById(a.action.dealId);
     if (a.action.tab) return go(a.action.tab);
     const {

@@ -66,6 +66,9 @@ export function deriveAlerts({
   serverAlerts = []
 }) {
   const out = [];
+  // 서버 메일은 서버가 최신순으로 준다(뒤집지 않음). 화면에서 만든 알림(out)은 시간순으로 쌓아 뒤집는다
+  const srv = [];
+  const mails = () => [...out.map(asMail).reverse(), ...srv.map(asMail)];
   // 12-02 서버 받은메일함(ALERT-01): 다른 사람의 확정 · 취소, 통보 메일(이용자), 멘션 등 사람마다 쌓인 메일.
   //   ETA · 사용 불가 구간 변경은 서버 변경 이력(아래 ws.history)이, 조건 변경 요청은 scen.incidents가 이미 보이므로 겹치는 것은 뺀다.
   const planNoOf = decisionId => ws.plans.find(p => p.serverDecisionId === decisionId)?.no ?? null;
@@ -76,14 +79,14 @@ export function deriveAlerts({
     if (a.incidentId && incidentIds.has(a.incidentId)) continue;
     const no = Number(/접안 계획 v(\d+)/.exec(a.title)?.[1]);
     if (a.channel === 'plan' && !a.attachments.length && localPlanNos.has(no)) continue;
-    out.push({
+    srv.push({
       ...a,
       planNo: a.attachments.length ? planNoOf(a.decisionId) : null
     });
   }
   // 지불 담당은 서버 알림(계약 값이 바뀜)만 받는다. 확정 · 일정 알림은 지불 담당 업무가 아니다
   // 계약 담당도 서버 알림(계약 값 확인 요청)만 받는다
-  if (roleId === 'payer' || roleId === 'contract') return out.map(asMail).reverse();
+  if (roleId === 'payer' || roleId === 'contract') return mails();
   // 이용자에게는 확정 사유(판단근거)를 보여 주지 않는다. 금액이 적혀 있을 수 있어서다(HN-095). 일정 범위만 알린다.
   const userDetail = p => p.placements.length ? `선박 ${p.placements.length}척, ${fmt(Math.min(...p.placements.map(x => x.etb)))} ~ ${fmt(Math.max(...p.placements.map(x => x.etu)))} 접안 일정` : '접안 일정';
   for (const p of ws.plans) {
@@ -137,9 +140,9 @@ export function deriveAlerts({
         groupId: s.groupId
       });
     }
-    return out.map(asMail).reverse();
+    return mails();
   }
-  if (!scen) return out.map(asMail).reverse(); // 데이터셋을 불러오는 중
+  if (!scen) return mails(); // 데이터셋을 불러오는 중
 
   // 기상: 계획 기간 관측 풍속이 멈춤 기준 이상일 때만 메일이 온다.
   const win = scen.window;
@@ -211,5 +214,5 @@ export function deriveAlerts({
       body: inc.body ?? `스케줄러님,\n\n${inc.title}.\n\n영향: ${effect}\n\n반영 여부를 회신 부탁드립니다.\n${inc.from ?? '현장'} 드림`
     });
   }
-  return out.map(asMail).reverse();
+  return mails();
 }
