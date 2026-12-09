@@ -38,3 +38,15 @@ export const PgPopAnimation = keyframes`
 from { opacity: 0; transform: translateY(8px) scale(.97); }
 to { opacity: 1; transform: none; }
 `;
+
+// AI가 쓰는 중: 얇은 막대가 왼쪽에서 오른쪽으로 지나간다
+export const AiBarAnimation = keyframes`
+0% { transform: translateX(-100%); }
+100% { transform: translateX(250%); }
+`;
+
+// AI 글이 방금 도착한 패널: 테두리 안쪽이 잠깐 밝아졌다 사라진다
+export const AiFreshAnimation = keyframes`
+0% { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 4px var(--accent-wash); }
+100% { box-shadow: inset 0 0 0 2px transparent, 0 0 0 4px transparent; }
+`;
