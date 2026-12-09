@@ -2,7 +2,7 @@ import Chip from "../common/Chip.jsx";
 import ClaimList from "./primitives/ClaimList.jsx";
 import styled from "@emotion/styled";
 import Panel from "../common/Panel.jsx";
-import { timeText, STATUS, reasonText, usd, usdWhole, hoursText, portText, sentOfferNote } from "../../utils/demurrage.js";
+import { timeText, STATUS, reasonText, usd, hoursText, portText, sentOfferNote, offerSubText } from "../../utils/demurrage.js";
 import St from "../common/St.jsx";
 import { Callout } from "@blueprintjs/core";
 import Stats from "../common/Stats.jsx";
@@ -32,14 +32,14 @@ function Summary({
       }, {
         label: '계약 기준 금액',
         value: blank(usd(r.amount_cents)),
-        sub: blocked ? '대조 불가' : `선주 SOF를 계약 조건대로 다시 계산 · 체선 ${hoursText(r.over_h)}`,
+        sub: blocked ? '대조 불가' : `선주 SOF로 다시 계산 · 체선 ${hoursText(r.over_h)}`,
         tone: 'accent'
       }, {
         label: '제시 금액(지금 계산)',
         value: blank(scen ? usd(scen.amount_cents) : '…'),
         // 「시나리오」 탭에서 고른 수용 · 감액 주장으로 낸 금액. 우리 계산이 청구서보다 많게 나온 몫(청구서 요율이 C/P보다 낮은 경우 등)은
         // 선주가 청구하지 않았으니 지급액에 넣지 않는다 — 재계산 금액보다 낮은 까닭(엔진 exposure)
-        sub: blocked ? '대조 불가' : `${sent ? `${sent} · ` : ''}「제시 금액 정하기」에서 고른 것: 수용 ${scen?.choices.concede.length ?? 0} · 감액 주장 ${scen?.choices.claim_nego.length ?? 0}${scen?.choices.our_sof ? ' · 우리 SOF로 계산' : ''}${scen?.exposure_cents > 0 ? ` · 청구서보다 많게 계산된 ${usdWhole(scen.exposure_cents)} 제외` : ''}`,
+        sub: blocked ? '대조 불가' : offerSubText(scen, sent),
         tone: 'green'
       }, {
         label: '차액(청구 − 계약 기준)',
@@ -57,6 +57,15 @@ const ClaimCallout = styled(Callout)`
   width: auto;
   margin: 10px 12px;
 `;
+// 세로 화면 등 칸이 좁으면 설명은 두 줄까지(그 뒤는 …)
 const ClaimSum = styled(Stats)`
   border: 0;
+
+  & .stat-sub {
+    white-space: normal;
+    word-break: keep-all;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
 `;

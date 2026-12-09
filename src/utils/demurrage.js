@@ -947,6 +947,14 @@ export function shortTimeline(lines, keep = 4) {
 }
 
 // 「제시 금액」 카드는 지금 고른 조합으로 계산한 값이다. 선주에게 보낸 마지막 제시와 다르면 함께 보여 준다.
+/** 「제시 금액」 카드 설명: 보낸 제시(다르면) · 고른 쟁점 수 · 우리 SOF 여부 · 청구서보다 많게 계산돼 뺀 몫(엔진 exposure) */
+export function offerSubText(scen, sent) {
+  const parts = [`「제시 금액 정하기」 수용 ${scen?.choices.concede.length ?? 0} · 감액 ${scen?.choices.claim_nego.length ?? 0}`];
+  if (sent) parts.unshift(sent);
+  if (scen?.choices.our_sof) parts.push('우리 SOF로 계산');
+  if (scen?.exposure_cents > 0) parts.push(`청구서보다 많은 ${usdWhole(scen.exposure_cents)} 뺌`);
+  return parts.join(' · ');
+}
 export function sentOfferNote(computedCents, sentCents) {
   if (sentCents == null || sentCents === computedCents) return null;
   return `보낸 제시 ${usd(sentCents)}`;
