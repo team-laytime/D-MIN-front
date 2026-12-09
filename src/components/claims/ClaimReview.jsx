@@ -97,7 +97,7 @@ function ClaimReview() {
   }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = res.data;
   // AI 브리핑을 기다리는 동안(C/P 연결 직후 · 쓰는 중) run만 다시 읽는다
-  const briefWaiting = useBriefingWait(run?.claim_id === pick ? run : null, next => setRes(r => r.data?.claim_id === next.claim_id ? {
+  const [briefWaiting, recheckBriefing] = useBriefingWait(run?.claim_id === pick ? run : null, next => setRes(r => r.data?.claim_id === next.claim_id ? {
     data: next
   } : r));
   useEffect(() => {
@@ -188,7 +188,7 @@ function ClaimReview() {
       label: '우리 SOF 대조'
     }] : []), {
       value: 'scenario',
-      label: '제시 금액 정하기'
+      label: '제시액 정하기'
     }, {
       value: 'opinion',
       label: '내부 검토 의견서'
@@ -198,7 +198,7 @@ function ClaimReview() {
     }];
     body = <ClaimPage className={"dm-page"}>
         <Summary run={run} scen={scen} />
-        <BriefingPanel briefing={run.briefing} claimId={run.claim_id} linked={run.pairing?.deal_id != null} waiting={briefWaiting} />
+        <BriefingPanel briefing={run.briefing} claimId={run.claim_id} linked={run.pairing?.deal_id != null} waiting={briefWaiting} onRecheck={recheckBriefing} />
         <WorkflowPanel run={run} scen={scen} by={role.name} onDone={next => setRes({
         data: next
       })} />

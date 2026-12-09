@@ -141,7 +141,10 @@ export const NEGO = {
   STOP_OTHER: '기타 정지',
   STOP_SHIP: '선박 사유 정지',
   PUMP_SLOW: '펌프 성능 미달',
-  OWNER_DELAY: '선주 사유 대기'
+  OWNER_DELAY: '선주 사유 대기',
+  STOP_WEATHER: '기상 정지',
+  STOP_SHORE: '육상 설비 정지',
+  STOP_MEASURE: '검량 · 검사 정지'
 };
 export const UNEXPLAINED = {
   gap: '청구에 없는 빈 시간'
@@ -155,7 +158,7 @@ export const ITEM_KIND = {
 };
 // 받은 서류. 대조에 꼭 있어야 하는 것은 청구서(laytime 계산서 포함)와 SOF(D-MIN-claim pre_blockers). 용선계약 조건은 서버가 따로 가진다.
 export const DOC_KIND = {
-  invoice: '청구서 · Laytime 계산서',
+  invoice: '청구서 · 정박시간 계산서',
   sof: 'SOF',
   nor: 'NOR',
   lop: '항의서(LOP)'
@@ -223,7 +226,7 @@ const PORT_NAME = { KRUSN: '울산', KRYOS: '여수', KRPUS: '부산', KRINC: '�
 export const portText = code => PORT_NAME[code] ? `${PORT_NAME[code]}(${code})` : code;
 /** 감액 요소 근거(엔진 basis 앞머리) → 쉬운 한 줄. 맞는 것이 없으면 null(근거 원문만 접어 보인다) */
 const NEGO_PLAIN = [
-  ['6조 NOR 뒤 선석 지연(기상', '날씨 때문에 접안하지 못하고 기다린 시간입니다. 계약서 기상 조항 · Rider에 따라 뺄 수 있어 확인이 필요합니다'],
+  ['6조 NOR 뒤 선석 지연(기상', '기상 때문에 접안하지 못하고 기다린 시간입니다. 계약서 기상 조항 · Rider에 따라 뺄 수 있어 확인이 필요합니다'],
   ['7조 정박지→선석 이동 후보', '선석 사이 정박지를 거쳐 옮긴 시간입니다. 이동 시간으로 볼 수 있으면 뺄 수 있습니다'],
   // 엔진은 선석이 차 있어 기다린 대기를 감액 후보로 주지 않는다(2025판 예외 없음). 남는 것은 물때 · 도선 · 예인 · 화물 대기 등
   ['6조 NOR 뒤 선석 지연', '정박지에서 기다린 시간입니다. 계약서(2025판)에는 빼는 조항이 없어 Rider에 해당 조항(물때 · 도선 · 예인 등)이 있어야 뺄 수 있습니다'],
@@ -236,7 +239,7 @@ const NEGO_PLAIN = [
   ['8조 체선료 없음', '선원 · 예선 · 도선사 파업 시간입니다. 체선료 중이면 체선료를 내지 않습니다'],
   ['8조 반액', '체선료를 반만 내는 사유(계약서 8조)에 해당하는 시간입니다'],
   ['Rider 반액', '항만 혼잡으로 체선료를 반만 내는 시간입니다(Rider)'],
-  ['CP 기상 조항', '날씨로 멈춘 시간입니다. 계약서 기상 조항상 세지 않습니다'],
+  ['CP 기상 조항', '기상으로 멈춘 시간입니다. 계약서 기상 조항상 세지 않습니다'],
   ['사유 미분류', '사유가 분류되지 않은 정지 시간입니다. 근거를 직접 확인해야 합니다'],
 ];
 // 선주가 선석 대기라고 적었지만 운항정보로는 부두가 비어 있던 대기(엔진이 근거 끝에 붙임)는 그 사실을 먼저 말한다
@@ -646,7 +649,7 @@ export const ACTIONS = {
     label: '선주에게 의견 보냄',
     from: ['reviewing', 'negotiating'],
     to: 'negotiating',
-    amount: '제시 금액'
+    amount: '제시액'
   },
   counter: {
     label: '선주 회신',
@@ -722,10 +725,16 @@ export function isReplyFromOffer(alert, events) {
   const to = offer?.mail?.to?.trim().toLowerCase();
   return !!to && alert.fromAddr?.trim().toLowerCase() === to;
 }
-/** 회신 · 합의 기록의 근거 메일 기본값: 서버가 이 청구의 회신으로 붙인 알림(action.claimId) 중 아직 기록에 안 쓴 가장 최근 메일 id. 없으면 '' */
-export function defaultReplyMail(alerts, claimId, events) {
+/** 회신 · 합의 기록의 근거 메일 기본값: 서버가 이 청구의 회신으로 붙인 알림(action.claimId) 중 아직 기록에 안 쓴 가장 최근 메일 id.
+ * 합의(act 'agree')면 마지막 산 역제안에 붙인 메일(그 역제안을 받아들이는 것)도 후보다. 없으면 '' */
+export function defaultReplyMail(alerts, claimId, events, act) {
   const used = new Set(events.map(e => e.owner_mail?.id).filter(id => id != null));
   const ids = alerts.filter(a => a.action?.claimId === claimId && a.action?.ownerMailId && !used.has(a.action.ownerMailId)).map(a => a.action.ownerMailId);
+  if (act === 'agree') {
+    const voided = new Set(events.filter(e => e.action === 'void').map(e => e.ref));
+    const counter = events.findLast((e, i) => e.action === 'counter' && !voided.has(i));
+    if (counter?.owner_mail?.id != null) ids.push(counter.owner_mail.id);
+  }
   return ids.length ? String(Math.max(...ids)) : '';
 }
 /** 메일함에서 「선주 회신으로 기록」을 눌러 왔으면 그 메일 번호(그 청구 · 회신을 기록할 수 있는 단계일 때만), 아니면 null */
@@ -880,6 +889,15 @@ const MAIL_DRAFT_REASON = {
 export const mailDraftLabel = (source, reason) => source === 'AGENT' ? 'AI 초안' : MAIL_DRAFT_REASON[reason] ? `규칙 초안(${MAIL_DRAFT_REASON[reason]})` : '규칙 초안';
 // 본문을 고친 뒤(mail.body가 글)에만 덮어쓰기 전에 묻는다. null이면 아직 제안액으로 채운 기본 본문
 export const shouldConfirmOverwrite = body => body != null;
+/** 메일 초안에서 AI 문단을 빼거나 줄인 안내(서버 notes의 AGENT_DROPPED:문단:이유). 없으면 null.
+ *  NUMBER·QUOTE는 문단을 통째로 뺐고, UNSUPPORTED는 문단은 두고 근거 없는 원인 문장만 잘랐다. 그 밖(UNKNOWN_ID 등)은 사람이 알 일 없음 */
+export const droppedNote = notes => {
+  const why = (notes ?? []).filter(x => x.startsWith('AGENT_DROPPED:')).map(x => x.split(':').pop());
+  const out = why.filter(w => w === 'NUMBER' || w === 'QUOTE').length;
+  const cut = why.filter(w => w === 'UNSUPPORTED').length;
+  const parts = [out && `AI가 쓴 문단 ${out}개는 숫자나 인용이 맞지 않아 넣지 않았습니다`, cut && `${out ? '' : 'AI가 쓴 '}${cut}개 문단에서${out ? '는' : ''} 근거 없는 원인 문장을 뺐습니다`].filter(Boolean);
+  return parts.length ? parts.join(' · ') : null;
+};
 // AI 초안을 받은 뒤 본문은 그대로인데 제시액만 바뀌었으면 본문의 제시액이 옛 값이다(보내기 막음). 본문을 고쳤으면 사람 몫
 export const isDraftStale = (drafted, cents, body) => drafted != null && body === drafted.body && cents !== drafted.cents;
 // 협상 준비(서버 negotiationPrep)를 건너뛰거나 못 만든 까닭. 모르는 이유는 일반 문구
@@ -900,9 +918,24 @@ export const negotiationReasonLabel = reason => NEGOTIATION_REASON[reason] ?? '�
 // 「만드는 중」이면 5초마다 다시 묻되 4분이 지나면 멈춘다(서버는 10분 지나면 실패로 보임)
 export const PREP_POLL_MS = 5_000;
 const PREP_POLL_LIMIT_MS = 4 * 60_000;
+// AI가 실패한 준비(FAILED)만 다시 묻는다. SKIPPED(실데이터 · 회신 없음 등)는 다시 해도 같고, 이미 다시 제시한 회신은 지난 일
+// 협상 준비 쟁점 상태(서버 status). 다투는 중(CLAIMED)은 표시 없음. 주장 안 한 항목을 선주가 다투면 AI가 「확인 필요」로 넘긴다
+const ISSUE_STATUS = { CONCEDED: '양보한 항목', NOT_CLAIMED: '주장 안 한 항목' };
+export const issueStatusLabel = status => ISSUE_STATUS[status] ?? null;
+// 처리한 선주 메일(서버 GET /claims/mails/{id}): 할 일 버튼 대신 보일 한 줄. 아직이면 null
+export const ownerMailDone = state => !state ? null
+  : state.repliedClaimNo ? `${state.repliedClaimNo}의 선주 회신으로 기록함`
+    : state.taken ? '청구로 접수함' : null;
+export const canRetryPrep = prep => prep?.status === 'FAILED' && !prep.superseded;
 export const shouldPollPrep = (prep, startedAt, now) => prep?.status === 'PENDING' && now - startedAt <= PREP_POLL_LIMIT_MS;
+/** 회신 메일에서 읽은 달러 금액(센트) → 역제안 칸. 하나면 채우고, 여럿이면 고르게 하고, 없으면 비워 직접 넣게 한다 */
+export function counterFromMail(cents) {
+  if (!cents?.length) return { fill: null, choices: [], hint: '메일에서 금액을 찾지 못했습니다. 직접 넣어 주세요' };
+  if (cents.length === 1) return { fill: cents[0], choices: [], hint: '회신 메일에서 읽은 금액입니다. 맞는지 확인해 주세요' };
+  return { fill: null, choices: cents, hint: '메일에 금액이 여럿 있습니다. 선주가 제안한 금액을 골라 주세요' };
+}
 // 제시안 금액이 선주 역제안액 이상이면 표시(사람이 판단)
-export const vsCounterLabel = vs => vs === 'ABOVE' ? '역제안 이상' : vs === 'AT' ? '역제안과 같음' : null;
+export const vsCounterLabel = vs => vs === 'ABOVE' ? '역제안보다 높음' : vs === 'AT' ? '역제안과 같음' : null;
 
 // 협상 준비 「AI가 확인한 것」: 에이전트 도구 이름을 한국어 단계로(같은 도구가 이어지면 ×n). 모르는 도구는 「자료 확인」
 const TOOL = { read_reply: '회신 읽음', list_issues: '쟁점 목록', get_issue: '쟁점 자세히', history: '지난 기록', sof_view: '선주 SOF', our_sof: '우리 SOF', claim_lines: '청구 내역', wind: '바람 기록', berth_traffic: '선석 사용', port_rules: '항만 규칙', clause: '계약 조항', scenario: '금액 계산' };
@@ -948,6 +981,8 @@ const DECISION_MEMO_REASON = {
   ALL_DROPPED: 'AI 문단이 검사에 걸렸습니다'
 };
 export const decisionMemoReasonLabel = reason => DECISION_MEMO_REASON[reason] ?? 'AI 문단을 만들지 못했습니다';
+// 메모는 단계마다 한 번 만들어 남긴다(같은 단계에서 다시 열면 같은 메모). 만든 시각(한국 시간), 없으면 null
+export const memoMadeLabel = memo => memo?.createdAt ? `${timeText(memo.createdAt).slice(5, 16)}에 만듦` : null;
 // 메모 문단 밑 작은 글. 협상 준비가 아직 만드는 중이면 그것부터(선주 새 주장 줄 · 규칙 문단이 아직 없음), 규칙 문단이면 까닭, AI 문단이면 없음
 export function decisionMemoCaption(memo, prepPending) {
   if (prepPending) return '선주 회신의 협상 준비를 아직 만드는 중입니다. 끝나면 메모를 다시 만듭니다';
@@ -962,10 +997,10 @@ export function shortTimeline(lines, keep = 4) {
   return [...head, { skipped: rest.length - keep }, ...rest.slice(-keep)];
 }
 
-// 「제시 금액」 카드는 지금 고른 조합으로 계산한 값이다. 선주에게 보낸 마지막 제시와 다르면 함께 보여 준다.
-/** 「제시 금액」 카드 설명: 보낸 제시(다르면) · 고른 쟁점 수 · 우리 SOF 여부 · 청구서보다 많게 계산돼 뺀 몫(엔진 exposure) */
+// 「제시액」 카드는 지금 고른 조합으로 계산한 값이다. 선주에게 보낸 마지막 제시와 다르면 함께 보여 준다.
+/** 「제시액」 카드 설명: 보낸 제시(다르면) · 고른 쟁점 수 · 우리 SOF 여부 · 청구서보다 많게 계산돼 뺀 몫(엔진 exposure) */
 export function offerSubText(scen, sent) {
-  const parts = [`「제시 금액 정하기」 수용 ${scen?.choices.concede.length ?? 0} · 감액 ${scen?.choices.claim_nego.length ?? 0}`];
+  const parts = [`「제시액 정하기」 수용 ${scen?.choices.concede.length ?? 0} · 감액 ${scen?.choices.claim_nego.length ?? 0}`];
   if (sent) parts.unshift(sent);
   if (scen?.choices.our_sof) parts.push('우리 SOF로 계산');
   if (scen?.exposure_cents > 0) parts.push(`청구서보다 많은 ${usdWhole(scen.exposure_cents)} 뺌`);

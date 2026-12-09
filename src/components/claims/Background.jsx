@@ -1,6 +1,7 @@
 import ClaimTwo from "./primitives/ClaimTwo.jsx";
 import styled from "@emotion/styled";
 import { REQUIRED_DOCS, DOC_KIND } from "../../utils/demurrage.js";
+import { formNo } from "../../utils/contract.js";
 import { useState, Fragment } from "react";
 import { cpText } from "../../utils/views/ClaimReview.js";
 import { Icon } from "@blueprintjs/core";
@@ -15,10 +16,10 @@ function Background({
   onFormDone
 }) {
   const missing = REQUIRED_DOCS.filter(k => !run.documents.some(d => d.kind === k));
-  const [open, setOpen] = useState(missing.length > 0 || !run.cp_terms || Boolean(run.cp_terms_change));
+  const [open, setOpen] = useState(missing.length > 0 || !run.cp_terms || Boolean(run.cp_terms_change) || Boolean(run.cp_terms_stale));
   const f = run.extract?.form;
   const cp = run.cp_terms;
-  const parts = [missing.length ? <span className={"c-red"}>{missing.map(k => DOC_KIND[k]).join(' · ')} 미접수</span> : <span className={"c-green"}>서류 완비</span>, f && <span>{f.id ? `청구서 서식 ${f.id}` : '새 서식'}</span>, cp ? <span>{cp.cp_form ?? 'C/P'} · 체선료율 <span className={"num"}>{cpText(cp.demurrage_rate_per_day, 'rate')}</span></span> : <span className={"c-amber"}>계약 조건 없음</span>, run.cp_terms_change && <span className={"c-amber"}>계약 값이 바뀌어 다시 계산함</span>].filter(Boolean);
+  const parts = [missing.length ? <span className={"c-red"}>{missing.map(k => DOC_KIND[k]).join(' · ')} 미접수</span> : <span className={"c-green"}>서류 완비</span>, f && <span>{f.id ? `청구서 서식 ${formNo(f.id)}` : '새 서식'}</span>, cp ? <span>{cp.cp_form ?? 'C/P'} · 체선료율 <span className={"num"}>{cpText(cp.demurrage_rate_per_day, 'rate')}</span></span> : <span className={"c-amber"}>계약 조건 없음</span>, run.cp_terms_change && <span className={"c-amber"}>계약 값이 바뀌어 다시 계산함</span>, run.cp_terms_stale && <span className={"c-amber"}>연결한 뒤 계약 값이 바뀜</span>].filter(Boolean);
   return <ClaimBg className={"dm-bg"}>
       <ClaimBgHead type="button" className={"dm-bg-head"} aria-expanded={open} onClick={() => setOpen(v => !v)}>
         <Icon icon={open ? 'chevron-down' : 'chevron-right'} size={14} />

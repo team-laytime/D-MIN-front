@@ -8,7 +8,7 @@ import { useDemurrage, pickClaim, setListStage } from "../../hooks/useDemurrage.
 import { nowIso, dashboardRows } from "../../api/demurrage.js";
 import { CLAIM_CONTRACT_SERVER as SERVER } from "../../api/client.js";
 import { useState, useEffect, useMemo } from "react";
-import { periodOf, dashboardOf, shiftPeriod, monthlyOf, usd, usdWhole, STAGE, FINDING } from "../../utils/demurrage.js";
+import { periodOf, dashboardOf, shiftPeriod, monthlyOf, usd, STAGE, FINDING } from "../../utils/demurrage.js";
 import { SegmentedControl, InputGroup, Button, Spinner, Callout } from "@blueprintjs/core";
 import { UNITS, pct, cutOf } from "../../utils/views/ClaimDashboard.js";
 import Stats from "../common/Stats.jsx";
@@ -132,26 +132,26 @@ function ClaimDashboard() {
         <Stats items={[{
         label: '미결 청구',
         value: `${d.open.count}건`,
-        sub: `청구액 ${usdWhole(d.open.claimed_cents)}${stageOf('on_hold').count ? ` · 보류 ${stageOf('on_hold').count}건 포함` : ''}`,
+        sub: `청구액 ${usd(d.open.claimed_cents)}${stageOf('on_hold').count ? ` · 보류 ${stageOf('on_hold').count}건 포함` : ''}`,
         onClick: () => openStage(''),
         title: '청구 목록 전체'
       }, {
         label: '검토할 청구',
         value: `${toReview.count}건`,
-        sub: `접수 ${stageOf('received').count} · 검토 중 ${stageOf('reviewing').count} · 청구액 ${usdWhole(toReview.claimed_cents)}`,
+        sub: `접수 ${stageOf('received').count} · 검토 중 ${stageOf('reviewing').count} · 청구액 ${usd(toReview.claimed_cents)}`,
         tone: toReview.count ? 'amber' : undefined,
         onClick: () => openStage(stageOf('received').count ? 'received' : 'reviewing'),
         title: stageOf('received').count ? '접수 청구 목록(검토 시작 전)' : '검토 중 청구 목록'
       }, {
         label: '지급 대기',
         value: `${stageOf('agreed').count}건`,
-        sub: `합의액 ${usdWhole(d.to_pay_agreed_cents)}`,
+        sub: `합의액 ${usd(d.to_pay_agreed_cents)}`,
         tone: stageOf('agreed').count ? 'green' : undefined,
         onClick: () => openStage('agreed'),
         title: '합의 청구 목록'
       }, {
         label: '절감액',
-        value: usdWhole(d.agreed.saved_cents),
+        value: usd(d.agreed.saved_cents),
         sub: `${period.label} 합의 ${d.agreed.count}건 · 절감률 ${pct(d.agreed.saved_cents, d.agreed.claimed_cents)}`,
         tone: d.agreed.saved_cents > 0 ? 'green' : undefined
       }]} />
@@ -179,7 +179,7 @@ function ClaimDashboard() {
         </Panel>
         {/* 협상 성과는 끝난 청구 1건씩(한 달에 몇 건뿐이라 월 합계는 흔들림이 크다). 기간 합계는 머리줄에만 */}
         <Panel code="NEGO" title="협상 성과" desc={`${period.label} 합의 ${d.agreed.count}건 · 합계 절감 ${usd(d.agreed.saved_cents)} (절감률 ${pct(d.agreed.saved_cents, d.agreed.claimed_cents)}) · 합의일 기준`}>
-          <PagedTable key={`nego-${period.from}-${period.to}`} className={"dm-tall"} empty={`${period.label}에 합의한 청구가 없습니다`} head={[['청구 번호'], ['선주'], ['청구액', true], ['재계산 금액', true], ['합의액', true], ['절감액', true], ['과다 청구 중 줄인 몫']]} rows={d.nego.rows.map(r => {
+          <PagedTable key={`nego-${period.from}-${period.to}`} className={"dm-tall"} empty={`${period.label}에 합의한 청구가 없습니다`} head={[['청구 번호'], ['선주'], ['청구액', true], ['재계산액', true], ['합의액', true], ['절감액', true], ['과다 청구 중 줄인 몫']]} rows={d.nego.rows.map(r => {
             const { found, kept, beyond } = cutOf(r);
             return <tr key={r.claim_id} className={"click"} tabIndex={0} onClick={() => openClaim(r.claim_id)} onKeyDown={e => e.key === 'Enter' && openClaim(r.claim_id)} title="청구 검토로 이동">
                 <td><span className={"num"}>{r.claim_id}</span><div className={"faint tiny"}>{r.vessel} · 합의일 <span className={"num"}>{r.agreed_at?.slice(5, 10)}</span></div></td>
@@ -194,9 +194,10 @@ function ClaimDashboard() {
                     }} /></ClaimKeptBar>
                     <span className={"num tiny"}>{pct(kept, found)}</span>
                   </ClaimKept> : <span className={"faint tiny"}>과다 청구 없음</span>}
-                  {beyond > 0 && <div className={"faint tiny"}>계약 기준보다<br /><span className={"num"}>{usd(beyond)}</span> 더 깎음</div>}</td>
+                  {beyond > 0 && <div className={"faint tiny"}>재계산액보다<br /><span className={"num"}>{usd(beyond)}</span> 더 깎음</div>}</td>
               </tr>;
           })} />
+          <p className={"faint tiny"}>과다 청구 중 줄인 몫: 청구액에서 재계산액을 뺀 과다 청구액 가운데 합의로 깎은 비율입니다. 100%면 과다 청구를 모두 깎았습니다.</p>
         </Panel>
         <ClaimTwoClaimPair className={"dm-two dm-pair"}>
           <Panel code="OWNER" title="선주별 청구" desc={`${period.label} 접수 기준`}>
@@ -209,7 +210,7 @@ function ClaimDashboard() {
             </ClaimBoard>}
         </Panel>
         </ClaimTwoClaimPair>
-        {!SERVER && <p className={"faint tiny"}>시연 데이터: 지난 청구 45건의 청구액 · 재계산 금액 · 쟁점은 엔진의 실제 대조 결과이고, 접수일 · 합의 · 지급 기록은 합성입니다.</p>}
+        {!SERVER && <p className={"faint tiny"}>시연 데이터: 지난 청구 45건의 청구액 · 재계산액 · 쟁점은 실제 자동 대조 결과이고, 접수일 · 합의 · 지급 기록은 합성입니다.</p>}
       </ClaimPage>;
   }
   return <Screen tab="board" title="체선료 현황" desc="기간별 청구 접수 · 합의 · 지급 현황입니다. 집계 기준일은 각각 접수일 · 합의일 · 지급일입니다." actions={controls}>

@@ -3,7 +3,7 @@ import { useContract, dealViews, pickDeal, review, reviewMany, isLockedRow, lock
 import { useState, useRef, useEffect } from "react";
 import Screen from "../common/Screen.jsx";
 import { NonIdealState } from "@blueprintjs/core";
-import { norm, KIND } from "../../utils/contract.js";
+import { isOriginalValue, norm, KIND } from "../../utils/contract.js";
 import ContractTermsView from "./ContractTermsView.jsx";
 function ContractTerms() {
   const {
@@ -57,7 +57,8 @@ function ContractTerms() {
     next([row.key], row.key);
   };
   const save = (row, value) => {
-    review(view.key, row.key, role.name, value);
+    if (isOriginalValue(row, value)) review(view.key, row.key, role.name);
+    else review(view.key, row.key, role.name, value);
     if (row.status === 'review' && !rvOf(row.key)) next([row.key], row.key);
   };
   const openDoc = (docId, page, field, hint = null) => setViewer({

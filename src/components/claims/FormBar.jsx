@@ -4,6 +4,7 @@ import { NEW } from "../../utils/views/ClaimReview.js";
 import { chooseForm } from "../../api/demurrage.js";
 import St from "../common/St.jsx";
 import { FORM_KIND } from "../../utils/demurrage.js";
+import { formNo } from "../../utils/contract.js";
 import { HTMLSelect, Spinner, Alert } from "@blueprintjs/core";
 // 엔진 form_memory.NEW_FORM: 맞추지 않고 양식 기억 없이 다시 추출
 function FormBar({
@@ -23,7 +24,7 @@ function FormBar({
     ...m,
     [k]: (m[k] ?? 0) + 1
   }), {}));
-  const label = id => id && id !== NEW ? `청구서 서식 ${id}` : '새 서식';
+  const label = id => id && id !== NEW ? `청구서 서식 ${formNo(id)}` : '새 서식';
   const go = async () => {
     const a = ask;
     setAsk(null);
@@ -57,10 +58,10 @@ function FormBar({
         </span>
         <HTMLSelect size="small" value={f.id ?? NEW} disabled={busy} onChange={e => pickForm(e.target.value)} aria-label="양식 바꾸기" options={[...f.candidates.map(([id, sc]) => ({
         value: id,
-        label: `${id} · ${Math.round(sc * 100)}% 비슷`
+        label: `서식 ${formNo(id)} · ${Math.round(sc * 100)}% 비슷`
       })), ...(f.id && !f.candidates.some(([id]) => id === f.id) ? [{
         value: f.id,
-        label: f.id
+        label: `서식 ${formNo(f.id)}`
       }] : []), {
         value: NEW,
         label: '새 양식'

@@ -28,7 +28,7 @@ export const REASON = {
   missing: '계산 값 없음',
   unread: 'OCR 못 읽음',
   memory: '양식 기억 확인',
-  engines: '두 엔진 값 다름',
+  engines: '두 판독 값 다름',
   check: '형식 검사 실패',
   calc: '계산 값 확인'
 };
@@ -48,7 +48,7 @@ const F = (key, label, group, fmt = null, edit = false) => ({
   fmt,
   edit
 });
-export const FIELDS = [F('laytime_total_h', '허용 정박시간 (Laytime)', 0, 'h', true), F('demurrage_rate_per_day', '체선료율 (Demurrage)', 0, 'usd', true), F('nor_notice_h', 'NOR 후 정박시간 개시 (Notice time)', 0, 'h', true), F('weather', '악천후 조항 (Weather)', 0, 'weather', true), F('laytime_terms', '정박시간 조건', 1), F('laytime_load_h', '선적 허용시간', 1, 'h'), F('laytime_discharge_h', '양하 허용시간', 1, 'h'), F('load_port_laytime_h', '선적항 허용시간', 1, 'h'), F('laytime_prorate', '부분 적재 시 비례 배분 (Pro rata)', 1), F('laytime_start_rule', '정박시간 개시 규칙', 1), F('laytime_end_rule', '정박시간 종료 규칙', 1), F('laycan_from', '레이캔 시작', 1), F('laycan_to', '레이캔 끝', 1), F('load_laydays_from', '선적 Laydays 개시일', 1), F('load_laydays_to', '선적 Cancelling일', 1), F('discharge_laydays_from', '양하 Laydays 개시일', 1), F('discharge_laydays_to', '양하 Cancelling일', 1), F('currency', '통화', 1), F('vessel_name', '선박명', 2), F('imo', 'IMO', 2), F('dwt', '재화중량 (DWT)', 2, 't'), F('cargo', '화물', 2), F('cp_qty_t', 'C/P 수량', 2, 't'), F('load_ports', '선적항', 2), F('discharge_ports', '양하항', 2), F('cp_form', 'C/P 양식 (Form)', 3), F('owner', '선주', 3), F('charterer', '용선자', 3), F('incoterm', '인도 조건', 3), F('sk_role', '당사 역할', 3), F('rate_basis', '체선료 요율 기준', 3), F('anchorage_to_berth_counts', '정박지→선석 이동시간 산입', 4), F('berth_shift_counts', '선석 이동(Shifting) 산입', 4), F('half_rate_events', '체선료 반감 사유 (Half demurrage)', 4), F('no_demurrage_events', '체선료 면제 사유', 4), F('laytime_exclusions', '정박시간 공제 사유 (Exceptions)', 4)];
+export const FIELDS = [F('laytime_total_h', '허용 정박시간', 0, 'h', true), F('demurrage_rate_per_day', '체선료율 (Demurrage)', 0, 'usd', true), F('nor_notice_h', 'NOR 후 정박시간 개시 (Notice time)', 0, 'h', true), F('weather', '기상 조항 (Weather)', 0, 'weather', true), F('laytime_terms', '정박시간 조건', 1), F('laytime_load_h', '선적 허용시간', 1, 'h'), F('laytime_discharge_h', '양하 허용시간', 1, 'h'), F('load_port_laytime_h', '선적항 허용시간', 1, 'h'), F('laytime_prorate', '부분 적재 시 비례 배분 (Pro rata)', 1), F('laytime_start_rule', '정박시간 개시 규칙', 1), F('laytime_end_rule', '정박시간 종료 규칙', 1), F('laycan_from', '레이캔 시작', 1), F('laycan_to', '레이캔 끝', 1), F('load_laydays_from', '선적 Laydays 개시일', 1), F('load_laydays_to', '선적 Cancelling일', 1), F('discharge_laydays_from', '양하 Laydays 개시일', 1), F('discharge_laydays_to', '양하 Cancelling일', 1), F('currency', '통화', 1), F('vessel_name', '선박명', 2), F('imo', 'IMO', 2), F('dwt', '재화중량 (DWT)', 2, 't'), F('cargo', '화물', 2), F('cp_qty_t', 'C/P 수량', 2, 't'), F('load_ports', '선적항', 2), F('discharge_ports', '양하항', 2), F('cp_form', 'C/P 양식 (Form)', 3), F('owner', '선주', 3), F('charterer', '용선자', 3), F('incoterm', '인도 조건', 3), F('sk_role', '당사 역할', 3), F('rate_basis', '체선료 요율 기준', 3), F('anchorage_to_berth_counts', '정박지→선석 이동시간 산입', 4), F('berth_shift_counts', '선석 이동(Shifting) 산입', 4), F('half_rate_events', '체선료 반감 사유 (Half demurrage)', 4), F('no_demurrage_events', '체선료 면제 사유', 4), F('laytime_exclusions', '정박시간 공제 사유 (Exceptions)', 4)];
 
 // 파서는 '산입' 기준(FULL = 악천후 시간을 정박시간에 전부 산입)이고 계산은 '공제' 기준(weather_deduct_pct)이라 방향이 반대다.
 export const WEATHER = {
@@ -88,10 +88,10 @@ export const FORM_DEFAULTS = {
   weather: {
     value: 'HALF',
     clause: 'Part II 7(a)',
-    text: '악천후로 선석 이동이 늦어진 시간은 정박시간에 절반만 산입한다.'
+    text: '기상으로 선석 이동이 늦어진 시간은 정박시간에 절반만 산입한다.'
   },
   laytime_terms: {
-    value: 'SHINC, 가역',
+    value: 'SHINC(일요일 · 공휴일 포함), 가역',
     clause: 'Part II 7',
     text: '일요일·공휴일 포함(SHINC), 선적과 양하 허용시간을 합산(가역)한다.'
   },
@@ -127,8 +127,16 @@ const CODE = {
   HOSES_OFF: '호스 분리 시 종료',
   PORT_CONGESTION: '항만 혼잡',
   CRUDE: '원유',
-  SHINC_NONREV: 'SHINC, 비가역',
-  SHEX_NONREV: 'SHEX, 비가역'
+  SHINC_NONREV: 'SHINC(일요일 · 공휴일 포함), 비가역',
+  SHEX_NONREV: 'SHEX(일요일 · 공휴일 제외), 비가역'
+};
+/** 양식 번호 F0001 → 「1」(화면용, 원래 번호는 title로) */
+export const formNo = id => id && /^F\d+$/.test(id) ? String(Number(id.slice(1))) : id;
+/** 계산 값이 잠긴 뒤 남은 검토 필수: 잠긴 계산 칸인지, 계산에 안 쓰는 칸인지 */
+export const lockLeftText = (left, isLocked) => {
+  if (!left.length) return null;
+  const calc = left.filter(isLocked).length;
+  return calc ? `잠긴 계산 값 가운데 검토 필수 ${calc}건이 남았습니다. 고치려면 「다시 열기」` : `남은 검토 필수 ${left.length}건은 계산에 쓰지 않는 칸입니다`;
 };
 const ORDER = {
   cp: 0,
@@ -192,12 +200,12 @@ export function dealRows(docs, deal) {
   for (const c of deal?.conflicts ?? []) if (c.documents.every(id => byId[id])) diffs[c.field] = {
     resolved: c.resolved_value,
     docs: c.documents,
-    why: 'C/P와 recap 값이 다릅니다. 파서는 C/P 값을 골랐습니다.'
+    why: 'C/P와 recap 값이 다릅니다. 자동 추출은 C/P 값을 골랐습니다.'
   };
   for (const m of deal?.mismatches ?? []) if (byId[deal.documents[0]] && byId[m.sc]) diffs[m.field] = {
     resolved: m.resolved_value,
     docs: [deal.documents[0], m.sc],
-    why: 'C/P와 매매계약서 값이 다릅니다. 파서는 C/P 값을 골랐습니다.'
+    why: 'C/P와 매매계약서 값이 다릅니다. 자동 추출은 C/P 값을 골랐습니다.'
   };
   for (const g of deal?.cp_gaps ?? []) if (byId[deal.documents[0]] && byId[g.sc]) diffs[g.field] = {
     resolved: g.resolved_value,
@@ -412,6 +420,8 @@ export function toDraft(f, v) {
   if (kind === 'number' || kind === 'bool' || kind === 'weather') return String(v);
   return fmtValue(f, v);
 }
+/** 고친 값이 원문(추출) 값과 같은가 — 같으면 「직접 수정」이 아니라 「원문과 일치」로 남긴다. 원문 값이 없으면 false */
+export const isOriginalValue = (f, v) => f.value != null && toDraft(f, v) === toDraft(f, f.value);
 /** 입력 글자 → 저장할 값(문서 JSON과 같은 꼴). 못 쓰는 입력이면 undefined */
 export function fromDraft(f, d) {
   const kind = editKind(f);

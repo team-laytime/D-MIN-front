@@ -4,7 +4,8 @@ import { useInbox } from "../../hooks/useInbox.js";
 import { useState, useEffect } from "react";
 import { CHANNELS } from "../../stores/inbox.js";
 import InboxView from "./InboxView.jsx";
-import { takeOwnerMail } from "../../api/serverClaim.js";
+import { ownerMailState, takeOwnerMail } from "../../api/serverClaim.js";
+import { ownerMailDone } from "../../utils/demurrage.js";
 import { deleteAlert } from "../../api/planning.js";
 function Inbox() {
   const {
@@ -76,6 +77,16 @@ function Inbox() {
     setTaking({ busy: false, error: null });
     setDeleting({ busy: false, error: null });
   }, [sel?.id]);
-  return <InboxView openAlert={open} chLabel={chLabel} composing={composing} doneTo={doneTo} folder={folder} inbox={inbox} isScheduler={isScheduler} list={list} pickFolder={pickFolder} role={role} sel={sel} sent={sent} setComposing={setComposing} setDoneTo={setDoneTo} setSelId={setSelId} setViewing={view} unreadIn={unreadIn} viewing={viewing} ownerOpen={ownerOpen} setOwnerOpen={setOwnerOpen} ownerSent={ownerSent} taking={taking} takeMail={takeMail} deleting={deleting} deleteMail={deleteMail} />;
+  // 선주 메일을 열면 처리 상태(청구로 접수함 · 회신으로 기록함)를 읽는다. 처리했으면 할 일 버튼 대신 그 줄을 보인다
+  const [mailState, setMailState] = useState(null);
+  const ownerMailId = sel?.action?.ownerMailId;
+  useEffect(() => {
+    setMailState(null);
+    if (!ownerMailId) return undefined;
+    let live = true;
+    ownerMailState(ownerMailId).then(state => live && setMailState({ id: ownerMailId, ...state }), () => {});
+    return () => { live = false; };
+  }, [ownerMailId]);
+  return <InboxView openAlert={open} chLabel={chLabel} composing={composing} doneTo={doneTo} folder={folder} inbox={inbox} isScheduler={isScheduler} list={list} pickFolder={pickFolder} role={role} sel={sel} sent={sent} setComposing={setComposing} setDoneTo={setDoneTo} setSelId={setSelId} setViewing={view} unreadIn={unreadIn} viewing={viewing} ownerOpen={ownerOpen} setOwnerOpen={setOwnerOpen} ownerSent={ownerSent} taking={taking} takeMail={takeMail} mailDone={mailState?.id === ownerMailId ? ownerMailDone(mailState) : null} deleting={deleting} deleteMail={deleteMail} />;
 }
 export default Inbox;

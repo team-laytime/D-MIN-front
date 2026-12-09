@@ -61,9 +61,9 @@ function OurSofPanel({ claimId }) {
   }
   const late = new Set(d.afterClaimLineIds);
   const m = d.money;
-  return <Panel code="OUR-SOF" title={TITLE} desc={`${d.call.vesselName}, ${callText(d.call)}. 차이는 참고용이며 청구 금액에 자동으로 반영되지 않습니다`}>
+  return <Panel code="OUR-SOF" title={TITLE} desc={`${d.call.vesselName}, ${callText(d.call)}. 차이는 참고용이며 청구액에 자동으로 반영되지 않습니다`}>
       <OurSofMoney className="small">
-        <span>선주 SOF로 계산한 계약 기준 금액 <b className="num">{m.ownerSofRecalculatedCents != null ? usd(m.ownerSofRecalculatedCents) : '—'}</b></span>
+        <span>선주 SOF로 계산한 재계산액 <b className="num">{m.ownerSofRecalculatedCents != null ? usd(m.ownerSofRecalculatedCents) : '—'}</b></span>
         <span>우리 SOF로 계산하면 <b className="num">{m.ourSofRecalculatedCents != null ? usd(m.ourSofRecalculatedCents) : '—'}</b></span>
         {m.diffCents != null && <b>{moneyDiff(m.diffCents)}</b>}
         {m.ourSofRecalculatedCents == null && <span className="c-amber">우리 SOF로 계산하지 못함{m.ourReason ? ` — ${reasonText(m.ourReason)}` : ''}</span>}

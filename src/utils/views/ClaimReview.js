@@ -141,7 +141,7 @@ const PAST_ACTION = {
   agree: '합의',
   pay: '지급 완료'
 };
-const CP = [['cp_form', 'C/P 양식'], ['laytime_terms', '정박시간 조건'], ['laytime_load_h', '선적 허용시간', 'h'], ['laytime_discharge_h', '양하 허용시간', 'h'], ['demurrage_rate_per_day', '체선료율', 'rate'], ['nor_notice_h', 'NOR 통지 후 기산', 'h'], ['bad_weather_half', '악천후 절반 산입', 'bool'], ['anchorage_to_berth_counts', '정박지 → 선석 이동 산입', 'bool'], ['berth_shift_counts', '선석 이동(Shifting) 산입', 'bool'], ['laytime_end_rule', '정박시간 종료']];
+const CP = [['cp_form', 'C/P 양식'], ['laytime_terms', '정박시간 조건'], ['laytime_load_h', '선적 허용시간', 'h'], ['laytime_discharge_h', '양하 허용시간', 'h'], ['demurrage_rate_per_day', '체선료율', 'rate'], ['nor_notice_h', 'NOR 통지 후 기산', 'h'], ['bad_weather_half', '기상 절반 산입', 'bool'], ['anchorage_to_berth_counts', '정박지 → 선석 이동 산입', 'bool'], ['berth_shift_counts', '선석 이동(Shifting) 산입', 'bool'], ['laytime_end_rule', '정박시간 종료']];
 // 계약 값이 바뀐 칸을 보일 때만 쓰는 나머지 칸 이름(위 CP는 계약 조건 표에 늘 보이는 칸)
 const CP_MORE = [['laytime_total_h', '합산 허용시간(가역)', 'h'], ['laytime_basis_note', '허용시간 근거'], ['weather_rule', '기상 조항'], ['bad_weather_counted', '기상 대기 산입 비율', 'pct'], ['bad_weather_at_berth', '접안 중 기상 중단에도 적용', 'bool'], ['half_rate_events', '반액 적용 사건'], ['currency', '통화'], ['laycan_from', 'Laycan 시작', 'time'], ['laycan_to', 'Laycan 끝', 'time'], ['load_laydays_from', '선적 정박 기산', 'time'], ['discharge_laydays_from', '양하 정박 기산', 'time']];
 const cpField = key => [...CP, ...CP_MORE].find(([k]) => k === key) ?? [key, key];
@@ -151,9 +151,9 @@ const CP_CODE = {
   SHEX: 'SHEX(일요일 · 공휴일 제외)',
   SHINC_NONREV: 'SHINC, 비가역(선적 · 양하 따로)',
   SHEX_NONREV: 'SHEX, 비가역(선적 · 양하 따로)',
-  HALF: '악천후 절반 산입',
-  FULL: '악천후 전부 산입',
-  NONE: '악천후 산입 안 함'
+  HALF: '기상 절반 산입',
+  FULL: '기상 전부 산입',
+  NONE: '기상 산입 안 함'
 };
 const cpText = (v, f) => v == null ? '—' : f === 'h' ? `${v} h` : f === 'bool' ? v ? '예' : '아니오' : f === 'rate' ? `${usd(Math.round(v * 100))} /일` : f === 'pct' ? `${Math.round(v * 100)}%` : f === 'time' ? timeText(v).slice(0, 10) : Array.isArray(v) ? v.join(', ') || '—' : CP_CODE[v] ?? String(v);
 const withReason = (e, reason) => reason ? {

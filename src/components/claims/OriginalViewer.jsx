@@ -46,7 +46,7 @@ function OriginalViewer({
   const mark = file?.text == null ? null : auto ? lineWith(file.text, finds) : quote;
   const found = paged || Boolean(mark && findQuoteInText(file.text, mark));
   const at = page ? `근거는 ${page}쪽입니다.` : '';
-  const hint = paged ? `근거 자리를 상자로 표시했습니다. ${at}` : file?.text == null ? auto ? `원문에서 위치를 찾지 못했습니다(PDF · 그림 원본은 값을 글자로 찾지 못합니다). ${at}` : at : !found ? `원문에서 위치를 찾지 못했습니다.${auto ? ' 원문에서 값을 직접 찾아 확인해 주세요.' : ''}` : auto ? '「자동으로 찾은 위치」 — 엔진이 알려 준 자리가 아니라 값을 글자로 찾아 그 줄을 굵게 · 밑줄로 표시했습니다. 값이 맞는지 확인해 주세요.' : '근거 문장을 굵게 · 밑줄로 표시했습니다.';
+  const hint = paged ? `근거 자리를 상자로 표시했습니다. ${at}` : file?.text == null ? auto ? `원문에서 위치를 찾지 못했습니다(PDF · 그림 원본은 값을 글자로 찾지 못합니다). ${at}` : at : !found ? `원문에서 위치를 찾지 못했습니다.${auto ? ' 원문에서 값을 직접 찾아 확인해 주세요.' : ''}` : auto ? '「자동으로 찾은 위치」 — 자동 판독이 알려 준 자리가 아니라 값을 글자로 찾아 그 줄을 굵게 · 밑줄로 표시했습니다. 값이 맞는지 확인해 주세요.' : '근거 문장을 굵게 · 밑줄로 표시했습니다.';
   return <DocViewer doc={{
     doc_id: name
   }} file={file} title={title} body={paged ? {

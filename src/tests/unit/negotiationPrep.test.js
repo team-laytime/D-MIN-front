@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isReplyFromOffer, negotiationReasonLabel, shouldPollPrep, vsCounterLabel } from "../../utils/demurrage.js";
+import { canRetryPrep, issueStatusLabel, ownerMailDone, counterFromMail, isReplyFromOffer, negotiationReasonLabel, shouldPollPrep, vsCounterLabel } from "../../utils/demurrage.js";
 import { toRun } from "../../api/serverClaim.js";
 
 // 협상 준비를 건너뛰거나 못 만든 까닭: 서버 이유 코드를 쉬운 한국어로(코드 글자는 안 보임). 모르는 코드는 일반 문구.
@@ -24,7 +24,7 @@ test('poll only while pending and within four minutes', () => {
 });
 
 test('vs counter label', () => {
-  assert.equal(vsCounterLabel('ABOVE'), '역제안 이상');
+  assert.equal(vsCounterLabel('ABOVE'), '역제안보다 높음');
   assert.equal(vsCounterLabel('AT'), '역제안과 같음');
   assert.equal(vsCounterLabel('BELOW'), null);
 });
@@ -50,4 +50,36 @@ test('reply mails only from the address of the last live offer', () => {
   assert.equal(isReplyFromOffer({ fromAddr: 'someone@real.example' }, live), false);
   assert.equal(isReplyFromOffer({ fromAddr: undefined }, live), false);
   assert.equal(isReplyFromOffer({ fromAddr: 'ops@owner.example' }, [{ action: 'offer' }]), false);
+});
+
+test('역제안 칸: 회신 메일 금액이 하나면 채우고, 여럿이면 고르게, 없으면 비운다', () => {
+  assert.deepEqual(counterFromMail([290_000_000]).fill, 290_000_000);
+  const many = counterFromMail([250_000_000, 290_000_000]);
+  assert.equal(many.fill, null);
+  assert.deepEqual(many.choices, [250_000_000, 290_000_000]);
+  assert.equal(counterFromMail([]).fill, null);
+  assert.match(counterFromMail([]).hint, /직접/);
+  assert.equal(counterFromMail(null).fill, null);
+});
+
+test('협상 준비 다시 시도: AI 실패(FAILED)만, 이미 다시 제시한 회신은 빼고', () => {
+  assert.equal(canRetryPrep({ status: 'FAILED', reason: 'AGENT_TIMEOUT' }), true);
+  assert.equal(canRetryPrep({ status: 'FAILED', superseded: true }), false);
+  assert.equal(canRetryPrep({ status: 'SKIPPED', reason: 'REAL_BLOCKED' }), false);
+  assert.equal(canRetryPrep({ status: 'READY' }), false);
+  assert.equal(canRetryPrep(null), false);
+});
+
+test('쟁점 상태: 다투는 중은 표시 없음, 양보함 · 주장 안 함은 따로', () => {
+  assert.equal(issueStatusLabel('CLAIMED'), null);
+  assert.equal(issueStatusLabel(undefined), null);
+  assert.equal(issueStatusLabel('CONCEDED'), '양보한 항목');
+  assert.equal(issueStatusLabel('NOT_CLAIMED'), '주장 안 한 항목');
+});
+
+test('처리한 선주 메일: 접수 · 회신 기록이면 할 일 버튼 대신 처리 표시', () => {
+  assert.equal(ownerMailDone(null), null);
+  assert.equal(ownerMailDone({ taken: false, repliedClaimNo: null }), null);
+  assert.equal(ownerMailDone({ taken: true, repliedClaimNo: null }), '청구로 접수함');
+  assert.equal(ownerMailDone({ taken: false, repliedClaimNo: 'CLM-2026-0001' }), 'CLM-2026-0001의 선주 회신으로 기록함');
 });

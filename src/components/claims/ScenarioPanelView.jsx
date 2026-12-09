@@ -47,9 +47,9 @@ function ScenarioPanelView({
   .map(n => ours && n.startsWith(UNKNOWN) ? `우리 SOF 계산에는 없는 항목이라 빠졌습니다: ${label(n.slice(UNKNOWN.length))}` : n);
   return <ClaimCol className={"dm-col"}>
       <ClaimBig className={"dm-big"} items={[{
-      label: '제시 금액',
+      label: '제시액',
       value: usd(scen.amount_cents),
-      sub: `아래에서 고른 대로 계산${ours ? ' · 우리 SOF 기준' : ''} · 선주 청구 ${usd(scen.claimed_cents)} · 계약 기준${ours ? '(우리 SOF)' : ''} ${usd(scen.recalculated_cents)}`,
+      sub: `아래에서 고른 대로 계산${ours ? ' · 우리 SOF 기준' : ''} · 선주 청구 ${usd(scen.claimed_cents)} · 재계산액${ours ? '(우리 SOF)' : ''} ${usd(scen.recalculated_cents)}`,
       tone: 'accent'
     }, {
       label: '다툼 없는 금액',
@@ -136,7 +136,7 @@ function ScenarioPanelView({
           <Button size="small" type="submit" icon="floppy-disk" text="현재 선택 저장" disabled={!name.trim()} />
         </ClaimSave>}>
         {!saved.length ? <ClaimPad className={"faint dm-pad"}>저장한 시나리오가 없습니다.</ClaimPad> : <DataTable className={"dt"}>
-            <thead><tr><th>이름</th><th>수용</th><th>감액 주장</th><th className={"r"}>제시 금액</th><th className={"r"}>다툼 없는 금액</th><th className={"r"}>선주가 덜 청구한 금액</th><th aria-label="동작" /></tr></thead>
+            <thead><tr><th>이름</th><th>수용</th><th>감액 주장</th><th className={"r"}>제시액</th><th className={"r"}>다툼 없는 금액</th><th className={"r"}>선주가 덜 청구한 금액</th><th aria-label="동작" /></tr></thead>
             <tbody>{saved.map((s, i) => <tr key={s.name}>
                 <td>{s.name}<div className={"faint tiny"}>{s.by} · {timeText(s.at).slice(5)}</div></td>
                 <td className={"tiny"}>{s.choices.concede.map(label).join(', ') || '—'}</td>

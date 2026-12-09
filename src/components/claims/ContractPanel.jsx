@@ -43,7 +43,7 @@ function ContractPanel({
   const nowCents = run.reconcile?.recalculated?.amount_cents;
   const claimRate = run.extract?.claim_totals?.rate_per_day_cents;
   const linkLine = link ? <><span className={"num"}>{link.cps.join(' · ')}</span>{link.left ? <St tone="warn">계약 담당이 아직 {link.left}개 항목 검토 중</St> : <St tone="ok">계약 담당 검토 끝남</St>}</> : <span className={"faint"}>이 배의 용선계약서가 아직 없습니다</span>;
-  return <Panel code="C/P" title="계약 조건" desc="계약 기준 금액을 계산할 때 쓴 용선계약 조건">
+  return <Panel code="C/P" title="계약 조건" desc="재계산액을 계산할 때 쓴 용선계약 조건">
       {!cp ? <ClaimPad className={"dm-pad tiny"}><St tone="warn">계약 조건 없음</St> 이 청구와 연결된 용선계약 조건이 없습니다.{canPair && !run.pairing?.deal_id && ' 아래 「연결된 계약 · SOF 보기」에서 계약을 고르세요.'}</ClaimPad> : <ClaimTermsGrid className={"dm-terms-grid"}>{CP.filter(([k]) => cp[k] != null).map(([k, label, f]) => {
         const differ = k === 'demurrage_rate_per_day' && claimRate != null && Math.round(cp[k] * 100) !== claimRate;
         // 계약서 근거(계약 담당 화면의 근거와 같은 꼴): 문서 · 쪽, 원본에서 자른 근거 줄, 값을 칠한 원문 문장
@@ -84,10 +84,10 @@ function ContractPanel({
             const [, label, f] = cpField(key);
             return <div key={key}><dt className={"faint tiny"}>{label}</dt><dd>{cpText(before, f)} → {cpText(after, f)}</dd></div>;
           })}
-              {change.previous_recalculated_cents != null && <div><dt className={"faint tiny"}>계약 기준 금액</dt><dd>{usd(change.previous_recalculated_cents)} → {nowCents != null ? usd(nowCents) : '—'}</dd></div>}
+              {change.previous_recalculated_cents != null && <div><dt className={"faint tiny"}>재계산액</dt><dd>{usd(change.previous_recalculated_cents)} → {nowCents != null ? usd(nowCents) : '—'}</dd></div>}
             </ClaimTermsGrid>}
         </ClaimChange>}
-      {run.cp_terms_stale && <ClaimPad className={"dm-pad tiny"}><St tone="warn">계약 값 바뀜</St> 계약 담당 쪽 계약 조건이 이 계산에 쓴 값과 다릅니다. 합의 · 지급 뒤이거나 계약 검토 중이라 계산은 그대로 둡니다.
+      {run.cp_terms_stale && <ClaimPad className={"dm-pad tiny"}><St tone="warn">연결한 뒤 계약 값이 바뀜</St> {(run.cp_terms_stale_changes ?? []).map(c => `${c.label} ${c.before} → ${c.after}`).join(' · ') || '계약 담당 쪽 계약 조건이 이 계산에 쓴 값과 다릅니다'}. 합의 · 지급 뒤이거나 계약 검토 중이라 이 청구의 계산은 그대로 둡니다.
           {canPair && !frozen && <>{' '}<Button size="small" variant="minimal" icon="refresh" text="지금 계약 값으로 다시 계산" disabled={Boolean(run.processing)} onClick={() => setDialog('refresh')} /></>}</ClaimPad>}
       <ClaimLinks className={"tiny"}>
         <dt className={"faint"}>용선계약서</dt>

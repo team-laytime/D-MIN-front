@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { decisionChecks, decisionMemoCaption, shortTimeline, decisionMemoReasonLabel, decisionTimeline } from "../../utils/demurrage.js";
+import { decisionChecks, decisionMemoCaption, memoMadeLabel, shortTimeline, decisionMemoReasonLabel, decisionTimeline } from "../../utils/demurrage.js";
 
 // 경과 줄은 처리 기록의 산 제시 · 역제안만(취소한 기록과 그 취소 줄은 뺌), 맨 앞은 청구액.
 test('decision timeline skips voided records', () => {
@@ -73,4 +73,11 @@ test('long decision timeline keeps the claim and the last four', () => {
   assert.deepEqual(shortTimeline(lines.slice(0, 5)), lines.slice(0, 5));
   const noClaim = lines.slice(1);
   assert.deepEqual(shortTimeline(noClaim)[0], { skipped: 6 });
+});
+
+// 메모는 단계마다 한 번 만들어 남긴다: 만든 시각(한국 시간)을 제목 옆에. 시각이 없으면(옛 답) 쓰지 않는다.
+test('메모를 만든 시각', () => {
+  assert.equal(memoMadeLabel({ createdAt: '2026-12-09T06:20:00Z' }), '12-09 15:20에 만듦');
+  assert.equal(memoMadeLabel({ paragraph: 'x' }), null);
+  assert.equal(memoMadeLabel(null), null);
 });

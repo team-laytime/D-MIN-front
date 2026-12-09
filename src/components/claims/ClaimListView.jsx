@@ -11,7 +11,7 @@ import Screen from "../common/Screen.jsx";
 import { Button, Callout, Icon, TextArea, InputGroup, HTMLSelect, Spinner, NonIdealState } from "@blueprintjs/core";
 import Panel from "../common/Panel.jsx";
 import { FORM, SORTS } from "../../utils/views/ClaimList.js";
-import { timeText, STAGE, STATUS, usd, DOC_KIND } from "../../utils/demurrage.js";
+import { timeText, STAGE, STATUS, usd, DOC_KIND, portText } from "../../utils/demurrage.js";
 import ReceiptState from "./ReceiptState.jsx";
 import { removeReceipt } from "../../api/demurrage.js";
 import St from "../common/St.jsx";
@@ -50,7 +50,7 @@ function ClaimListView({
         {!adding && busy > 0 && <ClaimCallout className={"dm-callout"} icon="time" intent="primary">접수 문서 {busy}건을 판독하고 있습니다. 「청구 등록」에서 진행 상황을 볼 수 있습니다.</ClaimCallout>}
         {adding && <>
             <ClaimTwo className={"dm-two"}>
-              <Panel code="UPLOAD" title="파일 올리기" desc="선주 메일(eml) 또는 청구서 · Laytime 계산서 · SOF · NOR PDF" pad>
+              <Panel code="UPLOAD" title="파일 올리기" desc="선주 메일(eml) 또는 청구서 · 정박시간 계산서 · SOF · NOR PDF" pad>
                 <ClaimDrop className={`dm-drop ${drag ? 'on' : ''}`} onDragOver={e => {
               e.preventDefault();
               setDrag(true);
@@ -109,14 +109,14 @@ function ClaimListView({
           label: '항구 전체'
         }, ...[...new Set(all.map(c => c.port))].sort().map(p => ({
           value: p,
-          label: p
+          label: portText(p)
         }))]} />
           </>}>
-          {res.loading && !res.data ? <ClaimState className={"dm-state"}><Spinner size={20} /></ClaimState> : res.error ? <ClaimCallout className={"dm-callout"} intent="danger" icon="error" title="청구 목록을 불러오지 못했습니다">{res.error} <Button size="small" text="다시 불러오기" onClick={() => setRetry(n => n + 1)} /></ClaimCallout> : !all.length ? <NonIdealState icon="inbox" title="접수한 청구가 없습니다" description="「청구 등록」에서 선주 메일이나 청구서 파일을 올려 주세요." action={<Button intent="primary" icon="add" text="청구 등록" onClick={() => setAdding(true)} />} /> : <ClaimScroll className={"dm-scroll"}>
+          {res.loading && !res.data ? <ClaimState className={"dm-state"}><Spinner size={20} /></ClaimState> : res.error ? <ClaimCallout className={"dm-callout"} intent="danger" icon="error" title="청구 목록을 불러오지 못했습니다">{res.error} <Button size="small" text="다시 불러오기" onClick={() => setRetry(n => n + 1)} /></ClaimCallout> : !all.length ? <NonIdealState icon="inbox" title={busy > 0 ? "판독이 끝나면 여기에 청구가 나옵니다" : "접수한 청구가 없습니다"} description={busy > 0 ? "위에서 판독 진행 상황을 볼 수 있습니다." : "「청구 등록」에서 선주 메일이나 청구서 파일을 올려 주세요."} action={<Button intent="primary" icon="add" text="청구 등록" onClick={() => setAdding(true)} />} /> : <ClaimScroll className={"dm-scroll"}>
                 <ClaimClaims className={"dt dm-claims"}>
                   <thead><tr>
                     {th('received_at', '청구 번호 · 접수일')}<th>선박 · 선주</th><th>항구</th>
-                    {th('claimed_cents', '청구액', true)}{th('recalculated_cents', '계약 기준 금액', true)}{th('diff_cents', '차액', true)}
+                    {th('claimed_cents', '청구액', true)}{th('recalculated_cents', '재계산액', true)}{th('diff_cents', '차액', true)}
                     <th>처리 상태</th><th>대조 결과</th><th>서류</th><th className={"r"}>검토 항목</th>
                   </tr></thead>
                   <tbody>
@@ -129,7 +129,7 @@ function ClaimListView({
                     {rows.map(c => <tr key={c.claim_id} className={`click ${c.archived ? 'dm-archived' : ''}`} tabIndex={0} onClick={() => open(c.claim_id)} onKeyDown={e => e.key === 'Enter' && open(c.claim_id)}>
                         <ClaimNowrap className={"dm-nowrap"}><div className={"num"}>{c.claim_id}</div><div className={"faint tiny"}>접수 <span className={"num"}>{c.received_at ? timeText(c.received_at).slice(0, 10) : '—'}</span></div></ClaimNowrap>
                         <td><div>{c.vessel}</div><div className={"faint tiny"}>{c.owner ?? '선주 미상'}</div></td>
-                        <td>{c.port}</td>
+                        <td>{portText(c.port)}</td>
                         <td className={"r num"}>{usd(c.claimed_cents)}</td>
                         <td className={"r num"}>{usd(c.recalculated_cents)}</td>
                         <td className={`r num ${c.diff_cents ? 'c-accent' : ''}`}>{usd(c.diff_cents)}</td>

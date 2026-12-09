@@ -29,7 +29,7 @@ function ContractDocsView({
   viewOf,
   views
 }) {
-  return <Screen tab="docs" title="문서 등록" desc={CONTRACT_SERVER ? '넣은 문서에서 파서가 계약 조건을 뽑습니다.' : '넣은 문서에서 파서가 계약 조건을 뽑습니다. 시연판은 미리 만든 파서 결과를 붙입니다.'}>
+  return <Screen tab="docs" title="문서 등록" desc={CONTRACT_SERVER ? '넣은 문서에서 계약 조건을 자동으로 뽑습니다.' : '넣은 문서에서 계약 조건을 자동으로 뽑습니다. 시연판은 미리 만든 추출 결과를 붙입니다.'}>
       <CtPage className={"ct-page"}>
         <Stats items={[{
         label: '등록 문서',

@@ -3,11 +3,12 @@ import styled from "@emotion/styled";
 import St from "../common/St.jsx";
 import { RECEIPT_ERROR, DOC_KIND } from "../../utils/demurrage.js";
 import { Button } from "@blueprintjs/core";
+import { AI_WAIT } from "../../utils/aiWriting.js";
 function ReceiptState({
   r,
   onOpen
 }) {
-  if (r.status === 'extracting') return <St tone="live">판독 중</St>;
+  if (r.status === 'extracting') return <ClaimRej className={"dm-rej"}><St tone="live">판독 중</St><span className={"faint tiny"}>{AI_WAIT.read}</span></ClaimRej>;
   if (r.status === 'error') return <ClaimRej className={"dm-rej"}><St tone="bad">{RECEIPT_ERROR[r.error] ?? r.error}</St>{r.kind && <span className={"faint tiny"}>{DOC_KIND[r.kind]}(으)로 판독</span>}</ClaimRej>;
   return <ClaimRej className={"dm-rej"}>
       <St tone="ok">{r.result === 'new' ? '신규 등록' : `${DOC_KIND[r.kind]}에 첨부`}</St>

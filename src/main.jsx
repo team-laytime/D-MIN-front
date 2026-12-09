@@ -17,6 +17,10 @@ import "./stores/theme.js";
 import "./utils/iconLoader.js";
 import App from "./App.jsx";
 import { AppProvider } from "./stores/AppProvider.jsx";
+// Blueprint 창 · 서랍의 닫기 버튼은 읽기 이름이 영어 「Close」로 박혀 있다(라이브러리에 바꿀 칸 없음). 열릴 때마다 「닫기」로.
+new MutationObserver(() => {
+  for (const b of document.querySelectorAll('button[aria-label="Close"]')) b.setAttribute('aria-label', '닫기');
+}).observe(document.body, { childList: true, subtree: true });
 createRoot(document.getElementById('root')).render(<StrictMode>
     <AppProvider>
       <App />

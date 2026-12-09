@@ -121,7 +121,7 @@ test('바뀐 계약 값은 칸 이름 대신 화면 이름 · 읽는 값으로 �
   const [, weather, wf] = cpField('bad_weather_counted')
   assert.equal(weather, '기상 대기 산입 비율')
   assert.equal(cpText(0.5, wf), '50%')
-  assert.equal(cpText('NONE', cpField('weather_rule')[2]), '악천후 산입 안 함')
+  assert.equal(cpText('NONE', cpField('weather_rule')[2]), '기상 산입 안 함')
 })
 
 test('toRun: 협상 근거 메일(보낸 메일 · 받은 선주 메일)과 의견 메일 받는 사람 기본값', () => {
@@ -155,3 +155,10 @@ test('원본 파일 · 쪽 그림 주소: 청구서 · SOF는 kind, 계약서는
   assert.equal(cp.file, '/api/claims/CLM-1/cp-docs/CD-000001/file')
   assert.equal(cp.page(3), '/api/claims/CLM-1/cp-docs/CD-000001/pages/3')
 })
+
+// 합의 · 지급 뒤 계약 값이 바뀐 청구: 서버가 준 바뀐 칸(화면 이름 · 값 글자)을 그대로, 없으면 빈 목록.
+test('계약 값이 바뀐 칸을 그대로 넘긴다', () => {
+  const changes = [{ label: '체선료율', before: 'USD 70,000.00 /일', after: 'USD 72,000.00 /일' }];
+  assert.deepEqual(toRun(envelope({ cpTermsStale: true, cpTermsStaleChanges: changes })).cp_terms_stale_changes, changes);
+  assert.deepEqual(toRun(envelope()).cp_terms_stale_changes, []);
+});

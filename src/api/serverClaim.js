@@ -79,6 +79,7 @@ export function toRun(env) {
     edits_log: env.run.edits_log ?? [],
     cp_terms: env.cpTerms ?? env.run.cp_terms ?? null,
     cp_terms_stale: Boolean(env.cpTermsStale),
+    cp_terms_stale_changes: env.cpTermsStaleChanges ?? [],
     cp_terms_change: toTermsChange(env.cpTermsChange, env.cpTerms),
     // 계약 조건마다 계약서 근거(문서 번호 · 쪽 · 원문 문장 · 쪽 비율 박스). 키는 cp_terms와 같다
     cp_evidence: env.cpEvidence ?? {},
@@ -119,15 +120,20 @@ const listeners = new Set()
 export const onChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn) }
 const notify = () => listeners.forEach((l) => l())
 let watching = false
+const SETTLE_MS = 120_000
+// 판독이 끝나도 선주 · 청구액은 그 뒤 첫 계산(브리핑)이 채운다. 청구액이 빈 청구가 있으면 최대 2분 더 본다(계산이 실패한 청구로 끝없이 돌지 않게)
+export const keepWatching = (receipts, claims, elapsedMs) =>
+  receipts.some((r) => r.status === 'extracting') || claims.some((c) => c.processing) || (elapsedMs <= SETTLE_MS && claims.some((c) => c.claimedCents == null))
 async function watch() {
   if (watching) return
   watching = true
+  const started = Date.now()
   try {
     for (;;) {
       await sleep(POLL_MS)
       const [receipts, claims] = await Promise.all([get('/claims/receipts'), get('/claims')])
       notify()
-      if (!receipts.some((r) => r.status === 'extracting') && !claims.some((c) => c.processing)) break
+      if (!keepWatching(receipts, claims, Date.now() - started)) break
     }
   } catch {
     // 서버가 잠깐 안 되면 멈춘다. 다음 목록 조회가 다시 시작한다.
@@ -185,6 +191,10 @@ export async function restartBriefing(id) {
   await post(`/claims/${encodeURIComponent(id)}/briefing`)
   notify()
 }
+/** 협상 준비 「다시 시도」: 마지막 선주 회신의 준비가 AI 실패일 때 다시 묻는다(202, 결과는 run의 negotiation_prep) */
+export async function restartNegotiationPrep(id) {
+  await post(`/claims/${encodeURIComponent(id)}/negotiation-prep`)
+}
 /** 짝지은 계약 거래의 지금 값으로 다시 계산(CLAIM-20). 의견을 보낸 뒤에는 사유가 필요하다. */
 export async function refreshTerms(id, note) {
   const run = toRun(await post(`/claims/${encodeURIComponent(id)}/cp-terms/refresh`, { note: note?.trim() || null }))
@@ -213,8 +223,10 @@ export const formStats = () => get('/claims/forms/stats')
 export const compareSof = (id) => get(`/claims/${encodeURIComponent(id)}/our-sof`)
 /** 「선주에게 의견 메일 보내기」 AI 초안: 서버가 숫자 · 표를 규칙으로, 설명 문단을 AI로 채운 본문 {body, source, reason, notes} */
 export const requestMailDraft = (id, body) => post(`/claims/${encodeURIComponent(id)}/mail-draft`, body)
-/** 합의 · 지급 창의 지급 결정 메모: AI 한 문단(실패하면 규칙 문단) + 남은 위험 {paragraph, source, reason, risks[{kind, text}]}. 저장 안 함 */
+/** 합의 · 지급 창의 지급 결정 메모: AI 한 문단(실패하면 규칙 문단) + 남은 위험 {paragraph, source, reason, risks[{kind, text}], createdAt}. 단계마다 한 번 만들어 남김 */
 export const requestDecisionMemo = (id) => post(`/claims/${encodeURIComponent(id)}/decision-memo`)
+/** 처리 기록의 합의 · 지급 줄(seq)에서 그때 본 메모(그 기록 앞에 만든 마지막 메모). 없으면 404 */
+export const getDecisionMemo = (id, seq) => get(`/claims/${encodeURIComponent(id)}/decision-memo?before=${seq}`)
 export async function runScenario(id, choices) {
   const res = await post(`/claims/${encodeURIComponent(id)}/scenarios`, { choices })
   return { ...res, choices: res.choices ?? choices }
@@ -264,6 +276,10 @@ export async function takeOwnerMail(mailId) {
   watch()
   return made.map(toReceipt)
 }
+/** 선주 메일 처리 상태 { taken, repliedClaimNo } — 메일함 「처리함」 표시 */
+export const ownerMailState = (mailId) => get(`/claims/mails/${mailId}`)
+/** 회신 메일(본문 + 글 첨부)에 나온 달러 금액(센트) — 역제안 칸 채우기 */
+export const ownerMailAmounts = async (mailId) => (await get(`/claims/mails/${mailId}/amounts`)).usdCents
 export async function listReceipts() {
   const rows = await get('/claims/receipts')
   if (rows.some((r) => r.status === 'extracting')) watch()

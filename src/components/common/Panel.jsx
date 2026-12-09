@@ -1,7 +1,8 @@
 import styled from "@emotion/styled";
 function Panel({
   bodyAs: Body = "div",
-  code,
+  // code: 예전 구역 영어 라벨(UPLOAD 등). 담당자가 뜻을 짐작해야 해 그리지 않는다
+  code: _code,
   title,
   desc,
   actions,
@@ -13,8 +14,7 @@ function Panel({
   ...rest
 }) {
   return <CommonPanel className={`panel ${className}`} style={style} {...rest}>
-      {(code || title || actions) && <CommonPanelHead className={"panel-head"}>
-          {code && <CommonPanelCode className={"panel-code"}>{code}</CommonPanelCode>}
+      {(title || actions) && <CommonPanelHead className={"panel-head"}>
           {title && <CommonPanelTitle className={"panel-title"}>{title}</CommonPanelTitle>}
           {desc && <CommonPanelDesc className={"panel-desc"}>{desc}</CommonPanelDesc>}
           {actions && <PanelActions className={"panel-actions"}>{actions}</PanelActions>}
@@ -80,13 +80,6 @@ const CommonPanelHead = styled.header`
   padding: 0 10px 0 12px;
   border-bottom: 1px solid var(--line);
   background: var(--bg-3);
-`;
-const CommonPanelCode = styled.span`
-  font-family: var(--mono);
-  font-size: calc(10.5px * var(--fs));
-  letter-spacing: 0.08em;
-  color: var(--accent);
-  white-space: nowrap;
 `;
 const CommonPanelTitle = styled.h2`
   font-size: calc(13px * var(--fs));
