@@ -46,6 +46,7 @@ function WorkflowPanel({
   const memoAsk = useRef(0);
   useEffect(() => () => {
     memoAsk.current += 1;
+    setInstruction(''); // 다른 청구로 바뀌면 앞 청구에서 쓴 요청은 버린다
   }, [run.claim_id]);
   const {
     serverAlerts
@@ -96,6 +97,7 @@ function WorkflowPanel({
     setReplyMail(['counter', 'agree'].includes(k) ? defaultReplyMail(serverAlerts, run.claim_id, w.events, k) : '');
     setDraftLabel(null);
     setDrafted(null);
+    setInstruction('');
     askMemo(k);
     const c = run.owner_contact;
     setMail(k !== 'offer' ? null : {
