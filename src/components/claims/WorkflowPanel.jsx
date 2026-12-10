@@ -189,7 +189,7 @@ function WorkflowPanel({
   const deciding = ['agree', 'pay'].includes(act);
   const checks = deciding ? decisionChecks(act, cents, w, claimed) : [];
   const failed = checks.find(c => !c.ok);
-  const warn = !act || !ACTIONS[act].amount || amount.trim() === '' ? null : !amountOk ? '숫자로 넣어 주세요(쉼표는 괜찮습니다)' : failed ? `${failed.text}. 맞는지 확인해 주세요` : act === 'offer' && claimed != null && cents > claimed ? `청구액 ${usd(claimed)}보다 큽니다. 맞는지 확인해 주세요` : null;
+  const warn = !act || !ACTIONS[act].amount || noAmount || amount.trim() === '' ? null : !amountOk ? '숫자로 넣어 주세요(쉼표는 괜찮습니다)' : failed ? `${failed.text}. 맞는지 확인해 주세요` : act === 'offer' && claimed != null && cents > claimed ? `청구액 ${usd(claimed)}보다 큽니다. 맞는지 확인해 주세요` : null;
   // 협상 준비가 창을 연 뒤 끝나면(READY · 건너뜀) 메모를 다시 만든다(선주 새 주장 · 규칙 문단이 그 판정에서 나옴)
   const prepStatus = run.negotiation_prep?.status;
   const memoPrep = useRef(prepStatus);
