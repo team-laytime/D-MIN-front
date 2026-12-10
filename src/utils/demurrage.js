@@ -1,3 +1,4 @@
+import { ourSofLabel } from "./sofDiff.js";
 // 체선료 청구 검토(지불 담당) 순수 함수: 표시 · 고치기 적용(가짜 rerun) · 볼 것 순서.
 // 진짜 계산은 D-MIN-claim(src/claim/review.py · pipeline.py)이 한다. 목업 데이터는 그 실제 출력이고(tools/demurrage-mock/from_claim.py),
 // 고치기 적용만 여기서 흉내 낸다(대조 · 의견서는 다시 하지 않음). 시나리오는 실제 scenario()를 조합마다 미리 계산해 둔 값을 찾아 쓴다.
@@ -703,7 +704,7 @@ export function workflowOf(events) {
     const a = ACTIONS[e.action];
     if (!a || !a.from.includes(w.stage)) continue; // 순서가 맞지 않는 기록은 건너뛴다(서버도 거절)
     if (e.action === 'offer') w.offer_cents = e.amount_cents;
-    if (e.action === 'counter') w.counter_cents = e.amount_cents;
+    if (e.action === 'counter' && e.amount_cents != null) w.counter_cents = e.amount_cents; // 금액 없는 회신은 앞 금액을 둔다
     if (e.action === 'agree') Object.assign(w, {
       agreed_cents: e.amount_cents,
       agreed_at: e.at
@@ -717,6 +718,8 @@ export function workflowOf(events) {
   }
   return w;
 }
+/** 처리 기록 한 줄의 금액 칸 글자: 금액 없는 선주 회신은 「금액 없음」 */
+export const eventAmountText = e => e.amount_cents != null ? usd(e.amount_cents) : e.action === 'counter' ? '금액 없음' : '—';
 /** 취소할 수 있는 마지막 기록의 순번(취소 · 이미 취소된 기록은 건너뜀). 없으면 -1 */
 // 선주 회신 근거 메일은 마지막(취소 안 된) 의견 보냄의 받는 주소에서 온 것만. 서버도 같은 규칙으로 AI에 보낼지 정한다(REPLY_NOT_LINKED).
 export function isReplyFromOffer(alert, events) {
@@ -886,6 +889,11 @@ const MAIL_DRAFT_REASON = {
   INVALID_ANSWER: 'AI 답을 읽지 못함',
   ALL_DROPPED: 'AI 문단이 숫자 검사에 모두 걸림'
 };
+// 초안 요청 본문. 「AI에게 요청」 한 줄은 앞뒤 공백을 떼고 300자까지, 빈 글이면 키를 뺀다(서버 instruction)
+export const mailDraftRequest = (amountCents, choices, instruction) => {
+  const text = (instruction ?? '').trim().slice(0, 300);
+  return { amountCents, choices, ...(text && { instruction: text }) };
+};
 export const mailDraftLabel = (source, reason) => source === 'AGENT' ? 'AI 초안' : MAIL_DRAFT_REASON[reason] ? `규칙 초안(${MAIL_DRAFT_REASON[reason]})` : '규칙 초안';
 // 본문을 고친 뒤(mail.body가 글)에만 덮어쓰기 전에 묻는다. null이면 아직 제안액으로 채운 기본 본문
 export const shouldConfirmOverwrite = body => body != null;
@@ -960,6 +968,8 @@ export function decisionTimeline(events, claimedCents) {
   const lines = events.filter((e, i) => TIMELINE_LABEL[e.action] && !voided.has(i)).map(e => ({ label: TIMELINE_LABEL[e.action], cents: e.amount_cents, at: e.at }));
   return claimedCents != null ? [{ label: '청구', cents: claimedCents, at: null }, ...lines] : lines;
 }
+/** 경과 줄의 금액 글자: 금액 없는 선주 회신은 「금액 없음」(처리 기록과 같게) */
+export const timelineAmountText = t => t.cents != null ? usd(t.cents) : '금액 없음';
 // 창에 넣은 금액(cents)의 확인 줄. 합의: 마지막 역제안 · 제시와 같은가, 지급: 합의액과 같은가, 둘 다 청구액 이하인가
 export function decisionChecks(act, cents, w, claimedCents) {
   if (cents == null) return [];
@@ -1004,7 +1014,8 @@ export function shortTimeline(lines, keep = 4) {
 export function offerSubText(scen, sent) {
   const parts = [`「제시액 정하기」 수용 ${scen?.choices.concede.length ?? 0} · 감액 ${scen?.choices.claim_nego.length ?? 0}`];
   if (sent) parts.unshift(sent);
-  if (scen?.choices.our_sof) parts.push('우리 SOF로 계산');
+  const ours = ourSofLabel(scen?.choices.our_sof);
+  if (ours) parts.push(ours);
   if (scen?.exposure_cents > 0) parts.push(`청구서보다 많은 ${usdWhole(scen.exposure_cents)} 뺌`);
   return parts.join(' · ');
 }

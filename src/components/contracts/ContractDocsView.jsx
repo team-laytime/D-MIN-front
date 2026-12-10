@@ -7,6 +7,7 @@ import { Icon, TextArea, Button, Checkbox, Alert } from "@blueprintjs/core";
 import { CONTRACT_SERVER, docOf, FORM, removeReg } from "../../hooks/useContract.js";
 import { KIND, vesselOf } from "../../utils/contract.js";
 import Status from "./Status.jsx";
+import St from "../common/St.jsx";
 import FailedAlert from "./FailedAlert.jsx";
 function ContractDocsView({
   del,
@@ -101,7 +102,9 @@ function ContractDocsView({
                     e.stopPropagation();
                     removeReg(r.no);
                   }} />}
-                      {r.status === 'done' && !r.error && <Button size="small" variant="minimal" icon="trash" text="삭제" aria-label={`${r.docId ?? r.name} 삭제`} title="등록 삭제" onClick={e => {
+                      {/* 검토가 끝나 잠긴 계약의 문서는 지우지 않는다(대표 C/P는 서버도 막음). 지우려면 추출값 검토에서 다시 연다 */}
+                      {view?.lock?.locked && <span title="검토가 끝나 잠긴 계약입니다. 지우려면 추출값 검토에서 다시 여세요."><St tone="ok" className={"tiny"}><Icon icon="lock" size={11} /> 잠금</St></span>}
+                      {r.status === 'done' && !r.error && !view?.lock?.locked && <Button size="small" variant="minimal" icon="trash" text="삭제" aria-label={`${r.docId ?? r.name} 삭제`} title="등록 삭제" onClick={e => {
                     e.stopPropagation();
                     setDel(r);
                   }} />}

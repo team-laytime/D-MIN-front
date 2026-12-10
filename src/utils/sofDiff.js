@@ -31,3 +31,24 @@ export function pairStops(owner, ours) {
 
 /** 선주 SOF에는 우리가 받지 않는 사건(검역 통과 · 양묘)도 있다 */
 export const EVENT_LABELS = { ...SOF_EVENTS, free_pratique: '검역 통과(Free pratique)', anchor_aweigh: '양묘(Anchor aweigh)' };
+
+/** 시각이 달라 고를 수 있는 사건 코드(양쪽 다 기록하고 차이가 있는 것) */
+export const diffCodes = events => (events ?? []).filter(e => e.diffMinutes && e.owner.length && e.ours.length).map(e => e.code);
+
+/** 고른 차이 사건 코드 → 시나리오 choices.our_sof: 전부 true, 일부 코드 배열, 없음 false (allCodes = 시각이 다른 사건 전부) */
+export function ourSofChoice(selected, allCodes) {
+  const codes = allCodes.filter(c => selected.includes(c));
+  return !codes.length ? false : codes.length === allCodes.length ? true : codes;
+}
+
+/** choices.our_sof → 화면 라벨. 꺼짐 null · true 「우리 SOF로 계산」 · 배열 「우리 SOF(호스 분리, ATB)」 */
+export function ourSofLabel(v) {
+  if (Array.isArray(v)) return v.length ? `우리 SOF(${v.map(c => (EVENT_LABELS[c] ?? c).replace(/\(.*\)/, '').trim()).join(', ')})` : null;
+  return v ? '우리 SOF로 계산' : null;
+}
+
+/** 「우리 SOF 대조」 체크 칸의 시작값: 켜져 있으면 choices.our_sof를 따른다(배열 = 그 사건, true = 전부 = null). 꺼져 있을 때만 고른 값(picked) */
+export const checkedCodes = (ourSof, picked) => Array.isArray(ourSof) ? ourSof : ourSof === true ? null : picked ?? null;
+
+/** 「주장함」을 켤 때 our_sof 값. 고른 게 없으면 false(체크 해제 경로와 같게), 차이 목록을 못 읽었을 때(all 빔)만 전부(true) */
+export const ourSofTurnOn = (selected, allCodes) => allCodes.length ? ourSofChoice(selected ?? allCodes, allCodes) : true;

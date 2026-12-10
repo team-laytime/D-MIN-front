@@ -295,7 +295,7 @@ export function workflowAction(id, action, {
   const a = ACTIONS[action];
   const w = workflowOf(c.events);
   if (!a || !a.from.includes(w.stage)) return fail('지금 단계에서 할 수 없는 동작');
-  if (a.amount && !(Number.isInteger(amount_cents) && amount_cents >= 0)) return fail('금액을 넣어 주세요');
+  if (a.amount && !(action === 'counter' && amount_cents == null) && !(Number.isInteger(amount_cents) && amount_cents >= 0)) return fail('금액을 넣어 주세요');
   if (action === 'offer' && w.stage === 'reviewing' && (!c.finished || c.finished.stale)) return fail('검토를 끝낸 뒤에 의견을 보낼 수 있음');
   c.events = [...c.events, {
     action,

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { applyEdits, byPriority, lastLive, dashboardOf, detectDoc, isFormMemory, itemsOf, monthlyOf, periodOf, shiftPeriod, workflowOf, lineId, parseTime, pipelineOf, reasonText, scenarioKey, timeText, usd, hoursText, negoPlain } from "../../utils/demurrage.js";
+import { applyEdits, byPriority, lastLive, dashboardOf, detectDoc, isFormMemory, itemsOf, monthlyOf, periodOf, shiftPeriod, workflowOf, eventAmountText, lineId, parseTime, pipelineOf, reasonText, scenarioKey, timeText, usd, hoursText, negoPlain } from "../../utils/demurrage.js";
 const dir = new URL("../../mock/demurrage/", import.meta.url);
 const load = id => JSON.parse(readFileSync(new URL(`${id}.json`, dir), 'utf8'));
 const ALL = [...readdirSync(dir).filter(f => f.startsWith('SYN-') && f.endsWith('.json')), ...readdirSync(new URL('pool/', dir)).map(f => `pool/${f}`)].map(f => f.replace('.json', ''));
@@ -371,4 +371,15 @@ test('시간 · 감액 근거 쉬운 말', () => {
   assert.match(negoPlain('7조 정박지→선석 이동 후보(선석 사이 정박지 경유)'), /^선석 사이 정박지/);
   assert.match(negoPlain('7조 정박지→선석 이동 — 체선료 중이라 셈'), /^정박지에서 선석으로/);
   assert.equal(negoPlain('알 수 없는 근거'), null);
+});
+
+test('counter without amount shows 금액 없음', () => {
+  assert.equal(eventAmountText({ action: 'counter', amount_cents: null }), '금액 없음');
+  assert.equal(eventAmountText({ action: 'counter' }), '금액 없음');
+  assert.equal(eventAmountText({ action: 'counter', amount_cents: 300 }), usd(300));
+  assert.equal(eventAmountText({ action: 'start', amount_cents: null }), '—');
+  // 금액 없는 회신은 마지막 역제안액을 지우지 않는다
+  const at = '2025-11-01T10:00:00+09:00';
+  const w = workflowOf([{ action: 'start', at }, { action: 'offer', amount_cents: 100, at }, { action: 'counter', amount_cents: 300, at }, { action: 'counter', amount_cents: null, at }]);
+  assert.equal(w.counter_cents, 300);
 });

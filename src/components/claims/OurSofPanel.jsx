@@ -7,7 +7,8 @@ import { Button, NonIdealState } from "@blueprintjs/core";
 import { compareSof } from "../../api/serverClaim.js";
 import { reasonText, timeText, usd } from "../../utils/demurrage.js";
 import { SOF_STOPS } from "../../utils/sof.js";
-import { diffText, orderEvents, pairStops, EVENT_LABELS } from "../../utils/sofDiff.js";
+import { Checkbox } from "@blueprintjs/core";
+import { diffText, orderEvents, pairStops, diffCodes, EVENT_LABELS } from "../../utils/sofDiff.js";
 
 const TITLE = '우리 SOF 대조';
 const NOT_OK = {
@@ -32,7 +33,7 @@ function moneyDiff(cents) {
  * 차이는 참고로 보여 주기만 하고 청구를 감액하지 않는다. 청구 접수 뒤에 넣거나 고친 우리 기록은 협상 근거로 약해 따로 표시한다.
  * 탭을 열 때마다 새로 대조하므로 다시 대조 버튼은 불러오기에 실패했을 때만 둔다.
  */
-function OurSofPanel({ claimId }) {
+function OurSofPanel({ claimId, picked, onPick }) {
   const [res, setRes] = useState(null);
   const [busy, setBusy] = useState(false);
   const load = async () => {
@@ -61,6 +62,9 @@ function OurSofPanel({ claimId }) {
   }
   const late = new Set(d.afterClaimLineIds);
   const m = d.money;
+  const all = diffCodes(d.events);
+  const on = picked ?? all; // 처음엔 시각이 다른 사건 전부 켜짐
+  const flip = (code, yes) => onPick(yes ? [...on, code] : on.filter(c => c !== code), all);
   return <Panel code="OUR-SOF" title={TITLE} desc={`${d.call.vesselName}, ${callText(d.call)}. 차이는 참고용이며 청구액에 자동으로 반영되지 않습니다`}>
       <OurSofMoney className="small">
         <span>선주 SOF로 계산한 재계산액 <b className="num">{m.ownerSofRecalculatedCents != null ? usd(m.ownerSofRecalculatedCents) : '—'}</b></span>
@@ -69,12 +73,13 @@ function OurSofPanel({ claimId }) {
         {m.ourSofRecalculatedCents == null && <span className="c-amber">우리 SOF로 계산하지 못함{m.ourReason ? ` — ${reasonText(m.ourReason)}` : ''}</span>}
         {late.size > 0 && <span title={LATE_TIP}><St tone="warn">청구 후 기록 {late.size}줄</St></span>}
       </OurSofMoney>
+      {on.length < all.length && <p className="small muted" style={{ margin: 0, padding: '6px 14px' }}>일부만 고르면 대기 · 중단 구간은 선주 SOF 것을 씁니다</p>}
       <DataTable className="dt">
-        <thead><tr><th>사건</th><th>선주 SOF</th><th>우리 SOF</th><th className="r">우리 기록 (선주 SOF 대비)</th></tr></thead>
+        <thead><tr><th>사건 <span className="faint tiny">(체크한 차이로 계산 · 메일)</span></th><th>선주 SOF</th><th>우리 SOF</th><th className="r">우리 기록 (선주 SOF 대비)</th></tr></thead>
         <tbody>{orderEvents(d.events).map(e => {
           const oneSided = !e.owner.length || !e.ours.length;
           return <tr key={e.code} className={oneSided ? 'muted' : ''}>
-              <td className={oneSided ? '' : 'strong'}>{EVENT_LABELS[e.code] ?? e.code}</td>
+              <td className={oneSided ? '' : 'strong'}>{all.includes(e.code) ? <Checkbox inline checked={on.includes(e.code)} onChange={ev => flip(e.code, ev.target.checked)} label={EVENT_LABELS[e.code] ?? e.code} /> : (EVENT_LABELS[e.code] ?? e.code)}</td>
               <td><span className="num">{e.owner.map(t => timeText(t)).join(', ') || '—'}</span></td>
               <td><span className="num">{e.ours.map(t => timeText(t)).join(', ') || '—'}</span> {e.lineIds.some(id => late.has(id)) && <Late />}</td>
               <td className="r num"><span className={diffClass(e.diffMinutes)}>{diffText(e.diffMinutes)}</span></td>

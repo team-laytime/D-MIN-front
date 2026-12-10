@@ -6,7 +6,7 @@ import ClaimTwo from "./primitives/ClaimTwo.jsx";
 import ClaimPage from "./primitives/ClaimPage.jsx";
 import styled from "@emotion/styled";
 import Panel from "../common/Panel.jsx";
-import { timeText, STAGE, usd, STATUS, FINDING } from "../../utils/demurrage.js";
+import { timeText, STAGE, usd, STATUS, FINDING, eventAmountText } from "../../utils/demurrage.js";
 import St from "../common/St.jsx";
 import { Callout } from "@blueprintjs/core";
 import Stats from "../common/Stats.jsx";
@@ -53,7 +53,7 @@ function ArchivedView({
           <ClaimStageLog className={"dt dm-stage-log"}>
             <colgroup><col className={"dm-c-at"} /><col className={"dm-c-act"} /><col /><col className={"dm-c-amt"} /></colgroup>
             <thead><tr><th>일시</th><th>처리</th><th>메모</th><th className={"r"}>금액</th></tr></thead>
-            <tbody>{[...run.events].reverse().map((e, i) => <tr key={i}><td className={"num"}>{timeText(e.at).slice(0, 10)}</td><td>{PAST_ACTION[e.action] ?? e.action}</td><td className={"tiny"}>{e.note ?? ''}</td><td className={"r num"}>{e.amount_cents != null ? usd(e.amount_cents) : '—'}</td></tr>)}</tbody>
+            <tbody>{[...run.events].reverse().map((e, i) => <tr key={i}><td className={"num"}>{timeText(e.at).slice(0, 10)}</td><td>{PAST_ACTION[e.action] ?? e.action}</td><td className={"tiny"}>{e.note ?? ''}</td><td className={"r num"}>{eventAmountText(e)}</td></tr>)}</tbody>
           </ClaimStageLog>
         </Panel>
       </ClaimTwo>
