@@ -43,7 +43,7 @@ src/
   stores/                # AppProvider, 업무 저장소, 테마
   hooks/                 # 업무별 상태 · 구독 · 동작
   utils/                 # 시각 · 계약 · 리스크 · 판단 등 계산 · 변환 (views/: 화면별 표시값, JSX 없음)
-  mock/                  # 청구 · 계약 목업(VITE_CLAIM_CONTRACT_API가 server가 아닐 때)
+  mock/                  # 청구 · 계약 목업(VITE_CLAIM_CONTRACT_API가 server가 아닐 때). 다시 만들기: tools/contract-mock · tools/demurrage-mock
   styles/                # 토큰 · 기본 스타일 · Blueprint/Leaflet 연동
   constants/             # 안내 투어 정의
   tests/unit/            # 단위 테스트

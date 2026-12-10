@@ -247,7 +247,7 @@ test('목업 파서 출력에 원문 경로(source · work)가 없다', () => {
   }
 });
 test('양식 기억 목업(파서 실제 출력): F1 칸은 표시만, F2 칸(확인 문서 1건)은 검토 필수', () => {
-  // 파서 실제 출력: C/P 312(F1, 확인 문서 2건) · 매매계약서 310 · 312(F2, 1건)
+  // tools/contract-mock/form_memory.py: C/P 312(F1, 확인 문서 2건) · 매매계약서 310 · 312(F2, 1건)
   const docs = ['SYN-CP-312', 'SYN-RECAP-318', 'SYN-SC-310'].map(load);
   assert.deepEqual([formOf(docs[0]).id, formOf(docs[0]).checked_docs, formOf(docs[2]).id, formOf(docs[2]).checked_docs], ['F1', 2, 'F2', 1]);
   const rows = dealRows(docs, dealOf('SYN-CP-312'));
