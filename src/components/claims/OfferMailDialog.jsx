@@ -23,6 +23,9 @@ function OfferMailDialog({
   draftLabel,
   draftToken,
   draftNote,
+  notFound,
+  instruction,
+  setInstruction,
   draftStale,
   busy,
   err,
@@ -51,6 +54,9 @@ function OfferMailDialog({
                 {draftLabel && <Tag minimal>{draftLabel}</Tag>}
               </BodyLabel>} labelFor="om-body">
             {draftMail && !draftToken && !drafting && <p className="small muted">지금 본문은 숫자와 표만 넣은 기본 문안입니다. 「AI로 본문 쓰기」를 누르면 쟁점 설명과 회신에 답하는 문단을 넣어 다시 씁니다({AI_WAIT.mailDraft.split('.')[0]}).</p>}
+            {draftMail && <FormGroup label="AI에게 요청" labelFor="om-ask" helperText={notFound && !drafting ? '받은 자료에서 근거를 찾지 못했습니다.' : undefined} intent={notFound && !drafting ? 'warning' : 'none'}>
+                <InputGroup id="om-ask" value={instruction} maxLength={300} placeholder="예: 호스 분리 시각 차이를 근거로 써 줘" onChange={e => setInstruction(e.target.value)} disabled={drafting} />
+              </FormGroup>}
             {drafting && <AiWriting text="AI가 본문을 쓰는 중입니다" note={AI_WAIT.mailDraft} />}
             {draftNote && !drafting && <p className="small muted" role="status">{draftNote}.</p>}
             <BodyArea id="om-body" fill rows={11} value={typed} readOnly={typing} className={draftToken ? 'ai-fresh' : ''} key={draftToken ?? 0} onChange={set('body')} />

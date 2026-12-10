@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { finishReview, getDecisionMemo, getRun, ownerMailAmounts, requestDecisionMemo, restartNegotiationPrep, requestMailDraft, voidLast, workflowAction } from "../../api/demurrage.js";
-import { ACTIONS, usd, lastLive, isReplyFromOffer, counterFromMail, nextCounterAmount, defaultReplyMail, replyToOpen, STAGE_FLOW, isDraftStale, mailDraftLabel, shouldConfirmOverwrite, droppedNote, shouldPollPrep, PREP_POLL_MS, decisionChecks, decisionTimeline } from "../../utils/demurrage.js";
+import { ACTIONS, usd, lastLive, isReplyFromOffer, counterFromMail, nextCounterAmount, defaultReplyMail, replyToOpen, STAGE_FLOW, isDraftStale, mailDraftLabel, mailDraftRequest, shouldConfirmOverwrite, droppedNote, shouldPollPrep, PREP_POLL_MS, decisionChecks, decisionTimeline } from "../../utils/demurrage.js";
 import { formNo } from "../../utils/contract.js";
 import { choicesOf, clearReply, setChoices, useDemurrage } from "../../hooks/useDemurrage.js";
 import NegotiationPrepPanel from "./NegotiationPrepPanel.jsx";
@@ -31,6 +31,7 @@ function WorkflowPanel({
   const [draftLabel, setDraftLabel] = useState(null);
   // 받은 AI 초안과 그때 제시액(바뀌면 본문의 제시액이 옛 값)
   const [drafted, setDrafted] = useState(null);
+  const [instruction, setInstruction] = useState('');
   // 지급 결정 메모(합의 · 지급 창): 창을 열 때 한 번 묻는다. 다시 열거나 다른 청구로 바뀌면 순번이 올라 늦은 답은 버린다
   const [memo, setMemo] = useState(null);
   // 처리 기록의 합의 · 지급 줄에서 연 그때 메모(null이면 닫힘)
@@ -171,14 +172,15 @@ function WorkflowPanel({
     setDrafting(true);
     const asked = cents;
     try {
-      const r = await requestMailDraft(run.claim_id, {
-        amountCents: asked,
+      const r = await requestMailDraft(run.claim_id, mailDraftRequest(
+        asked,
         // 시나리오 계산(scen)은 늦게 오거나 실패할 수 있어 지금 고른 조합을 저장소에서 바로 읽는다
-        choices: choicesOf(run.claim_id)
-      });
+        choicesOf(run.claim_id),
+        instruction
+      ));
       setMail(m => ({ ...m, body: r.body }));
       setDraftLabel(mailDraftLabel(r.source, r.reason));
-      setDrafted(d => ({ cents: asked, body: r.body, n: (d?.n ?? 0) + 1, note: droppedNote(r.notes) }));
+      setDrafted(d => ({ cents: asked, body: r.body, n: (d?.n ?? 0) + 1, note: droppedNote(r.notes), notFound: r.asked === 'NOT_FOUND' }));
     } catch (x) {
       setErr(x.message);
     } finally {
@@ -290,7 +292,7 @@ function WorkflowPanel({
   const at = STAGE_FLOW.indexOf(w.stage === 'on_hold' ? w.before : w.stage);
   const money = [['제시액', w.offer_cents], ['선주 역제안액', w.counter_cents], ['합의액', w.agreed_cents], ['지급액', w.paid_cents]].filter(([, v]) => v != null);
   return <>
-    <WorkflowPanelView savedMemo={savedMemo} openSavedMemo={openSavedMemo} closeSavedMemo={() => setSavedMemo(null)} act={act} allowed={allowed} amount={amount} amountOk={amountOk} noAmount={noAmount} setNoAmount={setNoAmount} askFinish={askFinish} at={at} blocked={blocked} busy={busy} doVoid={doVoid} err={err} fin={fin} finish={finish} formLabel={formLabel} labelOf={labelOf} live={live} money={money} note={note} open={open} run={run} setAct={setAct} setAmount={setAmount} setAskFinish={setAskFinish} setErr={setErr} setNote={setNote} setVoidNote={setVoidNote} setVoiding={setVoiding} showFinish={showFinish} mail={mail} setMail={setMail} bodyText={bodyText} draftMail={requestMailDraft ? draftMail : null} drafting={drafting} draftLabel={draftLabel} drafted={drafted} draftStale={act === 'offer' && isDraftStale(drafted, cents, mail?.body)} replyMail={replyMail} setReplyMail={setReplyMail} mailAmounts={act === 'counter' ? mailAmounts : null} replyMails={replyMails} showMail={showMail} setShowMail={setShowMail} logOpen={logOpen} setLogOpen={setLogOpen} stale={stale} submit={submit} voidNote={voidNote} voided={voided} voiding={voiding} w={w} warn={warn} why={why} decisionMemo={decisionMemo} />
+    <WorkflowPanelView savedMemo={savedMemo} openSavedMemo={openSavedMemo} closeSavedMemo={() => setSavedMemo(null)} act={act} allowed={allowed} amount={amount} amountOk={amountOk} noAmount={noAmount} setNoAmount={setNoAmount} askFinish={askFinish} at={at} blocked={blocked} busy={busy} doVoid={doVoid} err={err} fin={fin} finish={finish} formLabel={formLabel} labelOf={labelOf} live={live} money={money} note={note} open={open} run={run} setAct={setAct} setAmount={setAmount} setAskFinish={setAskFinish} setErr={setErr} setNote={setNote} setVoidNote={setVoidNote} setVoiding={setVoiding} showFinish={showFinish} mail={mail} setMail={setMail} bodyText={bodyText} draftMail={requestMailDraft ? draftMail : null} drafting={drafting} draftLabel={draftLabel} drafted={drafted} instruction={instruction} setInstruction={setInstruction} draftStale={act === 'offer' && isDraftStale(drafted, cents, mail?.body)} replyMail={replyMail} setReplyMail={setReplyMail} mailAmounts={act === 'counter' ? mailAmounts : null} replyMails={replyMails} showMail={showMail} setShowMail={setShowMail} logOpen={logOpen} setLogOpen={setLogOpen} stale={stale} submit={submit} voidNote={voidNote} voided={voided} voiding={voiding} w={w} warn={warn} why={why} decisionMemo={decisionMemo} />
     <NegotiationPrepPanel prep={prep} pollExpired={pollExpired} onPick={pickOption} onAccept={acceptOption} onRetry={retryPrep} onRecheck={recheckPrep} stage={w.stage} sentOfferCents={w.offer_cents} />
   </>;
 }

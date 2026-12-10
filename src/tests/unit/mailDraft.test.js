@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isDraftStale, mailDraftLabel, shouldConfirmOverwrite } from "../../utils/demurrage.js";
+import { isDraftStale, mailDraftRequest, mailDraftLabel, shouldConfirmOverwrite } from "../../utils/demurrage.js";
 
 // 「AI 초안」 출처 표시: AI가 문단을 쓴 초안 · 규칙 초안(까닭). 이유 코드는 서버 MailDraftResponse.reason과 같다.
 test('mail draft label names the source and, for a rule draft, why', () => {
@@ -29,4 +29,12 @@ test('a draft is stale when the offer changed and the drafted body is untouched'
   assert.equal(isDraftStale(drafted, 100, drafted.body), false);
   assert.equal(isDraftStale(drafted, 200, drafted.body), true);
   assert.equal(isDraftStale(drafted, 200, 'propose to settle at USD 2.00.'), false);
+});
+
+// 「AI에게 요청」 한 줄: 앞뒤 공백을 떼어 instruction으로 보내고, 빈 글이면 키를 아예 빼며, 300자를 넘기지 않는다(서버 한도).
+test('draft request carries a trimmed instruction, and omits it when blank', () => {
+  const base = { amountCents: 500, choices: { a: 1 } };
+  assert.deepEqual(mailDraftRequest(base.amountCents, base.choices, '  호스 시각 차이를 근거로  '), { ...base, instruction: '호스 시각 차이를 근거로' });
+  for (const blank of ['', '   ', null, undefined]) assert.ok(!('instruction' in mailDraftRequest(500, {}, blank)));
+  assert.equal(mailDraftRequest(500, {}, 'x'.repeat(400)).instruction.length, 300);
 });

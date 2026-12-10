@@ -889,6 +889,11 @@ const MAIL_DRAFT_REASON = {
   INVALID_ANSWER: 'AI 답을 읽지 못함',
   ALL_DROPPED: 'AI 문단이 숫자 검사에 모두 걸림'
 };
+// 초안 요청 본문. 「AI에게 요청」 한 줄은 앞뒤 공백을 떼고 300자까지, 빈 글이면 키를 뺀다(서버 instruction)
+export const mailDraftRequest = (amountCents, choices, instruction) => {
+  const text = (instruction ?? '').trim().slice(0, 300);
+  return { amountCents, choices, ...(text && { instruction: text }) };
+};
 export const mailDraftLabel = (source, reason) => source === 'AGENT' ? 'AI 초안' : MAIL_DRAFT_REASON[reason] ? `규칙 초안(${MAIL_DRAFT_REASON[reason]})` : '규칙 초안';
 // 본문을 고친 뒤(mail.body가 글)에만 덮어쓰기 전에 묻는다. null이면 아직 제안액으로 채운 기본 본문
 export const shouldConfirmOverwrite = body => body != null;
