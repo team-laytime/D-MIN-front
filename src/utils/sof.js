@@ -34,3 +34,6 @@ export function changesOf(sof) {
   const byId = new Map(sof.history.map(r => [r.id, r]));
   return sof.history.filter(r => byId.has(r.supersedesId)).map(change => ({ change, old: byId.get(change.supersedesId) }));
 }
+
+/** 지난 입항 건 → SofDialog가 여는 배 모양(vid는 입항 건 키만 쓰인다) */
+export const pastCallPlacement = c => ({ vid: `${c.callSign}-${c.entryYear}-${c.entryCount}-1`, name: c.vesselName });

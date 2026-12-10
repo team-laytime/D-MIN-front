@@ -5,3 +5,5 @@ import { sofPath } from '../utils/sof.js';
 export const getSof = call => get(sofPath(call));
 /** SOF-02. 줄 넣기 · 고치기(supersedesId + changeReason) · 지우기(removed). 넣은 뒤의 SOF를 준다 */
 export const addSofEntry = (call, body) => post(`${sofPath(call)}/entries`, body);
+/** 확정 계획에서 빠진 지난 입항 건(작업자는 담당 부두만). 최근 출항 순 */
+export const getPastSofCalls = () => get('/sof/past-calls');

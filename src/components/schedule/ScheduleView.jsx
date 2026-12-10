@@ -14,8 +14,8 @@ import { isNight } from "../../utils/plan.js";
 import { useEffect, useState } from "react";
 import { Button } from "@blueprintjs/core";
 import SofDialog from "./SofDialog.jsx";
-import { getSof } from "../../api/sof.js";
-import { callOf } from "../../utils/sof.js";
+import { getPastSofCalls, getSof } from "../../api/sof.js";
+import { callOf, pastCallPlacement } from "../../utils/sof.js";
 function ScheduleView({
   MY_PIER,
   X,
@@ -50,6 +50,12 @@ function ScheduleView({
       if (call) getSof(call).then(s => setSofCounts(c => ({ ...c, [vid]: s.entries.length })), () => {});
     }
   }, [sofVids]);
+  // 지난 입항 건: 서버가 없거나 실패하면 빈 목록(목록 자체를 숨긴다)
+  const [pastCalls, setPastCalls] = useState([]);
+  const [pastOpen, setPastOpen] = useState(false);
+  useEffect(() => {
+    if (role?.id === 'user') getPastSofCalls().then(r => setPastCalls(Array.isArray(r) ? r : []), () => {});
+  }, [role?.id]);
   return <Screen tab="ops" title="확정 접안 일정" actions={<St tone="live">확정 v{plan.no} 적용 중, {plan.at}</St>} bodyClass="schedule-page" bodyAs={SchedulePage}>
       <Stats items={[{
       label: '내 부두 다음 접안',
@@ -162,6 +168,15 @@ function ScheduleView({
                 </SchGanttTrack>
               </SchGanttRow>))}
           </SchGantt>
+        </Panel>}
+      {pastCalls.length > 0 && <Panel code="SOF-PAST" title={`지난 입항 건 ${pastCalls.length}건`} desc="확정 일정에서 빠진 배의 SOF" pad>
+          <Button small minimal icon={pastOpen ? 'chevron-down' : 'chevron-right'} text={pastOpen ? '접기' : '펼치기'} onClick={() => setPastOpen(o => !o)} />
+          {pastOpen && <ul className={"small"} style={{ listStyle: 'none', margin: '8px 0 0', padding: 0 }}>
+              {pastCalls.map(c => <li key={`${c.callSign}-${c.entryYear}-${c.entryCount}`} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '2px 0' }}>
+                  <b>{c.vesselName}</b><span className={"muted"}>{c.berth}</span><span className={"muted num"}>{c.etd?.slice(0, 10)} 출항</span>
+                  <Button small text="SOF 보기" onClick={() => setSofFor(pastCallPlacement(c))} />
+                </li>)}
+            </ul>}
         </Panel>}
       {sofFor && <SofDialog placement={sofFor} onClose={() => setSofFor(null)} onLoad={s => setSofCounts(c => ({ ...c, [sofFor.vid]: s.entries.length }))} />}
     </Screen>;
