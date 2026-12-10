@@ -8,8 +8,8 @@ import BaseTimePicker from "./BaseTimePicker.jsx";
 import RunQueue from "./RunQueue.jsx";
 import DemoResetDialog from "./DemoResetDialog.jsx";
 import DemoCheckpointDialog from "./DemoCheckpointDialog.jsx";
-import { getCheckpoint, checkpointMenu } from "../../api/demoCheckpoint.js";
-import { useEffect, useState } from "react";
+import { useDemoCheckpoint } from "../../hooks/useDemoCheckpoint.js";
+import { useState } from "react";
 import { Button, PopoverNext, Menu, MenuItem, MenuDivider, Icon } from "@blueprintjs/core";
 import { preloadScreen } from "../../pages/screenRegistry.js";
 function Shell({
@@ -33,14 +33,14 @@ function Shell({
   } = useApp();
   // 12-07 스케줄러의 시연 초기화는 확인 대화상자를 거쳐 서버 데이터까지 지운다. 다른 역할은 지금처럼 화면 기록만
   const [resetOpen, setResetOpen] = useState(false);
-  // 시연 기준점: 앱이 열릴 때와 메뉴를 열 때 상태를 읽는다. ckDialog는 'restore' | 'save' | null
-  const [ckStatus, setCkStatus] = useState(null);
-  const [ckDialog, setCkDialog] = useState(null);
-  const loadCk = () => getCheckpoint().then(setCkStatus, () => setCkStatus(null));
-  useEffect(() => {
-    loadCk();
-  }, []);
-  const ck = checkpointMenu(role.id, ckStatus);
+  // 시연 기준점: 앱이 열릴 때와 메뉴를 열 때 상태를 읽는다
+  const {
+    status: ckStatus,
+    dialog: ckDialog,
+    setDialog: setCkDialog,
+    load: loadCk,
+    ck
+  } = useDemoCheckpoint(role.id);
   const serverReset = isScheduler && Boolean(scen?.server?.planInputId);
   const menus = NAV.filter(g => canUse(role.id, g));
   // 12-07 메일함은 왼쪽 메뉴 대신 오른쪽 위에 기호와 안 읽은 수만

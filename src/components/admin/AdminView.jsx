@@ -9,6 +9,9 @@ import Badge from "./Badge.jsx";
 import Pagination from "./Pagination.jsx";
 import AccountPanel from "./AccountPanel.jsx";
 import AccountDialog from "./AccountDialog.jsx";
+import DemoCheckpointDialog from "../layout/DemoCheckpointDialog.jsx";
+import { useApp } from "../../stores/AppProvider.jsx";
+import { useDemoCheckpoint } from "../../hooks/useDemoCheckpoint.js";
 function AdminView({
   close,
   compact,
@@ -59,12 +62,14 @@ function AdminView({
   view,
   visible
 }) {
+  const { resetDemo } = useApp();
+  const { status: ckStatus, dialog: ckDialog, setDialog: setCkDialog, load: loadCk, ck } = useDemoCheckpoint('admin');
   return <DminAdmin className={"dmin-admin"}>
     <AdminLayout className={"am-layout"}>
       <AdminSidebar className={"am-sidebar"}>
         <AdminBrand className={"am-brand"}><img src="/brand/dmin-logo.png" alt="" width="36" height="36" /><div><b>D-MIN</b><small>시스템 관리자</small></div></AdminBrand>
         <nav aria-label="관리자 메뉴">{[['requests', '가입 신청', 'inbox'], ['accounts', '전체 계정', 'people'], ['history', '처리 이력', 'history']].map(([id, label, icon]) => <button key={id} type="button" aria-label={label} aria-current={view === id ? 'page' : undefined} onClick={() => navigate(id)}><Icon icon={icon} size={16} /><span className={"am-nav-text"}>{label}</span>{id === 'requests' && <small>{unavailable ? '—' : pending.length}</small>}</button>)}</nav>
-        <AdminSidebarBottom className={"am-sidebar-bottom"}><b>시스템 관리자</b><small>admin@sk.com</small><button type="button" aria-label="로그아웃" onClick={onLogout}><Icon icon="log-out" size={16} /><span className={"am-nav-text"}>로그아웃</span></button></AdminSidebarBottom>
+        <AdminSidebarBottom className={"am-sidebar-bottom"}><b>시스템 관리자</b><small>admin@sk.com</small>{ck.showRestore && <button type="button" aria-label="시연 처음으로" title={ck.restoreDisabledReason ?? undefined} disabled={Boolean(ck.restoreDisabledReason)} onClick={() => setCkDialog('restore')}><Icon icon="history" size={16} /><span className={"am-nav-text"}>시연 처음으로</span></button>}{ck.showSave && <button type="button" aria-label="시연 기준점 저장" onClick={() => setCkDialog('save')}><Icon icon="floppy-disk" size={16} /><span className={"am-nav-text"}>시연 기준점 저장</span></button>}<button type="button" aria-label="로그아웃" onClick={onLogout}><Icon icon="log-out" size={16} /><span className={"am-nav-text"}>로그아웃</span></button></AdminSidebarBottom>
       </AdminSidebar>
       <AdminMain className={`am-main ${view === 'accounts' ? 'am-directory' : ''}`}>
         <AdminPageHeading className={"am-page-heading"}><div><h1 tabIndex={-1}>{title}</h1><AdminHeadingCount className={"am-heading-count"}>{unavailable ? '—' : view === 'accounts' ? registered.length : view === 'history' ? data.history.length : pending.length}</AdminHeadingCount></div>{view === 'accounts' ? <Button disabled={unavailable} icon="download" text="목록 내보내기" onClick={() => exportAccounts(filtered)} /> : null}</AdminPageHeading>
@@ -119,6 +124,7 @@ function AdminView({
       ...options,
       expected: modal.expected
     })} />}
+    <DemoCheckpointDialog isOpen={ckDialog != null} mode={ckDialog ?? 'restore'} status={ckStatus} onClose={() => setCkDialog(null)} onSaved={loadCk} resetDemo={resetDemo} />
   </DminAdmin>;
 }
 export default AdminView;
