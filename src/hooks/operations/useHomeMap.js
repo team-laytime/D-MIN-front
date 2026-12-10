@@ -5,11 +5,11 @@ import { useInbox } from "../useInbox.js";
 import { activePlan } from "../../stores/workspace.js";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { spanOf, stateAt, isNight as isNightAt, berthStatus as berthStatusOf } from "../../utils/plan.js";
-import { NOW, dayStart, fmt, fmtDur } from "../../utils/time.js";
-import { MAP_VIEWS, MAP_FIT, WIND_ALERT_MS, BERTH_ZOOM, measureCtx, tipHtml, escapeHtml, shipIcon } from "../../utils/views/Home.js";
+import { NOW, dayStart, fmt } from "../../utils/time.js";
+import { MAP_VIEWS, MAP_FIT, WIND_ALERT_MS, BERTH_ZOOM } from "../../utils/views/Home.js";
 import { MAP_CONTEXT, anchorageFor } from "../../utils/vesselState.js";
 import { demCents } from "../../utils/views/Timeline.js";
-import { STEP_MIN, poseAt } from "../../utils/vesselMotion.js";
+import { STEP_MIN } from "../../utils/vesselMotion.js";
 function useHomeMap() {
   const {
     result,
@@ -17,7 +17,6 @@ function useHomeMap() {
     current,
     openVessel,
     go,
-    setMailFilter,
     isScheduler,
     drawer
   } = useApp();
@@ -287,7 +286,6 @@ function useHomeMap() {
     setGTab,
     setGView,
     setHover,
-    setMailFilter,
     setPlaying,
     setT,
     showView,

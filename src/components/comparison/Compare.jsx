@@ -1,5 +1,4 @@
 import DataTable from "../common/DataTable.jsx";
-import Sev from "../precedents/primitives/Sev.jsx";
 import PlanStack from "../planning/primitives/PlanStack.jsx";
 import ComparisonScroll from "./primitives/ComparisonScroll.jsx";
 import GanttBody from "../timeline/primitives/GanttBody.jsx";
@@ -12,7 +11,7 @@ import { spanOf, stateAt } from "../../utils/plan.js";
 import Screen from "../common/Screen.jsx";
 import StackSkeleton from "../skeleton/StackSkeleton.jsx";
 import CompareLoading from "./CompareLoading.jsx";
-import { CANDIDATE_LABELS, EMPTY_DECISION, TOP } from "../../utils/views/Compare.js";
+import { CANDIDATE_LABELS, EMPTY_DECISION } from "../../utils/views/Compare.js";
 import DecideButton from "./DecideButton.jsx";
 import { NOW, fmtDur, money, fmt } from "../../utils/time.js";
 import { Button, SegmentedControl, Callout, Spinner } from "@blueprintjs/core";
@@ -24,7 +23,7 @@ import FixList from "./FixList.jsx";
 import DecisionHistory from "./DecisionHistory.jsx";
 import DemList from "./DemList.jsx";
 import { decisionScope, newDecisionId } from "../../utils/precedentDecision.js";
-import { checkRisks, riskLabel, riskShip, SEV } from "../../utils/risk.js";
+import { checkRisks, riskLabel, riskShip } from "../../utils/risk.js";
 import { changeText, newestFirst } from "../../utils/incidents.js";
 import CompareView from "./CompareView.jsx";
 import { useRecommendation } from "../../hooks/comparison/useRecommendation.js";
@@ -559,43 +558,4 @@ const FixReason = styled.p`
 const ScCandidateStatus = styled.ul`
   margin: 6px 0 0;
   padding-left: 19px;
-`;
-const ComparisonRiskList = styled.ul`
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 4px;
-
-  & li {
-    display: flex;
-    align-items: flex-start;
-    gap: 6px;
-    padding: 2px 4px;
-    margin: 0 -4px;
-    font-size: calc(11.5px * var(--fs));
-    line-height: 1.4;
-  }
-  & li:hover {
-    background: var(--bg-4);
-  }
-`;
-const ComparisonRiskT = styled.span`
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-`;
-const ComparisonRiskMore = styled.button`
-  margin-top: 6px;
-  padding: 2px 8px;
-  border: 1px solid var(--line-2);
-  background: var(--bg-3);
-  color: var(--blue);
-  font: 600 calc(11px * var(--fs)) var(--sans);
-  cursor: pointer;
-
-  &:hover {
-    background: var(--bg-4);
-  }
 `;

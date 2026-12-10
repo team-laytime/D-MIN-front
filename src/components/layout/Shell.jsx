@@ -57,7 +57,7 @@ function Shell({
             </TopNavGroup>)}
         </TopNav>
         <TopbarRight className={"topbar-right"}>
-          {/* 12-07 서버 계산 대기열(스케줄러만). 예전 서버(404)면 RunQueue가 스스로 숨는다 */}
+          {/* 12-07 서버 계산 대기열(스케줄러만) */}
           {isScheduler && <RunQueue />}
           {/* 12-07 스케줄러는 시계를 눌러 현재 시각(기준 시각)을 바꾼다. 다른 계정도 시계를 눌러 이 브라우저에서만 바꾼다(BaseTimePicker) */}
           {isScheduler ? <DatasetPicker datasets={datasets} scenarioId={scenarioId} onOpen={setScenarioId} /> : <BaseTimePicker />}

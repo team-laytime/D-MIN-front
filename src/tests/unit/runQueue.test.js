@@ -62,7 +62,7 @@ test('submitRun은 fresh일 때만 본문에 fresh: true를 넣는다', async ()
     assert.ok(calls.every(c => c.method === 'POST' && c.headers['Idempotency-Key']));
   });
 });
-test('loadRunQueue는 items를 돌려주고, 예전 서버(404)면 null', async () => {
+test('loadRunQueue는 items를 돌려주고, 오류는 던진다', async () => {
   const items = [{
     runId: 5,
     status: 'RUNNING'
@@ -75,11 +75,6 @@ test('loadRunQueue는 items를 돌려주고, 예전 서버(404)면 null', async 
   });
   await withFetch(() => json({}), async () => {
     assert.deepEqual(await loadRunQueue(), []);
-  });
-  await withFetch(() => json({
-    detail: 'no'
-  }, 404), async () => {
-    assert.equal(await loadRunQueue(), null);
   });
   await withFetch(() => json({
     detail: 'boom'

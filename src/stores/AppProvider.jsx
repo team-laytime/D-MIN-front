@@ -2,7 +2,6 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { DONE, addServerNote, cancelRun, cancelRunOnLeave, editChanges, findOrCreatePlanInput, findPlanInput, loadPreviewScen, loadAlerts, loadConfirmedSchedule, loadHistory, loadNotes, recordMail, removeServerNote, selectPlanInput, setAlertRead, loadTanks, loadRunResult, loadRates, withRates, loadServerIndex, latestRun, loadServerScen, saveEdits, scheduleBase, setRiskCheck, submitRun, toServerPlan, watchRun } from "../api/planning.js";
 import { setTimeBase } from "../utils/time.js";
 import { ApiError, post, setUnauthorizedHandler } from "../api/client.js";
-import { applyChange } from "../utils/incidents.js";
 import { diffScen } from "../utils/scenDiff.js";
 import { ROLES, activePlan, adoptServerPlan, canUse, dropPlan, groupOf, logActivity, markPlanSaved, nowText, recordChange, resetWorkspace, restoreAlertStatus, role as currentRole, setAccount, setAlertStatus, setPlanServerHooks, setServerHistory, setServerNotes, useWorkspace, ws } from "./workspace.js";
 import { fetchMe, signIn, signOut } from "../api/auth.js";
@@ -17,11 +16,6 @@ const TOUR = TOUR_ALL.filter(s => groupOf(s.tab === 'risk' ? 'compare' : s.tab))
 } : s);
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
-const EMPTY_DRAFT = {
-  selId: null,
-  judgment: null,
-  mail: {}
-};
 const EMPTY_CALC = {
   sims: [],
   version: 0,
@@ -88,10 +82,6 @@ export function AppProvider({
   const [checks, setChecks] = useState({});
   // 체크 저장 결과 문구. checkNotes[key] = { kind: 'missing' | 'error', text } (404는 「리스크가 없습니다」, 그 밖은 오류)
   const [checkNotes, setCheckNotes] = useState({});
-  // 「단독 반영 시」 미리 계산 상태(서버가 실행이 끝나면 요청마다 계산한다). whatIf[`${version}:${incId}`] = {state, totals}
-  const [whatIf, setWhatIf] = useState({});
-  const whatIfRef = useRef(whatIf);
-  whatIfRef.current = whatIf;
   // 처음 열 때 · 다시 계산할 때 진행 {step: 'rates' | 'A' | 'BC', since}
   const [boot, setBoot] = useState(null);
   const bootRef = useRef(null);
@@ -269,7 +259,6 @@ export function AppProvider({
       setMailDecision(null);
       setChecks({});
       setCheckNotes({});
-      setWhatIf({});
       setRisks({});
     }
     if (scenRef.current.scen && scenarioIdRef.current !== id) {
@@ -586,7 +575,6 @@ export function AppProvider({
         submittingRef.current = false;
       }
       ownRunRef.current = run.id;
-      setWhatIf({});
       await followRun(run.id, v);
     } catch (e) {
       if (e.name === 'AbortError') return;
@@ -699,7 +687,6 @@ export function AppProvider({
   }), [scen, wsRev]); // eslint-disable-line react-hooks/exhaustive-deps
   const pendingRef = useRef(pendingIncs);
   pendingRef.current = pendingIncs;
-  const whatIfKey = useCallback(incId => `${scenRef.current.version}:${incId}`, []);
 
   // 12-03 조건 반영(서버 ADR 0043): 체크한 조건 변경 요청을 모두 넣고 엔진을 한 번 돌린 A · B · C를 「한 단계 들어가」 본다.
   //   기준 후보(calc)는 그대로 두어 「← 기준으로」면 바로 돌아오고, 같은 체크면 서버가 아까 계산을 그대로 준다.
@@ -892,8 +879,6 @@ export function AppProvider({
     return () => window.removeEventListener('pagehide', onLeave);
   }, []);
   const [focusId, setFocusId] = useState('A');
-  // 메일함에서 처음 펼칠 분류(왼쪽 메뉴의 「돌발 상황」을 누르면 'incident')
-  const [mailFilter, setMailFilter] = useState('all');
   useEffect(() => {
     setFocusId(id => all.some(c => c.id === id) ? id : all[0]?.id ?? 'A');
   }, [all]);
@@ -1182,11 +1167,6 @@ export function AppProvider({
     status: `확정 v${plan.no}`
   } : null, [plan, wsRev]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [reportDraft, setReportDraftRaw] = useState(EMPTY_DRAFT);
-  const setReportDraft = useCallback(patch => setReportDraftRaw(d => ({
-    ...d,
-    ...patch
-  })), []);
 
   // ── 조건 변경 결정 (후보 비교) — 서버 INCIDENT-04 · 05 ─────────────────────
   //   mailDecision = {scenarioId, serverId, applied: [incId], dismissed: [incId], at}
@@ -1376,14 +1356,6 @@ export function AppProvider({
       at: ''
     });
   }, [scenState.scen, scenarioId]);
-  // 예전 화면 안 반영(받은 메일 하나를 계획 조건에 넣기). 화면에서 쓰는 곳은 없고, 서버 결정(decideMails)이 대신한다
-  const applyIncident = useCallback((incId, on) => {
-    editScen(d => {
-      const inc = d.incidents.find(i => i.id === incId);
-      if (inc) applyChange(d, inc, on);
-    });
-    return false;
-  }, [editScen]);
 
   // 사용법 투어. 스케줄러 업무 흐름을 따라가므로 스케줄러 계정에만 있다.
   const [tourIdx, setTourIdx] = useState(null);
@@ -1439,7 +1411,7 @@ export function AppProvider({
   }, []);
   // 시연 초기화: 화면 기록과 입력 상태를 처음으로 돌리고 같은 기준 시각을 서버에서 다시 연다.
   //   12-07 스케줄러는 상단 메뉴에서 확인 대화상자를 거쳐 서버 데이터(그 기준 시각의 계획 입력, 계산, 확정, 메일, 조건 변경, 선례)를
-  //   먼저 지운 뒤(POST /demo/reset, DemoResetDialog) 이 함수를 부른다. 다른 역할과 예전 서버(404)는 화면 기록만 처음으로 돌린다.
+  //   먼저 지운 뒤(POST /demo/reset, DemoResetDialog) 이 함수를 부른다. 다른 역할과 서버 초기화가 꺼진 경우(404)는 화면 기록만 처음으로 돌린다.
   const resetDemo = useCallback(() => {
     savedRef.current = null; // 안 보낸 계획 조건 변경은 버리고 서버 계획 조건으로 다시 연다
     runCtlRef.current?.abort();
@@ -1452,8 +1424,6 @@ export function AppProvider({
     setCheckNotes({});
     setRisks({});
     setMailDecision(null);
-    setWhatIf({});
-    setReportDraftRaw(EMPTY_DRAFT);
     setDrawer(null);
     setTourIdx(null);
     setFocusId('A');
@@ -1500,11 +1470,7 @@ export function AppProvider({
     setCheck,
     current,
     tour,
-    reportDraft,
-    setReportDraft,
     risks,
-    whatIf,
-    whatIfKey,
     conditionView,
     enterConditionView,
     condSel,
@@ -1514,9 +1480,6 @@ export function AppProvider({
     mailDecision: mailDecision?.scenarioId === scenarioId ? mailDecision : null,
     decideMails,
     undoMailDecision,
-    mailFilter,
-    setMailFilter,
-    applyIncident,
     serverAlerts,
     refreshAlerts
   };

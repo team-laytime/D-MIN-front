@@ -112,7 +112,7 @@ const nested = dotted => {
   return out;
 };
 
-/** 서버 요청 메일의 바꿀 조건 → 화면 change (lib/incidents.js applyChange · changeText가 읽는 모양) */
+/** 서버 요청 메일의 바꿀 조건 → 화면 change (utils/incidents.js changeText가 읽는 모양) */
 function toChange(c) {
   if (!c) return null;
   if (c.type === 'ETA') return {
@@ -659,24 +659,16 @@ export async function submitRun(server, signal, {
     signal
   });
 }
-/**
- * 계산 대기열(GET /runs/queue): 계산 중과 대기 중인 실행 목록.
- * 대기열을 모르는 예전 서버(404)는 null을 돌려준다(화면은 버튼을 숨긴다).
- */
+/** 계산 대기열(GET /runs/queue): 계산 중과 대기 중인 실행 목록. */
 export async function loadRunQueue(signal) {
-  try {
-    const res = await get('/runs/queue', {
-      signal
-    });
-    return res?.items ?? [];
-  } catch (e) {
-    if (e.status === 404) return null;
-    throw e;
-  }
+  const res = await get('/runs/queue', {
+    signal
+  });
+  return res?.items ?? [];
 }
 /**
  * 12-07 시연 초기화(POST /demo/reset): 같은 데이터셋과 같은 기준 시각의 계획 입력, 계산, 확정, 메일, 조건 변경, 그 시각의 선례를 서버가 지운다.
- * 돌려줌: {at, planInputIds, deleted: {표: 건수}}. 서버 초기화가 꺼졌거나 예전 서버(404)면 null. 그 밖의 오류(400, 403, 409)는 던진다
+ * 돌려줌: {at, planInputIds, deleted: {표: 건수}}. 서버 초기화가 꺼졌으면(404) null. 그 밖의 오류(400, 403, 409)는 던진다
  */
 export async function resetDemoData(planInputId) {
   try {
@@ -944,26 +936,6 @@ const merge = (a, b) => {
 /** 리스크 확인 표시(RISK-02). HIGH · MEDIUM만 */
 export const setRiskCheck = (runId, key, riskId, on) => on ? put(`/runs/${runId}/candidates/${key}/risks/${encodeURIComponent(riskId)}/check`) : del(`/runs/${runId}/candidates/${key}/risks/${encodeURIComponent(riskId)}/check`);
 
-/** 단독 반영 미리 계산(CAND-04) → 화면 whatIf 칸 {state, totals: {A: cents}} */
-export async function loadWhatIfs(runId, signal) {
-  const res = await get(`/runs/${runId}/what-ifs`, {
-    signal
-  });
-  return (res.items ?? []).map(w => ({
-    incId: String(w.incidentId),
-    state: {
-      DONE: 'done',
-      FAILED: 'error',
-      RUNNING: 'running',
-      QUEUED: 'running',
-      WAITING: 'queued'
-    }[w.state] ?? 'running',
-    runId: w.runId,
-    error: w.error ?? null,
-    totals: Object.fromEntries((w.candidates ?? []).map(c => [c.key, c.totalDemurrageCents]))
-  }));
-}
-
 // ── 확정 일정 (5단계) ────────────────────────────────────────────────
 const IN_BIZ = new Set(['수입', '국내 입고']);
 /**
@@ -971,8 +943,8 @@ const IN_BIZ = new Set(['수입', '국내 입고']);
  * 화면 시각은 지금 기준 시각부터의 분이므로, 계획 입력을 열지 않는 역할은 먼저 기준 시각을 맞추고 부른다(stores/timeBase.js).
  * 이용자 응답에는 금액 · 판단 근거 · 작업 시각이 빠져 있다(서버가 가림).
  */
-/** 확정 일정의 기준 시각: 스케줄러가 그 확정을 계산한 시각(planAt). 예전 서버면 가장 이른 ETB. 확정이 없으면 null */
-export const scheduleBase = sc => !sc?.confirmed ? null : sc.planAt ?? (sc.vessels?.length ? sc.vessels.reduce((m, v) => Date.parse(v.etb) < Date.parse(m) ? v.etb : m, sc.vessels[0].etb) : null);
+/** 확정 일정의 기준 시각: 스케줄러가 그 확정을 계산한 시각(planAt). 확정이 없으면 null */
+export const scheduleBase = sc => !sc?.confirmed ? null : sc.planAt ?? null;
 export function toServerPlan(sc) {
   if (!sc?.confirmed) return null;
   const placements = (sc.vessels ?? []).map(v => {

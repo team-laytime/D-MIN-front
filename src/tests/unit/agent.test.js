@@ -1,20 +1,7 @@
-// 12-04 에이전트 화면 규칙: 근거 칩 이름, 후보 추천(GET /runs/{id}/recommendation) → 화면 모델.
+// 12-04 에이전트 화면 규칙: 후보 추천(GET /runs/{id}/recommendation) → 화면 모델.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { baselineText, confidenceText, evidenceLabel, fallbackText, precedentText, toRecommendation } from '../../utils/agent.js'
-
-test('근거 id → 짧은 이름: B 전략 · 후보 추천 공통, 리스크 · 사례는 받은 글로', () => {
-  assert.deepEqual(['rule', 'a_summary', 'baseline', 'tank:윤활유 반출', 'wind:#3~7', 'tried:SAFE_INVENTORY', 'tried:HALF_BUFFER', 'tried:NEW', 'cand:B', 'other'].map((id) => evidenceLabel(id)),
-    ['규칙 기본안', '후보 A 요약', '규칙 기준', '탱크 윤활유 반출', '풍속 #3~7', '앞선 시도 안전재고 강화', '앞선 시도 도착 · 작업 지연 대비 절반', '앞선 시도 NEW', '후보 B', 'other'])
-  const riskText = (slot, id) => (slot === 'A' && id === 'tank-1' ? '원유 탱크 하한 벗어남' : null)
-  assert.equal(evidenceLabel('risk:A/tank-1', { riskText }), '후보 A 리스크 · 원유 탱크 하한 벗어남')
-  assert.equal(evidenceLabel('risk:C/gone', { riskText }), '후보 C 리스크')
-  assert.equal(evidenceLabel('risk:B/x'), '후보 B 리스크')
-  const precedents = [{ id: 'case:k1', title: '태풍 전 B 선택', simulated: true }, { id: 'k2', title: '11월 확정', simulated: false }]
-  assert.equal(evidenceLabel('case:k1', { precedents }), 'AI 모의 사례 · 태풍 전 B 선택')
-  assert.equal(evidenceLabel('case:k2', { precedents }), '과거 사례 · 11월 확정')
-  assert.equal(evidenceLabel('case:zz', { precedents }), '과거 사례')
-})
+import { baselineText, confidenceText, fallbackText, toRecommendation } from '../../utils/agent.js'
 
 test('폴백 · 확신 · 규칙 기준 글', () => {
   assert.equal(fallbackText('TOO_FEW_CANDIDATES'), '계획이 있는 후보가 둘보다 적음')
@@ -46,8 +33,6 @@ test('후보 추천 DONE → 화면 모델: 제목 · 다른 후보 조건 · �
   assert.equal(m.differs, true)
   assert.equal(m.hidden, false)
   assert.equal(m.cached, false)
-  assert.equal(precedentText(m.precedents[0]), 'AI 모의 사례 · 2026-11-20 · 후보 B 선택 · 태풍 전 B 선택')
-  assert.equal(precedentText({ id: 'case:k2', title: '', asOf: null, selectedSlot: null, simulated: false }), '과거 사례')
   const same = toRecommendation({ status: 'DONE', recommendedSlot: 'A', baseline: { slot: 'A', rule: 'x' } })
   assert.equal(same.differs, false)
   assert.deepEqual(same.others, [])

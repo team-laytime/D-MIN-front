@@ -28,6 +28,4 @@ export const AI_WAIT = {
 };
 export const AI_SLOW = '예상보다 오래 걸립니다. 뒤에서 계속 만들고 있으니 잠시 뒤 「다시 확인」을 눌러 주세요';
 const FRESH_MS = 60_000;
-/** 「방금」 꼬리표: 도착 뒤 1분만 */
-export const isFresh = (arrivedAt, now) => arrivedAt != null && now - arrivedAt <= FRESH_MS;
 export const FRESH_FOR_MS = FRESH_MS;

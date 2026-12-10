@@ -1,6 +1,4 @@
 // 선석 · 부두 · 화물 이름과 분류 도우미.
-// 12-02 서버 통합 3 · 4단계: 데이터셋 파일 읽기(public/data), 하역 속도 · 엔진 · 리스크 직접 호출, 화면 모델 만들기(buildScen ·
-//   rankSims)는 지우고 서버(lib/serverPlan.js)로 옮겼다. 서버로 옮기기 전 코드는 태그 pre-server-integration.
 export function pierOf(id) {
   if (id.startsWith('BUOY')) return 'BUOY';
   if (id.startsWith('GAS')) return 'GAS';
@@ -67,17 +65,6 @@ export const BIZ = {
 };
 export const isIn = biz => biz === 'IM' || biz === 'DI';
 
-// 11-25 탱크 묶음: 팀 엔진 product_direction.tank_group과 같은 규칙(원유 / 반입 원료 / 양방향 / 제품 분류별 반출)
-const DIR_IN = new Set(['CRUDE', 'L/S', '기유(양하)', 'MEOH', 'C9+ARO (JX)', 'UCO']);
-const DIR_BOTH = new Set(['NAPH', 'LPG', 'BUTENE', 'FO']);
-const CLASS_LABEL = {
-  CR: '원유',
-  PP: '석유제품',
-  PC: '화학',
-  LB: '윤활유',
-  SP: '특수'
-};
-export const tankGroupOf = (cargo, pclass) => pclass === 'CR' ? '원유' : DIR_IN.has(cargo) ? '반입 원료' : DIR_BOTH.has(cargo) ? '양방향' : `${CLASS_LABEL[pclass] ?? pclass} 반출`;
 export const vesselIdOf = v => `${v.call_sign}-${v.entry_year}-${v.voyage}-${v.stay_seq}`;
 
 // 탱크 1개 용량(톤): 60만 배럴 ÷ 7.33 배럴/톤 (엔진 params.tank 기본값). 확정 전 메일 예시(mailSample.js)가 쓴다
