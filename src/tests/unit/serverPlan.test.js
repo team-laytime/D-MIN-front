@@ -362,6 +362,30 @@ test('후보 탱크를 병렬로 읽고 응답 순서와 무관하게 A/B/C를 �
   }
 });
 
+test('계산 도중 오류로 후보 행이 없는 자리는 「계산 오류」와 단계 사유로, 아직 계산 중인 자리는 빼고 알린다', async () => {
+  const { loadRunResult } = await import("../../api/planning.js");
+  const originalFetch = globalThis.fetch;
+  const json = data => new Response(JSON.stringify(data));
+  globalThis.fetch = async url => url.endsWith('/candidates') ? json({ candidates: ['A', 'C'].map(key => ({ key, totalDemurrageCents: 0, vessels: [] })) })
+    : url.endsWith('/risks') ? json({ candidates: [] }) : json({ items: [] });
+  const scen = { tanks: [], params: {}, days: 3, request: { start: '2025-11-09T09:00:00+09:00', requirements: [] } };
+  const detail = '예상하지 못한 오류로 실패했습니다. 서버 로그를 확인해 주세요.';
+  try {
+    const failed = await loadRunResult(70, scen, undefined, {
+      status: 'PARTIAL',
+      candidates: [{ key: 'A', status: 'DONE' }, { key: 'B', status: 'FAILED' }, { key: 'C', status: 'DONE' }],
+      steps: [{ name: 'SOLVE_A', status: 'SUCCEEDED' }, { name: 'SOLVE_B', status: 'FAILED', detail }, { name: 'SOLVE_C', status: 'SUCCEEDED' }]
+    });
+    assert.deepEqual(failed.sims.map(s => s.id), ['A', 'C']);
+    assert.deepEqual(failed.availability.map(x => [x.slot, x.available, x.reason ?? null]), [['A', true, null], ['B', false, 'error'], ['C', true, null]]);
+    assert.equal(failed.availability[1].error, detail);
+    const running = await loadRunResult(70, scen, undefined, { status: 'RUNNING', candidates: [{ key: 'A', status: 'DONE' }, { key: 'B', status: 'SOLVING' }, { key: 'C', status: 'PENDING' }], steps: [] });
+    assert.deepEqual(running.availability.map(x => x.slot), ['A', 'C']);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('확정 일정 기준 시각은 스케줄러 기준 시각(planAt), 없으면 가장 이른 ETB, 확정이 없으면 null', async () => {
   const { scheduleBase } = await import('../../api/planning.js')
   assert.equal(scheduleBase({ confirmed: true, vessels: [{ etb: '2026-12-05T03:00:00Z' }, { etb: '2026-12-04T22:00:00Z' }] }), '2026-12-04T22:00:00Z')

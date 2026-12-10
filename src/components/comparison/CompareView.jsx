@@ -139,7 +139,7 @@ function CompareView({
     label: `${id.slice(-1)} ${i === 0 && !result.queued ? '계산 중' : '계산 대기'}`
   })), ...failed.map(([id]) => ({
     value: id.slice(-1),
-    label: `${id.slice(-1)} 배치 없음`,
+    label: `${id.slice(-1)} ${(result.availability ?? []).find(x => x.slot === id.slice(-1))?.reason === 'error' ? '계산 오류' : '배치 없음'}`,
     disabled: true
   }))].sort((x, y) => x.value.localeCompare(y.value));
   const pickSlot = v => {

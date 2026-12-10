@@ -303,7 +303,7 @@ function Compare() {
         {result.running ? <Callout intent="primary" icon={<Spinner size={16} />}>후보를 다시 계산하고 있습니다.</Callout> : <Callout intent={availability ? 'warning' : 'danger'} title={availability ? '후보 비교를 진행할 수 없습니다' : '후보가 없습니다'}>
             {result.error ?? result.calcError ?? '계산 결과가 비어 있습니다.'}
             {availability && <ScCandidateStatus className={"sc-candidate-status"}>{availability.map(candidate => <li key={candidate.slot}><b>후보 {candidate.slot}</b>{' '}
-                {candidate.available ? '산출' : candidate.reason === 'depends_on_a' ? '미실행 (후보 A에 의존)' : `미산출 (${candidate.status ?? '상태 미확인'})`}
+                {candidate.available ? '산출' : candidate.reason === 'depends_on_a' ? '미실행 (후보 A에 의존)' : candidate.reason === 'error' ? `계산 오류${candidate.error ? ` (${candidate.error})` : ''}` : `미산출 (${candidate.status ?? '상태 미확인'})`}
                 {Number.isFinite(candidate.timeLimit) && ` · 계산 한도 ${candidate.timeLimit}초`}
               </li>)}</ScCandidateStatus>}
           </Callout>}
@@ -345,9 +345,15 @@ function Compare() {
   // 11-26 처음 열 때 A만 먼저 보이고 B · C는 뒤에서 계산 중 (그동안 확정 · 조건 변경 결정은 기다린다)
   const waitBC = result.pending > 0;
   const pend = CANDIDATE_LABELS.slice(CANDIDATE_LABELS.length - result.pending);
-  // 12-04 계산이 끝났는데 배치를 못 찾은 후보(엔진 NO_PLAN 등). 그 칸만 「배치 못 찾음」으로 두고 나머지 후보로 비교 · 확정한다
+  // 12-04 계산이 끝났는데 배치를 못 찾은 후보(엔진 NO_PLAN 등). 그 칸만 「배치 못 찾음」으로 두고 나머지 후보로 비교 · 확정한다.
+  //   12-10 계산 도중 오류로 끝난 후보(서버 · DB 장애 등)는 「배치 못 찾음」과 구분해 「계산 오류」와 서버 사유를 적는다
   const failed = result.running ? [] : CANDIDATE_LABELS.filter(([id]) => !all.some(s => s.id === id.slice(-1)) && (result.availability ?? []).some(x => x.slot === id.slice(-1) && !x.available));
-  const failNote = id => (result.availability ?? []).find(x => x.slot === id.slice(-1))?.reason === 'depends_on_a' ? '후보 A가 없어 계산하지 않음' : '배치 못 찾음';
+  const failNote = id => {
+    const f = (result.availability ?? []).find(x => x.slot === id.slice(-1));
+    if (f?.reason === 'depends_on_a') return '후보 A가 없어 계산하지 않음';
+    if (f?.reason === 'error') return <>계산 오류{f.error && <><br /><span className={"small"}>{f.error}</span></>}</>;
+    return '배치 못 찾음';
+  };
   const incomplete = all.length + failed.length < CANDIDATE_LABELS.length; // 아직 계산 중인 후보가 있음
   // 계산 중인 후보 칸도 누를 수 있다: 배치 그림에 그 후보의 실시간 계산(LivePreview). 계산이 끝나 표에 들어오면 고른 것을 푼다
   const live = pend.find(([id]) => id === liveId) ?? null;
