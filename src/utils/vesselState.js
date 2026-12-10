@@ -54,11 +54,3 @@ export const NAV = {
 // 위치가 정해지지 않은 상태(입항 전·출항 후)는 항로 입구 근처 점으로 보여 준다.
 const SEA_IN = [35.392, 129.47];
 const SEA_OUT = [35.395, 129.462];
-export function positionOf(state, scen, spotIndex = 0) {
-  if (state.phase === 'berthed') return scen.berths.find(b => b.id === state.p.bid).moor;
-  if (state.phase === 'waiting') {
-    const a = anchorageFor(state.v);
-    return a.spots[spotIndex % a.spots.length];
-  }
-  return state.phase === 'coming' ? SEA_IN : SEA_OUT;
-}

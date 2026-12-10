@@ -18,7 +18,7 @@ const out = resolve(process.argv[2] ?? resolve(root, '../D-MIN-infra/local/data/
 const master = JSON.parse(readFileSync(resolve(root, 'public/data/real-2025.json'), 'utf8')).request.master
 const vesselRef = JSON.parse(readFileSync(resolve(root, 'public/data/vessel-ref.json'), 'utf8'))
 
-// dataset.js tankGroupOf의 CLASS_LABEL과 같은 이름(그쪽은 내보내지 않음)
+// 제품 분류 이름
 const CLASS_NAME = { CR: '원유', PP: '석유제품', PC: '화학', LB: '윤활유', SP: '특수' }
 const SIZE = { 소형: 'SMALL', 대형: 'LARGE', 초대형: 'VERY_LARGE' }
 const num = (x) => (x == null ? null : x)

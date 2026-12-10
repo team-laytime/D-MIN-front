@@ -55,7 +55,7 @@ test('resetDemoData는 계획 입력 id와 confirm RESET을 보내고 응답을 
     deleted: {}
   }), 0);
 });
-test('resetDemoData는 404(꺼짐, 예전 서버)면 null, 409와 403은 던진다', async () => {
+test('resetDemoData는 404(꺼짐)면 null, 409와 403은 던진다', async () => {
   await withFetch(() => json({
     detail: 'not found'
   }, 404), async () => {

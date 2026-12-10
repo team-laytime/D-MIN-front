@@ -9,18 +9,17 @@ export function useReport() {
     scen,
     focusId,
     current,
-    version,
-    reportDraft
+    version
   } = useApp();
   const cands = result.candidates;
   const ready = Boolean(scen && cands.length);
   const plan = current?.version === version ? current : null;
   // 다시 계산해 후보가 바뀌면 예전에 고른 id가 없을 수 있어 후보 목록 안에서만 받아들인다.
   const valid = id => id && cands.some(c => c.id === id) ? id : null;
-  const selId = ready ? valid(reportDraft.selId) ?? valid(plan?.candId) ?? valid(focusId) ?? cands[0].id : null;
+  const selId = ready ? valid(plan?.candId) ?? valid(focusId) ?? cands[0].id : null;
   const shownPlan = plan && plan.candId === selId ? plan : null;
-  // 아직 손대지 않았으면(null) 확정 때 남긴 판단근거를 보여 준다.
-  const judgment = reportDraft.judgment ?? shownPlan?.reason ?? '';
+  // 확정 때 남긴 판단근거
+  const judgment = shownPlan?.reason ?? '';
   const model = useMemo(() => ready ? buildCandidateReport({
     result,
     scen,
@@ -83,17 +82,3 @@ export function useReport() {
   };
 }
 
-/** 보고서 마크다운 파일 내려받기. */
-export function downloadMarkdown(md, selId) {
-  const url = URL.createObjectURL(new Blob([md], {
-    type: 'text/markdown;charset=utf-8'
-  }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = reportFileName(selId);
-  document.body.append(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-export const reportFileName = selId => `접안계획_후보안비교_${selId}.md`;

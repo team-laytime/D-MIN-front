@@ -3,12 +3,6 @@ import { fmt, fmtDur, fmtFull, money } from "./time.js";
 import { reportPeriod } from "./report.js";
 const HIT = r => r.state === '해당';
 const pct1 = (part, whole) => whole ? (part / whole * 100).toFixed(1) : '0.0';
-/** -66.0 → '−66.0%' */
-export const signedPct = (a, b) => {
-  if (!b) return '-';
-  const p = ((a - b) / b * 100).toFixed(1);
-  return `${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p).toFixed(1)}%`;
-};
 export const engineText = sim => sim.status === 'OPTIMAL' || sim.proven ? '최적 증명' : '제한 시간 안의 최선';
 const deltaText = min => min === 0 ? '접안 시각 같음' : `접안 ${fmtDur(Math.abs(min))} ${min < 0 ? '앞당김' : '늦춤'}`;
 const effectText = (b, p) => {

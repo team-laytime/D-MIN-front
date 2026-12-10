@@ -1,5 +1,5 @@
 // 12-07 스케줄러의 「시연 초기화」: 확인을 받은 뒤 서버에서 이 기준 시각의 데이터를 지우고(POST /demo/reset) 화면도 처음으로 돌린다.
-//   확인 없이 지우는 경로는 없다. 예전 서버(404)면 화면만 처음으로 돌리고, 계산이 남아 있으면(409) 대화상자 안에 오류를 보이고 닫지 않는다.
+//   확인 없이 지우는 경로는 없다. 서버 초기화가 꺼졌으면(404) 화면만 처음으로 돌리고, 계산이 남아 있으면(409) 대화상자 안에 오류를 보이고 닫지 않는다.
 import { useRef, useState } from "react";
 import styled from "@emotion/styled";
 import { ClassNames } from "@emotion/react";

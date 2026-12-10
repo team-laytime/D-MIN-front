@@ -51,7 +51,6 @@ function HomeMapView({
   setGTab,
   setGView,
   setHover,
-  setMailFilter,
   setPlaying,
   setT,
   showView,
@@ -82,10 +81,7 @@ function HomeMapView({
               <HomeArrCount className={"home-arr-count num"}>{coming.length}</HomeArrCount>
             </HomeArrHead>
             {isScheduler && incidents.length > 0 && <HomeArrIncidents className={"home-arr-incidents"} role="region" aria-label="조건 변경 요청">
-              {incidents.map(a => <button type="button" key={a.id} onClick={() => {
-                setMailFilter('incident');
-                go('inbox');
-              }}>
+              {incidents.map(a => <button type="button" key={a.id} onClick={() => go('inbox')}>
                 <Icon icon="warning-sign" size={12} />
                 <span><strong>{a.title.match(/^\[(.+?)\]/)?.[1] ?? '조건 변경'}</strong> {a.title.replace(/^\[.+?\]\s*/, '')}</span>
               </button>)}

@@ -1,5 +1,5 @@
 // 12-04 서버 LLM 에이전트 두 가지(D-MIN-agent ↔ D-MIN-server). 화면은 서버 `/api`만 부르고 에이전트를 직접 부르지 않는다.
-//   - B 전략 판단: 서버가 후보 B를 만들 때 쓴다(CAND-01 preset.selection). 화면에는 따로 보이지 않고, 근거 id 이름(evidenceLabel)만 같이 쓴다.
+//   - B 전략 판단: 서버가 후보 B를 만들 때 쓴다(CAND-01 preset.selection). 화면에는 따로 보이지 않는다.
 //   - 후보 추천: GET /runs/{id}/recommendation. 세 후보와 리스크 · 비슷한 과거 사례로 A · B · C 중 하나를 권한다(결정 보조, 확정은 스케줄러).
 //     에이전트 글(reason · condition)에는 숫자가 없다. 숫자는 후보 비교 표에서 본다.
 import { get } from '../api/client.js'
@@ -18,48 +18,6 @@ export const FALLBACK_TEXT = {
   INVALID_ANSWER: 'Agent 답이 서버 점검을 통과하지 못함',
 }
 export const fallbackText = (code) => (code ? FALLBACK_TEXT[code] ?? code : null)
-
-// ── B 전략 판단 (CAND-01 preset.selection) ──────────────────────────────
-/** 서버 B 안(PresetVariant) 이름. D-MIN-server planinput.PresetVariant와 같은 글 */
-export const B_VARIANT_LABEL = { TANK: '안전재고 강화', WIND: '보수적 풍속 기준', BUFFER_HALF: '도착 · 작업 지연 대비 절반' }
-const variantLabel = (v) => B_VARIANT_LABEL[v] ?? v ?? '-'
-/** 서버 B 전략(BStrategy) → 안(PresetVariant). D-MIN-server와 같은 짝 */
-export const B_STRATEGY_VARIANT = { SAFE_INVENTORY: 'TANK', CONSERVATIVE_WIND: 'WIND', HALF_BUFFER: 'BUFFER_HALF' }
-const strategyLabel = (s) => (B_STRATEGY_VARIANT[s] ? variantLabel(B_STRATEGY_VARIANT[s]) : s ?? '-')
-
-// ── 근거 id (두 에이전트 공통) ──────────────────────────────────────────
-/** 과거 사례 칩 이름. 모의 사례(simulated)는 AI가 판단해 본 것이라 그렇게 드러낸다 */
-export const precedentKind = (p) => (p?.simulated ? 'AI 모의 사례' : '과거 사례')
-const caseOf = (id, precedents) => (precedents ?? []).find((p) => p.id === id || `case:${p.id}` === id)
-
-/**
- * 에이전트 근거 id → 짧은 이름.
- *   B 전략: rule · a_summary · tank:<탱크> · wind:<부두 묶음> · risk:A/<riskId> · tried:<전략>
- *   후보 추천: cand:<자리> · risk:<자리>/<riskId> · case:<사례> · baseline
- * ctx.riskText(slot, riskId)가 리스크 한 줄을, ctx.precedents가 사례 제목을 준다(없으면 짧은 이름만).
- */
-export function evidenceLabel(id, ctx = {}) {
-  if (id === 'rule') return '규칙 기본안'
-  if (id === 'a_summary') return '후보 A 요약'
-  if (id === 'baseline') return '규칙 기준'
-  const at = id.indexOf(':')
-  const [kind, rest] = at < 0 ? [id, ''] : [id.slice(0, at), id.slice(at + 1)]
-  if (kind === 'tank') return `탱크 ${rest}`
-  if (kind === 'wind') return `풍속 ${rest}`
-  if (kind === 'tried') return `앞선 시도 ${strategyLabel(rest)}`
-  if (kind === 'cand') return `후보 ${rest}`
-  if (kind === 'risk') {
-    const cut = rest.indexOf('/')
-    const slot = cut < 0 ? rest : rest.slice(0, cut)
-    const text = cut < 0 ? null : ctx.riskText?.(slot, rest.slice(cut + 1))
-    return text ? `후보 ${slot} 리스크 · ${text}` : `후보 ${slot} 리스크`
-  }
-  if (kind === 'case') {
-    const p = caseOf(id, ctx.precedents)
-    return p?.title ? `${precedentKind(p)} · ${p.title}` : precedentKind(p)
-  }
-  return id
-}
 
 // ── 후보 추천 (GET /runs/{id}/recommendation) ─────────────────────────────
 export const loadRecommendation = (runId, signal) => get(`/runs/${runId}/recommendation`, { signal })
@@ -104,8 +62,3 @@ export function toRecommendation(res) {
   }
 }
 
-/** 사례 칩 글: 「AI 모의 사례 · 2026-11-20 · 후보 B 선택 · 제목」 */
-export function precedentText(p) {
-  return [precedentKind(p), p.asOf ? String(p.asOf).slice(0, 10) : null, p.selectedSlot ? `후보 ${p.selectedSlot} 선택` : null, p.title || null]
-    .filter(Boolean).join(' · ')
-}

@@ -8,9 +8,6 @@ body:has(.login-page) {
 body:has(.home-console) {
   min-width: 0;
 }
-.rpt-print-root {
-  display: none;
-}
 .vessel-drawer-portal {
   position: relative;
   z-index: 2000;
@@ -72,23 +69,6 @@ body:has(.home-console) {
   }
   body > :not(#print-root) {
     display: none !important;
-  }
-  .rpt-print-root {
-    display: block;
-  }
-  .rpt-print-root .rpt-doc {
-    padding: 0;
-    font-size: calc(11.5px * var(--fs));
-  }
-  .rpt-print-root .rpt-doc section {
-    break-inside: avoid-page;
-  }
-  .rpt-print-root .rpt-cand {
-    break-inside: avoid;
-  }
-  .rpt-print-root .rpt-obj {
-    text-decoration: none;
-    cursor: default;
   }
   @page {
     size: A4;

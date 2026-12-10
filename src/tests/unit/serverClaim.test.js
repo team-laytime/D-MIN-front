@@ -1,4 +1,4 @@
-// 청구 서버 응답(camelCase 봉투 + snake_case 엔진 run) → 화면이 읽는 목업 꼴. 서버와 붙인 흐름은 로컬 통합 환경에서 본다(docs/server-integration.md).
+// 청구 서버 응답(camelCase 봉투 + snake_case 엔진 run) → 화면이 읽는 목업 꼴. 서버와 붙인 흐름은 로컬 통합 환경에서 본다(README 「로컬에서 돌려 보기」).
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { claimDoc, cpDoc, toClaimRow, toDashboardRow, toKst, toReceipt, toRun } from '../../api/serverClaim.js'

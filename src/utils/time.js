@@ -7,7 +7,6 @@ let baseMs = Date.UTC(2025, 10, 9, 0, 0); // 2025-11-09 09:00 KST (불러오기 
 export function setTimeBase(iso) {
   baseMs = Date.parse(iso);
 }
-export const baseIso = () => new Date(baseMs).toISOString().replace('.000Z', 'Z');
 
 /** UTC 문자열 → T부터 몇 분 */
 export const toMin = iso => iso ? Math.round((Date.parse(iso) - baseMs) / 60000) : null;

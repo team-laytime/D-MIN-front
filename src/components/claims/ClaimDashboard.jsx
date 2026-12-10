@@ -8,7 +8,7 @@ import { useDemurrage, pickClaim, setListStage } from "../../hooks/useDemurrage.
 import { nowIso, dashboardRows } from "../../api/demurrage.js";
 import { CLAIM_CONTRACT_SERVER as SERVER } from "../../api/client.js";
 import { useState, useEffect, useMemo } from "react";
-import { periodOf, dashboardOf, shiftPeriod, monthlyOf, usd, STAGE, FINDING } from "../../utils/demurrage.js";
+import { periodOf, dashboardOf, shiftPeriod, monthlyOf, usd, FINDING } from "../../utils/demurrage.js";
 import { SegmentedControl, InputGroup, Button, Spinner, Callout } from "@blueprintjs/core";
 import { UNITS, pct, cutOf } from "../../utils/views/ClaimDashboard.js";
 import Stats from "../common/Stats.jsx";
