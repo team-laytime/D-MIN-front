@@ -702,7 +702,7 @@ export function cancelRunOnLeave(runId) {
 export const DONE = ['SUCCEEDED', 'PARTIAL', 'FAILED', 'CANCELLED'];
 
 /**
- * 실행 진행을 SSE로 받는다(이름 붙은 이벤트 'run'). 끝난 상태(실행과 보고서)를 받으면 닫고 마지막 실행을 돌려준다.
+ * 실행 진행을 SSE로 받는다(이름 붙은 이벤트 'run'). 끝난 상태를 받으면 닫고 마지막 실행을 돌려준다.
  * onRun(run)은 바뀔 때마다 부른다. SSE가 끊기면 1초 뒤 GET으로 다시 본다.
  */
 export function watchRun(runId, onRun, signal) {
@@ -725,14 +725,14 @@ export function watchRun(runId, onRun, signal) {
       es.addEventListener('run', e => {
         const run = JSON.parse(e.data);
         onRun?.(run);
-        if (DONE.includes(run.status) && (run.agentReport?.finished ?? true)) finish(run);
+        if (DONE.includes(run.status)) finish(run);
       });
       es.onerror = () => {
         es.close();
         if (signal?.aborted) return;
         setTimeout(() => getRun(runId, signal).then(run => {
           onRun?.(run);
-          if (DONE.includes(run.status) && (run.agentReport?.finished ?? true)) finish(run);else open();
+          if (DONE.includes(run.status)) finish(run);else open();
         }).catch(reject), 1000);
       };
     };
