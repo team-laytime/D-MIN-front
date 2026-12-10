@@ -811,9 +811,9 @@ const toRisk = r => ({
 
 /**
  * 끝난 실행 → 화면 후보 A · B · C(예전 rankSims 모양) · 리스크(예전 fetchRisks 모양) · 서버 확인 표시.
- * 계획이 없는 자리는 availability로 알린다(화면은 A · B · C가 모두 있어야 비교한다).
+ * 계획이 없는 자리는 availability로 알린다(화면은 A · B · C가 모두 있어야 비교한다). run은 이미 받은 실행 응답(없으면 필요할 때만 읽는다).
  */
-export async function loadRunResult(runId, scen, signal) {
+export async function loadRunResult(runId, scen, signal, run) {
   const [cands, riskRes] = await Promise.all([get(`/runs/${runId}/candidates`, {
     signal
   }), get(`/runs/${runId}/risks`, {
@@ -888,6 +888,23 @@ export async function loadRunResult(runId, scen, signal) {
         key: c.key
       }
     });
+  }
+  // 12-10 계산 도중 오류(DB 연결 끊김 등)로 끝난 자리는 후보 행이 없어 위 목록에 빠진다. 실행의 자리 상태(FAILED)와 그 단계 사유로 「계산 오류」를 알린다
+  const missing = ['A', 'B', 'C'].filter(key => !cands.candidates.some(c => c.key === key));
+  if (missing.length) {
+    const r = run?.candidates ? run : await getRun(runId, signal).catch(() => null);
+    for (const key of missing) {
+      if (r?.candidates?.find(x => x.key === key)?.status !== 'FAILED' && !DONE.includes(r?.status)) continue; // 아직 계산 중 · 대기
+      availability.push({
+        slot: key,
+        available: false,
+        status: 'ERROR',
+        timeLimit: null,
+        reason: 'error',
+        error: r.steps?.findLast(s => s.name === `SOLVE_${key}` && s.status === 'FAILED')?.detail ?? null
+      });
+    }
+    availability.sort((x, y) => x.slot.localeCompare(y.slot));
   }
   const risks = {};
   for (const r of riskRes.candidates ?? []) {

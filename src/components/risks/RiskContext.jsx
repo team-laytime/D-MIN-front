@@ -5,7 +5,7 @@ import styled from "@emotion/styled";
 import TankChart from "./TankChart.jsx";
 import WorkGapChart from "./WorkGapChart.jsx";
 import LaytimeChart from "./LaytimeChart.jsx";
-import { SEV, KIND, riskLabel } from "../../utils/risk.js";
+import { SEV, KIND, riskLabel, delayAssumption } from "../../utils/risk.js";
 import { fmt, toMin } from "../../utils/time.js";
 function RiskContext({
   risk,
@@ -23,7 +23,7 @@ function RiskContext({
       </RiskContextHead>
       <RiskContextTitle className={"rc-title"}>{riskLabel(risk, name)}</RiskContextTitle>
       <RiskContextTime className={"rc-time"}>{fmt(toMin(risk.start))} ~ {fmt(toMin(risk.end))}</RiskContextTime>
-      {chart ?? <RiskContextNote className={"rc-note"}>{risk.title}</RiskContextNote>}
+      {chart ?? <RiskContextNote className={"rc-note"}>{risk.kind === 'DELAY' ? delayAssumption(risk.evidence ?? {}) : risk.title}</RiskContextNote>}
     </RiskContextElement>;
 }
 export default RiskContext;

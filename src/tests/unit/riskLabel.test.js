@@ -16,6 +16,6 @@ test('한 척뿐인 기상 리스크는 예전 문구', () => {
 });
 
 test('묶인 지연 리스크는 늦어진 배 목록과 근거의 고정 선박', () => {
-  const r = { kind: 'DELAY', vessel_ids: ['V1', 'V2', 'V3'], evidence: { condition: 'FIX', late_h: 12, amount: 3, fixed_vessel_id: 'V3', vessels: [{ vessel_id: 'V1', berth: '4-1' }, { vessel_id: 'V2', berth: '5-5' }] } };
-  assert.equal(riskLabel(r, name), 'CRANE ARIEL, 케이에스 아너 중 한 척이라도 12h 늦으면 고정 고정호 접안 3h 밀림');
+  const r = { kind: 'DELAY', vessel_ids: ['V1', 'V2', 'V3'], evidence: { condition: 'FIX', late_h: 12, slow: 1.3, amount: 4.32, fixed_vessel_id: 'V3', vessels: [{ vessel_id: 'V1', berth: '4-1' }, { vessel_id: 'V2', berth: '5-5' }] } };
+  assert.equal(riskLabel(r, name), 'CRANE ARIEL, 케이에스 아너 중 한 척이라도 도착이 12시간 늦고 하역이 1.3배 오래 걸리면 고정 선박 고정호 접안이 4시간 19분 밀림');
 });

@@ -1,4 +1,4 @@
-import { fmt, money, toMin } from "./time.js";
+import { fmt, fmtDur, money, toMin } from "./time.js";
 export const SEV = {
   HIGH: {
     tone: 'high',
@@ -31,6 +31,10 @@ export const shownRiskNotes = notes => (notes ?? []).filter(note => !String(note
 export const CHECK_SEV = ['HIGH', 'MEDIUM'];
 const t = iso => fmt(toMin(iso));
 const perHour = r => r.cost_per_hour ? ` · 시간당 ${money(Math.round(r.cost_per_hour.amount * 100))}` : '';
+// 12-10 엔진 지연 리스크의 가정(late_h: 도착 지연 시간, slow: 하역 시간 배수)을 문장으로. 「12h 늦으면」이 「12시까지 못 오면」으로 읽혀서
+const delayIf = e => `도착이 ${e.late_h}시간 늦${e.slow && e.slow !== 1 ? `고 하역이 ${e.slow}배 오래 걸리` : ''}면`;
+/** 지연 리스크 상세 칸의 계산 가정. 엔진 원문(title)은 선박 ID가 그대로라 보여 주지 않는다 */
+export const delayAssumption = e => `계산 가정: 도착 예정(ETA) ${e.late_h}시간 지연${e.slow && e.slow !== 1 ? `, 하역 시간 ${e.slow}배` : ''}`;
 
 /** 리스크 한 줄. name(vid) → 선박명.
  *  12-08 엔진이 같은 구간 · 같은 내용으로 걸린 배들을 한 건으로 묶어 준다(evidence.vessels = 배마다 {vessel_id, berth}). 그때는 배 목록을 적는다 */
@@ -40,9 +44,9 @@ export function riskLabel(r, name) {
   const ships = e.vessels ? e.vessels.map(v => `${v.berth} ${name(v.vessel_id)}`).join(', ') : `${r.berth} ${a}`;
   const names = e.vessels ? e.vessels.map(v => name(v.vessel_id)).join(', ') : a;
   const delay = {
-    TANK: () => `${r.tank} ${e.side === 'SHORT' ? '하한' : '상한'} 벗어남 (${t(r.start)}~)`,
+    TANK: () => `${r.tank} 재고가 ${e.side === 'SHORT' ? '하한 아래로 내려감' : '상한 위로 올라감'} (${t(r.start)}~)`,
     REQUIREMENT: () => `${e.requirement} ${e.amount?.toLocaleString()}t 부족`,
-    FIX: () => `고정 ${e.fixed_vessel_id ? name(e.fixed_vessel_id) : b ?? ''} 접안 ${e.amount}h 밀림`
+    FIX: () => `고정 선박 ${e.fixed_vessel_id ? name(e.fixed_vessel_id) : b ?? ''} 접안이 ${fmtDur(Math.round(e.amount * 60))} 밀림`
   };
   switch (r.kind) {
     case 'WORK_GAP':
@@ -56,7 +60,7 @@ export function riskLabel(r, name) {
     case 'LAYTIME':
       return `체선 임박 · ${names} 정박시간 여유 ${e.slack_h}h${perHour(r)}`;
     case 'DELAY':
-      return `${names}${e.vessels ? ' 중 한 척이라도' : ''} ${e.late_h}h 늦으면 ${delay[e.condition]?.() ?? '조건 위반'}`;
+      return `${names}${e.vessels ? ' 중 한 척이라도' : ''} ${delayIf(e)} ${delay[e.condition]?.() ?? '조건 위반'}`;
     case 'RATE_BASIS':
       return `${ships} 하역 속도 다른 배 평균 (${e.samples}건)`;
     default:

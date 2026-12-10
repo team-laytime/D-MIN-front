@@ -124,10 +124,10 @@ export function AppProvider({
   }, [replaceScen]);
 
   /** 끝난 실행을 화면 후보 · 리스크 · 확인 표시로 */
-  // fresh: 서버가 예전 결과를 쓰지 않고 새로 계산한 실행(실행 응답 fresh). 후보 비교 제목에 「새로 계산함」으로 보인다
-  const applyRun = useCallback(async (runId, v, signal, fresh = false) => {
+  // run: 끝난 실행 응답. run.fresh는 서버가 예전 결과를 쓰지 않고 새로 계산한 실행이라 후보 비교 제목에 「새로 계산함」으로 보인다
+  const applyRun = useCallback(async (runId, v, signal, run) => {
     const s = scenRef.current.scen;
-    const res = await loadRunResult(runId, s, signal);
+    const res = await loadRunResult(runId, s, signal, run);
     if (signal?.aborted) return;
     // 12-04 배치를 못 찾은 후보가 있어도 찾은 후보는 보인다(그 칸만 「배치 못 찾음」). 하나도 없을 때만 비교할 수 없다
     const any = res.sims.length > 0;
@@ -141,7 +141,7 @@ export function AppProvider({
       at: nowText().slice(0, 16),
       runId,
       runVersion: v,
-      fresh: Boolean(fresh)
+      fresh: Boolean(run?.fresh)
     });
     setRisks(res.risks);
     setChecks(c => mergeRunChecks(c, runId, res.checks));
@@ -186,7 +186,7 @@ export function AppProvider({
       if (done <= shown || DONE.includes(r?.status)) return;
       shown = done;
       const s = scenRef.current.scen;
-      const res = await loadRunResult(runId, s, ctl.signal).catch(() => null);
+      const res = await loadRunResult(runId, s, ctl.signal, r).catch(() => null);
       if (ctl.signal.aborted || !res?.sims.length || runCtlRef.current !== ctl) return;
       setCalc(c => ({
         ...c,
@@ -226,7 +226,7 @@ export function AppProvider({
         }));
         return;
       }
-      await applyRun(runId, v, ctl.signal, run.fresh);
+      await applyRun(runId, v, ctl.signal, run);
       logActivity('계산', run.status === 'PARTIAL' ? '일부 후보 미산출' : '다시 계산 완료', scenRef.current.scen?.name ?? '', `실행 ${runId}`);
     } catch (e) {
       setBoot(null);
@@ -358,7 +358,7 @@ export function AppProvider({
           running: true,
           runVersion: v
         }));
-        await applyRun(run.id, v, ctl.signal, run.fresh);
+        await applyRun(run.id, v, ctl.signal, run);
       } else if (plan === 'follow') {
         followRun(run.id, v, isQueued(run));
       } else {
@@ -617,7 +617,7 @@ export function AppProvider({
           runVersion: v,
           idle: false
         }));
-        await applyRun(run.id, v, undefined, run.fresh);
+        await applyRun(run.id, v, undefined, run);
         return;
       }
       if (plan === 'follow') {
@@ -788,7 +788,7 @@ export function AppProvider({
           const done = (r?.steps ?? []).filter(x => /^(SOLVE|RISK)_[ABC]$/.test(x.name)).length;
           if (done <= shown || DONE.includes(r?.status)) return;
           shown = done;
-          const res = await loadRunResult(runId, scenRef.current.scen, ctl.signal).catch(() => null);
+          const res = await loadRunResult(runId, scenRef.current.scen, ctl.signal, r).catch(() => null);
           if (!mine() || !res?.sims.length) return;
           setConditionView(v => v && v.runId === runId && {
             ...v,
@@ -1229,7 +1229,7 @@ export function AppProvider({
           }));
           return;
         }
-        await applyRun(runId, v, ctl.signal, run.fresh);
+        await applyRun(runId, v, ctl.signal, run);
       } catch (e) {
         if (!ctl.signal.aborted && e.name !== 'AbortError') setCalc(c => ({
           ...c,
