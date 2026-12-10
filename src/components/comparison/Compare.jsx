@@ -27,6 +27,7 @@ import { checkRisks, riskLabel, riskShip } from "../../utils/risk.js";
 import { changeText, newestFirst } from "../../utils/incidents.js";
 import CompareView from "./CompareView.jsx";
 import { useRecommendation } from "../../hooks/comparison/useRecommendation.js";
+import { useRunDecision } from "../../hooks/comparison/useRunDecision.js";
 import RiskSummary from "./RiskSummary.jsx";
 import useRiskSummaryPreview from "../../hooks/useRiskSummaryPreview.js";
 import MailDecide from "./MailDecide.jsx";
@@ -101,10 +102,17 @@ function Compare() {
   const ganttRef = useRef(null);
   // 후보 추천: 보이는 계산이 끝난 뒤 그 실행의 추천을 받는다. 조건 반영 화면(cv)이면 그 What-If 실행의 추천(기준 실행 것이 아님)
   const rec = useRecommendation(result.runId, isScheduler && !result.running && !result.settling);
+  const decisionState = useRunDecision(result.runId,
+    isScheduler && !cv && !result.stale && !result.running && !result.settling && all.length > 0);
+  const savedDecision = decisionState?.decision;
+  const confirmedSlot = savedDecision?.candidateKey;
+  useEffect(() => {
+    if (confirmedSlot) setFocusId(confirmedSlot);
+  }, [result.runId, confirmedSlot, setFocusId]);
   // 12-08 남은 후보(result.pending)가 있어도 켜 둔다: 서버가 후보마다 리스크 평가가 끝나는 대로 요약을 남기므로, A가 끝나면 A 요약부터 보인다
   const riskSummaryOn = isScheduler && !result.stale;
   const riskPreview = useRiskSummaryPreview({ runId: result.runId, scen, candidates: all, risks,
-    enabled: riskSummaryOn, running: result.running || result.settling });
+    enabled: riskSummaryOn, running: result.running || result.settling, waitForPending: !savedDecision });
 
   // 직전에 보인 금액과 비교해 바뀐 칸을 강조한다
   const shownTotals = useRef({});
@@ -342,7 +350,7 @@ function Compare() {
   }) => inc)].map(incText);
   const checkTotal = toCheck.length;
   const checkedN = toCheck.filter(r => checks[checkKey(r.id)]).length;
-  const blocked = result.stale || result.running || result.settling; // 조건 반영 결과로 확정하면 조건을 먼저 반영한 뒤 이어서 확정(chain)
+  const blocked = result.stale || result.running || result.settling || Boolean(savedDecision || decisionState?.loading || decisionState?.error); // 조건 반영 결과로 확정하면 조건을 먼저 반영한 뒤 이어서 확정(chain)
   // 11-26 처음 열 때 A만 먼저 보이고 B · C는 뒤에서 계산 중 (그동안 확정 · 조건 변경 결정은 기다린다)
   const waitBC = result.pending > 0;
   const pend = CANDIDATE_LABELS.slice(CANDIDATE_LABELS.length - result.pending);
@@ -441,13 +449,13 @@ function Compare() {
     if (rk.state === 'running') return <CandidateStatus>리스크 계산 중</CandidateStatus>;
     if (rk.state === 'error') return <span className={"c-red small"}>{rk.error}</span>;
     if (!rk.data) return <span className={"muted small"}>리스크 정보를 기다리고 있습니다.</span>;
-    return <RiskSummary data={rk.data} vname={vname} aiSummary={riskPreview?.summaries?.[sim.id]} aiFailed={riskPreview?.failedSlots ? riskPreview.failedSlots.includes(sim.id) : riskPreview?.failed} aiActive={riskPreview ? !!riskPreview.active : riskSummaryOn} status={(riskPreview?.pendingSlots ? riskPreview.pendingSlots.includes(sim.id) : riskPreview?.loading) ? <CandidateStatus>진행 중</CandidateStatus> : <CandidateStatus waiting>대기 중</CandidateStatus>} onOpen={() => {
+    return <RiskSummary data={rk.data} vname={vname} aiSummary={riskPreview?.summaries?.[sim.id]} aiFailed={riskPreview?.failedSlots ? riskPreview.failedSlots.includes(sim.id) : riskPreview?.failed} aiActive={!savedDecision && (riskPreview ? !!riskPreview.active : riskSummaryOn)} status={(riskPreview?.pendingSlots ? riskPreview.pendingSlots.includes(sim.id) : riskPreview?.loading) ? <CandidateStatus>진행 중</CandidateStatus> : <CandidateStatus waiting>대기 중</CandidateStatus>} onOpen={() => {
       setRiskTab('ALL');
       setRiskOpen(sim.id);
     }} />;
   };
   const demOf = sim => sim.placements.filter(p => p.dem.cents > 0);
-  return <CompareView all={all} asking={asking} attempt={attempt} bById={bById} baseTotals={baseTotals} blocked={blocked} chain={chain} checkKey={checkKey} checkTotal={checkTotal} checkedN={checkedN} checkNotes={checkNotes} checks={checks} cols={cols} condCached={condCached} condSel={condSel} currentDraft={currentDraft} cv={cv} decideMails={decideMails} decidedIncs={decidedIncs} decisionError={decisionError} demOf={demOf} dim={dim} enterConditionView={enterConditionView} failed={failed} fix={fix} fixedNow={fixedNow} flash={flash} focus={focus} focusRisk={focusRisk} focusSim={focusSim} gRef={gRef} gSim={gSim} ganttRef={ganttRef} incomplete={incomplete} isScheduler={isScheduler} live={live} mailDecision={mailDecision} mails={mails} minTotal={minTotal} onGanttFocus={onGanttFocus} pend={pend} pendWaitCells={pendWaitCells} pendingCells={pendingCells} pick={pick} pickRisk={pickRisk} range={range} rec={rec} reqLocked={reqLocked} restCells={restCells} result={result} riskCell={riskCell} riskOf={riskOf} riskOpen={riskOpen} riskTab={riskTab} riskWait={riskWait} scen={scen} scenarioKey={scenarioKey} scope={scope} setAsking={setAsking} setChain={setChain} setCheck={setCheck} setDraft={setDraft} setLiveId={setLiveId} setRiskOpen={setRiskOpen} setRiskTab={setRiskTab} setShowCands={setShowCands} showReq={showReq} shownStale={shownStale} td={td} toCheck={toCheck} toGantt={toGantt} toggleCondition={toggleCondition} uncheckedRisks={uncheckedRisks} undoMailDecision={undoMailDecision} updateDraft={updateDraft} version={version} vname={vname} waitBC={waitBC} />;
+  return <CompareView all={all} asking={asking} attempt={attempt} bById={bById} baseTotals={baseTotals} blocked={blocked} chain={chain} checkKey={checkKey} checkTotal={checkTotal} checkedN={checkedN} checkNotes={checkNotes} checks={checks} cols={cols} condCached={condCached} condSel={condSel} currentDraft={currentDraft} cv={cv} decideMails={decideMails} decidedIncs={decidedIncs} decisionError={decisionError} decisionState={decisionState} demOf={demOf} dim={dim} enterConditionView={enterConditionView} failed={failed} fix={fix} fixedNow={fixedNow} flash={flash} focus={focus} focusRisk={focusRisk} focusSim={focusSim} gRef={gRef} gSim={gSim} ganttRef={ganttRef} incomplete={incomplete} isScheduler={isScheduler} live={live} mailDecision={mailDecision} mails={mails} minTotal={minTotal} onGanttFocus={onGanttFocus} pend={pend} pendWaitCells={pendWaitCells} pendingCells={pendingCells} pick={pick} pickRisk={pickRisk} range={range} rec={rec} reqLocked={reqLocked} restCells={restCells} result={result} riskCell={riskCell} riskOf={riskOf} riskOpen={riskOpen} riskTab={riskTab} riskWait={riskWait} scen={scen} scenarioKey={scenarioKey} scope={scope} setAsking={setAsking} setChain={setChain} setCheck={setCheck} setDraft={setDraft} setLiveId={setLiveId} setRiskOpen={setRiskOpen} setRiskTab={setRiskTab} setShowCands={setShowCands} showReq={showReq} shownStale={shownStale} td={td} toCheck={toCheck} toGantt={toGantt} toggleCondition={toggleCondition} uncheckedRisks={uncheckedRisks} undoMailDecision={undoMailDecision} updateDraft={updateDraft} version={version} vname={vname} waitBC={waitBC} />;
 }
 export default Compare;
 const PlanStackComparisonFixed = styled.div`
