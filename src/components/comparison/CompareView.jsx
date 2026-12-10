@@ -17,7 +17,7 @@ import Panel from "../common/Panel.jsx";
 import { tankSoftSides, TANK_SOFT_NOTE, riskLabel, KIND, riskShip, SEV } from "../../utils/risk.js";
 import CandidateStatus from "./CandidateStatus.jsx";
 import CountMoney from "./CountMoney.jsx";
-import { money, fmt, toMin } from "../../utils/time.js";
+import { money, fmt, fmtFull, toMin } from "../../utils/time.js";
 import { hm } from "../../utils/views/PlanGantt.js";
 import { errorParts } from "../../utils/plan.js";
 import MailDecide from "./MailDecide.jsx";
@@ -50,6 +50,7 @@ function CompareView({
   decideMails,
   decidedIncs,
   decisionError,
+  decisionState,
   demOf,
   dim,
   enterConditionView,
@@ -131,6 +132,7 @@ function CompareView({
   const recStatus = rec?.status === 'ERROR' ? `AI 추천을 불러오지 못했습니다. ${rec.error}` : `AI 추천 없음${rec?.fallbackText ? ` · ${rec.fallbackText}` : ''}`;
   // 12-07 확정은 맨 위 「확정하기」로 여는 창에서(계획 조건의 「계산하기」처럼). 확정하면 확정 통보 메일로 넘어간다
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const savedDecision = decisionState?.decision;
   // 후보 고르기는 늘 A · B · C: 끝난 후보는 글자만, 계산 중이면 「B 계산 중」 · 「C 계산 대기」(누르면 배치 결과에 실시간 계산), 배치 못 찾은 후보는 못 고른다
   const slotOptions = [...all.map(s => ({
     value: s.id,
@@ -151,11 +153,19 @@ function CompareView({
         {/* 12-07 확정할 후보는 「확정하기」 옆에서 고른다(후보 비교 표에서 고른 것과 같음). 계산 중 화면처럼 누구에게나 보인다 */}
         <SegmentedControl size="small" intent="primary" value={live ? live[0].slice(-1) : focusSim.id} options={slotOptions} onValueChange={pickSlot} />
         {/* 계산 중 · 계산 대기 후보가 있으면(고른 후보든 아니든) 확정은 모든 후보 계산이 끝난 뒤. fix()도 incomplete면 막는다 */}
-        {isScheduler && <DecideButton disabled={Boolean(live) || incomplete || result.running} onClick={() => setConfirmOpen(true)} />}
+        {isScheduler && (savedDecision
+          ? <Chip className="chip green">후보 {savedDecision.candidateKey} 확정됨</Chip>
+          : <DecideButton disabled={Boolean(live) || incomplete || blocked} onClick={() => setConfirmOpen(true)} />)}
       </>}>
 
       {/* 12-03 「계획 조건이 바뀌었습니다 · 다시 계산」 안내는 띄우지 않는다(저장된 결과를 불러오는 사이에도 떠서). 다시 계산은 계획 조건 화면에서 */}
       {result.calcError && <Callout intent="danger" icon="error" title={errorParts(result.calcError).title}>{errorParts(result.calcError).body}</Callout>}
+      {decisionState?.error && <Callout intent="warning" title="확정 이력을 불러오지 못했습니다">화면을 새로고침해 주세요.</Callout>}
+      {savedDecision && <Callout intent="success" icon="endorsed" title={`확정 ${savedDecision.planNo}번 · 후보 ${savedDecision.candidateKey}`}>
+        <div>{fmtFull(toMin(savedDecision.at))} KST · {savedDecision.actor?.name ?? '스케줄러'}</div>
+        <div>판단 근거 · {savedDecision.reason || '기록 없음'}</div>
+        {savedDecision.recheck && <div>재검토 조건 · {savedDecision.recheck}</div>}
+      </Callout>}
       {chain && !cv && chain.version !== version && !result.stale && !result.running && !result.settling && !incomplete && !riskWait && <RunOnce run={() => {
       const d = {
         ...EMPTY_DECISION,
@@ -210,7 +220,7 @@ function CompareView({
             <GanttLegend keys={['bar', 'dem', 'wait', 'pin', 'night']} />
             <PlanGantt sim={gSim} sims={cols} refId={gRef.id} scen={scen} range={range} focus={focus} onFocus={onGanttFocus} loading={shownStale} risks={riskOf(gSim.id).data?.risks ?? []} />
           </Panel>}
-          <DecideDialog isOpen={confirmOpen} onClose={() => setConfirmOpen(false)} shouldReturnFocusOnClose={false}>
+          <DecideDialog isOpen={confirmOpen && !savedDecision} onClose={() => setConfirmOpen(false)} shouldReturnFocusOnClose={false}>
           <Panel code="PLAN-DECIDE" title="이 안으로 확정" pad>
             <div className={"risk-decision stack"}>
               <RiskAmount className={"risk-amount"}>
