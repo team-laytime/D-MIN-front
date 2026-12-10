@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { diffText, orderEvents, pairStops } from "../../utils/sofDiff.js";
+import { diffText, orderEvents, pairStops, ourSofChoice, ourSofLabel } from "../../utils/sofDiff.js";
 
 test("우리 기록이 선주 SOF보다 늦거나 빠른 정도를 읽는다", () => {
   assert.equal(diffText(null), '—');
@@ -27,4 +27,21 @@ test("대기 · 중단을 시간이 겹치는 것끼리 짝짓고 짝 없는 쪽
     ['STOP_SHIP', []],
     [null, ['STOP_WEATHER']]
   ]);
+});
+
+test("고른 차이로 시나리오 our_sof 값을 만든다: 전부 true, 일부 코드 배열, 없음 false", () => {
+  const all = ['berthed', 'hose_off'];
+  assert.equal(ourSofChoice(['hose_off', 'berthed'], all), true);
+  assert.deepEqual(ourSofChoice(['hose_off'], all), ['hose_off']);
+  assert.equal(ourSofChoice([], all), false);
+  assert.equal(ourSofChoice(['x'], all), false); // 차이 없는 코드는 무시
+  assert.equal(ourSofChoice([], []), false);
+});
+
+test("우리 SOF 라벨: true는 그대로, 배열은 고른 사건 이름", () => {
+  assert.equal(ourSofLabel(false), null);
+  assert.equal(ourSofLabel([]), null);
+  assert.equal(ourSofLabel(true), '우리 SOF로 계산');
+  assert.equal(ourSofLabel(['hose_off']), '우리 SOF(호스 분리)');
+  assert.equal(ourSofLabel(['hose_off', 'berthed']), '우리 SOF(호스 분리, ATB)');
 });

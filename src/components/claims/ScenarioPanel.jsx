@@ -7,6 +7,7 @@ import { CLAIM_CONTRACT_SERVER } from "../../api/client.js";
 import { setChoices } from "../../hooks/useDemurrage.js";
 import { FINDING, negoKey, NEGO, timeText } from "../../utils/demurrage.js";
 import { Spinner, Callout } from "@blueprintjs/core";
+import { diffCodes, ourSofChoice, ourSofLabel } from "../../utils/sofDiff.js";
 import ScenarioPanelView from "./ScenarioPanelView.jsx";
 function ScenarioPanel({
   run,
@@ -14,7 +15,8 @@ function ScenarioPanel({
   pick,
   choices,
   by,
-  rev
+  rev,
+  sofCodes
 }) {
   const rc = run.reconcile;
   const [name, setName] = useState('');
@@ -45,16 +47,16 @@ function ScenarioPanel({
     ...choices,
     [list]: on ? [...choices[list], key] : choices[list].filter(k => k !== key)
   });
-  const toggleOurSof = on => setChoices(pick, {
-    ...choices,
-    our_sof: on
-  });
+  const toggleOurSof = on => {
+    const all = diffCodes(ourSof?.events);
+    setChoices(pick, { ...choices, our_sof: on ? ourSofChoice(sofCodes ?? all, all) || true : false }); // 차이 목록을 못 읽었으면 전부(true)
+  };
   const save = async () => {
     setSaved(await saveScenario(pick, name.trim(), choices, by));
     setName('');
   };
   const negos = rc.nego_points ?? [];
-  const label = key => key === 'our_sof' ? '우리 SOF로 계산' : FINDING[key] ?? (() => {
+  const label = key => key === 'our_sof' ? ourSofLabel(choices.our_sof) : FINDING[key] ?? (() => {
     const p = negos.find(x => negoKey(x) === key);
     return p ? `${NEGO[p.kind] ?? p.kind} ${timeText(p.start).slice(5)}~` : key;
   })();

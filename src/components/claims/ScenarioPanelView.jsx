@@ -13,12 +13,12 @@ import { SegmentedControl, InputGroup, Button } from "@blueprintjs/core";
 import { setChoices } from "../../hooks/useDemurrage.js";
 import { saveScenario } from "../../api/demurrage.js";
 import { CLAIM_CONTRACT_SERVER } from "../../api/client.js";
-import { EVENT_LABELS, diffText } from "../../utils/sofDiff.js";
+import { EVENT_LABELS, diffText, diffCodes, ourSofLabel } from "../../utils/sofDiff.js";
 // 「우리 SOF 대조」 결과 → 감액 요소 한 줄: 우리 SOF로 계산하면 줄어드는 금액 · 어긋난 사건 · 청구 후 기록 줄 수(계산 못 하면 null)
 const ourSofLine = d => d?.status === 'OK' && d.money?.diffCents != null ? {
   cents: -d.money.diffCents,
   late: d.afterClaimLineIds?.length ?? 0,
-  events: (d.events ?? []).filter(e => e.diffMinutes && e.owner.length && e.ours.length)
+  events: (d.events ?? []).filter(e => diffCodes([e]).length)
 } : null;
 const UNKNOWN = 'unknown choice: ';
 function ScenarioPanelView({
@@ -140,7 +140,7 @@ function ScenarioPanelView({
             <tbody>{saved.map((s, i) => <tr key={s.name}>
                 <td>{s.name}<div className={"faint tiny"}>{s.by} · {timeText(s.at).slice(5)}</div></td>
                 <td className={"tiny"}>{s.choices.concede.map(label).join(', ') || '—'}</td>
-                <td className={"tiny"}>{[...(s.choices.our_sof ? ['our_sof'] : []), ...s.choices.claim_nego].map(label).join(', ') || '—'}</td>
+                <td className={"tiny"}>{[ourSofLabel(s.choices.our_sof), ...s.choices.claim_nego.map(label)].filter(Boolean).join(', ') || '—'}</td>
                 <td className={"r num"}>{usd(cmp[i]?.amount_cents)}</td>
                 <td className={"r num"}>{usd(cmp[i]?.undisputed_cents)}</td>
                 <td className={"r num c-red"}>{usd(cmp[i]?.exposure_cents)}</td>

@@ -4,7 +4,7 @@ import ClaimState from "./primitives/ClaimState.jsx";
 import ClaimPage from "./primitives/ClaimPage.jsx";
 import styled from "@emotion/styled";
 import { useApp } from "../../stores/AppProvider.jsx";
-import { useDemurrage, choicesOf, pickClaim } from "../../hooks/useDemurrage.js";
+import { useDemurrage, choicesOf, setChoices, pickClaim } from "../../hooks/useDemurrage.js";
 import { useState, useEffect, useMemo } from "react";
 import { listClaims, getRun, getItems, listReceipts, runScenario, applyEdits } from "../../api/demurrage.js";
 import { lineId, STAGE, EDIT_ERROR } from "../../utils/demurrage.js";
@@ -24,6 +24,7 @@ import TotalsPanel from "./TotalsPanel.jsx";
 import EditsPanel from "./EditsPanel.jsx";
 import ScenarioPanel from "./ScenarioPanel.jsx";
 import OurSofPanel from "./OurSofPanel.jsx";
+import { ourSofChoice } from "../../utils/sofDiff.js";
 import Panel from "../common/Panel.jsx";
 import Screen from "../common/Screen.jsx";
 import { CLAIM_CONTRACT_SERVER } from "../../api/client.js";
@@ -47,8 +48,15 @@ function ClaimReview() {
   const [focus, setFocus] = useState(null);
   const [rejected, setRejected] = useState([]);
   const [scen, setScen] = useState(null);
+  const [sofPick, setSofPick] = useState({ id: null, codes: null }); // 우리 SOF 차이 중 고른 사건(null = 전부). 청구마다 따로
   const [retry, setRetry] = useState(0);
   const choices = choicesOf(pick);
+  // 저장해 둔 코드 배열이 있으면 그것이 처음 선택
+  const sofCodes = sofPick.id === pick && sofPick.codes ? sofPick.codes : Array.isArray(choices.our_sof) ? choices.our_sof : null;
+  const pickSof = (codes, all) => {
+    setSofPick({ id: pick, codes });
+    if (choices.our_sof) setChoices(pick, { ...choices, our_sof: ourSofChoice(codes, all) });
+  };
   useEffect(() => {
     listClaims().then(setClaims, () => setClaims([]));
   }, [rev]);
@@ -234,8 +242,8 @@ function ClaimReview() {
             <TotalsPanel run={run} ex={ex} tz={tz} edited={run.edits_log} apply={apply} />
           </>}
         {view === 'edits' && <EditsPanel log={run.edits_log} tz={tz} />}
-        {view === 'scenario' && <ScenarioPanel run={run} scen={scen} pick={pick} choices={choices} by={role.name} rev={rev} />}
-        {view === 'oursof' && <OurSofPanel claimId={run.claim_id} />}
+        {view === 'scenario' && <ScenarioPanel run={run} scen={scen} pick={pick} choices={choices} by={role.name} rev={rev} sofCodes={sofCodes} />}
+        {view === 'oursof' && <OurSofPanel claimId={run.claim_id} picked={sofCodes} onPick={pickSof} />}
         {view === 'opinion' && <Panel code="OPINION" title="내부 검토 의견서" desc="팀 안에서 보는 검토 초안입니다. 선주에게 보내는 메일은 위 처리 상태의 「선주에게 의견 보냄」에서 씁니다" pad>
             {/* 마크다운은 html · 링크 · 그림을 글자로 바꿔 렌더한다(위 md) */}
             <ClaimMd className={"dm-md"} dangerouslySetInnerHTML={{

@@ -1,3 +1,4 @@
+import { ourSofLabel } from "./sofDiff.js";
 // 체선료 청구 검토(지불 담당) 순수 함수: 표시 · 고치기 적용(가짜 rerun) · 볼 것 순서.
 // 진짜 계산은 D-MIN-claim(src/claim/review.py · pipeline.py)이 한다. 목업 데이터는 그 실제 출력이고(tools/demurrage-mock/from_claim.py),
 // 고치기 적용만 여기서 흉내 낸다(대조 · 의견서는 다시 하지 않음). 시나리오는 실제 scenario()를 조합마다 미리 계산해 둔 값을 찾아 쓴다.
@@ -1006,7 +1007,8 @@ export function shortTimeline(lines, keep = 4) {
 export function offerSubText(scen, sent) {
   const parts = [`「제시액 정하기」 수용 ${scen?.choices.concede.length ?? 0} · 감액 ${scen?.choices.claim_nego.length ?? 0}`];
   if (sent) parts.unshift(sent);
-  if (scen?.choices.our_sof) parts.push('우리 SOF로 계산');
+  const ours = ourSofLabel(scen?.choices.our_sof);
+  if (ours) parts.push(ours);
   if (scen?.exposure_cents > 0) parts.push(`청구서보다 많은 ${usdWhole(scen.exposure_cents)} 뺌`);
   return parts.join(' · ');
 }
