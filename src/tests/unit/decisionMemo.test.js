@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { decisionChecks, decisionMemoCaption, memoMadeLabel, shortTimeline, decisionMemoReasonLabel, decisionTimeline } from "../../utils/demurrage.js";
+import { decisionChecks, decisionMemoCaption, memoMadeLabel, shortTimeline, decisionMemoReasonLabel, decisionTimeline, timelineAmountText } from "../../utils/demurrage.js";
 
 // 경과 줄은 처리 기록의 산 제시 · 역제안만(취소한 기록과 그 취소 줄은 뺌), 맨 앞은 청구액.
 test('decision timeline skips voided records', () => {
@@ -80,4 +80,9 @@ test('메모를 만든 시각', () => {
   assert.equal(memoMadeLabel({ createdAt: '2026-12-09T06:20:00Z' }), '12-09 15:20에 만듦');
   assert.equal(memoMadeLabel({ paragraph: 'x' }), null);
   assert.equal(memoMadeLabel(null), null);
+});
+
+test("금액 없는 선주 회신은 경과 줄에 「금액 없음」", () => {
+  const events = [{ action: 'offer', amount_cents: 100, at: null }, { action: 'counter', amount_cents: null, at: null }];
+  assert.deepEqual(decisionTimeline(events, null).map(timelineAmountText), ['USD 1.00', '금액 없음']);
 });

@@ -24,7 +24,7 @@ import TotalsPanel from "./TotalsPanel.jsx";
 import EditsPanel from "./EditsPanel.jsx";
 import ScenarioPanel from "./ScenarioPanel.jsx";
 import OurSofPanel from "./OurSofPanel.jsx";
-import { ourSofChoice } from "../../utils/sofDiff.js";
+import { checkedCodes, ourSofChoice } from "../../utils/sofDiff.js";
 import Panel from "../common/Panel.jsx";
 import Screen from "../common/Screen.jsx";
 import { CLAIM_CONTRACT_SERVER } from "../../api/client.js";
@@ -51,8 +51,8 @@ function ClaimReview() {
   const [sofPick, setSofPick] = useState({ id: null, codes: null }); // 우리 SOF 차이 중 고른 사건(null = 전부). 청구마다 따로
   const [retry, setRetry] = useState(0);
   const choices = choicesOf(pick);
-  // 저장해 둔 코드 배열이 있으면 그것이 처음 선택
-  const sofCodes = sofPick.id === pick && sofPick.codes ? sofPick.codes : Array.isArray(choices.our_sof) ? choices.our_sof : null;
+  // 우리 SOF가 켜져 있으면 계산에 쓰는 choices.our_sof가 곧 체크 상태. 꺼져 있을 때만 고른 값을 따로 기억한다
+  const sofCodes = checkedCodes(choices.our_sof, sofPick.id === pick ? sofPick.codes : null);
   const pickSof = (codes, all) => {
     setSofPick({ id: pick, codes });
     if (choices.our_sof) setChoices(pick, { ...choices, our_sof: ourSofChoice(codes, all) });

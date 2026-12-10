@@ -73,6 +73,7 @@ function OurSofPanel({ claimId, picked, onPick }) {
         {m.ourSofRecalculatedCents == null && <span className="c-amber">우리 SOF로 계산하지 못함{m.ourReason ? ` — ${reasonText(m.ourReason)}` : ''}</span>}
         {late.size > 0 && <span title={LATE_TIP}><St tone="warn">청구 후 기록 {late.size}줄</St></span>}
       </OurSofMoney>
+      {on.length < all.length && <p className="small muted" style={{ margin: 0, padding: '6px 14px' }}>일부만 고르면 대기 · 중단 구간은 선주 SOF 것을 씁니다</p>}
       <DataTable className="dt">
         <thead><tr><th>사건 <span className="faint tiny">(체크한 차이로 계산 · 메일)</span></th><th>선주 SOF</th><th>우리 SOF</th><th className="r">우리 기록 (선주 SOF 대비)</th></tr></thead>
         <tbody>{orderEvents(d.events).map(e => {

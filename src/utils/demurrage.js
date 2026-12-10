@@ -968,6 +968,8 @@ export function decisionTimeline(events, claimedCents) {
   const lines = events.filter((e, i) => TIMELINE_LABEL[e.action] && !voided.has(i)).map(e => ({ label: TIMELINE_LABEL[e.action], cents: e.amount_cents, at: e.at }));
   return claimedCents != null ? [{ label: '청구', cents: claimedCents, at: null }, ...lines] : lines;
 }
+/** 경과 줄의 금액 글자: 금액 없는 선주 회신은 「금액 없음」(처리 기록과 같게) */
+export const timelineAmountText = t => t.cents != null ? usd(t.cents) : '금액 없음';
 // 창에 넣은 금액(cents)의 확인 줄. 합의: 마지막 역제안 · 제시와 같은가, 지급: 합의액과 같은가, 둘 다 청구액 이하인가
 export function decisionChecks(act, cents, w, claimedCents) {
   if (cents == null) return [];

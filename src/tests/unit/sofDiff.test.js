@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { diffText, orderEvents, pairStops, ourSofChoice, ourSofLabel, ourSofTurnOn } from "../../utils/sofDiff.js";
+import { diffText, orderEvents, pairStops, ourSofChoice, ourSofLabel, ourSofTurnOn, checkedCodes } from "../../utils/sofDiff.js";
 
 test("우리 기록이 선주 SOF보다 늦거나 빠른 정도를 읽는다", () => {
   assert.equal(diffText(null), '—');
@@ -52,4 +52,17 @@ test("「주장함」을 켤 때: 선택 없음이면 false, 차이 목록을 �
   assert.deepEqual(ourSofTurnOn(['hose_off'], all), ['hose_off']);
   assert.equal(ourSofTurnOn([], all), false);
   assert.equal(ourSofTurnOn(null, []), true);
+});
+
+test("체크 칸은 우리 SOF가 켜져 있으면 choices.our_sof를 따르고, 꺼져 있을 때만 고른 값을 쓴다", () => {
+  assert.deepEqual(checkedCodes(['hose_off'], ['berthed']), ['hose_off']); // 적용한 시나리오의 배열이 옛 선택을 이긴다
+  assert.equal(checkedCodes(true, ['berthed']), null); // true = 전부 체크
+  assert.deepEqual(checkedCodes(false, ['berthed']), ['berthed']);
+  assert.equal(checkedCodes(undefined, null), null);
+});
+
+test("차이 사건을 전부 체크하면 true를 보낸다(켜기와 같음)", () => {
+  const all = ['berthed', 'hose_off'];
+  assert.equal(ourSofChoice(all, all), true);
+  assert.equal(ourSofChoice(all, all), ourSofTurnOn(null, all));
 });

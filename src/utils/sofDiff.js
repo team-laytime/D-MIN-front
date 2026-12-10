@@ -47,5 +47,8 @@ export function ourSofLabel(v) {
   return v ? '우리 SOF로 계산' : null;
 }
 
+/** 「우리 SOF 대조」 체크 칸의 시작값: 켜져 있으면 choices.our_sof를 따른다(배열 = 그 사건, true = 전부 = null). 꺼져 있을 때만 고른 값(picked) */
+export const checkedCodes = (ourSof, picked) => Array.isArray(ourSof) ? ourSof : ourSof === true ? null : picked ?? null;
+
 /** 「주장함」을 켤 때 our_sof 값. 고른 게 없으면 false(체크 해제 경로와 같게), 차이 목록을 못 읽었을 때(all 빔)만 전부(true) */
 export const ourSofTurnOn = (selected, allCodes) => allCodes.length ? ourSofChoice(selected ?? allCodes, allCodes) : true;

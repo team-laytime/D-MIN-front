@@ -4,7 +4,7 @@ import AiWriting from "../common/AiWriting.jsx";
 import { AiFreshTag, TypeIn } from "../common/AiFresh.jsx";
 import { useAiArrival } from "../../hooks/useAiArrival.js";
 import { AiFreshAnimation } from "../../styles/animations.js";
-import { decisionMemoCaption, memoMadeLabel, shortTimeline, usd, timeText } from "../../utils/demurrage.js";
+import { decisionMemoCaption, memoMadeLabel, shortTimeline, timelineAmountText, timeText } from "../../utils/demurrage.js";
 
 // 지급 결정 메모(합의 · 지급 창, 금액 칸 위). 서버가 단계마다 한 번 만들어 남기고, 처리 기록의 합의 · 지급 줄에서 다시 연다(saved: 경과 줄 ·
 // 금액 확인 없이 그때 메모만). timeline · checks는 화면이 바로 만들고, memo는 서버 답(null · {loading} · {failed} · {paragraph, source, reason, risks, createdAt})
@@ -24,7 +24,7 @@ function DecisionMemo({
         <dt>경과</dt>
         <dd>
           {!saved && timeline.length === 0 && <span className={"faint"}>금액 기록 없음</span>}
-          {shortTimeline(timeline).map((t, i) => t.skipped ? <div key={i} className={"faint"}>… 앞 기록 {t.skipped}건(처리 기록 표에 모두 있음)</div> : <div key={i}>{t.label} <b className={"num"}>{usd(t.cents)}</b>{t.at && <span className={"faint num"}> ({timeText(t.at).slice(5, 10)})</span>}</div>)}
+          {shortTimeline(timeline).map((t, i) => t.skipped ? <div key={i} className={"faint"}>… 앞 기록 {t.skipped}건(처리 기록 표에 모두 있음)</div> : <div key={i}>{t.label} <b className={"num"}>{timelineAmountText(t)}</b>{t.at && <span className={"faint num"}> ({timeText(t.at).slice(5, 10)})</span>}</div>)}
           {memo?.loading && <AiWriting text="AI가 경과 문단을 쓰는 중입니다" note={AI_WAIT.memo} />}
           {memo?.failed && <div className={"faint"}>{saved ? '이 기록 때 남긴 메모가 없습니다(메모를 남기기 전 기록일 수 있습니다)' : '메모를 불러오지 못했습니다. 아래 금액 확인은 그대로 볼 수 있습니다'}</div>}
           {memo?.paragraph && <p><TypeIn text={memo.paragraph} token={arrived} /></p>}
