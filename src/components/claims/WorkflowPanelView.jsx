@@ -94,7 +94,7 @@ function WorkflowPanelView({
           {ACTIONS[act].amount && !noAmount && <FormGroup label={`${ACTIONS[act].amount}(USD)`} labelFor="dm-wf-amount" inline>
               <InputGroup id="dm-wf-amount" className={"num"} value={amount} onChange={e => setAmount(e.target.value)} autoFocus inputMode="decimal" aria-describedby={warn ? 'dm-wf-warn' : undefined} />
             </FormGroup>}
-          {mailAmounts && <span className={"faint tiny"} role="status">{mailAmounts.hint}{mailAmounts.choices.map(c => <Button key={c} size="small" variant="minimal" className={"num"} text={usd(c)} onClick={() => setAmount((c / 100).toFixed(2))} />)}</span>}
+          {mailAmounts && !noAmount && <span className={"faint tiny"} role="status">{mailAmounts.hint}{mailAmounts.choices.map(c => <Button key={c} size="small" variant="minimal" className={"num"} text={usd(c)} onClick={() => setAmount((c / 100).toFixed(2))} />)}</span>}
           {warn && <span id="dm-wf-warn" className={`tiny ${amountOk ? 'c-amber' : 'c-red'}`} role="status">{warn}</span>}
           {['counter', 'agree'].includes(act) && (replyMails.length ? <FormGroup label="근거 메일" labelFor="dm-wf-mail" inline>
                 <HTMLSelect id="dm-wf-mail" value={replyMail} onChange={e => setReplyMail(e.target.value)} options={[{
