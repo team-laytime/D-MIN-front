@@ -46,3 +46,6 @@ export function ourSofLabel(v) {
   if (Array.isArray(v)) return v.length ? `우리 SOF(${v.map(c => (EVENT_LABELS[c] ?? c).replace(/\(.*\)/, '').trim()).join(', ')})` : null;
   return v ? '우리 SOF로 계산' : null;
 }
+
+/** 「주장함」을 켤 때 our_sof 값. 고른 게 없으면 false(체크 해제 경로와 같게), 차이 목록을 못 읽었을 때(all 빔)만 전부(true) */
+export const ourSofTurnOn = (selected, allCodes) => allCodes.length ? ourSofChoice(selected ?? allCodes, allCodes) : true;

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { diffText, orderEvents, pairStops, ourSofChoice, ourSofLabel } from "../../utils/sofDiff.js";
+import { diffText, orderEvents, pairStops, ourSofChoice, ourSofLabel, ourSofTurnOn } from "../../utils/sofDiff.js";
 
 test("우리 기록이 선주 SOF보다 늦거나 빠른 정도를 읽는다", () => {
   assert.equal(diffText(null), '—');
@@ -44,4 +44,12 @@ test("우리 SOF 라벨: true는 그대로, 배열은 고른 사건 이름", () 
   assert.equal(ourSofLabel(true), '우리 SOF로 계산');
   assert.equal(ourSofLabel(['hose_off']), '우리 SOF(호스 분리)');
   assert.equal(ourSofLabel(['hose_off', 'berthed']), '우리 SOF(호스 분리, ATB)');
+});
+
+test("「주장함」을 켤 때: 선택 없음이면 false, 차이 목록을 못 읽었을 때만 true", () => {
+  const all = ['berthed', 'hose_off'];
+  assert.equal(ourSofTurnOn(null, all), true);
+  assert.deepEqual(ourSofTurnOn(['hose_off'], all), ['hose_off']);
+  assert.equal(ourSofTurnOn([], all), false);
+  assert.equal(ourSofTurnOn(null, []), true);
 });

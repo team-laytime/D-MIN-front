@@ -7,7 +7,7 @@ import { CLAIM_CONTRACT_SERVER } from "../../api/client.js";
 import { setChoices } from "../../hooks/useDemurrage.js";
 import { FINDING, negoKey, NEGO, timeText } from "../../utils/demurrage.js";
 import { Spinner, Callout } from "@blueprintjs/core";
-import { diffCodes, ourSofChoice, ourSofLabel } from "../../utils/sofDiff.js";
+import { diffCodes, ourSofTurnOn, ourSofLabel } from "../../utils/sofDiff.js";
 import ScenarioPanelView from "./ScenarioPanelView.jsx";
 function ScenarioPanel({
   run,
@@ -49,7 +49,7 @@ function ScenarioPanel({
   });
   const toggleOurSof = on => {
     const all = diffCodes(ourSof?.events);
-    setChoices(pick, { ...choices, our_sof: on ? ourSofChoice(sofCodes ?? all, all) || true : false }); // 차이 목록을 못 읽었으면 전부(true)
+    setChoices(pick, { ...choices, our_sof: on ? ourSofTurnOn(sofCodes, all) : false });
   };
   const save = async () => {
     setSaved(await saveScenario(pick, name.trim(), choices, by));
