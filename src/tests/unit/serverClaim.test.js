@@ -1,7 +1,7 @@
 // 청구 서버 응답(camelCase 봉투 + snake_case 엔진 run) → 화면이 읽는 목업 꼴. 서버와 붙인 흐름은 로컬 통합 환경에서 본다(README 「로컬에서 돌려 보기」).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { claimDoc, cpDoc, toClaimRow, toDashboardRow, toKst, toReceipt, toRun } from '../../api/serverClaim.js'
+import { workflowBody, claimDoc, cpDoc, toClaimRow, toDashboardRow, toKst, toReceipt, toRun } from '../../api/serverClaim.js'
 import { reasonText } from '../../utils/demurrage.js'
 
 const envelope = (over = {}) => ({
@@ -161,4 +161,11 @@ test('계약 값이 바뀐 칸을 그대로 넘긴다', () => {
   const changes = [{ label: '체선료율', before: 'USD 70,000.00 /일', after: 'USD 72,000.00 /일' }];
   assert.deepEqual(toRun(envelope({ cpTermsStale: true, cpTermsStaleChanges: changes })).cp_terms_stale_changes, changes);
   assert.deepEqual(toRun(envelope()).cp_terms_stale_changes, []);
+});
+
+test('금액 없는 회신: 요청 본문에 amountCents 키가 없다', () => {
+  const b = workflowBody('counter', { owner_mail_id: 7 });
+  assert.equal('amountCents' in b, false);
+  assert.equal(b.ownerMailId, 7);
+  assert.equal(workflowBody('counter', { amount_cents: 0 }).amountCents, 0);
 });

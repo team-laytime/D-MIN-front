@@ -703,7 +703,7 @@ export function workflowOf(events) {
     const a = ACTIONS[e.action];
     if (!a || !a.from.includes(w.stage)) continue; // 순서가 맞지 않는 기록은 건너뛴다(서버도 거절)
     if (e.action === 'offer') w.offer_cents = e.amount_cents;
-    if (e.action === 'counter') w.counter_cents = e.amount_cents;
+    if (e.action === 'counter' && e.amount_cents != null) w.counter_cents = e.amount_cents; // 금액 없는 회신은 앞 금액을 둔다
     if (e.action === 'agree') Object.assign(w, {
       agreed_cents: e.amount_cents,
       agreed_at: e.at
@@ -717,6 +717,8 @@ export function workflowOf(events) {
   }
   return w;
 }
+/** 처리 기록 한 줄의 금액 칸 글자: 금액 없는 선주 회신은 「금액 없음」 */
+export const eventAmountText = e => e.amount_cents != null ? usd(e.amount_cents) : e.action === 'counter' ? '금액 없음' : '—';
 /** 취소할 수 있는 마지막 기록의 순번(취소 · 이미 취소된 기록은 건너뜀). 없으면 -1 */
 // 선주 회신 근거 메일은 마지막(취소 안 된) 의견 보냄의 받는 주소에서 온 것만. 서버도 같은 규칙으로 AI에 보낼지 정한다(REPLY_NOT_LINKED).
 export function isReplyFromOffer(alert, events) {

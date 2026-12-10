@@ -206,8 +206,11 @@ export async function finishReview(id) {
   notify()
   return { form_id: res.formId, docs: res.docs }
 }
-export async function workflowAction(id, action, { amount_cents, note, mail, owner_mail_id, choices } = {}) {
-  const body = { action, amountCents: amount_cents ?? null, note: note ?? null, mail: mail ?? null, ownerMailId: owner_mail_id ?? null, choices: choices ?? null }
+// 금액 없는 선주 회신(counter)은 amountCents 키 자체를 뺀다
+export const workflowBody = (action, { amount_cents, note, mail, owner_mail_id, choices } = {}) =>
+  ({ action, ...(amount_cents != null && { amountCents: amount_cents }), note: note ?? null, mail: mail ?? null, ownerMailId: owner_mail_id ?? null, choices: choices ?? null })
+export async function workflowAction(id, action, opts) {
+  const body = workflowBody(action, opts)
   const run = toRun(await post(`/claims/${encodeURIComponent(id)}/workflow`, body, { idempotencyKey: true }))
   notify()
   return run

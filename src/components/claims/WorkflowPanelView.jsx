@@ -2,10 +2,10 @@ import ClaimActs from "./primitives/ClaimActs.jsx";
 import ClaimStageLog from "./primitives/ClaimStageLog.jsx";
 import styled from "@emotion/styled";
 import Panel from "../common/Panel.jsx";
-import { STAGE_FLOW, STAGE, usd, timeText, ACTIONS, logRows } from "../../utils/demurrage.js";
+import { STAGE_FLOW, STAGE, usd, timeText, ACTIONS, logRows, eventAmountText } from "../../utils/demurrage.js";
 import { formNo } from "../../utils/contract.js";
 import St from "../common/St.jsx";
-import { Button, Alert, Dialog, DialogBody, FormGroup, HTMLSelect, InputGroup } from "@blueprintjs/core";
+import { Button, Alert, Checkbox, Dialog, DialogBody, FormGroup, HTMLSelect, InputGroup } from "@blueprintjs/core";
 import OfferMailDialog from "./OfferMailDialog.jsx";
 import MailRecordDialog from "./MailRecordDialog.jsx";
 import DecisionMemo from "./DecisionMemo.jsx";
@@ -16,6 +16,8 @@ function WorkflowPanelView({
   allowed,
   amount,
   amountOk,
+  noAmount,
+  setNoAmount,
   askFinish,
   at,
   blocked,
@@ -88,7 +90,8 @@ function WorkflowPanelView({
       {act === 'offer' && <OfferMailDialog amount={amount} setAmount={setAmount} amountOk={amountOk} warn={warn} mail={mail} setMail={setMail} bodyText={bodyText} draftMail={draftMail} drafting={drafting} draftLabel={draftLabel} draftToken={drafted?.n} draftNote={drafted?.note} draftStale={draftStale} busy={busy} err={err} onSubmit={submit} onClose={() => setAct(null)} />}
       {act && act !== 'offer' && <ClaimStageForm className={"dm-stage-form"} onSubmit={submit}>
           {decisionMemo && <DecisionMemo {...decisionMemo} />}
-          {ACTIONS[act].amount && <FormGroup label={`${ACTIONS[act].amount}(USD)`} labelFor="dm-wf-amount" inline>
+          {act === 'counter' && <Checkbox label="금액 없는 회신" checked={noAmount} onChange={e => setNoAmount(e.target.checked)} />}
+          {ACTIONS[act].amount && !noAmount && <FormGroup label={`${ACTIONS[act].amount}(USD)`} labelFor="dm-wf-amount" inline>
               <InputGroup id="dm-wf-amount" className={"num"} value={amount} onChange={e => setAmount(e.target.value)} autoFocus inputMode="decimal" aria-describedby={warn ? 'dm-wf-warn' : undefined} />
             </FormGroup>}
           {mailAmounts && <span className={"faint tiny"} role="status">{mailAmounts.hint}{mailAmounts.choices.map(c => <Button key={c} size="small" variant="minimal" className={"num"} text={usd(c)} onClick={() => setAmount((c / 100).toFixed(2))} />)}</span>}
@@ -132,7 +135,7 @@ function WorkflowPanelView({
               <td className={"tiny"}>{e.action === 'void' ? `「${labelOf(w.events[e.ref])}」 취소 · ${e.note}` : e.note ?? ''}
                 {(e.mail || e.owner_mail) && <Button size="small" variant="minimal" icon="envelope" text={e.mail ? '보낸 메일' : '선주 메일'} onClick={() => setShowMail(e)} />}
                 {openSavedMemo && ['agree', 'pay'].includes(e.action) && !voided.has(idx) && <Button size="small" variant="minimal" icon="document" text="결정 메모" onClick={() => openSavedMemo(idx)} />}</td>
-              <td className={"r num"}>{e.amount_cents != null ? usd(e.amount_cents) : '—'}</td>
+              <td className={"r num"}>{eventAmountText(e)}</td>
               <ClaimActs className={"dm-acts"}>{idx === live && !act && <Button size="small" variant="minimal" text="취소" title="이 기록을 취소하고 앞 단계로 되돌립니다" onClick={() => {
               setVoiding(true);
               setVoidNote('');
