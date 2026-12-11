@@ -139,7 +139,7 @@ function WorkflowPanel({
     let live = true;
     // 원 청구액 · 우리가 앞서 제시한 금액은 선주 제안이 아니다(서버가 제안액을 못 골랐을 때 고를 금액에서 뺀다)
     const known = [claimed, ...w.events.filter(e => e.action === 'offer').map(e => e.amount_cents)].filter(c => c != null);
-    ownerMailAmounts(Number(replyMail)).then(amounts => {
+    ownerMailAmounts(Number(replyMail), run.claim_id).then(amounts => {
       if (!live) return;
       const read = counterFromMail(amounts, known);
       setMailAmounts(read);

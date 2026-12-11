@@ -282,8 +282,9 @@ export async function takeOwnerMail(mailId) {
 /** 선주 메일 처리 상태 { taken, repliedClaimNo } — 메일함 「처리함」 표시 */
 export const ownerMailState = (mailId) => get(`/claims/mails/${mailId}`)
 /** 회신 메일(본문 + 글 첨부)에 나온 달러 금액(센트)과 서버가 고른 선주 제안액(없거나 옛 서버면 null) — 역제안 칸 채우기 */
-export async function ownerMailAmounts(mailId) {
-  const r = await get(`/claims/mails/${mailId}/amounts`)
+export async function ownerMailAmounts(mailId, claimId) {
+  // claimId(청구 번호)를 넘기면 서버가 원 청구액 · 우리 제시액을 빼고 고른다(회신 기록 전이라 메일이 아직 청구에 안 묶임)
+  const r = await get(`/claims/mails/${mailId}/amounts${claimId ? `?claimId=${encodeURIComponent(claimId)}` : ''}`)
   return { usdCents: r.usdCents, proposedCents: r.proposedCents ?? null }
 }
 export async function listReceipts() {
