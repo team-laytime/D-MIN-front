@@ -731,7 +731,8 @@ export function AppProvider({
   const condSelRef = useRef(condSel);
   condSelRef.current = condSel;
   const condCached = useCallback(ids => condCacheRef.current.has(condKey(ids)), []); // eslint-disable-line react-hooks/exhaustive-deps
-  // afterBase: 기준 후보를 지금 새로 계산하는 중이라(계획 조건 「계산하기」의 recalc) 체크만 남기고, 기준이 끝나면 아래 effect가 들어간다
+  // afterBase: 기준 후보를 지금 새로 계산하는 중이라(계획 조건 「계산하기」의 recalc) 체크만 남기고, 기준이 끝나면 아래 effect가 들어간다.
+  //   기준 실행이 아직 도는 중이어도 같다(서버는 끝나지 않은 기준의 조건 반영을 409 RUN_NOT_FINISHED로 거절한다)
   const enterConditionView = useCallback(async (incIds, {
     afterBase = false
   } = {}) => {
@@ -739,7 +740,7 @@ export function AppProvider({
     const baseRunId = calcRef.current.runId;
     if (!s?.server || !incIds.length) return;
     setCondRequest(incIds); // 기준 후보가 없으면 기준 계산이 끝난 뒤 이 체크로 들어간다
-    if (!baseRunId || afterBase) return;
+    if (!baseRunId || afterBase || calcRef.current.running) return;
     // 같은 체크를 이미 보고 있거나 계산 중이면 다시 접수하지 않는다(계획 조건에서 돌아와 「계산하기」를 또 눌러도 그 결과 그대로)
     const shown = conditionViewRef.current;
     if (shown && !shown.error && sameIds(shown.incIds, incIds) && (shown.running || shown.sims.length)) return;

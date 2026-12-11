@@ -1,5 +1,6 @@
 // 12-07 스케줄러의 「시연 초기화」: 확인을 받은 뒤 서버에서 이 기준 시각의 데이터를 지우고(POST /demo/reset) 화면도 처음으로 돌린다.
-//   확인 없이 지우는 경로는 없다. 서버 초기화가 꺼졌으면(404) 화면만 처음으로 돌리고, 계산이 남아 있으면(409) 대화상자 안에 오류를 보이고 닫지 않는다.
+//   확인 없이 지우는 경로는 없다. 서버 초기화가 꺼졌으면(404) 화면만 처음으로 돌린다. 409(계산이 남음, 또는 시연 기준점 전 자료)는 서버 문구를
+//   그대로 대화상자 안에 보이고 닫지 않는다. 기준점을 쓸 수 있으면(onUseCheckpoint) 「시연 처음으로」로 바로 넘어가는 단추를 둔다.
 import { useRef, useState } from "react";
 import styled from "@emotion/styled";
 import { ClassNames } from "@emotion/react";
@@ -12,10 +13,12 @@ function DemoResetDialog({
   onClose,
   planInputId,
   baseAt,
-  resetDemo
+  resetDemo,
+  onUseCheckpoint
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [conflict, setConflict] = useState(false);
   const toasterRef = useRef(null);
   // 같은 틱 연타도 막는다(상태 busy는 다음 렌더에야 보여 POST가 두 번 나갈 수 있음)
   const busyRef = useRef(false);
@@ -23,6 +26,7 @@ function DemoResetDialog({
   const close = () => {
     if (busy) return;
     setError(null);
+    setConflict(false);
     onClose();
   };
   const confirm = async () => {
@@ -30,6 +34,7 @@ function DemoResetDialog({
     busyRef.current = true;
     setBusy(true);
     setError(null);
+    setConflict(false);
     try {
       const res = await resetDemoData(planInputId);
       resetDemo();
@@ -43,7 +48,8 @@ function DemoResetDialog({
       });
       onClose();
     } catch (e) {
-      setError(e.status === 409 ? `계산 중인 실행이 남아 있어 지우지 못했습니다. 계산 대기열에서 취소하거나 끝난 뒤 다시 눌러 주세요. (${e.message})` : `지우지 못했습니다: ${e.message}`);
+      setConflict(e.status === 409);
+      setError(e.status === 409 ? `지우지 못했습니다. ${e.message}` : `지우지 못했습니다: ${e.message}`);
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -66,6 +72,10 @@ function DemoResetDialog({
             </ResetBody>
             <ResetActions>
               <Button text="취소" disabled={busy} onClick={close} />
+              {conflict && onUseCheckpoint && <Button icon="history" text="시연 처음으로" disabled={busy} onClick={() => {
+                close();
+                onUseCheckpoint();
+              }} />}
               <Button intent="danger" text={busy ? '지우는 중' : '처음 상태로'} loading={busy} disabled={busy || planInputId == null} onClick={confirm} />
             </ResetActions>
           </ResetDialog>
