@@ -1,14 +1,32 @@
 import { SOF_EVENTS } from "./sof.js";
+import { WEATHER } from "./contract.js";
 
 // 선주 SOF와 우리 SOF 대조(CLAIM-21) 표시용. utils/sof.js는 작업자 입력 브랜치와 같은 파일이라 따로 둔다.
 
-/** 우리 기록이 선주 SOF보다 늦거나 빠른 정도(분) → 「30분 늦음」 · 「1일 2시간 빠름」 */
-export function diffText(min) {
+/** 우리 기록이 선주 SOF보다 늦거나 빠른 정도(분) → 「30분 늦음」 · 「1일 2시간 빠름」. words로 방향 말을 바꾼다(대기 · 중단 길이: 김 · 짧음) */
+export function diffText(min, [later, earlier] = ['늦음', '빠름']) {
   if (min == null) return '—';
   if (min === 0) return '같음';
   const a = Math.abs(min), d = Math.floor(a / 1440), h = Math.floor(a % 1440 / 60), m = a % 60;
-  return `${[d && `${d}일`, h && `${h}시간`, m && `${m}분`].filter(Boolean).join(' ')} ${min > 0 ? '늦음' : '빠름'}`;
+  return `${[d && `${d}일`, h && `${h}시간`, m && `${m}분`].filter(Boolean).join(' ')} ${min > 0 ? later : earlier}`;
 }
+
+/** 짝지은 대기 · 중단의 차이 → { min: 우리 길이 − 선주 길이(분), text }. 한쪽만 있으면 「한쪽만 있음」, 진행 중(끝 없음)이 끼면 '—' */
+export function stopDiff(owner, ours) {
+  if (!owner || !ours.length) return { min: null, text: '한쪽만 있음' };
+  const same = (a, b) => Date.parse(a) === Date.parse(b);
+  if (ours.length === 1 && same(ours[0].start, owner.start) && same(ours[0].end, owner.end)) return { min: 0, text: '같음' };
+  const len = s => s.end ? (Date.parse(s.end) - Date.parse(s.start)) / 60000 : NaN;
+  const min = Math.round(ours.reduce((t, s) => t + len(s), 0) - len(owner));
+  if (!Number.isFinite(min)) return { min: null, text: '—' };
+  return { min, text: min ? diffText(min, ['김', '짧음']) : '길이 같음 · 시각 다름' };
+}
+
+/** 계약 기상 조항(run.cp_terms) → 「절반 산입」 같은 산입 규칙. weather_rule이 없으면 bad_weather_half만 본다.
+ *  둘 다 없고 ASBATANKVOY 양식이면 양식 기본(Part II 7(a), 기상 시간 절반 셈 — 계약 파서 · 청구 엔진 기본값과 같음). 모르면 null */
+export const weatherRuleText = cp => WEATHER[cp?.weather_rule]?.label
+  ?? (cp?.bad_weather_half === true ? WEATHER.HALF.label : null)
+  ?? (cp?.bad_weather_half == null && /ASBATANKVOY/i.test(cp?.cp_form ?? '') ? `${WEATHER.HALF.label}(양식 기본)` : null);
 
 /** 양쪽 다 기록한 사건을 위로(순서는 그대로), 한쪽에만 있는 사건은 아래로 */
 export const orderEvents = events => {
