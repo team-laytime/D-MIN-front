@@ -97,7 +97,7 @@ function Shell({
 
       <StatusBar className={"statusbar"} />
       {/* 초기화 뒤 기준 시각을 다시 여는 동안에도 알림(토스트)이 남도록 스케줄러에게는 늘 둔다(열리는 것은 메뉴를 눌렀을 때만) */}
-      {isScheduler && <DemoResetDialog isOpen={resetOpen && serverReset} onClose={() => setResetOpen(false)} planInputId={scen?.server?.planInputId} baseAt={scen?.request?.start} resetDemo={resetDemo} />}
+      {isScheduler && <DemoResetDialog isOpen={resetOpen && serverReset} onClose={() => setResetOpen(false)} planInputId={scen?.server?.planInputId} baseAt={scen?.request?.start} resetDemo={resetDemo} onUseCheckpoint={ck.restoreDisabledReason ? undefined : () => setCkDialog('restore')} />}
       <DemoCheckpointDialog isOpen={ckDialog != null} mode={ckDialog ?? 'restore'} status={ckStatus} onClose={() => setCkDialog(null)} onSaved={loadCk} resetDemo={resetDemo} />
     </AppGrid>;
 }
