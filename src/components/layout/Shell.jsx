@@ -7,6 +7,8 @@ import DatasetPicker from "./DatasetPicker.jsx";
 import BaseTimePicker from "./BaseTimePicker.jsx";
 import RunQueue from "./RunQueue.jsx";
 import DemoResetDialog from "./DemoResetDialog.jsx";
+import DemoCheckpointDialog from "./DemoCheckpointDialog.jsx";
+import { useDemoCheckpoint } from "../../hooks/useDemoCheckpoint.js";
 import { useState } from "react";
 import { Button, PopoverNext, Menu, MenuItem, MenuDivider, Icon } from "@blueprintjs/core";
 import { preloadScreen } from "../../pages/screenRegistry.js";
@@ -31,6 +33,14 @@ function Shell({
   } = useApp();
   // 12-07 스케줄러의 시연 초기화는 확인 대화상자를 거쳐 서버 데이터까지 지운다. 다른 역할은 지금처럼 화면 기록만
   const [resetOpen, setResetOpen] = useState(false);
+  // 시연 기준점: 앱이 열릴 때와 메뉴를 열 때 상태를 읽는다
+  const {
+    status: ckStatus,
+    dialog: ckDialog,
+    setDialog: setCkDialog,
+    load: loadCk,
+    ck
+  } = useDemoCheckpoint(role.id);
   const serverReset = isScheduler && Boolean(scen?.server?.planInputId);
   const menus = NAV.filter(g => canUse(role.id, g));
   // 12-07 메일함은 왼쪽 메뉴 대신 오른쪽 위에 기호와 안 읽은 수만
@@ -66,12 +76,14 @@ function Shell({
               <RailBadge className={`rail-badge num ${unread > 0 ? '' : 'zero'}`}>{unread}</RailBadge>
             </MailBtn>}
           {/* 12-07 옛 Popover는 React 19에서 위치를 못 잡아 왼쪽 위에 떴다(Blueprint 경고 POPOVER_WARN_REACT19) → PopoverNext */}
-          <PopoverNext placement="bottom-end" content={<Menu>
+          <PopoverNext placement="bottom-end" onOpening={loadCk} content={<Menu>
               <MenuItem disabled icon="person" text={`${role.name} · ${role.title}`} />
               <MenuDivider />
               {isScheduler && <MenuItem icon="help" text="사용법" label="화면을 하나씩 짚는 안내" onClick={tour.start} />}
               {/* 12-07 스케줄러는 확인 대화상자를 거쳐 서버 데이터까지 지운다. 다른 역할은 지금처럼 화면 기록만 */}
               {serverReset ? <MenuItem icon="reset" intent="danger" text="시연 초기화" label="서버 데이터까지 처음으로" onClick={() => setResetOpen(true)} /> : <MenuItem icon="reset" text="시연 초기화" label="기록·입력 처음으로" onClick={resetDemo} />}
+              {ck.showRestore && <MenuItem icon="history" text="시연 처음으로" label={ck.restoreDisabledReason ?? undefined} disabled={Boolean(ck.restoreDisabledReason)} onClick={() => setCkDialog('restore')} />}
+              {ck.showSave && <MenuItem icon="floppy-disk" text="시연 기준점 저장" onClick={() => setCkDialog('save')} />}
               <MenuItem icon="log-out" text="로그아웃" onClick={logout} />
             </Menu>}>
             <Who variant="minimal" size="small" endIcon="caret-down" className={"who"} data-tour="help-btn">
@@ -86,6 +98,7 @@ function Shell({
       <StatusBar className={"statusbar"} />
       {/* 초기화 뒤 기준 시각을 다시 여는 동안에도 알림(토스트)이 남도록 스케줄러에게는 늘 둔다(열리는 것은 메뉴를 눌렀을 때만) */}
       {isScheduler && <DemoResetDialog isOpen={resetOpen && serverReset} onClose={() => setResetOpen(false)} planInputId={scen?.server?.planInputId} baseAt={scen?.request?.start} resetDemo={resetDemo} />}
+      <DemoCheckpointDialog isOpen={ckDialog != null} mode={ckDialog ?? 'restore'} status={ckStatus} onClose={() => setCkDialog(null)} onSaved={loadCk} resetDemo={resetDemo} />
     </AppGrid>;
 }
 export default Shell;
