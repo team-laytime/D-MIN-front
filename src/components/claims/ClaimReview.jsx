@@ -24,7 +24,7 @@ import TotalsPanel from "./TotalsPanel.jsx";
 import EditsPanel from "./EditsPanel.jsx";
 import ScenarioPanel from "./ScenarioPanel.jsx";
 import OurSofPanel from "./OurSofPanel.jsx";
-import { checkedCodes, ourSofChoice } from "../../utils/sofDiff.js";
+import { checkedCodes, ourSofChoice, weatherRuleText } from "../../utils/sofDiff.js";
 import Panel from "../common/Panel.jsx";
 import Screen from "../common/Screen.jsx";
 import { CLAIM_CONTRACT_SERVER } from "../../api/client.js";
@@ -243,7 +243,7 @@ function ClaimReview() {
           </>}
         {view === 'edits' && <EditsPanel log={run.edits_log} tz={tz} />}
         {view === 'scenario' && <ScenarioPanel run={run} scen={scen} pick={pick} choices={choices} by={role.name} rev={rev} sofCodes={sofCodes} />}
-        {view === 'oursof' && <OurSofPanel claimId={run.claim_id} picked={sofCodes} onPick={pickSof} />}
+        {view === 'oursof' && <OurSofPanel claimId={run.claim_id} picked={sofCodes} onPick={pickSof} weatherRule={weatherRuleText(run.cp_terms)} />}
         {view === 'opinion' && <Panel code="OPINION" title="내부 검토 의견서" desc="팀 안에서 보는 검토 초안입니다. 선주에게 보내는 메일은 위 처리 상태의 「선주에게 의견 보냄」에서 씁니다" pad>
             {/* 마크다운은 html · 링크 · 그림을 글자로 바꿔 렌더한다(위 md) */}
             <ClaimMd className={"dm-md"} dangerouslySetInnerHTML={{

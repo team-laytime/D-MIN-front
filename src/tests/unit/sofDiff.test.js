@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { diffText, orderEvents, pairStops, ourSofChoice, ourSofLabel, ourSofTurnOn, checkedCodes } from "../../utils/sofDiff.js";
+import { diffText, orderEvents, pairStops, ourSofChoice, ourSofLabel, ourSofTurnOn, checkedCodes, stopDiff, weatherRuleText } from "../../utils/sofDiff.js";
 
 test("우리 기록이 선주 SOF보다 늦거나 빠른 정도를 읽는다", () => {
   assert.equal(diffText(null), '—');
@@ -65,4 +65,23 @@ test("차이 사건을 전부 체크하면 true를 보낸다(켜기와 같음)",
   const all = ['berthed', 'hose_off'];
   assert.equal(ourSofChoice(all, all), true);
   assert.equal(ourSofChoice(all, all), ourSofTurnOn(null, all));
+});
+
+test("대기 · 중단 차이: 같은 구간은 같음, 길이 차이는 김 · 짧음, 짝 없으면 한쪽만 있음", () => {
+  const s = (start, end) => ({ start: `2029-03-06T${start}:00Z`, end: end && `2029-03-06T${end}:00Z` });
+  assert.deepEqual(stopDiff(s('13:00', '14:00'), [{ start: '2029-03-06T22:00:00+09:00', end: '2029-03-06T23:00:00+09:00' }]), { min: 0, text: '같음' });
+  assert.deepEqual(stopDiff(s('13:00', '14:00'), [s('13:10', '14:30')]), { min: 20, text: '20분 김' });
+  assert.deepEqual(stopDiff(s('13:00', '14:00'), [s('13:00', '13:20'), s('13:40', '14:00')]), { min: -20, text: '20분 짧음' });
+  assert.equal(stopDiff(s('13:00', '14:00'), [s('13:30', '14:30')]).text, '길이 같음 · 시각 다름');
+  assert.equal(stopDiff(s('13:00', '14:00'), [s('13:00', null)]).text, '—');
+  assert.deepEqual(stopDiff(null, [s('13:00', '14:00')]), { min: null, text: '한쪽만 있음' });
+  assert.equal(stopDiff(s('13:00', '14:00'), []).text, '한쪽만 있음');
+});
+
+test("계약 기상 조항 → 산입 규칙 이름", () => {
+  assert.equal(weatherRuleText({ weather_rule: 'HALF' }), '절반 산입');
+  assert.equal(weatherRuleText({ weather_rule: 'NONE', bad_weather_half: true }), '산입 안 함');
+  assert.equal(weatherRuleText({ bad_weather_half: true }), '절반 산입');
+  assert.equal(weatherRuleText({ bad_weather_half: false }), null);
+  assert.equal(weatherRuleText(null), null);
 });

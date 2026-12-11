@@ -8,7 +8,7 @@ import { compareSof } from "../../api/serverClaim.js";
 import { reasonText, timeText, usd } from "../../utils/demurrage.js";
 import { SOF_STOPS } from "../../utils/sof.js";
 import { Checkbox } from "@blueprintjs/core";
-import { diffText, orderEvents, pairStops, diffCodes, EVENT_LABELS } from "../../utils/sofDiff.js";
+import { diffText, orderEvents, pairStops, diffCodes, stopDiff, EVENT_LABELS } from "../../utils/sofDiff.js";
 
 const TITLE = '우리 SOF 대조';
 const NOT_OK = {
@@ -18,7 +18,10 @@ const NOT_OK = {
 };
 const callText = c => `호출부호 ${c.callSign} · ${c.entryYear}년 ${Number(c.entryCount)}번째 입항`;
 const STOP_NAME = { ...SOF_STOPS, SHIFTING: '이동' }; // 선주 SOF에만 있는 이동 구간
-const stopText = s => `${STOP_NAME[s.kind] ?? s.kind} ${timeText(s.start)} ~ ${s.end ? timeText(s.end) : '진행 중'}${s.reason ? `, ${s.reason}` : ''}`;
+const stopName = kind => STOP_NAME[kind] ?? kind;
+// 「MM-DD HH:mm ~ MM-DD HH:mm」(timeText는 연도부터라 앞 5자를 뺀다)
+const period = s => `${timeText(s.start).slice(5)} ~ ${s.end ? timeText(s.end).slice(5) : '진행 중'}`;
+const Reason = ({ s }) => s.reason ? <span className="faint tiny">, {s.reason}</span> : null;
 const LATE_TIP = '선주 청구가 접수된 뒤에 넣거나 고친 기록입니다. 협상 근거로는 약합니다.';
 const Late = () => <span title={LATE_TIP}><St tone="warn" className="tiny">청구 후 기록</St></span>;
 // 우리 기록이 선주 SOF보다 늦으면 주황, 빠르면 파랑(어느 쪽이 유리한지는 사건마다 달라 색은 방향만 나타낸다)
@@ -33,7 +36,7 @@ function moneyDiff(cents) {
  * 차이는 참고로 보여 주기만 하고 청구를 감액하지 않는다. 청구 접수 뒤에 넣거나 고친 우리 기록은 협상 근거로 약해 따로 표시한다.
  * 탭을 열 때마다 새로 대조하므로 다시 대조 버튼은 불러오기에 실패했을 때만 둔다.
  */
-function OurSofPanel({ claimId, picked, onPick }) {
+function OurSofPanel({ claimId, picked, onPick, weatherRule }) {
   const [res, setRes] = useState(null);
   const [busy, setBusy] = useState(false);
   const load = async () => {
@@ -74,29 +77,33 @@ function OurSofPanel({ claimId, picked, onPick }) {
         {late.size > 0 && <span title={LATE_TIP}><St tone="warn">청구 후 기록 {late.size}줄</St></span>}
       </OurSofMoney>
       {on.length < all.length && <p className="small muted" style={{ margin: 0, padding: '6px 14px' }}>일부만 고르면 대기 · 중단 구간은 선주 SOF 것을 씁니다</p>}
-      <DataTable className="dt">
-        <thead><tr><th>사건 <span className="faint tiny">(체크한 차이로 계산 · 메일)</span></th><th>선주 SOF</th><th>우리 SOF</th><th className="r">우리 기록 (선주 SOF 대비)</th></tr></thead>
+      <OurSofTable className="dt">
+        <thead><tr><th className="pick" aria-label="계산에 씀" /><th>사건 <span className="faint tiny">(체크한 차이로 계산 · 메일)</span></th><th>선주 SOF</th><th>우리 SOF</th><th className="r">우리 기록 (선주 SOF 대비)</th></tr></thead>
         <tbody>{orderEvents(d.events).map(e => {
           const oneSided = !e.owner.length || !e.ours.length;
+          const name = EVENT_LABELS[e.code] ?? e.code;
           return <tr key={e.code} className={oneSided ? 'muted' : ''}>
-              <td className={oneSided ? '' : 'strong'}>{all.includes(e.code) ? <Checkbox inline checked={on.includes(e.code)} onChange={ev => flip(e.code, ev.target.checked)} label={EVENT_LABELS[e.code] ?? e.code} /> : (EVENT_LABELS[e.code] ?? e.code)}</td>
+              <td className="pick">{all.includes(e.code) && <Checkbox checked={on.includes(e.code)} onChange={ev => flip(e.code, ev.target.checked)} aria-label={`${name} 차이를 계산 · 메일에 씀`} />}</td>
+              <td className={oneSided ? '' : 'strong'}>{name}</td>
               <td><span className="num">{e.owner.map(t => timeText(t)).join(', ') || '—'}</span></td>
               <td><span className="num">{e.ours.map(t => timeText(t)).join(', ') || '—'}</span> {e.lineIds.some(id => late.has(id)) && <Late />}</td>
-              <td className="r num"><span className={diffClass(e.diffMinutes)}>{diffText(e.diffMinutes)}</span></td>
+              <td className="r num"><span className={diffClass(e.diffMinutes)}>{oneSided ? '한쪽만 있음' : diffText(e.diffMinutes)}</span></td>
             </tr>;
-        })}</tbody>
-      </DataTable>
-      <OurSofStops>
-        <DataTable className="dt">
-          <thead><tr><th>선주 SOF 대기 · 중단</th><th>우리 SOF 대기 · 중단</th></tr></thead>
-          <tbody>{pairStops(d.ownerStops, d.ourStops).map((p, i) => <tr key={i}>
-              <td className="small">{p.owner ? stopText(p.owner) : <span className="c-amber">선주 SOF에 없음</span>}</td>
-              <td className="small">{p.ours.length ? p.ours.map(s => <div key={s.lineId}>{stopText(s)} {late.has(s.lineId) && <Late />}</div>) : <span className="c-amber">우리 기록 없음</span>}</td>
-            </tr>)}
-            {!d.ownerStops.length && !d.ourStops.length && <tr><td colSpan={2} className="small muted">양쪽 다 대기 · 중단이 없습니다.</td></tr>}
-          </tbody>
-        </DataTable>
-      </OurSofStops>
+        })}
+          {/* 대기 · 중단: 고르는 칸(choices.our_sof)은 사건 코드만 받아 체크 칸은 비워 둔다 */}
+          {pairStops(d.ownerStops, d.ourStops).map((p, i) => {
+            const kind = p.owner?.kind ?? p.ours[0].kind;
+            const diff = stopDiff(p.owner, p.ours);
+            return <tr key={`stop-${i}`} className={diff.text === '한쪽만 있음' ? 'muted' : ''}>
+                <td className="pick" />
+                <td className={diff.text === '한쪽만 있음' ? '' : 'strong'}>{stopName(kind)}{kind === 'STOP_WEATHER' && weatherRule && <span className="faint tiny"> 계약: {weatherRule}</span>}</td>
+                <td>{p.owner ? <><span className="num">{period(p.owner)}</span><Reason s={p.owner} /></> : '—'}</td>
+                <td>{p.ours.length ? p.ours.map(s => <div key={s.lineId}>{s.kind !== kind && `${stopName(s.kind)} `}<span className="num">{period(s)}</span><Reason s={s} /> {late.has(s.lineId) && <Late />}</div>) : '—'}</td>
+                <td className="r num"><span className={diffClass(diff.min)}>{diff.text}</span></td>
+              </tr>;
+          })}
+        </tbody>
+      </OurSofTable>
     </Panel>;
 }
 export default OurSofPanel;
@@ -104,7 +111,8 @@ const OurSofMoney = styled.div`
   display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; padding: 10px 14px;
   border-bottom: 1px solid var(--line-2);
 `;
-const OurSofStops = styled.div`
-  border-top: 1px solid var(--line-2);
-  & table { table-layout: fixed; }
+// 체크 칸은 모든 줄에 같은 폭으로 둔다(차이가 없는 줄은 빈 칸). 라벨은 옆 칸의 보통 글자라 줄 높이 · 글꼴이 같다
+const OurSofTable = styled(DataTable)`
+  & .pick { width: 36px; padding-right: 0; }
+  & .pick .bp6-control { margin: 0; }
 `;
