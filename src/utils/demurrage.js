@@ -936,8 +936,14 @@ export const ownerMailDone = state => !state ? null
     : state.taken ? '청구로 접수함' : null;
 export const canRetryPrep = prep => prep?.status === 'FAILED' && !prep.superseded;
 export const shouldPollPrep = (prep, startedAt, now) => prep?.status === 'PENDING' && now - startedAt <= PREP_POLL_LIMIT_MS;
-/** 회신 메일에서 읽은 달러 금액(센트) → 역제안 칸. 하나면 채우고, 여럿이면 고르게 하고, 없으면 비워 직접 넣게 한다 */
-export function counterFromMail(cents) {
+/**
+ * 회신 메일 금액(ownerMailAmounts) → 역제안 칸. 서버가 선주 제안액(proposedCents)을 골랐으면 그 값을 채운다.
+ * 못 골랐으면(옛 서버 포함) 원 청구액 · 우리가 앞서 제시한 금액(known)을 빼고 하나면 채우고, 여럿이면 고르게 하고, 없으면 비워 직접 넣게 한다
+ */
+export function counterFromMail({ usdCents, proposedCents } = {}, known = []) {
+  if (typeof proposedCents === 'number') return { fill: proposedCents, choices: [], hint: '회신 메일에서 선주가 제안한 금액입니다. 맞는지 확인해 주세요' };
+  const rest = (usdCents ?? []).filter(c => !known.includes(c));
+  const cents = rest.length ? rest : usdCents; // 다 빠지면(청구액을 그대로 고집한 회신 등) 메일 금액을 그대로 보인다
   if (!cents?.length) return { fill: null, choices: [], hint: '메일에서 금액을 찾지 못했습니다. 직접 넣어 주세요' };
   if (cents.length === 1) return { fill: cents[0], choices: [], hint: '회신 메일에서 읽은 금액입니다. 맞는지 확인해 주세요' };
   return { fill: null, choices: cents, hint: '메일에 금액이 여럿 있습니다. 선주가 제안한 금액을 골라 주세요' };

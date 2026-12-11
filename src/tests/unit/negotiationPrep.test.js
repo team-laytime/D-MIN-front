@@ -53,13 +53,31 @@ test('reply mails only from the address of the last live offer', () => {
 });
 
 test('역제안 칸: 회신 메일 금액이 하나면 채우고, 여럿이면 고르게, 없으면 비운다', () => {
-  assert.deepEqual(counterFromMail([290_000_000]).fill, 290_000_000);
-  const many = counterFromMail([250_000_000, 290_000_000]);
+  assert.deepEqual(counterFromMail({ usdCents: [290_000_000] }).fill, 290_000_000);
+  const many = counterFromMail({ usdCents: [250_000_000, 290_000_000] });
   assert.equal(many.fill, null);
   assert.deepEqual(many.choices, [250_000_000, 290_000_000]);
-  assert.equal(counterFromMail([]).fill, null);
-  assert.match(counterFromMail([]).hint, /직접/);
-  assert.equal(counterFromMail(null).fill, null);
+  assert.equal(counterFromMail({ usdCents: [] }).fill, null);
+  assert.match(counterFromMail({ usdCents: [] }).hint, /직접/);
+  assert.equal(counterFromMail(undefined).fill, null);
+});
+
+test('역제안 칸: 서버가 고른 선주 제안액(proposedCents)이 있으면 금액이 여럿이어도 그 값을 채운다', () => {
+  const r = counterFromMail({ usdCents: [300_000_000, 250_000_000, 280_000_000], proposedCents: 280_000_000 }, [300_000_000]);
+  assert.equal(r.fill, 280_000_000);
+  assert.deepEqual(r.choices, []);
+});
+
+test('역제안 칸: 제안액이 없으면(옛 서버) 원 청구액 · 우리 제시액을 빼고 센다', () => {
+  const known = [300_000_000, 250_000_000]; // 원 청구액, 우리가 앞서 제시한 금액
+  const one = counterFromMail({ usdCents: [300_000_000, 250_000_000, 280_000_000], proposedCents: null }, known);
+  assert.equal(one.fill, 280_000_000);
+  const still = counterFromMail({ usdCents: [300_000_000, 270_000_000, 280_000_000] }, known);
+  assert.equal(still.fill, null);
+  assert.deepEqual(still.choices, [270_000_000, 280_000_000]);
+  assert.match(still.hint, /여럿/);
+  // 다 빠지면(청구액만 다시 적은 회신) 메일 금액을 그대로 둔다
+  assert.equal(counterFromMail({ usdCents: [300_000_000] }, known).fill, 300_000_000);
 });
 
 test('협상 준비 다시 시도: AI 실패(FAILED)만, 이미 다시 제시한 회신은 빼고', () => {
