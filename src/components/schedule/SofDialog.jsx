@@ -21,7 +21,9 @@ const PLAN_NAMES = { arrived: 'ETA', berthed: 'ETB', sailed: 'ETD' };
 // 자동 제안의 근거: 확정 일정의 바탕 데이터셋에 남은 실제 운항 기록
 const BASIS = { nor_tendered: 'NOR 제출 기록', berthed: '실제 접안 기록', sailed: '실제 이안 기록' };
 // 남긴 줄의 출처: 제안을 그대로 받아들였는지, 직접 넣었는지
-const SOURCE = { DATASET: '데이터셋 제안', MANUAL: '직접 입력' };
+// 줄마다 「어떻게 넣었나 · 누가」 같은 꼴: 「직접 입력 · 신PD」 · 「제안대로 입력 · 신PD」
+const SOURCE = { DATASET: '제안대로 입력', MANUAL: '직접 입력' };
+const sourceText = r => <span className="small muted">{SOURCE[r.source] ?? '직접 입력'} · {who(r)}</span>;
 const NEW_STOP = { code: 'STOP_WEATHER', from: null, to: null, reason: '' };
 
 /** 이름이 보이는 입력 칸(중단 · 수정 칸) */
@@ -132,7 +134,7 @@ function SofDialog({ placement, onClose, onLoad }) {
               return <Fragment key={code}>
                 <tr>
                   <td className="strong">{SOF_EVENTS[code] ?? code}</td>
-                  <td>{rows.length ? rows.map(r => <div key={r.id} className="sof-rec"><span className="num strong">{at(r.startedAt)}</span><span className="small muted">{SOURCE[r.source] ?? '직접 입력'} · {who(r)}</span>{rowActions(r)}</div>)
+                  <td>{rows.length ? rows.map(r => <div key={r.id} className="sof-rec"><span className="num strong">{at(r.startedAt)}</span>{sourceText(r)}{rowActions(r)}</div>)
                     : proposal ? <div className="sof-rec"><span className="num">{at(proposal.at)}</span><span className="small muted">제안 · 근거: 데이터셋 운항 기록({BASIS[code] ?? '기록'})</span><Button small intent="primary" text="이 시각으로 기록" disabled={busy} onClick={() => addEvent(code, proposal.at, 'DATASET')} /></div>
                     : <span className="small muted">{sof.expected[code] ? `확정 일정 ${PLAN_NAMES[code] ?? ''} ${at(sof.expected[code])}` : '기록 없음'}</span>}</td>
                   <td className="r">
@@ -149,10 +151,19 @@ function SofDialog({ placement, onClose, onLoad }) {
           </DataTable>
 
           <h4 className="sof-h">대기 · 중단</h4>
-          {sof.entries.filter(r => r.type === 'STOP').map(r => <div key={r.id} className="sof-stop small">
-              <div className="sof-line"><b>{SOF_STOPS[r.code] ?? r.code}</b> <span className="num">{at(r.startedAt)} ~ {r.endedAt ? at(r.endedAt) : '진행 중'}</span> {r.reason} <span className="muted">{who(r)}</span>{rowActions(r)}</div>
-              {editPanel(r)}
-            </div>)}
+          {/* 사건 표와 같은 칸: 종류 | 기간 | 출처 · 입력자 | 수정 삭제. 중단 사유는 출처 아래 줄 */}
+          <DataTable className="dt">
+            <thead><tr><th>종류</th><th>기록</th></tr></thead>
+            <tbody>{sof.entries.filter(r => r.type === 'STOP').map(r => <Fragment key={r.id}>
+                <tr>
+                  <td className="strong">{SOF_STOPS[r.code] ?? r.code}</td>
+                  <td><div className="sof-rec sof-span"><span className="num strong">{at(r.startedAt)} ~ {r.endedAt ? at(r.endedAt) : '진행 중'}</span>{sourceText(r)}{rowActions(r)}{r.reason && <span className="sof-note small muted">사유: {r.reason}</span>}</div></td>
+                </tr>
+                {editing?.row.id === r.id && <tr><td colSpan={2}>{editPanel(r)}</td></tr>}
+              </Fragment>)}
+              {!sof.entries.some(r => r.type === 'STOP') && <tr><td colSpan={2} className="small muted">기록한 대기 · 중단이 없습니다.</td></tr>}
+            </tbody>
+          </DataTable>
           <div className="sof-stop-form">
             <Field name="종류"><HTMLSelect value={stop.code} onChange={e => setStop(s => ({ ...s, code: e.target.value }))} options={sof.stopKinds.map(k => ({ value: k, label: SOF_STOPS[k] ?? k }))} /></Field>
             <Field name="시작"><DateTimeField typed hint={NOW} value={stop.from} label="중단 시작" onChange={s => setStop(x => ({ ...x, from: fromInput(s) }))} /></Field>
@@ -177,7 +188,6 @@ function SofDialog({ placement, onClose, onLoad }) {
 export default SofDialog;
 const SofDialogBox = styled(Dialog)`
   & .sof-new { display: inline-flex; gap: 4px; align-items: center; }
-  & .sof-line { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
   & .sof-actions { display: inline-flex; margin-left: auto; }
   /* 사건 한 줄: 시각 | 출처 · 입력자(아래 줄에 확인 문구) | 버튼. 줄마다 같은 자리에 오게 칸을 고정한다 */
   & .sof-rec { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px; align-items: center; }
@@ -185,7 +195,9 @@ const SofDialogBox = styled(Dialog)`
   & .sof-rec .sof-actions, & .sof-rec > .bp6-button { justify-self: end; }
   & .sof-rec .sof-note { grid-column: 2 / 4; }
   & .sof-h { margin: 14px 0 6px; font-size: calc(13px * var(--fs)); }
-  & .sof-stop { margin: 4px 0; }
+  & .sof-rec.sof-span { grid-template-columns: 15em minmax(0, 1fr) auto; }
+  /* 사건 표 · 대기 · 중단 표의 첫 칸 폭을 맞춘다 */
+  & .dt th:first-child { width: 9em; }
   & .sof-field { display: inline-flex; flex-direction: column; gap: 2px; }
   & .sof-field.grow { flex: 1 1 160px; }
   & .sof-stop-form, & .sof-edit { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-top: 8px; }
