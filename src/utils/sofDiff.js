@@ -22,8 +22,11 @@ export function stopDiff(owner, ours) {
   return { min, text: min ? diffText(min, ['김', '짧음']) : '길이 같음 · 시각 다름' };
 }
 
-/** 계약 기상 조항(run.cp_terms) → 「절반 산입」 같은 산입 규칙. weather_rule이 없으면 bad_weather_half만 본다. 모르면 null */
-export const weatherRuleText = cp => WEATHER[cp?.weather_rule]?.label ?? (cp?.bad_weather_half === true ? WEATHER.HALF.label : null);
+/** 계약 기상 조항(run.cp_terms) → 「절반 산입」 같은 산입 규칙. weather_rule이 없으면 bad_weather_half만 본다.
+ *  둘 다 없고 ASBATANKVOY 양식이면 양식 기본(Part II 7(a), 기상 시간 절반 셈 — 계약 파서 · 청구 엔진 기본값과 같음). 모르면 null */
+export const weatherRuleText = cp => WEATHER[cp?.weather_rule]?.label
+  ?? (cp?.bad_weather_half === true ? WEATHER.HALF.label : null)
+  ?? (cp?.bad_weather_half == null && /ASBATANKVOY/i.test(cp?.cp_form ?? '') ? `${WEATHER.HALF.label}(양식 기본)` : null);
 
 /** 양쪽 다 기록한 사건을 위로(순서는 그대로), 한쪽에만 있는 사건은 아래로 */
 export const orderEvents = events => {

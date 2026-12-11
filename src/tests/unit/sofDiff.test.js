@@ -84,4 +84,7 @@ test("계약 기상 조항 → 산입 규칙 이름", () => {
   assert.equal(weatherRuleText({ bad_weather_half: true }), '절반 산입');
   assert.equal(weatherRuleText({ bad_weather_half: false }), null);
   assert.equal(weatherRuleText(null), null);
+  assert.equal(weatherRuleText({ cp_form: 'ASBATANKVOY 2025' }), '절반 산입(양식 기본)');
+  assert.equal(weatherRuleText({ cp_form: 'ASBATANKVOY 2025', bad_weather_half: false }), null);
+  assert.equal(weatherRuleText({ cp_form: 'GENCON' }), null);
 });
